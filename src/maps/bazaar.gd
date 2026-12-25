@@ -32,7 +32,7 @@ func _light() -> void:
 	heavens(Color("050a1c"), Color("15274f"), Color("5a4a63"), {"moon_dir": Vector3(-0.5, 0.42, -0.8), "moon_color": Color("cfe0ff"), "moon_size": 0.075, "clouds": 0.25, "cloud_color": Color("3a3f5e")},
 		{"volumetric_fog_density": 0.006, "volumetric_fog_albedo": Color("c9a78a")})
 	ambient(Color("6f86c4"), 0.75)
-	sun(-38, -148, Color("a9c2ff"), 1.5, 0.8)
+	sun(-38, -148, Color("a9c2ff"), 1.5, 0.0)
 	bounce(Vector3(0, 5, 0), Vector3(48, 20, 44))
 	dust(Vector3(0, 3, 0), Vector3(38, 6, 28), Color(1, 0.8, 0.55, 0.45), 160)
 

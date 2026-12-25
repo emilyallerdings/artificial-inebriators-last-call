@@ -239,7 +239,8 @@ func crag(at_: Vector3, radius: float, deep: float, m: Material, sides := 22) ->
 		var t := (i + 1) / 8.0
 		p.append(Vector2(radius * pow(t, 0.62) * rng.randf_range(0.82, 1.08), -deep * (1.0 - t)))
 	p.append(Vector2(radius, -0.05))
-	return lathe(p, at_, m, false, sides, 0.55)
+	p.append(Vector2(0.02, -0.05))
+	return lathe(p, at_, m, false, sides, 0.32)
 
 
 static var _rock_meshes := []
@@ -376,6 +377,7 @@ func cliffs(radius: float, tall: float, base: float, colors: Array, mist: float,
 
 static var _canopy: ArrayMesh
 
+## (Leaves thin out close to the camera, so a crown never fills the picture.)
 ## Leaf quads on a ball, lit as if the ball were solid, which is what makes a crown look full.
 static func canopy_mesh() -> ArrayMesh:
 	if _canopy:
@@ -407,9 +409,9 @@ func tree(at_: Vector3, tall: float, leaf_a: Color, leaf_b: Color, kind := "roun
 	match kind:
 		"pine":
 			cyl(at_, tall * 0.03, tall * 0.9, wood, tall * 0.01, true, 10)
-			for i in 6:
-				var t := i / 5.0
-				list.append(at(at_ + Vector3.UP * tall * lerpf(0.25, 0.95, t), i * 61.0, Vector3(1, 0.7, 1) * tall * lerpf(0.26, 0.07, t)))
+			for i in 9:
+				var t := i / 8.0
+				list.append(at(at_ + Vector3.UP * tall * lerpf(0.22, 0.95, t), i * 61.0, Vector3(1, lerpf(0.55, 1.5, t), 1) * tall * lerpf(0.27, 0.05, t)))
 		"palm":
 			var lean := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12)) * tall
 			for i in 14:
@@ -430,6 +432,10 @@ func tree(at_: Vector3, tall: float, leaf_a: Color, leaf_b: Color, kind := "roun
 			green.roughness = 0.6
 			green.backlight_enabled = true
 			green.backlight = leaf_b * 0.4
+			# Gone before it fills the camera
+			green.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			green.distance_fade_min_distance = 4.0
+			green.distance_fade_max_distance = 10.0
 			many(frond, green, list)
 			return
 		_:
@@ -448,14 +454,14 @@ static func _frond() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var spine := func(t: float) -> Vector3: return Vector3(0, 0.42 * t - 0.95 * t * t, -t)
-	for i in 16:
-		var t := (i + 1) / 17.0
+	for i in 34:
+		var t := (i + 1) / 35.0
 		var a: Vector3 = spine.call(t)
 		var w := 0.34 * sin(PI * minf(t * 1.05 + 0.08, 1.0)) + 0.02
 		for sg: float in [-1.0, 1.0]:
 			st.add_vertex(a)
-			st.add_vertex(a + Vector3(0, -0.01, -0.05))
-			st.add_vertex(a + Vector3(sg * w, -w * 0.4, -0.13))
+			st.add_vertex(a + Vector3(0, -0.005, -0.024))
+			st.add_vertex(a + Vector3(sg * w, -w * 0.5, -0.1))
 	st.generate_normals()
 	return st.commit()
 

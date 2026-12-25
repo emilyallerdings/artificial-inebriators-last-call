@@ -18,6 +18,10 @@ void fragment() {
 	float leaf = 1.0 - abs(p.y) - pow(abs(p.x), 1.4) * 1.5;
 	float grass = (1.0 - UV.y) < 1.0 ? (UV.y * 0.9 + 0.08) - abs(p.x) : 0.0;
 	if (mix(leaf, grass, blade) < 0.0) discard;
+	if (blade < 0.5) {
+		float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		if (smoothstep(5.0, 12.0, length(VERTEX)) < grain) discard;
+	}
 	ALBEDO = mix(tint.rgb, tint2.rgb, pick) * mix(1.0, 0.45 + 0.75 * (1.0 - UV.y), blade) * COLOR.rgb;
 	ROUGHNESS = 0.75;
 	SPECULAR = 0.25;

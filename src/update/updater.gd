@@ -140,10 +140,25 @@ func _watch_start(dt: float) -> void:
 			var map: GDScript = load("res://src/maps/%s.gd" % id)
 			if map == null or not map.can_instantiate():
 				broken.append(id)
+		broken.append_array(_missing_parts("res://assets"))
 		var link: GDScript = load("res://src/net/steam_link.gd")
 		facts.merge({"steam": Engine.has_singleton("Steam"), "steam_app_id": link.get_script_constant_map().get("APP", 0) if link else 0,
 			"fighters": Game.fighters().size(), "maps": Game.maps().size(), "broken": broken})
 	UpdateFiles.write_json(UpdateInstaller.state_path("healthy.json"), facts)
+
+
+## Textures and other files that imported models need but this build doesn't have. Godot exports such models without a word.
+static func _missing_parts(dir: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for sub in DirAccess.get_directories_at(dir):
+		out.append_array(_missing_parts(dir.path_join(sub)))
+	for file in DirAccess.get_files_at(dir):
+		if file.ends_with(".glb.import"):
+			for d in ResourceLoader.get_dependencies(dir.path_join(file.trim_suffix(".import"))):
+				var part := d.get_slice("::", d.get_slice_count("::") - 1)
+				if not ResourceLoader.exists(part):
+					out.append(part)
+	return out
 
 
 func _start() -> void:

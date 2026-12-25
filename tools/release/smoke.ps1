@@ -37,7 +37,7 @@ if ($file) {
 	if (-not $h.steam) { $problems += "the Steam library didn't load (libgodotsteam / steam_api64.dll)" }
 	if ($h.steam_app_id -ne 480) { $problems += "the Steam app id is $($h.steam_app_id), not 480 (Spacewar)" }
 	if ($h.fighters -lt 1 -or $h.maps -lt 1) { $problems += "fighters or maps are missing" }
-	if (@($h.broken).Count -gt 0) { $problems += "these don't load: $(@($h.broken) -join ', ')" }
+	if (@($h.broken).Count -gt 0) { $problems += "$(@($h.broken).Count) things are missing or don't load: $(@($h.broken | Select-Object -First 12) -join ', ')" }
 	if ($early) { $problems += "it closed by itself with code $($p.ExitCode)" }
 } else { $problems += "the first screen never came up" + $(if ($early) { " (the game closed with code $($p.ExitCode))" } else { " within $Seconds seconds" }) }
 $problems += $bad | Select-Object -First 10

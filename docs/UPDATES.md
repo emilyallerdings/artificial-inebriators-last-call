@@ -28,6 +28,8 @@ If the game doesn't start at all, run the install file again with the same folde
 
 **Releasing.** Push to `main`. That's all. GitHub builds the game (`.github/workflows/build.yml`), starts it once to check it, and publishes it as release *Build N*. Pushes that only touch things outside the game (`docs`, `tests`, `src_art`) are skipped. A newer push replaces a build that is still running. The newest 3 builds are kept.
 
+An update is at least about 25 MB, even after a tiny change: every build imports the models anew, and Godot numbers their parts differently each time.
+
 **It has to stay private.** The game contains clips, music and character models that aren't ours. That is fine among friends, not for the public. So the repository stays private, and with it the releases. Never make the repository public, and don't put the builds anywhere anybody can download them.
 
 **Giving a friend access.** Because it is private, each friend needs permission to download:
@@ -65,7 +67,7 @@ powershell -ExecutionPolicy Bypass -File tools/release/publish.ps1 -Dir bin/rele
 | `src/update/update_installer.gd`, `apply_update.ps1` | A running game can't replace itself, so this script waits for it to close, swaps the files, starts the new build and waits for its first screen. If it dies before that, the old files go back and that build is not tried again. Log: `%APPDATA%\ArtificialInebriatorsLastCall\update\apply.log`. |
 | `tools/release/import.ps1`, `number.ps1`, `build.ps1`, `publish.ps1` | What the workflow runs, in that order. |
 | `tools/release/make_manifest.gd` | Writes `manifest.json`: each file (exe, .pck, `steam_api64.dll`, the GodotSteam library), its SHA-256, and the pieces it consists of. A .pck is cut along the files inside it. |
-| `tools/release/smoke.ps1` | Starts the built game without a window. It fails if the first screen doesn't come up, a fighter or map doesn't load, the Steam library is missing, or the app id isn't 480. |
+| `tools/release/smoke.ps1` | Starts the built game without a window. It fails if the first screen doesn't come up, a fighter or map doesn't load, a model misses its textures, the Steam library is missing, or the app id isn't 480. |
 
 `build.ps1` writes the build number into the exported project and makes sure the export has a separate .pck and the installer script, whatever `export_presets.cfg` says. Without that file it uses `tools/release/export_presets.cfg`. It changes `project.godot` and `export_presets.cfg` for the length of the export and puts them back.
 

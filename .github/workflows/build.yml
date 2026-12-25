@@ -65,18 +65,8 @@ jobs:
           Copy-Item "$env:GODOT_DIR\templates\*" $to
           if ((Get-Content "$to\version.txt").Trim() -ne "4.7.2.stable") { throw "wrong templates" }
 
-      # Imported models, sounds and textures of earlier builds. Godot checks each against its source by hash and
-      # imports again only what changed.
-      - name: Restore imported assets
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            .godot/imported
-            .godot/editor
-            .godot/uid_cache.bin
-          key: import-4.7.2-${{ hashFiles('assets/**') }}
-          restore-keys: import-4.7.2-
-
+      # Always from nothing, a few minutes. Don't cache .godot/imported: Godot puts the textures of a model next to it in
+      # assets/, those aren't in git, and with only the cache restored it takes the models as done and leaves them out.
       - name: Import
         run: tools\release\import.ps1
 

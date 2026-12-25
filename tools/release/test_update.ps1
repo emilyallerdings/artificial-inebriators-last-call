@@ -1,9 +1,9 @@
 # Tries updating for real on this computer: installs build -Old, lets a pretend GitHub offer build -New, and checks
 # that the game updates and restarts itself, refuses a damaged download, and goes back when the new build doesn't
-# start. No window opens and this computer's real game settings aren't touched.
+# start, and just plays without a network. No window opens and this computer's real game settings aren't touched.
 # Usage: powershell -ExecutionPolicy Bypass -File tools/release/test_update.ps1 -Old bin\r1 -New bin\r2 -Python <python.exe>
-#        [-Only "1,2"]   some of the four parts; each takes about a minute
-param([Parameter(Mandatory = $true)][string]$Old, [Parameter(Mandatory = $true)][string]$New, [Parameter(Mandatory = $true)][string]$Python, [int]$Port = 28461, [string]$Only = "1,2,3,4")
+#        [-Only "1,2"]   some of the five parts; each takes about a minute
+param([Parameter(Mandatory = $true)][string]$Old, [Parameter(Mandatory = $true)][string]$New, [Parameter(Mandatory = $true)][string]$Python, [int]$Port = 28461, [string]$Only = "1,2,3,4,5")
 $parts = $Only.Split(",")
 . "$PSScriptRoot\common.ps1"
 $ErrorActionPreference = "Stop" # A part that breaks off must not count as passed.
@@ -156,6 +156,23 @@ try {
 		$n = @(Get-Log).Count
 		Start-Sleep -Seconds 10
 		Check (@(Get-Copies $d).Count -eq 1 -and -not (Test-Path "$d\.update\build-$($newM.build + 1)")) "it doesn't go round in circles"
+		Stop-Copies $d
+	}
+	if ($parts -contains "5") {
+		Write-Host "5. No network, then a network again"
+		if ($server) { Stop-Process -Id $server.Id; $server = $null; Start-Sleep -Milliseconds 500 }
+		$d = New-Install "five"; $app = Join-Path $work "app5"
+		$g = Start-Game $d $app -Now
+		Check (Wait-For { $h = Get-State $app "healthy.json"; $h -and $h.build -eq $oldM.build } 60) "the game starts"
+		Start-Sleep -Seconds 12
+		Check (-not $g.HasExited -and $null -eq (Get-State $app "result.json")) "it keeps running and installs nothing"
+		Check (-not (Test-Path "$d\.update")) "nothing was prepared"
+		foreach ($f in $oldM.files) { Check ((Hash "$d\$($f.path)") -eq $f.sha256) "$($f.path) is unchanged" }
+		Stop-Copies $d
+		$server = Start-Server @($Old, $New)
+		$g = Start-Game $d $app -Now
+		Check (Wait-For { $x = Get-State $app "result.json"; $x -and $x.ok } 180) "with a network the next start updates it"
+		Check ((Get-State $app "healthy.json").build -eq $newM.build) "build $($newM.build) is running"
 		Stop-Copies $d
 	}
 } finally {

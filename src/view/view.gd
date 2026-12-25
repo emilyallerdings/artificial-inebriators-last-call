@@ -18,6 +18,7 @@ var _far := BACK
 var _pivot := Vector3.ZERO
 var _fov := 74.0
 var _t := 0.0
+var _stood := 0.0 ## How high the last ground was.
 
 
 func setup(arena_: Arena, f_: Fighter) -> void:
@@ -40,6 +41,7 @@ func setup(arena_: Arena, f_: Fighter) -> void:
 	add_child(hud)
 	hud.setup(self)
 	_pivot = f.global_position + Vector3.UP * 1.7
+	_stood = f.global_position.y
 
 
 func _exit_tree() -> void:
@@ -74,6 +76,11 @@ func _process(dt: float) -> void:
 	var goal := pos + Vector3.UP * (tall * 0.86 + UP)
 	if who.state == Fighter.S.DEAD:
 		goal = _pivot
+	elif who.is_on_floor():
+		_stood = pos.y
+	elif pos.y < _stood - 2.0 and arena.ray(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * 30.0).is_empty():
+		# Over the edge with nothing below: stay up here and watch them go.
+		goal.y = maxf(goal.y, _stood + 0.4)
 	# Follows at once along the floor, softly up and down, so hops don't shake the picture.
 	_pivot.x = goal.x
 	_pivot.z = goal.z
@@ -104,6 +111,10 @@ func _process(dt: float) -> void:
 	var s := _shake * _shake
 	var jitter := Vector3(sin(_t * 71.0), sin(_t * 83.0 + 1.0), sin(_t * 59.0 + 2.0)) * s
 	cam.global_transform = Transform3D(b, _pivot + side + b.z * _far + _kick)
+	var drop := cam.global_position.y - pos.y
+	if who.state != Fighter.S.DEAD and drop > 5.0:
+		var down := cam.global_transform.looking_at(pos, Vector3.UP).basis if Vector2(pos.x - cam.global_position.x, pos.z - cam.global_position.z).length() > 0.5 else cam.global_transform.basis
+		cam.global_transform.basis = cam.global_transform.basis.orthonormalized().slerp(down.orthonormalized(), clampf((drop - 5.0) / 5.0, 0.0, 1.0))
 	cam.rotation += Vector3(jitter.x * 0.045, jitter.y * 0.045, jitter.z * 0.06)
 	var fast := Vector2(who.velocity.x, who.velocity.z).length()
 	_fov = lerpf(_fov, 74.0 + clampf(fast - 9.0, 0.0, 16.0) * 0.8, 1.0 - exp(-dt * 7.0))

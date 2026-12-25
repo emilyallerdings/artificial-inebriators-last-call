@@ -188,3 +188,9 @@ func tick(f: Fighter, dt: float) -> void:
 		if o != v and o.seat not in f.mem.ammo_hit and not o.untouchable() and o.center().distance_to(v.center()) < o.radius() + v.radius() + 0.7:
 			f.mem.ammo_hit.append(o.seat)
 			f.arena.report_hit(f, o, {"dmg": 10.0, "knock": 16.0, "lift": 0.45, "melee": false, "word": "BOTH OF YOU"}, v.velocity)
+
+
+## Black fur swallows the light of the darker maps: lift it so his face and muscles can be read.
+func dress(_f: Fighter, body: Body) -> void:
+	for m in body.materials:
+		m.albedo_color = Color(2.1, 2.0, 1.95)

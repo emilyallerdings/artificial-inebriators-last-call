@@ -224,7 +224,7 @@ def Loft(rings, side=(1, 0, 0), cap=1., sub=4):
         rel = np.sqrt((u / r1) ** 2 + (v / r2) ** 2 + w * w) if round2 else ((u / r1) ** p + (v / r2) ** p + w ** p) ** (1 / p)
         return (rel - 1) * mn
     ch = A(rings[-1][0]) - A(rings[0][0]); L0 = np.linalg.norm(ch); ch = ch / max(L0, 1e-9); hs = (A([q[0] for q in rings]) - A(rings[0][0])) @ ch
-    if len(rings) > 2 and L0 > 1e-6 and np.all(np.diff(hs) > .15 * L0 / len(rings)) and (T @ ch).min() > .80 and abs(A(side) @ ch) < .75:   # nearly straight: one smooth function of the height
+    if len(rings) > 2 and L0 > 1e-6 and np.all(np.diff(hs) > .15 * L0 / len(rings)) and (T @ ch).min() > .55 and abs(A(side) @ ch) < .75:   # nearly straight: one smooth function of the height
         G = A([(*q[0], q[1], q[2], q[3] if len(q) > 3 else 2.) for q in rings]); hh = np.linspace(0, L0, 160); G = np.stack([_hermite(hs, G[:, i], hh, i > 2) for i in range(6)], 1); G[:, 3:5] = np.maximum(G[:, 3:5], 5e-4); G[:, 5] = np.maximum(G[:, 5], 1.2)
         s0 = A(side) - (A(side) @ ch) * ch; s0 /= np.linalg.norm(s0); b0 = np.cross(ch, s0); o = A(rings[0][0])
         def f1(P):
@@ -986,7 +986,7 @@ def _dilate(img, mask, n=10):
 
 def _image(name, arr, data):
     n = arr.shape[0]; im = bpy.data.images.new(name, n, n, alpha=False); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; px = np.ones((n, n, 4), np.float32); px[..., :3] = np.clip(arr, 0, 1); im.pixels.foreach_set(px.ravel())
-    im.filepath_raw = os.path.join(tempfile.gettempdir(), f'{name}_{os.getpid()}.png'); im.file_format = 'PNG'; im.save(); return im
+    d = os.path.join(tempfile.gettempdir(), f'toon_{os.getpid()}'); os.makedirs(d, exist_ok=True); im.filepath_raw = os.path.join(d, name + '.png'); im.file_format = 'PNG'; im.save(); return im
 
 
 class Model:

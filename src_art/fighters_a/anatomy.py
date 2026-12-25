@@ -25,7 +25,9 @@ class Head:
         self.nose_at = (0, yn - nose_size * .42 + nose_y, nose_z); nadd, ncut = nose(self.nose_at, nose_size, (0, yb + .012, ez + .035), nose_wide, nose_hook)
         base = U(base, nadd, k=.028); base = U(base, lids(self.eye, er, upper, lower, tilt, .016, turn), k=.022)
         if folds: base = Cut(base, Sym(Loft([((.075 * nose_wide, yn - .03, nose_z + .02), .010, .010), ((.135, yn + .012, (nose_z + mz) / 2), .012 * folds, .013 * folds), ((mw * 1.38, yn + .05, mz - .02), .004, .004)], sub=5)), k=.022)
-        if bags: base = Cut(base, Sym(Loft([((ex - er * .8, ey - er * .72, ez - er * .75), .004, .004), ((ex, ey - er * .95, ez - er * 1.08), .009 * bags, .009 * bags), ((ex + er * .9, ey - er * .55, ez - er * .7), .003, .003)])), k=.012)
+        if bags:
+            q = surf(base, [(ex - er * .75, -1, ez - er * 1.05), (ex, -1, ez - er * 1.50), (ex + er * 1.0, -1, ez - er * 1.05)], (0, 1, 0))[0]; q[:, 1] -= .004
+            base = Cut(base, Sym(Loft([(q[0], .004, .004), (q[1], .009 * bags, .009 * bags), (q[2], .003, .003)])), k=.020)
         f = lambda x, z: float(surf(self._b, (x, -1, z), (0, 1, 0))[0][0, 1]); self._b = base; self.lips = None; self.mouth = mouth; self.open = open
         if open is None:
             q = [(t * mw, f(t * mw, mz + sm * .05 * t * t), mz + sm * .05 * t * t) for t in (-1, -.5, 0, .5, 1)]; g = lambda p, dy, dz: (p[0], p[1] + dy, p[2] + dz)
@@ -98,3 +100,35 @@ def legs(rig, s, hip=.13, knee=.075, ankle=.05, mass=1., bow=0.):
 def place(at, size):
     """Move unit-space parts and fields onto the neck: returns (for_field, for_parts)."""
     return (lambda f: X(f, at, size)), (lambda ps: [p.scale(size).move(*at) for p in (ps if isinstance(ps, (list, tuple)) else [ps])])
+
+
+# ------------------------------------------------------------------------------------------------------------- wardrobe
+def trousers(rig, trunk, rings, top, amp=.010, k=.05, seed=5, knee=4, hem=5):
+    """Field of trousers: leg rings as in leg(), joined to the trunk up to height `top`, with folds at crotch, knee and hem."""
+    hx, z0, z1 = rig.hip_x, rig.hip_z, rig.ankle_z
+    f = U(And(Off(trunk, .004), Below(top)), *both(lambda s: leg(rig, s, rings, .3)), k=k); w = max(rings[0][1], .1)
+    return Disp(f, add_folds(*[limb_folds((s * hx, 0, z0), (s * hx, 0, z1), [(.50, 10, knee, w * .13), (.48, 180, 3, w * .14), (.88, 0, hem, w * .11), (.86, 180, 4, w * .11), (.10, -30 * s, 3, w * .14)], amp, w * 1.6, seed + s) for s in (1, -1)]))
+
+
+def folds_arm(rig, amp=.0085, r=.14, seed=11, to=2.):
+    """Folds of both sleeves: shoulder, elbow, cuff."""
+    sx, sy, sz = rig.sh; e = rig.elbow if to <= 1 else rig.wrist; t = (rig.elbow - sx) / (e - sx)
+    sp = [(.12, 40, 3, .015), (.10, 180, 3, .015)] + ([(t, 0, 5, .013), (t, 200, 3, .013), (.90, 20, 4, .011)] if to > 1 else [(.85, 20, 4, .011), (.8, 200, 3, .011)])
+    return add_folds(*[limb_folds((s * sx, sy, sz), (s * e, sy, sz), sp, amp, r, seed + s) for s in (1, -1)])
+
+
+def buttons(field, pts, r=.009, m=None):
+    P, N = surf(field, [(x, -1, z) for x, z in pts], (0, 1, 0)); m = m or metal('#b08a45', .35)
+    return [lathe([(-.003, r * .9), (r * .2, r), (r * .38, r * .75), (r * .28, r * .3), (r * .28, 0)], m, q, n, 10, 50) for q, n in zip(P, N)]
+
+
+def rope(pts, r, col='#b59a68', n=8, sub=6, strands=3, turns=9.):
+    """Laid rope through points: a tube whose surface winds."""
+    C = spline(A(pts), sub); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; p = tube(pts, r, cloth(col, 'plain', .004, .92, .0008, .6), n, sub); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)
+    def g(P):
+        out = np.zeros(len(P))
+        for j in range(0, len(P), 40000):
+            Q = P[j:j + 40000]; i = np.argmin(((Q[:, None] - C[None]) ** 2).sum(2), 1); q = Q - C[i]; s = d[i] + (q * T[i]).sum(1); up = np.cross(T[i], np.cross((.1, .3, 1.), T[i])); up /= np.maximum(np.linalg.norm(up, axis=1, keepdims=True), 1e-9); b = np.cross(T[i], up)
+            out[j:j + 40000] = np.abs(np.sin(.5 * strands * np.arctan2((q * b).sum(1), (q * up).sum(1)) + s / r * .9)) ** .6 * r * .30
+        return out
+    p.sharp = 180; return p.detail(g)

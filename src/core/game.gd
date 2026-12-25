@@ -11,8 +11,8 @@ const FIGHTERS: Array[String] = [
 	"shellac", "brine", "rosa", "wick", "lucky_lou", "pidge", "tilda", "hush", "parallax", "mags",
 ]
 const MAPS: Array[String] = [
-	"last_call", "dust2", "nuketown", "pizzeria", "hakurei", "cruelty_hq", "rave", "scp_lab", "skibidi",
-	"tilted_wreckage", "valhalla", "pit",
+	"last_call", "bazaar", "pier", "midnight_slice", "lantern_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
+	"bathtime", "broken_wing", "geyser_steps", "the_drop",
 ]
 const MODE_NAMES := ["Brawl", "Teams", "Last Call", "King of the Bar"]
 const MODE_INFO := [

@@ -97,21 +97,21 @@ Fighters are either model files the owner supplied, or originals made here with 
 people's characters.
 
 ## Maps
-Every map is an original place with its own name, floor plan and landmarks. The table is being redone; ids may change.
+Every map is an original place with its own name, floor plan and landmarks.
 About 36-50 m across, open sky or cut-away roof, two or three heights linked by ramps and jump pads, no dead ends, at least two
 ways out of every place, one landmark, **one gimmick with a loud 2 s warning**, launchable props, 8 spawns, 3 drink spots.
 
-| id | Name | Old map | New idea |
-|---|---|---|---|
-| last_call | The Last Call | (new) | The bar itself: long counter, upper gallery, dance floor. Gimmick: the counter fires bar trays down its length |
-| dust2 | Dust 2 AM | dust2 | Only the middle: double doors, a raised cat-walk, A ramp. Gimmick: the double doors slam and launch whoever stands in them |
-| nuketown | Nuketown Block Party | nuketown | Two open house fronts, bus in the middle. Gimmick: the bus drives through; at the end the bomb |
-| pizzeria | Freddy's After Hours | pizzeria | One big party room, stage and kitchen. Gimmick: the power goes, the stage lights up and the show pulls you in |
-| hakurei | Hakurei Shrine | hakurei | Floating shrine island with torii gates as launch rings. Edges. Gimmick: danmaku rings from Reimu |
-| cruelty_hq | Cruelty HQ | cruelty_hq | Rooftop office with glass floors that break and come back. Edges |
-| rave | Gopnik Rave | rave | Round LED floor. Gimmick: lit tiles throw people on the drop |
-| scp_lab | Site-19 | scp_lab | Ring round a glass core. Gimmick: 173 moves whenever nobody looks at it |
-| skibidi | The Bowl | skibidi | You are small and fight on the toilet rim. Gimmick: the flush, a whirlpool that pulls everybody in. Edges |
-| tilted_wreckage | Tilted Wreckage | tilted_wreckage | Two broken towers, plane wing as a bridge that tilts under weight. Edges |
-| valhalla | Valhalla | valhalla | Small green canyon with man cannons across it, river in the middle that carries you off. Edges |
-| pit | The Pit | pit | Small duel platform on chains over spikes, sides drop away. Edges |
+| id | Name | Idea |
+|---|---|---|
+| last_call | The Last Call | The bar itself: long counter, upper gallery, dance floor. Gimmick: the counter fires bar trays down its length |
+| bazaar | Bazaar After Midnight | Moonlit desert market above a gorge, star pool, roof terrace. Gimmick: a sandstorm gust carries everybody along the square |
+| pier | Last Ride Pier | Seaside funfair on stilts at sunset, big wheel, carousel. Gimmick: the runaway coaster train crosses the deck. Edges |
+| midnight_slice | Midnight Slice | Pizza parlour with an oven as big as a house. Gimmick: lights out, the oven breathes in, then blows |
+| lantern_shrine | Lantern Shrine | Floating islands with a mountain shrine at dawn. Gimmick: the great bell sends out rings of light to jump over. Edges |
+| glass_ceiling | Glass Ceiling | Rainy rooftop offices at night. Gimmick: glass floor panes crack, fall and come back. Edges |
+| concrete_disco | Concrete Disco | Illegal party in an abandoned cooling tower. Gimmick: lit floor tiles launch people on the drop |
+| sublevel_nine | Sublevel Nine | Gallery round an underground reactor. Gimmick: gravity fails, then the core shocks the lower floor |
+| bathtime | Bathtime | Toy-sized on the rim of a full bathtub. Gimmick: the plug is pulled and a whirlpool drags everybody in. Edges |
+| broken_wing | Broken Wing | A crashed cargo plane bridging two icy cliffs. Gimmick: the wing tilts under weight. Edges |
+| geyser_steps | Geyser Steps | Ochre hot-spring terraces in morning steam. Gimmick: geysers throw people between terraces. Edges |
+| the_drop | The Drop | Small duel platform on chains over a furnace shaft. Gimmick: the outer segments fall away. Edges |

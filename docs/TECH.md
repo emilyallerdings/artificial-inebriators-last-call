@@ -64,8 +64,8 @@ owns health, knockouts, scores, drinks and time (`arena.gd`). The Arena is alway
 ## Checks
 ```bash
 tools/check/play.sh last_call jotaro,miku,sans,dedede 90,300 <outdir>                       # pictures of a bot match through a person's view
-tools/check/play.sh dust2 jotaro,miku 60,300 <outdir> --cam=x,y,z,tx,ty,tz                  # free camera, no interface
-tools/check/play.sh pit jotaro,miku 40,60,80 <outdir> --drill=miku:special                  # first seat uses one move over and over on a dummy
-godot --headless --path . -- --match --map=pit --seats=a,b,c,d --time=120 --speed=4         # RESULT line: knockouts, damage
+tools/check/play.sh bazaar jotaro,miku 60,300 <outdir> --cam=x,y,z,tx,ty,tz                  # free camera, no interface
+tools/check/play.sh last_call jotaro,miku 40,60,80 <outdir> --drill=miku:special                  # first seat uses one move over and over on a dummy
+godot --headless --path . -- --match --map=last_call --seats=a,b,c,d --time=120 --speed=4         # RESULT line: knockouts, damage
 godot --headless --path . --import                                                          # after adding files or classes; must print no ERROR
 ```

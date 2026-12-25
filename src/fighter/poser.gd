@@ -17,6 +17,7 @@ const BONES := {
 var sk: Skeleton3D
 var _bones := {} ## joint -> [[bone, parent rest basis inverse, parent rest basis, rest]]
 var _fingers := {"fist_l": [], "fist_r": []}
+var _closed := {} ## How far each hand was closed last time: fingers only move when that changes.
 var _hips_rest := Vector3.ZERO
 var _hips_to_model := Basis.IDENTITY
 var _hips := -1
@@ -82,6 +83,9 @@ func apply(pose: Dictionary) -> void:
 		sk.set_bone_pose_position(_hips, _hips_rest + _hips_to_model * (pose.get("hips_at", Vector3.ZERO) * scale))
 	for side: String in _fingers:
 		var close: float = pose.get(side, Vector3(0.35, 0, 0)).x
+		if absf(close - float(_closed.get(side, -9.0))) < 0.004:
+			continue
+		_closed[side] = close
 		var s := 1.0 if side == "fist_l" else -1.0
 		for e: Array in _fingers[side]:
 			var t := Basis(Vector3.BACK, -s * deg_to_rad(82.0) * close)

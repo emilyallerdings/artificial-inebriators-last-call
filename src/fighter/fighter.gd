@@ -200,7 +200,9 @@ func _physics_process(dt: float) -> void:
 			_remember_buttons(dt)
 		return
 	_timers(dt)
-	target = arena.aimed_at(self)
+	# People need this at once; for everybody else some twenty times a second is enough.
+	if pad or (Engine.get_physics_frames() + seat) % 3 == 0 or not is_instance_valid(target) or not target.alive():
+		target = arena.aimed_at(self)
 	def.tick(self, dt)
 	if cast:
 		cast.tick(dt)

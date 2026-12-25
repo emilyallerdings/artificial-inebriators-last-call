@@ -17,6 +17,10 @@ var _text := ""
 var _text_color := Color.WHITE
 var _text_t := 9.0
 var _feed: Array = []
+var _panel := Control.new() ## Health, moves, score: redrawn some twenty times a second, which looks the same and costs a third.
+var _panel_wait := 0.0
+var _on: Control = self ## What the drawing helpers draw on.
+var _hidden := {} ## seat -> [behind a wall, time to look again]
 
 
 func setup(v: View) -> void:
@@ -25,6 +29,11 @@ func setup(v: View) -> void:
 	arena = v.arena
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
+	_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_panel.set_anchors_preset(PRESET_FULL_RECT)
+	_panel.draw.connect(_draw_panel)
+	_panel_wait = 0.012 * f.seat
+	add_child(_panel)
 	arena.announced.connect(func(t: String, c: Color) -> void: say(t, c))
 	arena.knocked_out.connect(_ko)
 
@@ -57,6 +66,7 @@ func _who(x: Fighter) -> String:
 func on_hit(h: Dictionary) -> void:
 	if h.v == f.seat:
 		_hurt = clampf(_hurt + h.d * 0.05, 0.0, 1.0)
+		_panel_wait = 0.0
 	if h.a == f.seat and h.v != f.seat:
 		_mark = 1.0
 		_mark_big = h.l
@@ -72,6 +82,10 @@ func _process(dt: float) -> void:
 		e[5] += dt
 	_feed = _feed.filter(func(e: Array) -> bool: return e[5] < 4.5)
 	queue_redraw()
+	_panel_wait -= dt
+	if _panel_wait <= 0.0:
+		_panel_wait = 0.045
+		_panel.queue_redraw()
 
 
 func _u(x: float) -> float:
@@ -80,29 +94,41 @@ func _u(x: float) -> float:
 
 func _label(font: Font, at: Vector2, text: String, px: float, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, wide := -1.0) -> void:
 	var s := int(_u(px))
-	draw_string_outline(font, at, text, align, wide, s, int(maxf(_u(px * 0.16), 2.0)), Color(0.04, 0.03, 0.07, color.a * 0.8))
-	draw_string(font, at, text, align, wide, s, color)
+	_on.draw_string_outline(font, at, text, align, wide, s, int(maxf(_u(px * 0.16), 2.0)), Color(0.04, 0.03, 0.07, color.a * 0.8))
+	_on.draw_string(font, at, text, align, wide, s, color)
 
 
 func _bar(r: Rect2, share: float, color: Color, back := INK) -> void:
 	var skew := r.size.y * 0.45
-	var shape := func(w: float) -> PackedVector2Array:
-		return PackedVector2Array([r.position + Vector2(skew, 0), r.position + Vector2(skew + w, 0), r.position + Vector2(w, r.size.y), r.position + Vector2(0, r.size.y)])
-	draw_colored_polygon(shape.call(r.size.x), back)
+	if back.a > 0.0:
+		_slab(r, skew, r.size.x, back)
 	if share * r.size.x > 1.0:
-		draw_colored_polygon(shape.call(r.size.x * share), color)
+		_slab(r, skew, r.size.x * share, color)
+
+
+func _slab(r: Rect2, skew: float, w: float, color: Color) -> void:
+	var p := r.position
+	_on.draw_primitive(PackedVector2Array([p + Vector2(skew, 0), p + Vector2(skew + w, 0), p + Vector2(w, r.size.y), p + Vector2(0, r.size.y)]),
+		PackedColorArray([color, color, color, color]), PackedVector2Array())
 
 
 func _draw() -> void:
 	if arena.phase == Arena.Phase.OVER:
 		_words()
 		return
-	var m := _u(44.0)
 	if _hurt > 0.01:
 		for i in 6:
 			draw_rect(Rect2(Vector2.ZERO, size).grow(-_u(9.0) * i), Color(0.9, 0.05, 0.1, _hurt * 0.13 * (6 - i) / 3.0), false, _u(10.0))
 	_names()
 	_reticle()
+	_words()
+
+
+func _draw_panel() -> void:
+	if arena.phase == Arena.Phase.OVER:
+		return
+	_on = _panel
+	var m := _u(44.0)
 	# Health, bottom left
 	var share := clampf(f.health / f.def.max_health(), 0.0, 1.0)
 	var hp := Rect2(m, size.y - m - _u(30), _u(360), _u(26))
@@ -113,7 +139,7 @@ func _draw() -> void:
 	_label(SEMI, hp.position + Vector2(_u(78), -_u(12)), f.def.name, 26, f.color())
 	_moves(m)
 	_top()
-	_words()
+	_on = self
 
 
 func _moves(m: float) -> void:
@@ -124,11 +150,11 @@ func _moves(m: float) -> void:
 	var full := f.ult >= 100.0
 	var at := Vector2(x, y - r * 0.35)
 	var big := r * 1.35
-	draw_circle(at, big, INK)
-	draw_arc(at, big * 0.88, -PI * 0.5, -PI * 0.5 + TAU * f.ult / 100.0, 48, f.def.color, _u(8.0), true)
+	_on.draw_circle(at, big, INK)
+	_on.draw_arc(at, big * 0.88, -PI * 0.5, -PI * 0.5 + TAU * f.ult / 100.0, 48, f.def.color, _u(8.0), true)
 	if full:
 		var p := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
-		draw_circle(at, big * 0.74, Color(f.def.color, 0.55 + 0.35 * p))
+		_on.draw_circle(at, big * 0.74, Color(f.def.color, 0.55 + 0.35 * p))
 	_center(at, f.def.ult.icon if full and f.def.ult else "%d" % int(f.ult), 40 if full else 32, Color.WHITE)
 	x -= big + r * 1.35
 	for slot: int in [2, 1]:
@@ -136,12 +162,12 @@ func _moves(m: float) -> void:
 		if mv:
 			var wait: float = f.cooldowns[slot]
 			at = Vector2(x, y)
-			draw_circle(at, r, INK)
+			_on.draw_circle(at, r, INK)
 			if wait > 0.0:
-				draw_arc(at, r * 0.88, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - wait / f.cooldown_full[slot]), 40, Color(1, 1, 1, 0.55), _u(5.0), true)
+				_on.draw_arc(at, r * 0.88, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - wait / f.cooldown_full[slot]), 40, Color(1, 1, 1, 0.55), _u(5.0), true)
 				_center(at, "%d" % ceili(wait), 32, Color(1, 1, 1, 0.75))
 			else:
-				draw_arc(at, r * 0.88, 0, TAU, 40, f.def.color, _u(5.0), true)
+				_on.draw_arc(at, r * 0.88, 0, TAU, 40, f.def.color, _u(5.0), true)
 				_center(at, mv.icon, 30, Color.WHITE)
 		x -= r * 2.35
 
@@ -149,7 +175,7 @@ func _moves(m: float) -> void:
 func _center(at: Vector2, text: String, px: float, color: Color) -> void:
 	var s := int(_u(px))
 	var w := BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s)
-	draw_string(BOLD, at + Vector2(-w.x * 0.5, s * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)
+	_on.draw_string(BOLD, at + Vector2(-w.x * 0.5, s * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)
 
 
 func _reticle() -> void:
@@ -171,13 +197,23 @@ func _names() -> void:
 			continue
 		var top := v.get_global_transform_interpolated().origin + Vector3.UP * (v.def.height * v.size() + 0.35)
 		var far := view.cam.global_position.distance_to(top)
-		if view.cam.is_position_behind(top) or far > 45.0 or arena.wall_between(view.cam.global_position, v.center()):
+		if view.cam.is_position_behind(top) or far > 45.0 or _behind_wall(v):
 			continue
 		var at := view.cam.unproject_position(top) * (size / Vector2(view.port.size))
 		var w := _u(lerpf(120.0, 60.0, clampf(far / 30.0, 0, 1)))
 		_bar(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v.health / v.def.max_health(), v.color())
 		if far < 26.0:
 			_label(SEMI, at - Vector2(w, _u(15)), _who(v), 21, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)
+
+
+## Looked up ten times a second for each person.
+func _behind_wall(v: Fighter) -> bool:
+	var now := Time.get_ticks_msec()
+	var known: Array = _hidden.get(v.seat, [false, 0])
+	if now >= known[1]:
+		known = [arena.wall_between(view.cam.global_position, v.center()), now + 90 + v.seat * 5]
+		_hidden[v.seat] = known
+	return known[0]
 
 
 func _top() -> void:

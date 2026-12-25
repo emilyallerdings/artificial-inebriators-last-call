@@ -21,8 +21,6 @@ var _slow := 0.0
 var _warm := 3.0
 var _dead_for := {}
 var _swap := 0.0
-var _turn := 0
-var _turn_dt := [0.0, 0.0]
 
 
 func setup(arena_: Arena) -> void:
@@ -136,8 +134,6 @@ func _quality() -> void:
 					g.visibility_range_end = l[1]
 	for v in views:
 		RenderingServer.viewport_set_measure_render_time(v.port.get_viewport_rid(), true)
-		if n > 2:
-			v.hud.set_process(false)
 
 
 func _weight(l: Light3D) -> float:
@@ -183,15 +179,6 @@ func _notification(what: int) -> void:
 func _process(dt: float) -> void:
 	_keep_up(dt)
 	_swap -= dt
-	# With many views the interfaces take turns: thirty times a second is plenty for numbers.
-	if views.size() > 2:
-		_turn = 1 - _turn
-		_turn_dt[0] += dt
-		_turn_dt[1] += dt
-		for i in views.size():
-			if i % 2 == _turn:
-				views[i].hud._process(_turn_dt[_turn])
-		_turn_dt[_turn] = 0.0
 	for i in views.size():
 		var own := people[i]
 		var v := views[i]

@@ -133,6 +133,10 @@ func _profile() -> void:
 	time.call("body animate (8 x 60)", 480.0, func() -> void: f.body.animate(1.0 / 60.0, Vector3(6, 0, 0), "ground", 0.0))
 	time.call("body fade", 480.0, func() -> void: f.body.fade(0.0))
 	time.call("fighter tick (8 x 60)", 480.0, func() -> void: f._physics_process(1.0 / 60.0))
+	time.call("  _timers", 480.0, func() -> void: f._timers(0.0))
+	time.call("  _own_tick", 480.0, func() -> void: f._own_tick(1.0 / 60.0))
+	time.call("  _show", 480.0, func() -> void: f._show(1.0 / 60.0))
+	time.call("  _remember_buttons", 480.0, func() -> void: f._remember_buttons(0.0))
 	time.call("def tick", 480.0, func() -> void: f.def.tick(f, 1.0 / 60.0))
 	time.call("map tick", 60.0, func() -> void: a.map.tick(1.0 / 60.0))
 	time.call("path", 16.0, func() -> void: a.path(f.global_position, a.fighters[0].global_position))
@@ -145,10 +149,10 @@ func _profile() -> void:
 	var h := v.hud
 	h.set_process(false)
 	var parts := func() -> void:
-		for part: String in ["_names", "_reticle", "_moves", "_top", "_words"]:
+		for part: String in ["_names", "_reticle", "_words"]:
 			var t := Time.get_ticks_usec()
 			for i in 10:
-				h.callv(part, [44.0] if part == "_moves" else [])
+				h.callv(part, [])
 			print("  interface %-24s %7.0f us" % [part, (Time.get_ticks_usec() - t) / 10.0])
 	h.draw.connect(parts, CONNECT_ONE_SHOT)
 	h.queue_redraw()
@@ -168,7 +172,7 @@ func _toggle() -> void:
 		print("  %-26s %.1f ms a frame" % [what, (Time.get_ticks_usec() - t) / 1000.0 / (Engine.get_frames_drawn() - n)])
 	await rate.call("everything")
 	menus.split.set_process(false)
-	await rate.call("interfaces drawn, not redone")
+	await rate.call("split script off")
 	for v in menus.split.views:
 		v.hud.visible = false
 	await rate.call("no interface")

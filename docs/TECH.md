@@ -1,0 +1,71 @@
+# How the game is built
+
+Godot 4.7.2, GDScript. Small on purpose: a fighter is one script, a map is one script, everything else is shared.
+
+| Path | What |
+|---|---|
+| `src/core/` | `game.gd` (autoload Game: seats, rules, settings, roster and map lists), `sfx.gd` (autoload Sfx: all sound by event name), `pad.gd` (one person's controls), `intent.gd` (what a brain wants), `type.gd` (fonts) |
+| `src/fighter/` | `fighter_def.gd` (base of a fighter script), `fighter.gd` (movement, states, being hit), `move.gd` + `cast.gd` (attacks), `body.gd` + `poser.gd` + `clip.gd` (looks and posed animation) |
+| `src/arena/` | `arena.gd` (match rules, hits, knockouts, drinks, messages between machines), `arena_map.gd` (map base and building kit), `shot.gd`, `thing.gd`, `loose_prop.gd`, `jump_pad.gd` |
+| `src/view/` | `view.gd` (camera per person), `hud.gd` |
+| `src/ai/bot.gd` | Computer players: they fill in the same Intent a pad does |
+| `src/fx/fx.gd` | Shared effects |
+| `src/roster/<id>.gd` | One fighter each |
+| `src/maps/<id>.gd` | One map each |
+| `src/ui/`, `src/net/`, `src/update/` | Menus, online, updater |
+| `tools/check/` | `play.sh` (bot match with pictures), `showcase.sh` (posed picture), `match_check.gd` |
+
+## A fighter
+Copy the way `src/roster/jotaro.gd` does it. `extends FighterDef`, fill in fields in `setup()`: name, tagline, role, weight, color, height,
+radius, speed, stance, gait, `attack` (array of Moves, the string), `special`, `trick`, `ult`. `dress(f, body)` puts weapons in hands
+(`body.attach("knife")`, `"gun"` hold for firearms).
+
+A **Move** is a timeline: `Move.new("Name", "One plain sentence.").time(length, cancel_after).with({...}).at(t, func(c: Cast): ...)`,
+plus `.during(from, to, func(c, dt))`, `.every(from, step, count, func(c, i))`, `.after(func(c))`. Fields: see `move.gd`. Set `reach`
+(and `reach_min`) honestly, bots use it. `icon` is one to five letters or a symbol that exists in Barlow Condensed.
+
+The **Cast** `c` is the toolbox: `melee`, `blast`, `line`, `shoot`, `thing`, `dash`, `hop`, `lunge`, `sound`, `voice`, `fx()`, `aim()`, `flat()`,
+`c.f` (the fighter), `c.target`, `c.arena`, `c.rng`, `c.data`, `c.charge`. Hit fields are listed in `cast.gd`.
+
+Rules that keep online play right:
+- **Every machine runs every timeline.** `melee/blast/line/hit` only count on the owner's machine by themselves, so call them normally and don't
+  put anything visible inside `if c.mine()`. `melee()` returns who was hit **only on the owner's machine**: effects on the victim
+  go into the hit (`buff`, `hold`, `tag` + `on_hit`), which is sent to everybody.
+- Random numbers that matter come from `c.rng`, never `randf()`.
+- What a fighter remembers goes into `f.mem` (cleared on respawn), never into the def, which everybody playing that fighter shares.
+  Nodes made in `dress()` go in `f.set_meta()`.
+- `c.f.buff(id, secs, fields)` from a timeline runs on every machine, so it just works.
+- Moving other people only through hits (knock, `dir`, `hold`). Never set another fighter's position.
+- Check `is_instance_valid()` in anything that runs later than the cast.
+
+Budget and feel: see the table in DESIGN.md. Knock 10 and up launches; 13-15 is a normal finisher, 19-22 the biggest special, up to 26 for an
+ultimate. Every attack needs: a wind-up pose you can read, a fast strike pose, a held follow-through, an effect in the fighter's
+colour, a sound. Different body language for everybody: own stance, own gait, own attack poses. No two fighters may share clips.
+
+### Poses
+`Clip.make(length, [[time, pose, ease], ...])`; joints and angles are explained in `clip.gd`. Fighters face forward; `arm_r: [90, 0]` points
+ahead, `[180, 0]` up, `[0, 90]` out to the side; `fore_r` bends the elbow; `chest: [lean, turn]`. The upper body plays over running legs
+unless a key uses `hips_at`, `leg_*`, `shin_*`; then the whole body plays it.
+
+## A map
+`extends ArenaMap`, override `build()` (and `start()`/`tick()` for the gimmick). See `src/maps/last_call.gd`. Set title, info, size, orbit,
+kill_y, spawns (8), drink_spots (3), king_spots (3+). Build with the helpers: `box`, `slab`, `cyl`, `ball`, `ramp`, `stairs`, `mat("Name", tint,
+metres)`, `glow`, `paint`, `lamp`, `spot`, `sun`, `sky`, `bounce`, `dust`, `sign_text`, `loose("keg"|"crate"|"stool")`, `jump_pad`, `prop`.
+- `sky()` uses ACES tone mapping at exposure 1: keep emission of big surfaces below 0.5 and spot energy below about 10, or it washes out.
+- Gimmicks run off `time` (the same on every machine). Hits from the map only through `arena.map_hit()`, which only acts on the host. Pushing
+  people (wind, whirlpool, belts): change `f.velocity` only for `f.is_local` fighters. Warn 2 s before with `arena.announced.emit(...)`.
+- Materials in `assets/materials` (file names before the underscore). Break up big surfaces: trim, skirting, pillars, props in groups, decals.
+- At least 4.2 m of headroom under anything you can walk under, doorways at least 3 m wide, ramps under 40 degrees.
+
+## Online
+Each person's own machine runs their fighter (host runs the bots). Positions go out 30 times a second. Hits are reported to the host, which
+owns health, knockouts, scores, drinks and time (`arena.gd`). The Arena is always `/root/Main/.../Arena` at the same path on all machines.
+
+## Checks
+```bash
+tools/check/play.sh last_call jotaro,miku,sans,dedede 90,300 <outdir>                       # pictures of a bot match through a person's view
+tools/check/play.sh dust2 jotaro,miku 60,300 <outdir> --cam=x,y,z,tx,ty,tz                  # free camera, no interface
+tools/check/play.sh pit jotaro,miku 40,60,80 <outdir> --drill=miku:special                  # first seat uses one move over and over on a dummy
+godot --headless --path . -- --match --map=pit --seats=a,b,c,d --time=120 --speed=4         # RESULT line: knockouts, damage
+godot --headless --path . --import                                                          # after adding files or classes; must print no ERROR
+```

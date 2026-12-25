@@ -49,6 +49,31 @@ func _ready() -> void:
 			v.setup(arena, arena.fighters[i])
 	await get_tree().create_timer(0.3).timeout
 	arena.begin.rpc()
+	if Game.args.has("drill"):
+		_drill()
+
+
+## Drill: seat 0 uses one move whenever it can, everybody else stands still in front of it.
+func _drill() -> void:
+	var what: PackedStringArray = str(Game.args.drill).split(":")
+	var slot := ["attack", "special", "trick", "ult"].find(what[1] if what.size() > 1 else "attack")
+	var me := arena.fighters[0]
+	var at := arena.map.drink_spots[0]
+	for i in range(1, arena.fighters.size()):
+		var d := arena.fighters[i]
+		d.bot = null
+		d.global_position = at + Vector3(i * 1.4 - 1.4, 0.1, -1.6)
+	me.bot = null
+	me.global_position = at + Vector3(0, 0.1, float(Game.args.get("far", "1.2")))
+	me.intent.yaw = 0.0
+	while is_inside_tree():
+		await get_tree().physics_frame
+		me.intent.yaw = 0.0
+		me.intent.pitch = -0.05
+		if slot == 3:
+			me.ult = maxf(me.ult, 100.0) if me.cast == null else me.ult
+		var bit: int = [Intent.ATTACK, Intent.SPECIAL, Intent.TRICK, Intent.ULT][slot]
+		me.intent.set_buttons(bit if frame % 50 < int(Game.args.get("hold", "4")) else 0)
 
 
 func _process(_dt: float) -> void:

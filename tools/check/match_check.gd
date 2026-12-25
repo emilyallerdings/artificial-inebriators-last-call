@@ -15,6 +15,10 @@ func _ready() -> void:
 	Game.rules.minutes = float(a.get("time", "60")) / 60.0
 	Game.seats.clear()
 	for id: String in str(a.get("seats", "jotaro,jotaro,jotaro,jotaro")).split(","):
+		if id != "random" and Game.def(id) == null:
+			printerr("ERROR: there is no fighter called ", id)
+			get_tree().quit(1)
+			return
 		Game.seats.append(Game.seat(Game.Kind.BOT, id, {"level": 1}))
 	for s in str(a.get("shots", "")).split(",", false):
 		shots.append(int(s))

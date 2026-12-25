@@ -40,7 +40,7 @@ static func _sprite(size: Vector2, color: Color, add: bool, tex: Texture2D) -> Q
 
 static func dot() -> Texture2D:
 	if _dot == null:
-		_dot = _soft(0.15)
+		_dot = _soft(0.04)
 	return _dot
 
 
@@ -312,7 +312,7 @@ func hit(v: Fighter, a: Fighter, h: Dictionary) -> void:
 	var big: bool = h.l
 	if h.d > 0.5:
 		sparks(at, dir, color, 22 if big else 9, 17.0 if big else 10.0)
-		burst(at, {"count": 1, "speed": 0.0, "color": _hot(color.lerp(Color.WHITE, 0.5), 3.0), "size": 2.6 if big else 1.2, "life": 0.09, "gravity": 0.0})
+		burst(at, {"count": 1, "speed": 0.0, "color": _hot(color.lerp(Color.WHITE, 0.3), 1.1), "size": 2.4 if big else 1.1, "life": 0.09, "gravity": 0.0})
 		light(at, color, 7.0 if big else 2.5, 7.0 if big else 4.0, 0.16)
 	if big:
 		ring(at, 2.4, color, 0.28, dir)

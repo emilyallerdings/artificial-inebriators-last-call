@@ -47,6 +47,7 @@ var _king_left := 20.0
 var _king_points := {}
 var _send := 0
 var _second := 0.0
+var _drift := 0.0 ## How far this machine's clock is behind the host's.
 
 
 func _enter_tree() -> void:
@@ -112,17 +113,21 @@ func begin() -> void:
 func _physics_process(dt: float) -> void:
 	if phase != Phase.FIGHT:
 		return
-	clock += dt
-	left = maxf(left - dt, 0.0)
-	map.time += dt
-	map.tick(dt)
+	# A clock that is off runs a little faster or slower until it is right, so nothing on the map happens twice.
+	var step := dt * (1.0 + clampf(_drift * 2.0, -0.3, 0.3))
+	_drift -= step - dt
+	clock += step
+	left = maxf(left - step, 0.0)
+	map.time += step
+	map.tick(step)
 	_send += 1
 	if _send % 2 == 0 and multiplayer.get_peers().size() > 0:
-		var out := []
+		var out := PackedByteArray()
 		for f in fighters:
 			if f.is_local:
-				out.append(f.pack())
-		states.rpc(out)
+				out.append_array(f.pack())
+		if not out.is_empty():
+			states.rpc(out)
 	_touch_drink()
 	if host():
 		_host_tick(dt)
@@ -230,13 +235,51 @@ func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_hit(h: Dictionary) -> void:
 	if host():
-		_judge(h)
+		var ok := _clean_hit(h)
+		if not ok.is_empty() and _from(ok.a):
+			_judge(ok)
+
+
+## What another machine says it hit: only known fields, of the right kind, with sane numbers. Empty if it makes no sense.
+func _clean_hit(h: Dictionary) -> Dictionary:
+	if not (h.get("a") is int and h.get("v") is int and h.get("k") is Vector3 and _number(h.get("d")) and _number(h.get("st"))):
+		return {}
+	if by_seat(h.a) == null or by_seat(h.v) == null or h.a == h.v or not (h.k as Vector3).is_finite():
+		return {}
+	var out := {"a": h.a, "v": h.v, "d": clampf(h.d, 0.0, 90.0), "k": (h.k as Vector3).limit_length(80.0), "st": clampf(h.st, 0.0, 3.0),
+		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true}
+	for key: String in ["t", "w", "snd"]:
+		if h.get(key) is String:
+			out[key] = (h[key] as String).left(60)
+	if _number(h.get("h")):
+		out.h = clampf(h.h, 0.0, 5.0)
+	var b: Variant = h.get("b")
+	if b is Array and b.size() >= 2 and b[0] is String and _number(b[1]):
+		var fields: Dictionary = b[2] if b.size() > 2 and b[2] is Dictionary else {}
+		var good := {}
+		for f: Variant in fields:
+			if fields[f] is bool or fields[f] is Color or fields[f] is String:
+				good[f] = fields[f]
+			elif _number(fields[f]):
+				good[f] = clampf(fields[f], 0.0, 20.0)
+		out.b = [b[0], clampf(b[1], 0.0, 30.0), good]
+	return out
+
+
+static func _number(x: Variant) -> bool:
+	return (x is float or x is int) and is_finite(x)
+
+
+## Whether the message being handled may speak for this seat: from its owner or the host.
+func _from(seat: int) -> bool:
+	var who := multiplayer.get_remote_sender_id()
+	return by_seat(seat) != null and (who <= 1 or who == multiplayer.get_unique_id() or who == _owner_of(seat))
 
 
 ## Host: what a hit really does.
 func _judge(h: Dictionary) -> void:
 	var v := by_seat(h.v)
-	if v == null or not v.alive() or v.safe > 0.0 or phase != Phase.FIGHT:
+	if v == null or not v.alive() or v.safe > 0.0 or phase != Phase.FIGHT or not (h.k as Vector3).is_finite():
 		return
 	var d: float = h.d * v.stat("taken")
 	var knock: Vector3 = h.k
@@ -336,8 +379,10 @@ func report_splat(f: Fighter, at: Vector3, n: Vector3, speed: float) -> void:
 @rpc("any_peer", "call_local", "reliable")
 func _splat(seat: int, at: Vector3, n: Vector3, speed: float) -> void:
 	var v := by_seat(seat)
-	if not host() or v == null or not v.alive():
+	if not host() or not _from(seat) or not v.alive() or phase != Phase.FIGHT or not (at.is_finite() and n.is_finite()):
 		return
+	n = n.limit_length(1.0)
+	speed = clampf(speed, 0.0, 60.0)
 	show_splat.rpc(seat, at, n, speed)
 	var by := v.last_hit_by if clock - v.last_hit_time < 6.0 else -1
 	var hp := maxf(v.health - 6.0, 0.0)
@@ -373,7 +418,7 @@ func report_fall(f: Fighter) -> void:
 @rpc("any_peer", "call_local", "reliable")
 func _fell(seat: int) -> void:
 	var v := by_seat(seat)
-	if host() and v and v.alive():
+	if host() and _from(seat) and v.alive():
 		_ko(seat, v.last_hit_by if clock - v.last_hit_time < 6.0 else -1, Vector3.ZERO, "fall")
 
 
@@ -487,7 +532,7 @@ func _touch_drink() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _ask_drink(seat: int) -> void:
-	if host() and not drink.is_empty():
+	if host() and _from(seat) and not drink.is_empty() and by_seat(seat).alive() and by_seat(seat).global_position.distance_to(drink.at) < 7.0:
 		drank.rpc(seat, drink.kind)
 
 
@@ -536,12 +581,22 @@ func set_scores(s: Array) -> void:
 # --- Messages between machines ---------------------------------------------------------------------------------------
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func states(list: Array) -> void:
-	var from := multiplayer.get_remote_sender_id()
-	for a: Array in list:
-		var f := by_seat(a[0])
-		if f and not f.is_local and _owner_of(f.seat) == from:
-			f.unpack(a)
+func states(all: PackedByteArray) -> void:
+	for at in range(0, all.size() - Fighter.PACKED + 1, Fighter.PACKED):
+		var f := by_seat(all[at])
+		if f and not f.is_local and _from(f.seat):
+			f.unpack(all, at)
+
+
+## A person left: from now on a bot on the host's machine plays that fighter. Called on every machine.
+func take_over(seat: int) -> void:
+	Game.seats[seat].merge({"kind": Game.Kind.BOT, "peer": 1, "level": 1}, true)
+	var f := by_seat(seat)
+	if f == null or f.is_local or not host():
+		return
+	f.is_local = true
+	f.pad = null
+	f.bot = Bot.new(f, 1)
 
 
 func _owner_of(seat: int) -> int:
@@ -551,30 +606,38 @@ func _owner_of(seat: int) -> int:
 
 @rpc("authority", "call_remote", "unreliable")
 func sync_clock(clock_: float, left_: float) -> void:
-	clock = clock_
-	left = left_
-	map.time = clock_
+	_drift = clock_ - clock
+	if absf(_drift) > 0.5:
+		clock = clock_
+		left = left_
+		map.time = clock_
+		_drift = 0.0
 
 
 @rpc("any_peer", "call_local", "reliable")
 func cast_move(seat: int, slot: int, step: int, pos: Vector3, yaw: float, pitch: float, target_seat: int, roll: int) -> void:
+	if not _from(seat) or slot < 0 or slot > 3 or step < 0 or not (pos.is_finite() and is_finite(yaw) and is_finite(pitch)):
+		return
 	by_seat(seat).begin_cast(slot, step, pos, yaw, pitch, target_seat, roll, hash([seat, roll]))
 
 
 @rpc("any_peer", "call_local", "reliable")
 func release(seat: int) -> void:
 	var f := by_seat(seat)
-	if f.cast:
+	if _from(seat) and f.cast:
 		f.cast.released = true
 
 
 @rpc("any_peer", "call_local", "reliable")
 func show_dodge(seat: int, dir: Vector3) -> void:
-	by_seat(seat).begin_dodge(dir)
+	if _from(seat) and dir.is_finite():
+		by_seat(seat).begin_dodge(dir.limit_length(1.0))
 
 
 @rpc("any_peer", "call_local", "unreliable")
 func show_jump(seat: int, second: bool) -> void:
+	if not _from(seat):
+		return
 	var f := by_seat(seat)
 	f.body.squash(0.28)
 	Sfx.at("jump", f.global_position, -9.0, 1.15 if second else 1.0)
@@ -583,6 +646,8 @@ func show_jump(seat: int, second: bool) -> void:
 
 @rpc("any_peer", "call_local", "unreliable")
 func show_bounce(seat: int, at: Vector3) -> void:
+	if not _from(seat) or not at.is_finite():
+		return
 	by_seat(seat).body.squash(-0.3)
 	fx.dust(at, 12)
 	Sfx.at("land", at, 0.0, 0.8)
@@ -598,13 +663,13 @@ func add_shot(c: Cast, key: String, o: Dictionary) -> Shot:
 
 @rpc("any_peer", "call_local", "reliable")
 func end_shot(key: String, at: Vector3, normal: Vector3) -> void:
-	if shots.has(key):
+	if shots.has(key) and at.is_finite() and normal.is_finite() and (_from(shots[key].owner_f.seat) or _from(shots[key].cast.f.seat)):
 		shots[key].end(at, normal)
 
 
 @rpc("any_peer", "call_local", "reliable")
 func bat_shot(key: String, seat: int, dir: Vector3) -> void:
-	if shots.has(key):
+	if shots.has(key) and _from(seat) and dir.is_finite():
 		shots[key].batted(by_seat(seat), dir)
 		Sfx.at("metal_hit", shots[key].global_position)
 
@@ -619,7 +684,7 @@ func add_thing(c: Cast, key: String, o: Dictionary) -> Thing:
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func move_thing(key: String, at: Vector3, vel: Vector3) -> void:
-	if things.has(key):
+	if things.has(key) and _from(things[key].cast.f.seat) and at.is_finite() and vel.is_finite():
 		things[key].global_position = at
 		things[key].velocity = vel
 
@@ -628,7 +693,7 @@ func move_thing(key: String, at: Vector3, vel: Vector3) -> void:
 func hurt_thing(key: String, dmg: float) -> void:
 	if things.has(key):
 		var t: Thing = things[key]
-		t.health -= dmg
+		t.health -= clampf(dmg, 0.0, 200.0) if is_finite(dmg) else 0.0
 		fx.sparks(t.global_position + Vector3.UP * 0.5, Vector3.UP, Color.WHITE, 6)
 		if t.health <= 0.0:
 			t.finish()
@@ -636,7 +701,8 @@ func hurt_thing(key: String, dmg: float) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func throw_prop(i: int, seat: int, dir: Vector3) -> void:
-	loose[i].fly(by_seat(seat), dir)
+	if i >= 0 and i < loose.size() and _from(seat) and dir.is_finite():
+		loose[i].fly(by_seat(seat), dir)
 
 
 # --- Bots' feet ------------------------------------------------------------------------------------------------------

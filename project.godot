@@ -19,6 +19,7 @@ buses/default_bus_layout="res://src/core/buses.tres"
 
 Game="*res://src/core/game.gd"
 Sfx="*res://src/core/sfx.gd"
+Net="*res://src/net/net.gd"
 
 [display]
 

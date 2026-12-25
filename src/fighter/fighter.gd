@@ -11,6 +11,7 @@ const DODGE_SPEED := 19.0
 const DODGE_TIME := 0.24
 const DODGE_EVERY := 1.1
 const SPLAT_SPEED := 13.0
+const PACKED := 29 ## Bytes per fighter in Arena.states.
 
 var def: FighterDef
 var arena: Arena
@@ -61,6 +62,7 @@ var _fall := 0.0
 var _step_phase := 0.0
 var _net_pos := Vector3.ZERO
 var _net_vel := Vector3.ZERO
+var _told := 0 ## Hits, knockouts and respawns so far: news from before the last one is old and ignored.
 var _shape := CollisionShape3D.new()
 
 
@@ -501,6 +503,7 @@ static var _ROLL := Clip.make(0.34, [
 ## Every machine, with what the host decided.
 func take(h: Dictionary) -> void:
 	var by := arena.by_seat(h.a)
+	_told += 1
 	health = h.hp
 	last_hit_by = h.a if h.a >= 0 else last_hit_by
 	last_hit_time = arena.clock
@@ -544,11 +547,13 @@ func take(h: Dictionary) -> void:
 				facing = atan2(-to.x, -to.z)
 		elif state == S.LAUNCHED:
 			velocity += (h.k as Vector3) * 0.5 + Vector3.UP * 2.0
+	_net_vel = velocity
 	if h.d > 4.0 and h.hp > 0.0 and randf() < 0.3:
 		Sfx.voice(self, def.id, "hurt")
 
 
 func die(vel: Vector3) -> void:
+	_told += 1
 	stop_cast()
 	state = S.DEAD
 	velocity = vel
@@ -561,8 +566,10 @@ func die(vel: Vector3) -> void:
 
 func spawn(at: Vector3, yaw: float) -> void:
 	stop_cast()
+	_told += 1
 	global_position = at
 	_net_pos = at
+	_net_vel = Vector3.ZERO
 	velocity = Vector3.ZERO
 	state = S.FREE
 	health = def.max_health()
@@ -589,27 +596,54 @@ func spawn(at: Vector3, yaw: float) -> void:
 
 # --- Other machines' fighters ----------------------------------------------------------------------------------------
 
-func pack() -> Array:
-	return [seat, global_position, velocity, intent.yaw, intent.pitch, facing, state, dodge_t, safe, is_on_floor()]
+func pack() -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(PACKED)
+	b[0] = seat
+	b[1] = _told & 0xff
+	for i in 3:
+		b.encode_float(2 + i * 4, global_position[i])
+		b.encode_half(14 + i * 2, velocity[i])
+	b.encode_half(20, wrapf(intent.yaw, -PI, PI))
+	b.encode_half(22, intent.pitch)
+	b.encode_half(24, wrapf(facing, -PI, PI))
+	b[26] = state | (8 if is_on_floor() else 0)
+	b[27] = int(clampf(dodge_t, 0.0, 2.5) * 100.0)
+	b[28] = int(clampf(safe, 0.0, 2.5) * 100.0)
+	return b
 
 
-func unpack(a: Array) -> void:
-	_net_pos = a[1]
-	_net_vel = a[2]
-	velocity = a[2]
-	intent.yaw = a[3]
-	intent.pitch = a[4]
-	facing = a[5]
-	if state != S.DEAD and state != S.HELD:
-		state = a[6]
-	dodge_t = a[7]
-	safe = a[8]
-	_was_floor = a[9]
+func unpack(b: PackedByteArray, at: int) -> void:
+	var pos := Vector3(b.decode_float(at + 2), b.decode_float(at + 6), b.decode_float(at + 10))
+	var vel := Vector3(b.decode_half(at + 14), b.decode_half(at + 16), b.decode_half(at + 18))
+	var look := Vector3(b.decode_half(at + 20), b.decode_half(at + 22), b.decode_half(at + 24))
+	if not (pos.is_finite() and vel.is_finite() and look.is_finite()) or pos.length() > 2000.0 or state == S.DEAD:
+		return
+	# Sent before its owner knew about the last hit or respawn: old news.
+	var ahead := wrapi(b[at + 1] - _told, -128, 128)
+	if ahead < 0:
+		return
+	_net_pos = pos
+	_net_vel = vel
+	velocity = vel
+	intent.yaw = look.x
+	intent.pitch = look.y
+	facing = look.z
+	var st := b[at + 26] & 7
+	if st < S.DEAD:
+		if state == S.HELD and st != S.HELD:
+			held_by = null
+		state = st as S
+	dodge_t = b[at + 27] * 0.01
+	safe = b[at + 28] * 0.01
+	_was_floor = b[at + 26] & 8 != 0
 
 
 func _follow(dt: float) -> void:
 	if state == S.HELD:
 		return
+	if state == S.LAUNCHED:
+		_net_vel.y -= GRAVITY * 0.85 * dt
 	_net_pos += _net_vel * dt
 	if global_position.distance_to(_net_pos) > 5.0:
 		global_position = _net_pos

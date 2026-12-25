@@ -7,7 +7,7 @@ by the owner.** Nothing homemade: no generated models, weapons, textures, icons,
 ## Folders
 | Path | What |
 |---|---|
-| `assets/fighters/<id>.glb` | One fighter's body. Extra bodies: `<id>_<thing>.glb` (`jotaro_star_platinum`, `kira_killer_queen`, `ae86_asgore`, `verity_true`) |
+| `assets/fighters/<id>.glb` | One fighter's body. Extra bodies: `<id>_<thing>.glb` (`jotaro_star_platinum`, `kira_killer_queen`, `ae86_asgore`) |
 | `assets/weapons/<thing>.glb` | Held things and thrown things |
 | `assets/npc/<thing>.glb` | Reimu, Gopnik, SCP-173, rat |
 | `assets/audio/voice/<id>/<event>_<n>.ogg` | A fighter's recorded lines |
@@ -25,7 +25,7 @@ by the owner.** Nothing homemade: no generated models, weapons, textures, icons,
   so bone roll does not matter, but the rest pose does.
 - 2,000-40,000 triangles, textures at most 2048 px, one skin. Real PBR materials: base colour, roughness, metallic,
   normal map where it helps, emission for things that glow. Unlit or plastic-looking downloads get sensible roughness (about 0.6-0.9).
-- Vehicles and orbs (`ae86`, `verity`) have no skeleton; moving parts are separate named nodes (`Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`).
+- Vehicles and orbs (`ae86`) have no skeleton; moving parts are separate named nodes (`Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`).
 
 ## Weapons
 Origin at the grip, **+Z is forward** (blade tip, muzzle), +Y is up. Real size in metres, under 3,000 triangles.

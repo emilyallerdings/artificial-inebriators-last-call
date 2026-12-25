@@ -62,10 +62,8 @@ Role: B brawler, H heavy, S shooter, T trickster. Weight class: L, M, H. Kits ar
 | ae86 | AE86 TRUENO | H car | Bumper and spin-out / drift ring that flings / nitro hop / King Asgore takes the wheel and drives through everybody |
 | cruelty | MT FOXTROT | S M | Burst SMG / market crash: a red graph line falls from the sky / intestine hook pulls him or them / everything weightless for him to juggle |
 | dedede | KING DEDEDE | H | Two hammer swings / Gordo batted across the room, can be batted back / inhale and spit a person as a missile / rocket hammer spin |
-| expand_dong | EXPAND DONG | H | Arm swings / bursts bigger: each hit he lands grows him / barrel cannon / giant, stomping. No novelty bat |
 | flandre | Flandre Scarlet | B L | Laevateinn sword / fist closes on the marked target: boom / bat swarm step / four of her |
 | freddy_fazbear | Freddy Fazbear | H | Microphone club and bite / jumpscare lunge grab / vent: goes in here, comes out there / lights out, his eyes are everywhere |
-| grand_dad | GRAND DAD | B M | Club string / bowling ball, people are the pins / footmobile ram / giant head lands: FLINTSTONES |
 | harambe | Harambe | H | Ape fists / picks somebody up and throws them / vine leap / silverback rage |
 | jotaro | Jotaro Kujo | B M | Star Platinum punches beside him / ORA rush then launch / star finger / ZA WARUDO: 2.5 s, stored hits land when time restarts |
 | kira | Kira Yoshikage | T M | Killer Queen jabs / touch makes a bomb, press again: click / Sheer Heart Attack tank / Bites the Dust: everyone back 4 s, his health too |
@@ -73,25 +71,28 @@ Role: B brawler, H heavy, S shooter, T trickster. Weight class: L, M, H. Kits ar
 | marisa_bot | MARISA-BOT | S L | Star shots / Master Spark (short) / broom ride / full Master Spark sweep |
 | master_chief | MASTER CHIEF | S M | Battle rifle bursts / sticky grenade / bubble shield / gravity hammer rampage |
 | miku | HATSUNE MIKU | S L | Voice notes that bounce / bass drop ring / leek spin / concert: a stage rises and the beat launches everybody |
-| pker | RuneScape PKer | B M | Whip / ice barrage holds feet 1 s / dragon spear dash / godsword special |
 | rat_chef | Rat Chef | T M | Frying pan / pan fire breath / oil slick, burns / giant rat charge |
-| sans | Sans | T L | Bone rows / blaster / shortcut teleport and gravity slam / bad time |
-| steve | Steve | T M | Sword / TNT / instant block wall and pearl / anvil rain |
 | suika | SUIKA IBUKI | B M | Chain fists / boulder / mist / turns giant |
 | surfer | surf_kitsune_god | S L | Deagle / flash and dash / surf: speed becomes damage / bomb has been planted |
 | test_gunner | THE REGULAR | S M | (was Test Gunner) a veteran who never left the bar: revolver / bottle rocket / slide / draws on everyone: high noon |
 | test_mage_brawler | THE BARTENDER | B M | (was Test Mage-Brawler) glowing cocktail fists / shaker bomb / bar slide counter / Last Orders |
 | trickshot | xX_360_N0SC0PE_Xx | S L | Sniper, stronger while spinning / tomahawk / 360 hop / airstrike montage |
-| tung_sahur | Tung Tung Tung Sahur | B M | Bat, every third hit is a TUNG / home run / answers from behind / the ninth beat |
-| tyler1 | TYLER1 | B M | Axes that come back / scream cone / run it down / whirling death. Cartoon figure, not a likeness |
-| verity | Verity | T L | Orb zaps / CAPTCHA box trap / behind you / true form |
-| vindicta | Vindicta | S L | Rifle / stake tether / hover / crow storm execute |
-| wise_old_man | Wise Old Man | S M | Rune bolts, four elements / telegrab / bank tab teleport / drop party |
-| yandere_dev | Yandere Dev | S M | If-else chain / milk puddle / revert 3 s / 10,000 lines of else-if fall down |
-| yani | YANI NEKO | T L | Claws / smoke ring launch / cat pounce off walls / smoke break storm. An adult, fully dressed |
-| zangief | ZANGIEF | H | Heavy hands / spinning piledriver / lariat through shots / bear hug bodyslam off the top of the screen |
+| shellac | MAESTRO SHELLAC | original | A gramophone in a burgundy tailcoat who cannot stop dancing |
+| brine | CAPTAIN BRINE | original | A deep-sea diver who walked out of the harbour and up to the bar |
+| rosa | ROSA ROLLIN | original | Runs the bakery next door |
+| wick | WICK | original | A candle with a temper: puts burning wax on people, then snuffs it all at once |
+| lucky_lou | LUCKY LOU | original | A slot machine that learned to kick back |
+| pidge | POSTMASTER PIDGE | original | Never lost a letter, never forgave a dog |
+| tilda | TILDA TOCK | original | Clockmaker: everything she touches starts to tick |
+| hush | HUSH | original | A theatre curtain with a porcelain face |
+| parallax | PROFESSOR PARALLAX | original | An astronomer with a small star for a head |
+| mags | MAGS | original | Runs the scrapyard: if it is iron, it is hers |
+
+Fighters are either model files the owner supplied, or originals made here with their own name, look and moves. We don't model other
+people's characters. Five more originals are being designed: a grappler, a bowler, a brute who grows, an axe thrower, a programmer.
 
 ## Maps
+Every map is an original place with its own name, floor plan and landmarks. The table is being redone; ids may change.
 About 36-50 m across, open sky or cut-away roof, two or three heights linked by ramps and jump pads, no dead ends, at least two
 ways out of every place, one landmark, **one gimmick with a loud 2 s warning**, launchable props, 8 spawns, 3 drink spots.
 

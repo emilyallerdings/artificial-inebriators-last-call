@@ -5,10 +5,9 @@ enum Kind { EMPTY, HUMAN, BOT }
 enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 
 const FIGHTERS: Array[String] = [
-	"jotaro", "miku", "master_chief", "zangief", "ae86", "cruelty", "dedede", "expand_dong", "flandre", "freddy_fazbear",
-	"grand_dad", "harambe", "kira", "koishi", "marisa_bot", "pker", "rat_chef", "sans", "steve", "suika", "surfer",
-	"test_gunner", "test_mage_brawler", "trickshot", "tung_sahur", "tyler1", "verity", "vindicta", "wise_old_man",
-	"yandere_dev", "yani",
+	"jotaro", "miku", "master_chief", "ae86", "cruelty", "dedede", "flandre", "freddy_fazbear", "harambe", "kira", "koishi",
+	"marisa_bot", "rat_chef", "suika", "surfer", "trickshot", "test_gunner", "test_mage_brawler",
+	"shellac", "brine", "rosa", "wick", "lucky_lou", "pidge", "tilda", "hush", "parallax", "mags",
 ]
 const MAPS: Array[String] = [
 	"last_call", "dust2", "nuketown", "pizzeria", "hakurei", "cruelty_hq", "rave", "scp_lab", "skibidi",

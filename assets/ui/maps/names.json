@@ -1,10 +1,50 @@
 {
-	"dust2": [
+	"bathtime": [
+		"Bathtime",
+		"You are very small and the bath is very full. Somebody pulls the plug."
+	],
+	"bazaar": [
 		"Bazaar After Midnight",
 		"A desert night market above a gorge. When the wind howls, hold on or fly."
+	],
+	"broken_wing": [
+		"Broken Wing",
+		"A wreck on a frozen ridge. The wing tips when you stand on it."
+	],
+	"concrete_disco": [
+		"Concrete Disco",
+		"A party in a dead cooling tower. Get off the bright tiles before the drop."
+	],
+	"geyser_steps": [
+		"Geyser Steps",
+		"Hot springs on a volcano. Stand on a rumbling vent to go up, or don't."
+	],
+	"glass_ceiling": [
+		"Glass Ceiling",
+		"Rooftop offices in the rain. Cracked glass holds for two seconds."
+	],
+	"lantern_shrine": [
+		"Lantern Shrine",
+		"A shrine in the clouds. When the bell tolls, jump the light."
 	],
 	"last_call": [
 		"The Last Call",
 		"The bar where it all started. When the bell rings, stay off the counter."
+	],
+	"midnight_slice": [
+		"Midnight Slice",
+		"The oven is hungry. When the lights go out, get away from it."
+	],
+	"pier": [
+		"Last Ride Pier",
+		"The funfair closes tonight. Listen for the coaster, and mind the sea."
+	],
+	"sublevel_nine": [
+		"Sublevel Nine",
+		"Do not touch the reactor. When gravity fails, come down somewhere high."
+	],
+	"the_drop": [
+		"The Drop",
+		"A floor on chains over a furnace. Red plates are about to leave."
 	]
 }

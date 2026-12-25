@@ -13,24 +13,24 @@ func setup() -> void:
 	color = CRUST
 	height = 2.0
 	radius = 0.58
-	speed = 6.8
+	speed = 7.2
 	stance = {
 		"spine": Vector3(-6, 0, 0), "chest": Vector3(-4, 0, 0), "head": Vector3(6, 0, 0), "arm_r": Vector3(6, 34, 0), "fore_r": Vector3(100, 0, 0), "arm_l": Vector3(-20, 50, 0), "fore_l": Vector3(84, 0, 0),
 		"leg_l": Vector3(4, 10, 16), "leg_r": Vector3(-2, 10, 16), "shin_l": Vector3(6, 0, 0), "shin_r": Vector3(6, 0, 0), "hand_r": Vector3(0, -40, 0),
 	}
 	gait = {"kind": "waddle", "stride": 1.7, "leg": 30.0, "knee": 40.0, "lift": 0.06, "lean": -2.0, "twist": 12.0, "sway": 7.0, "arm": 22.0, "elbow": 80.0, "spread": 40.0}
 	attack = [
-		Move.new("Backhand Roll", "Two enormous swings of the pin; the second one launches.").time(0.6, 0.48).with({"reach": 3.4, "lunge": 2.6, "icon": "PIN", "anim": Clip.make(0.6, [
+		Move.new("Backhand Roll", "Two enormous swings of the pin; the second one launches.").time(0.6, 0.48).with({"reach": 3.4, "lunge": 3.4, "icon": "PIN", "anim": Clip.make(0.6, [
 			[0.0, {}], [0.17, {"chest": [-4, 62], "spine": [0, 24], "arm_r": [80, -34], "fore_r": 70, "arm_l": [20, 40], "head": [0, -50]}],
-			[0.25, {"chest": [10, -56], "spine": [6, -24], "arm_r": [70, 74], "fore_r": 0, "arm_l": [-20, 60], "head": [0, 40]}], [0.46, {"chest": [8, -50], "spine": [6, -22], "arm_r": [64, 80], "fore_r": 6, "arm_l": [-20, 60], "head": [0, 38]}], [0.6, {}, "in"]])}) \
+			[0.25, {"chest": [10, -56], "spine": [6, -24], "arm_r": [70, 74], "fore_r": 0, "hand_r": [0, 0, 70], "arm_l": [-20, 60], "head": [0, 40]}], [0.46, {"chest": [8, -50], "spine": [6, -22], "arm_r": [64, 80], "fore_r": 6, "hand_r": [0, 0, 70], "arm_l": [-20, 60], "head": [0, 38]}], [0.6, {}, "in"]])}) \
 			.at(0.21, func(c: Cast) -> void:
 				c.melee({"dmg": 7.0, "knock": 5.0, "reach": 3.5, "arc": 150.0, "stun": 0.4})
 				c.fx().slash(c.f, CRUST, 3.4, 80.0, -90.0, -6.0, 0.24)
 				c.sound("whoosh", 0.0, 0.75)),
-		Move.new("Overhead Slam", "Two enormous swings of the pin; the second one launches.").time(0.85, 0.7).with({"reach": 3.4, "lunge": 2.2, "icon": "PIN", "anim": Clip.make(0.85, [
+		Move.new("Overhead Slam", "Two enormous swings of the pin; the second one launches.").time(0.85, 0.7).with({"reach": 3.4, "lunge": 3.0, "icon": "PIN", "anim": Clip.make(0.85, [
 			[0.0, {}], [0.26, {"chest": [-24, -10], "spine": -14, "arm_r": [186, 6], "fore_r": 50, "arm_l": [176, 0], "fore_l": 60, "head": 14, "hips_at": [0, 0.06, 0], "leg_l": [30, 10], "shin_l": 40}],
-			[0.36, {"chest": [30, 8], "spine": 24, "arm_r": [70, 0], "fore_r": 0, "arm_l": [66, -6], "fore_l": 10, "head": -26, "hips_at": [0, -0.18, 0], "leg_l": [44, 12], "shin_l": 54, "leg_r": [-10, 12], "shin_r": 40}, "in"],
-			[0.66, {"chest": [28, 8], "spine": 22, "arm_r": [66, 0], "fore_r": 4, "arm_l": [62, -6], "fore_l": 14, "head": -24, "hips_at": [0, -0.17, 0], "leg_l": [44, 12], "shin_l": 54, "leg_r": [-10, 12], "shin_r": 40}], [0.85, {}, "in"]])}) \
+			[0.36, {"chest": [30, 8], "spine": 24, "arm_r": [70, 0], "fore_r": 0, "hand_r": [0, 0, 70], "arm_l": [66, -6], "fore_l": 10, "head": -26, "hips_at": [0, -0.18, 0], "leg_l": [44, 12], "shin_l": 54, "leg_r": [-10, 12], "shin_r": 40}, "in"],
+			[0.66, {"chest": [28, 8], "spine": 22, "arm_r": [66, 0], "fore_r": 4, "hand_r": [0, 0, 70], "arm_l": [62, -6], "fore_l": 14, "head": -24, "hips_at": [0, -0.17, 0], "leg_l": [44, 12], "shin_l": 54, "leg_r": [-10, 12], "shin_r": 40}], [0.85, {}, "in"]])}) \
 			.at(0.35, func(c: Cast) -> void:
 				var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * 2.0)
 				c.melee({"dmg": 11.0, "knock": 15.5, "reach": 3.4, "arc": 100.0, "lift": 0.6})
@@ -42,7 +42,7 @@ func setup() -> void:
 			[0.0, {}], [0.12, {"arm_l": [90, 10], "fore_l": 30, "chest": [0, 20]}], [0.28, {"arm_l": [176, 10], "fore_l": 4, "arm_r": [30, 110], "fore_r": 80, "chest": [-14, -56], "spine": [0, -16], "head": [-10, 44]}],
 			[0.4, {"arm_r": [96, -30], "fore_r": 0, "arm_l": [-20, 70], "chest": [12, 58], "spine": [6, 18], "head": [0, -46]}], [0.62, {"arm_r": [110, -46], "fore_r": 26, "arm_l": [-20, 70], "chest": [10, 54], "spine": [6, 16], "head": [0, -44]}], [0.8, {}, "in"]])}) \
 		.at(0.14, func(c: Cast) -> void:
-			var b := Kit.orb(0.42, Kit.glow(DOUGH, 0.05))
+			var b := Kit.orb(0.42, Kit.matte(DOUGH))
 			c.f.add_child(b)
 			b.position = Basis(Vector3.UP, c.f.intent.yaw) * Vector3(0, 1.3, -0.95)
 			b.create_tween().tween_property(b, "position:y", 2.1, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
@@ -51,7 +51,7 @@ func setup() -> void:
 			if is_instance_valid(c.data.get("ball")):
 				c.data.ball.queue_free()
 			c.shoot({"look": "ball", "scale": 2.1, "color": DOUGH, "speed": 26.0, "gravity": 9.0, "up": 1.5, "radius": 0.75, "life": 3.2, "bounces": 5, "bounce": 0.85, "bat": true, "trail": false, "dmg": 14.0, "knock": 16.0, "lift": 0.45, "word": "SPLAT!",
-				"on_end": func(k: Cast, at: Vector3) -> void: k.fx().burst(at, {"count": 26, "speed": 7.0, "color": Color(DOUGH, 0.9), "add": false, "size": 0.26, "life": 0.7, "gravity": 16.0, "grow": 0.4})})
+				"on_tick": _dough, "on_end": func(k: Cast, at: Vector3) -> void: k.fx().burst(at, {"count": 26, "speed": 7.0, "color": Color(DOUGH, 0.9), "add": false, "size": 0.26, "life": 0.7, "gravity": 16.0, "grow": 0.4})})
 			c.fx().smoke(c.f.muzzle(1.2, 0.0), 0.9, Color(1, 0.97, 0.88, 0.5), 10, 0.7)
 			c.sound("punch_heavy")) \
 		.after(func(c: Cast) -> void:
@@ -64,7 +64,7 @@ func setup() -> void:
 		.at(0.22, func(c: Cast) -> void:
 			var from := c.f.muzzle(0.8, -0.35)
 			c.line({"from": from, "dir_line": c.arena.aim_point(c.f) - from, "length": 10.0, "width": 0.6, "dmg": 6.0, "knock": 9.5, "lift": 0.3, "stun": 0.5, "dir": -c.flat(), "buff": ["glued", 1.0, {"speed": 0.35, "jump": 0.5, "color": DOUGH}]})
-			c.fx().beam(from, c.data.line_end, Color(0.62, 0.52, 0.36), 0.13, 0.34)
+			Kit.strand(c, from, c.data.line_end, Vector2(0.11, 0.11), Kit.matte(DOUGH), 16, 0.4)
 			c.fx().burst(c.data.line_end, {"count": 12, "speed": 4.0, "color": Color(DOUGH, 0.9), "add": false, "size": 0.2, "life": 0.5, "gravity": 14.0})
 			c.sound("whoosh"))
 	var push := {"spine": 26, "chest": 14, "head": -26, "arm_r": [58, 14], "arm_l": [58, 14], "fore_r": 20, "fore_l": 20, "hand_r": [0, 0, -70]}
@@ -100,6 +100,16 @@ func setup() -> void:
 			c.f.get_meta("pin").visible = true
 			if is_instance_valid(c.data.get("pin")):
 				c.data.pin.queue_free())
+
+
+## The flying ball: matte and wobbling, not a glossy marble.
+func _dough(s: Shot, _dt: float) -> void:
+	if not s.has_meta("dough"):
+		s.set_meta("dough", true)
+		for mi: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = Kit.matte(DOUGH)
+	var w := sin(s.life * 26.0) * 0.12
+	s.get_child(0).scale = Vector3(1.0 + w, 1.0 - w, 1.0 + w) * 2.1
 
 
 func dress(f: Fighter, body: Body) -> void:

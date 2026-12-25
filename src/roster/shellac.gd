@@ -95,7 +95,7 @@ func _note(i: int) -> Move:
 		[secs * 0.8, {"chest": [6, 20 * s], "head": [2, -16 * s, -8 * s], a: [82, 12], a.replace("arm", "fore"): 12, b: [-20, 64]}], [secs, {}, "in"]])}) \
 		.at(0.11, func(c: Cast) -> void:
 			for k: int in ([0] if i < 2 else [-1, 1]):
-				c.shoot({"dmg": 3.0 if i < 2 else 2.4, "knock": 2.0, "speed": 27.0, "radius": 0.4, "life": 1.5, "bounces": 3, "bounce": 0.95, "look": "orb", "scale": 0.8, "color": BRASS if i != 1 else ROSE, "from": c.f.muzzle(0.7, 0.2 * s + k * 0.3)})
+				c.shoot({"dmg": 3.4 if i < 2 else 2.7, "knock": 2.0, "speed": 27.0, "radius": 0.4, "life": 1.5, "bounces": 3, "bounce": 0.95, "look": "orb", "scale": 0.3, "on_tick": func(n: Shot, _dt: float) -> void: Kit.note(n, BRASS if i != 1 else ROSE), "color": BRASS if i != 1 else ROSE, "from": c.f.muzzle(0.7, 0.2 * s + k * 0.3)})
 			c.fx().ring(c.f.muzzle(0.8, 0.2 * s), 0.6, BRASS, 0.16, c.aim())
 			c.sound("bell", -3.0, 1.0 + i * 0.19))
 

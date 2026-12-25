@@ -107,6 +107,7 @@ func _drop(c: Cast, at: Vector3, big: bool) -> void:
 	var wait := 1.05 if big else 0.62
 	Kit.warn(c, at, r, wait, GOLD)
 	var coin := Kit.model("coin")
+	Kit.brighten(coin, GOLD)
 	c.thing({"at": at + Vector3.UP * 13.0, "life": wait + 0.35, "look": coin, "scale": r * 1.7, "tick": func(t: Thing, dt: float) -> void:
 		var x := clampf(t.age / wait, 0.0, 1.0)
 		t.global_position.y = lerpf(at.y + 13.0, at.y + 0.12 * r, x * x)
@@ -116,7 +117,7 @@ func _drop(c: Cast, at: Vector3, big: bool) -> void:
 		t.look.rotation = Vector3(PI * 0.5, 0, 0)
 		if not t.mem.has("hit"):
 			t.mem.hit = true
-			c.blast({"at": at + Vector3.UP * 0.6, "radius": r, "dmg": 16.0 if big else 5.0, "knock": 24.0 if big else 6.0, "lift": 0.6, "key": t.key, "flurry": not big, "melee": false})
+			c.blast({"at": at + Vector3.UP * 0.6, "radius": r, "dmg": 16.0 if big else 4.0, "knock": 24.0 if big else 6.0, "lift": 0.6, "key": t.key, "flurry": not big, "melee": false})
 			_coins(c, at, 30 if big else 10)
 			c.fx().ring(at + Vector3.UP * 0.1, r * 1.1, GOLD, 0.35)
 			c.fx().dust(at, 14)
@@ -150,7 +151,7 @@ func _punch(i: int) -> Move:
 			[0.56, {"hips": 26, "chest": 22, "arm_l": [84, 4], "arm_r": [84, 4], "fore_l": 0, "fore_r": 0, "head": -30, "hips_at": [0, -0.08, 0.24], "leg_l": [30, 10], "leg_r": [-30, 10]}, "line"], [0.74, {}, "line"]], {"aims": false})][i]
 	return Move.new("Hard Currency", "Piston, hook, and a headbutt with the whole cabinet.").time(secs, secs * 0.8).with({"reach": 2.8, "lunge": 2.4, "icon": "PUNCH", "anim": clip}) \
 		.at([0.15, 0.15, 0.25][i], func(c: Cast) -> void:
-			c.melee({"dmg": [5.5, 5.5, 10.0][i], "knock": [4.0, 4.0, 14.5][i], "reach": 2.9, "arc": 100.0, "stun": 0.32, "sound": "metal_hit"})
+			c.melee({"dmg": [5.0, 5.0, 9.0][i], "knock": [4.0, 4.0, 14.5][i], "reach": 2.9, "arc": 100.0, "stun": 0.32, "sound": "metal_hit"})
 			_coins(c, c.f.muzzle(1.3, 0.0) + Vector3.DOWN * 0.4, 5 if i < 2 else 16)
 			c.fx().ring(c.f.muzzle(1.5, 0.0), 0.9 if i < 2 else 1.7, GOLD, 0.18, c.flat())
 			c.sound("whoosh", -2.0, 1.0 - i * 0.1))

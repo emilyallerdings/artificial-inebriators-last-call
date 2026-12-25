@@ -20,7 +20,7 @@ func setup() -> void:
 	}
 	gait = {"stride": 2.9, "leg": 48.0, "knee": 50.0, "lift": 0.03, "lean": 4.0, "twist": 5.0, "sway": 1.0, "arm": 12.0, "elbow": 40.0, "spread": 16.0}
 	attack = [_flick(0), _flick(1), _flick(2)]
-	var scope := {"arm_r": [96, -4], "fore_r": 16, "arm_l": [100, -16], "fore_l": 30, "chest": [-2, 20], "spine": [0, 8], "head": [2, -26], "leg_l": [30, 8], "shin_l": 34, "leg_r": [-24, 10], "shin_r": 16, "hips_at": [0, -0.1, 0]}
+	var scope := {"arm_r": [80, -4], "fore_r": 8, "arm_l": [86, -16], "fore_l": 30, "chest": [-2, 20], "spine": [0, 8], "head": [2, -26], "leg_l": [30, 8], "shin_l": 34, "leg_r": [-24, 10], "shin_r": 16, "hips_at": [0, -0.1, 0]}
 	special = Move.new("Focus", "Gathers starlight in the telescope: hold it longer for a thinner, much harder beam.").time(0.62, 0.5).with(
 		{"cooldown": 6.0, "reach": 26.0, "walk": 0.35, "hold": 0.2, "hold_max": 1.1, "icon": "FOCUS", "anim": Clip.make(3.0, [[0.0, {}], [0.16, scope], [3.0, scope, "line"]])}) \
 		.at(0.0, func(c: Cast) -> void: c.sound("zap")) \
@@ -81,7 +81,7 @@ func setup() -> void:
 			c.sound("perfect", 2.0))
 
 
-static var _RECOIL := Clip.make(0.32, [[0.0, {"arm_r": [96, -4], "fore_r": 16, "arm_l": [100, -16], "fore_l": 30, "chest": [-2, 20]}], [0.06, {"arm_r": [128, 6], "fore_r": 40, "arm_l": [126, -10], "fore_l": 50, "chest": [-20, 10], "spine": -14, "head": -16}], [0.2, {"arm_r": [116, 4], "fore_r": 34, "arm_l": [116, -10], "fore_l": 44, "chest": [-14, 12], "spine": -10}], [0.32, {}, "in"]])
+static var _RECOIL := Clip.make(0.32, [[0.0, {"arm_r": [96, -4], "fore_r": 16, "arm_l": [100, -16], "fore_l": 30, "chest": [-2, 20]}], [0.06, {"arm_r": [104, 6], "fore_r": 34, "arm_l": [108, -10], "fore_l": 46, "chest": [-20, 10], "spine": -14, "head": -16}], [0.2, {"arm_r": [98, 4], "fore_r": 28, "arm_l": [104, -10], "fore_l": 40, "chest": [-14, 12], "spine": -10}], [0.32, {}, "in"]])
 const ORDER: Array[int] = [0, 2, 4, 0, 3, 1, 5]
 
 
@@ -113,7 +113,7 @@ func _flick(i: int) -> Move:
 	return Move.new("Shooting Stars", "Flicks stars off the fingertips; the third is bigger and goes straight through people.").time(0.36 if i < 2 else 0.48, 0.3 if i < 2 else 0.42).with({"reach": 18.0, "walk": 0.8, "icon": "STAR", "anim": clip}) \
 		.at(0.11 if i < 2 else 0.17, func(c: Cast) -> void:
 			var big := i == 2
-			c.shoot({"look": "orb", "scale": 1.5 if big else 0.75, "color": SUN if big else STAR, "dmg": 4.0 if big else 2.8, "knock": 4.0 if big else 1.5, "speed": 34.0 if big else 42.0, "radius": 0.5 if big else 0.32, "life": 1.1, "pierce": big, "homing": 0.0 if big else 40.0, "from": c.f.muzzle(0.8, -0.3)})
+			c.shoot({"look": "orb", "scale": 0.7 if big else 0.4, "on_tick": func(n: Shot, dt: float) -> void: Kit.star(n, SUN if big else STAR, 0.34 if big else 0.2, dt), "color": SUN if big else STAR, "dmg": 4.0 if big else 2.8, "knock": 4.0 if big else 1.5, "speed": 34.0 if big else 42.0, "radius": 0.5 if big else 0.32, "life": 1.1, "pierce": big, "homing": 0.0 if big else 40.0, "from": c.f.muzzle(0.8, -0.3)})
 			c.fx().sparks(c.f.muzzle(0.85, -0.3), c.aim(), SUN if big else STAR, 5, 5.0)
 			c.sound("star", -4.0, 1.0 + 0.15 * i))
 

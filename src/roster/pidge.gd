@@ -13,20 +13,20 @@ func setup() -> void:
 	height = 1.82
 	speed = 8.4
 	stance = {
-		"spine": Vector3(-8, 10, 0), "chest": Vector3(-10, 8, 0), "neck": Vector3(10, 0, 0), "head": Vector3(6, -16, 0), "arm_r": Vector3(56, 14, 0), "fore_r": Vector3(44, 0, 0), "arm_l": Vector3(-34, 24, 0), "fore_l": Vector3(64, 0, 0),
+		"spine": Vector3(-8, 10, 0), "chest": Vector3(-10, 8, 0), "neck": Vector3(10, 0, 0), "head": Vector3(6, -16, 0), "arm_r": Vector3(42, 14, 0), "fore_r": Vector3(36, 0, 0), "arm_l": Vector3(-34, 24, 0), "fore_l": Vector3(64, 0, 0),
 		"leg_l": Vector3(10, 4, 18), "leg_r": Vector3(-4, 4, 18), "shin_l": Vector3(8, 0, 0), "shin_r": Vector3(8, 0, 0), "hips_at": Vector3.ZERO,
 	}
 	gait = {"stride": 1.75, "leg": 38.0, "knee": 92.0, "lift": 0.07, "lean": -4.0, "twist": 6.0, "sway": 2.0, "arm": 0.0}
-	var level := {"arm_r": [90, 4], "fore_r": 2, "chest": [-2, 26], "head": [2, -34], "arm_l": [-46, 34]}
+	var level := {"arm_r": [76, 4], "fore_r": 2, "chest": [-2, 26], "head": [2, -34], "arm_l": [-46, 34]}
 	var keys := [[0.0, {}], [0.05, level]]
 	for i in 3:
-		keys.append([0.075 + i * 0.075, {"arm_r": [98, 6], "fore_r": 14, "chest": [-6, 24], "head": [-6 + (i % 2) * 14, -34], "arm_l": [-46, 34]}])
+		keys.append([0.075 + i * 0.075, {"arm_r": [82, 6], "fore_r": 12, "chest": [-6, 24], "head": [-6 + (i % 2) * 14, -34], "arm_l": [-46, 34]}])
 		keys.append([0.115 + i * 0.075, level, "line"])
 	keys.append([0.4, level, "line"])
 	keys.append([0.55, {}, "in"])
 	attack = [Move.new("Franking Gun", "Stamps out quick bursts of flying letters.").time(0.44, 0.4).with({"reach": 16.0, "walk": 0.9, "icon": "MAIL", "anim": Clip.make(0.55, keys)}) \
 		.every(0.06, 0.075, 3, func(c: Cast, i: int) -> void:
-			c.shoot({"look": "letter", "scale": 1.15, "color": MAIL, "dmg": 1.25, "knock": 1.0, "speed": 44.0, "radius": 0.27, "life": 0.8, "spread": 1.6, "from": c.f.muzzle(1.0, 0.2)})
+			c.shoot({"look": "letter", "scale": 2.0, "trail": false, "color": MAIL, "dmg": 1.25, "knock": 1.0, "speed": 44.0, "radius": 0.27, "life": 0.8, "spread": 1.6, "from": c.f.muzzle(1.0, 0.2)})
 			c.fx().burst(c.f.muzzle(1.05, 0.2), {"count": 3, "dir": c.aim(), "spread": 25.0, "speed": 4.0, "color": Color(1, 0.97, 0.88, 0.8), "add": false, "size": 0.12, "life": 0.25, "gravity": 4.0})
 			c.sound("paper", -5.0, 1.0 + i * 0.05))]
 	special = Move.new("Special Delivery", "Whistles, and a very heavy parcel drops on the spot he points at.").time(0.7, 0.46).with(
@@ -55,7 +55,7 @@ func setup() -> void:
 			var to := c.arena.aim_point(c.f) - from
 			var got := c.line({"from": from, "dir_line": to, "length": 14.0, "width": 0.5, "dmg": 6.0, "knock": 9.6, "lift": 0.35, "stun": 0.45, "dir": -c.flat()})
 			var end: Vector3 = c.data.line_end
-			c.fx().beam(from, end, Color(0.55, 0.4, 0.2), 0.07, 0.3)
+			Kit.strand(c, from, end, Vector2(0.03, 0.2), Kit.matte(Color("c99a5b"), 0.35), 0, 0.36)
 			c.sound("zap")
 			if c.mine() and got.is_empty() and from.distance_to(end) < 13.5:
 				var d := end - c.f.center()

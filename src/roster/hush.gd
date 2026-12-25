@@ -25,7 +25,7 @@ func setup() -> void:
 			[0.42, {"spine": 28, "chest": [22, 18], "arm_l": [70, 60], "fore_l": 0, "head": [20, -10, 0], "arm_r": [60, -30], "fore_r": 90}], [0.55, {}, "in"]], {"aims": false})}) \
 		.at(0.2, func(c: Cast) -> void:
 			c.sound("paper")
-			c.shoot({"look": "rose", "scale": 2.0, "color": ROSE, "speed": 24.0, "up": 2.5, "gravity": 12.0, "radius": 0.45, "life": 1.6, "spin": 700.0, "dmg": 2.0, "knock": 1.0,
+			c.shoot({"look": "rose", "scale": 2.0, "color": ROSE.darkened(0.6), "speed": 24.0, "up": 2.5, "gravity": 12.0, "radius": 0.45, "life": 1.6, "spin": 700.0, "dmg": 2.0, "knock": 1.0,
 				"blast": {"radius": 3.1, "dmg": 12.0, "knock": 15.0, "lift": 0.75, "sound": "glass"}, "on_end": func(k: Cast, at: Vector3) -> void: _thorns(k, at)}))
 	trick = Move.new("Exit, Unseen", "Gone for two and a half seconds; the first cut out of nowhere counts as from behind.").time(0.34, 0.2).with(
 		{"cooldown": 9.0, "reach": 14.0, "icon": "EXIT", "anim": Clip.make(0.34, [[0.0, {}], [0.1, {"chest": [8, -30], "arm_r": [80, -40], "fore_r": 80, "arm_l": [80, -40], "fore_l": 90, "head": [10, 0, 0]}], [0.24, {"hips": [0, 200, 0], "chest": 20, "arm_r": [80, -50], "fore_r": 100, "arm_l": [80, -50], "fore_l": 100, "head": 24}, "line"], [0.34, {"hips": [0, 360, 0]}, "line"]], {"aims": false})}) \
@@ -105,10 +105,11 @@ func setup() -> void:
 
 
 func _thorns(c: Cast, at: Vector3) -> void:
+	var m := Kit.matte(Color("2f7a48"), 0.6)
 	for i in 9:
 		var a := i * TAU / 9.0
 		var out := Vector3(cos(a), 0.9, sin(a)).normalized()
-		c.fx().beam(at, at + out * (1.6 + 0.8 * (i % 2)), Color("3fae6a"), 0.09, 0.35)
+		Kit.thorn(c, at, out, 1.6 + 0.8 * (i % 2), m)
 	c.fx().burst(at, {"count": 44, "speed": 8.0, "color": Color(ROSE, 0.95), "add": false, "size": 0.2, "life": 1.3, "gravity": 4.0, "drag": 4.0})
 
 

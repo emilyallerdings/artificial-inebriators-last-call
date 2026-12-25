@@ -35,7 +35,7 @@ func setup() -> void:
 		{"cooldown": 6.0, "reach": 14.0, "reach_min": 3.0, "icon": "LIMP", "anim": Clip.make(0.55, [[0.0, {}], [0.14, {"chest": [-14, 44], "spine": [-6, 10], "arm_l": [-44, 60], "fore_l": 70, "arm_r": [70, 10]}],
 			[0.24, {"chest": [20, -36], "spine": 12, "arm_l": [116, 4], "fore_l": 0, "arm_r": [10, 30]}], [0.44, {"chest": [16, -28], "arm_l": [84, 10], "fore_l": 14}], [0.55, {}, "in"]])}) \
 		.at(0.2, func(c: Cast) -> void:
-			c.shoot({"look": "sticky_flask", "scale": 1.4, "speed": 21.0, "up": 4.0, "gravity": 17.0, "radius": 0.45, "life": 1.5, "stick": true, "spin": 500.0, "color": SEA, "from": c.f.muzzle(0.7, -0.35), "dmg": 2.0, "knock": 1.0,
+			c.shoot({"look": "sticky_flask", "scale": 1.4, "speed": 21.0, "up": 4.0, "gravity": 17.0, "radius": 0.45, "life": 1.5, "stick": true, "spin": 500.0, "color": SEA.darkened(0.6), "from": c.f.muzzle(0.7, -0.35), "dmg": 2.0, "knock": 1.0,
 				"blast": {"radius": 3.4, "dmg": 13.0, "knock": 16.0, "lift": 0.55}})
 			c.sound("whoosh"))
 	trick = Move.new("Air Pocket", "Curls up in a bubble that soaks up hits, then pops and shoves everyone off.").time(1.0, 0.86).with(
@@ -83,7 +83,7 @@ func setup() -> void:
 		.at(2.9, func(c: Cast) -> void:
 			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * 2.2)
 			c.blast({"at": at + Vector3.UP * 0.6, "radius": 5.0, "dmg": 17.0, "knock": 24.0, "lift": 0.6, "key": "slam", "word": "CLANG!"})
-			c.fx().explosion(at, 4.0, SEA)
+			c.fx().explosion(at, 4.0, SEA.darkened(0.55))
 			c.fx().burst(at, {"count": 70, "dir": Vector3.UP, "spread": 34.0, "speed": 14.0, "color": Color(0.75, 0.95, 1.0, 0.7), "add": false, "size": 0.3, "life": 0.9, "gravity": 20.0})
 			c.sound("smash", 3.0)) \
 		.after(func(c: Cast) -> void:

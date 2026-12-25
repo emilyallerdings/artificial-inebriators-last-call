@@ -124,3 +124,21 @@ def rings(col='#c79a62', dark='#7a4f2a', centre=(0, 0), size=.02):
     def t(P): x, y = P[:, 0] - centre[0], P[:, 1] - centre[1]; a = np.arctan2(y, x); return .5 + .5 * np.sin((np.hypot(x, y) + .035 * fbm(np.stack([np.cos(a), np.sin(a), 0 * a], 1), 1.5, 2, 3)) / size * 6.283), smooth(np.abs(np.sin(a * 3.5 + noise(P, 9, 4))), .06, .0)
     def sh(P, N, ao, cu): r, k = t(P); C = tk._lerp(np.repeat(d[None], len(P), 0), c, np.clip(r * .8 + .2 * noise(P, 90, 2), 0, 1)); C = C * (1 - .6 * k)[:, None] * (.8 + .35 * fbm(P, 12, 2, 5))[:, None]; return tk._dirt(C, ao, .5), .75, 0., None
     return Material(sh, lambda P, N: .0014 * t(P)[0] - .004 * t(P)[1])
+
+
+def wet(col, deep, rough=.38, grime=1.):
+    """Oilskin: dark waxed cloth, creased, shiny where rubbed, salt along the creases."""
+    c, d = rgb(col), rgb(deep); cr = lambda P: ridge(P + .02 * noise(P, 14, 6)[:, None], (22, 22, 15), 2, 8) ** 5
+    def sh(P, N, ao, cu):
+        n = fbm(P, 8, 3, 2); C = tk._lerp(np.repeat(d[None], len(P), 0), c, np.clip(.25 + .9 * n, 0, 1)); C = tk._lerp(C, C * .5 + .5 * np.array([.55, .66, .66]), np.clip(cu * .9, 0, 1) * .45); salt = smooth(cr(P), .55, .95) * smooth(fbm(P, 5, 2, 7), .5, .65) * grime
+        C = tk._lerp(C, np.array([.62, .70, .68]) + 0 * C, salt * .35); return tk._dirt(C, ao, .6), np.clip(rough + .3 * (n - .5) + .3 * salt, .12, 1), 0., None
+    return Material(sh, lambda P, N: .0022 * cr(P) + .0003 * noise(P, 260, 3))
+
+
+def coat_tail(rig, top, hem, r0, r1, gap=.10, flare=.1, folds=9, amp=.09, y=0., tatter=.0, a0=0., seed=3):
+    """f(u, v) for sheet(): skirt of a coat, open in front. r0, r1: (half width, half depth) at the top and the hem; gap: half opening at the hem in radians."""
+    rr = np.random.default_rng(seed); ph = rr.uniform(0, 6.3, 6)
+    def f(u, v):
+        g = gap * v + a0; a = -np.pi / 2 + g + u * (2 * np.pi - 2 * g); k = v ** 1.2; w = 1 + amp * k * (np.sin(a * folds + .9 * np.sin(2 * a + ph[0]) + ph[1]) + .45 * np.sin(a * (folds + 5) + ph[2]))
+        z = top + (hem - top) * v; t = smooth(v, .80, 1) * tatter * (np.sin(a * 19 + ph[3]) + .8 * np.sin(a * 33 + ph[4]) + .7 * np.sin(a * 7 + ph[5])); return np.stack([np.cos(a) * (r0[0] + (r1[0] - r0[0]) * v) * w, y + np.sin(a) * (r0[1] + (r1[1] - r0[1]) * v) * w, z + t], 1)
+    return f

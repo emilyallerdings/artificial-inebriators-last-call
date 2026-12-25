@@ -1,5 +1,5 @@
 """OSSO: a lanky, stooping skeleton with a ram's skull, one burning eye, a mustard poncho, rolled trousers and unlaced boots."""
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from fb import *
 rig = Rig(hip_z=.98, spine=(1.08, 1.22, 1.38), neck=1.58, head=1.68, top=2.02, shoulder=(.215, .03, 1.52), elbow=.56, wrist=.89, hip_x=.115, knee_z=.54, ankle_z=.11, hand=1.65, foot=.20,
           arm_r=.075, leg_r=.09, head_y=-.10, neck_y=-.03, curl=(12, 24, 22), finger_len=1.12, finger_fat=1.05, spine_y=.02)

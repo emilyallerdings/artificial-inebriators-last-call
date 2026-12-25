@@ -1,5 +1,5 @@
 """KILN MASON: a walking brick kiln of a builder. Fire in the belly, crooked stovepipe, flat cap, soot moustache."""
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from fb import *
 rig = Rig(hip_z=.64, spine=(.74, .90, 1.06), neck=1.29, head=1.36, top=1.86, shoulder=(.37, .02, 1.17), elbow=.67, wrist=.95, hip_x=.17, knee_z=.36, ankle_z=.11, hand=1.95, foot=.22,
           arm_r=.10, leg_r=.13, finger_fat=1.12, curl=(12, 24, 22), head_y=-.05, neck_y=-.02, finger_len=.92)

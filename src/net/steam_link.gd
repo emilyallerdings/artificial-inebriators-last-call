@@ -124,8 +124,13 @@ func leave() -> void:
 	lobby = 0
 
 
+## The host passes messages on between friends (each is only connected to the host). The library has that switched off,
+## and then the third and fourth PC would never see each other move.
 func peer() -> MultiplayerPeer:
-	return ClassDB.instantiate("SteamMultiplayerPeer")
+	var p: MultiplayerPeer = ClassDB.instantiate("SteamMultiplayerPeer")
+	p.set("server_relay", true)
+	p.call("set_server_relay", true)
+	return p
 
 
 # --- Friends ---------------------------------------------------------------------------------------------------------

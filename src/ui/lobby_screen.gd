@@ -108,10 +108,13 @@ func look_at_fighter(id: String) -> void:
 	_name.say(n)
 	_tag.text = d.tagline if d else "Somebody nobody picked."
 	var list := [d.attack[0] if not d.attack.is_empty() else null, d.special, d.trick, d.ult] if d else []
+	var px := 25
 	for i in 4:
 		var m: Move = list[i] if i < list.size() else null
 		_moves[i].text = m.info if m else ""
-		_moves[i].add_theme_font_size_override("font_size", Look.fit(Type.semi(), _moves[i].text, 25, 594))
+		px = mini(px, Look.fit(Type.semi(), _moves[i].text, 25, 596))
+	for l in _moves:
+		l.add_theme_font_size_override("font_size", px)
 
 
 # --- Middle: the fighters --------------------------------------------------------------------------------------------
@@ -494,8 +497,8 @@ class MapCard:
 			Look.write(self, Type.sign(), Vector2(0, 142), "?", 120, Look.TEAL, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		var clear := Color(0.03, 0.01, 0.04, 0.0)
 		var full := Color(0.03, 0.01, 0.04, 0.92)
-		draw_polygon(PackedVector2Array([Vector2(0, 96), Vector2(size.x, 96), size, Vector2(0, size.y)]), PackedColorArray([clear, clear, full, full]))
+		draw_polygon(PackedVector2Array([Vector2(0, 70), Vector2(size.x, 70), size, Vector2(0, size.y)]), PackedColorArray([clear, clear, full, full]))
 		draw_rect(Rect2(0, 0, size.x, 4), Look.PINK)
-		Look.write(self, Type.sign(), Vector2(14, size.y - 44), LobbyScreen.map_name(id), 46, Look.CREAM, size.x - 28)
+		Look.write(self, Type.sign(), Vector2(14, size.y - 60), LobbyScreen.map_name(id), 46, Look.CREAM, size.x - 28)
 		var info := LobbyScreen.map_info(id)
-		draw_multiline_string(Type.semi(), Vector2(14, size.y - 22 - (0 if Type.semi().get_string_size(info, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x < size.x - 28 else 4)), info, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 21, 2, Look.DIM)
+		draw_multiline_string(Type.semi(), Vector2(14, size.y - 33), info, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 21, 2, Look.DIM)

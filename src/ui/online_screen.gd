@@ -72,12 +72,12 @@ func _process(dt: float) -> void:
 func _refresh() -> void:
 	var steam := Net.steam
 	_busy.text = Net.busy
-	if not steam.on:
-		_state.text = steam.why
-	elif steam.found.is_empty():
-		_state.text = "Nobody yet. This list looks again by itself."
-	else:
+	if not steam.found.is_empty():
 		_state.text = ""
+	elif not steam.on:
+		_state.text = steam.why
+	else:
+		_state.text = "Nobody yet. This list looks again by itself."
 	var now := str(steam.found.values())
 	if now == _shown:
 		return

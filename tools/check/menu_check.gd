@@ -1,0 +1,188 @@
+extends Node
+## Walks through every menu and takes pictures:  -- --windowed --nosteam --shy --menus --out=folder
+##   --only=title,lobby,...  just these    --views=2,3,4  a match with that many people on this PC instead
+
+
+var menus: Menus
+
+
+func _ready() -> void:
+	menus = Menus.new()
+	menus.name = "Menus"
+	get_parent().add_child.call_deferred(menus)
+	await get_tree().create_timer(2.5).timeout
+	if Game.args.has("views"):
+		for n in str(Game.args.views).split(","):
+			await _views(int(n))
+	else:
+		await _screens()
+	get_tree().quit()
+
+
+func _want(n: String) -> bool:
+	return not Game.args.has("only") or n in str(Game.args.only).split(",")
+
+
+func _shot(n: String, wait := 0.7) -> void:
+	await get_tree().create_timer(wait).timeout
+	await RenderingServer.frame_post_draw
+	var path := "%s/%s.png" % [Game.args.get("out", "user://"), n]
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT ", path, " fps ", Engine.get_frames_per_second())
+
+
+func _screens() -> void:
+	var ids := Game.fighters()
+	if _want("title"):
+		await _shot("title", 1.0)
+	if _want("options"):
+		menus.open(OptionsScreen.new())
+		await _shot("options")
+		menus.back()
+	if _want("help"):
+		menus.open(HelpScreen.new())
+		await _shot("help")
+		menus.back()
+	if _want("online"):
+		menus.open(OnlineScreen.new())
+		Net.steam.found = {5: {"lobby": 5, "who": "A friend", "version": Net.version(), "state": "table", "people": "3"}, 6: {"lobby": 6, "who": "Another friend", "version": Net.version(), "state": "match", "people": "2"},
+			7: {"lobby": 7, "who": "Third friend", "version": "0.0", "state": "table", "people": "1"}}
+		(menus.top() as OnlineScreen)._refresh()
+		await _shot("online")
+		menus.back()
+	if _want("lobby"):
+		menus.versus_cpu()
+		await _shot("lobby_cpu", 0.4)
+		Net.choose(0, ids[1])
+		(menus.top() as LobbyScreen).look_at_fighter(ids[1])
+		Net.sit(0, ids[3])
+		Net.sit(1, ids[4])
+		Net.set_rule("mode", Game.Mode.TEAMS)
+		await _shot("lobby_full", 1.4)
+		menus.leave_table()
+	if _want("ask"):
+		menus.ask("NO CONNECTION", "The host has left, so the table is closed.", [["OK", menus.back]])
+		await _shot("ask")
+		menus.back()
+	if _want("results"):
+		menus.versus_cpu()
+		Net.choose(0, ids[0])
+		Net.start_match()
+		while not Net.fighting:
+			await get_tree().process_frame
+		await _shot("countdown", 0.3)
+		await get_tree().create_timer(4.0).timeout
+		menus._pause()
+		await _shot("pause", 0.3)
+		menus.resume()
+		menus.arena.scores.assign([5, 3, 2, 1])
+		menus.arena._finish()
+		await _shot("results", 4.2)
+
+
+func _views(n: int) -> void:
+	Net.clear_table()
+	var ids: PackedStringArray = str(Game.args.get("seats", "jotaro,harambe,holler,kernel")).split(",")
+	for i in n:
+		Net.sit(i - 1, ids[i % ids.size()])
+	for i in range(n, 8):
+		Net.add_bot(i, ids[i % ids.size()])
+	if Game.args.has("map"):
+		Net.set_rule("map", Game.args.map)
+	Net.start_match()
+	while not Net.fighting:
+		await get_tree().process_frame
+	for f in menus.arena.fighters:
+		if f.pad:
+			f.bot = Bot.new(f, 1)
+			f.pad = null
+	await _shot("views_%d" % n, 9.0)
+	for v in menus.split.views:
+		RenderingServer.viewport_set_measure_render_time(v.port.get_viewport_rid(), true)
+	var frames := Engine.get_frames_drawn()
+	var t := Time.get_ticks_msec()
+	await get_tree().create_timer(3.0).timeout
+	print("VIEWS %d average fps %.1f, 3D scale %.2f" % [n, (Engine.get_frames_drawn() - frames) * 1000.0 / (Time.get_ticks_msec() - t), menus.split._scale_3d])
+	for v in menus.split.views:
+		var id := v.port.get_viewport_rid()
+		print("  view: gpu %.1f ms, cpu %.1f ms, objects %d, draw calls %d" % [RenderingServer.viewport_get_measured_render_time_gpu(id), RenderingServer.viewport_get_measured_render_time_cpu(id),
+			v.port.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME), v.port.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+	print("  scripts %.1f ms, physics %.1f ms" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
+	if Game.args.has("toggle"):
+		await _toggle()
+	if Game.args.has("profile"):
+		await _profile()
+	Net.end_match()
+	await get_tree().create_timer(1.0).timeout
+
+
+## --profile: what one call of each busy function costs, in microseconds.
+func _profile() -> void:
+	var a := menus.arena
+	await get_tree().physics_frame
+	var f := a.fighters[3]
+	var v := menus.split.views[0]
+	var time := func(what: String, times_a_second: float, job: Callable) -> void:
+		var t := Time.get_ticks_usec()
+		for i in 60:
+			job.call()
+		var us := (Time.get_ticks_usec() - t) / 60.0
+		print("  %-34s %7.0f us  = %.1f ms a second" % [what, us, us * times_a_second / 1000.0])
+	time.call("aimed_at (8 x 60)", 480.0, func() -> void: a.aimed_at(f))
+	time.call("bot think (8 x 60)", 480.0, func() -> void: f.bot.think(1.0 / 60.0))
+	time.call("body animate (8 x 60)", 480.0, func() -> void: f.body.animate(1.0 / 60.0, Vector3(6, 0, 0), "ground", 0.0))
+	time.call("body fade", 480.0, func() -> void: f.body.fade(0.0))
+	time.call("fighter tick (8 x 60)", 480.0, func() -> void: f._physics_process(1.0 / 60.0))
+	time.call("def tick", 480.0, func() -> void: f.def.tick(f, 1.0 / 60.0))
+	time.call("map tick", 60.0, func() -> void: a.map.tick(1.0 / 60.0))
+	time.call("path", 16.0, func() -> void: a.path(f.global_position, a.fighters[0].global_position))
+	time.call("move and slide", 480.0, func() -> void: f.move_and_slide())
+	time.call("view process (per view 60)", 60.0, func() -> void: v._process(0.0))
+	time.call("arena tick", 60.0, func() -> void: a._physics_process(0.0))
+	time.call("poser", 480.0, func() -> void:
+		if f.body.poser:
+			f.body.poser.apply(f.body.now))
+	var h := v.hud
+	h.set_process(false)
+	var parts := func() -> void:
+		for part: String in ["_names", "_reticle", "_moves", "_top", "_words"]:
+			var t := Time.get_ticks_usec()
+			for i in 10:
+				h.callv(part, [44.0] if part == "_moves" else [])
+			print("  interface %-24s %7.0f us" % [part, (Time.get_ticks_usec() - t) / 10.0])
+	h.draw.connect(parts, CONNECT_ONE_SHOT)
+	h.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("  nodes ", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+
+
+## --toggle: frame rates with parts of the game switched off, to find out what a frame is spent on.
+func _toggle() -> void:
+	var a := menus.arena
+	var rate := func(what: String) -> void:
+		await get_tree().create_timer(0.4).timeout
+		var n := Engine.get_frames_drawn()
+		var t := Time.get_ticks_usec()
+		await get_tree().create_timer(1.6).timeout
+		print("  %-26s %.1f ms a frame" % [what, (Time.get_ticks_usec() - t) / 1000.0 / (Engine.get_frames_drawn() - n)])
+	await rate.call("everything")
+	for v in menus.split.views:
+		v.hud.visible = false
+	await rate.call("no interface")
+	for f in a.fighters:
+		f.visible = false
+	await rate.call("+ no fighters")
+	a.map.visible = false
+	await rate.call("+ no map")
+	a.map.visible = true
+	a.process_mode = Node.PROCESS_MODE_DISABLED
+	await rate.call("map only, match frozen")
+	for l: Light3D in a.map.find_children("*", "Light3D", true, false):
+		l.shadow_enabled = false
+	await rate.call("+ no shadows")
+	a.map.visible = false
+	await rate.call("+ no map")
+	menus.split.visible = false
+	await rate.call("+ no views")
+	a.process_mode = Node.PROCESS_MODE_INHERIT

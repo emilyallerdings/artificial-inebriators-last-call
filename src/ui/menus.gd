@@ -63,7 +63,7 @@ func _need_backdrop() -> void:
 		backdrop = Backdrop.new()
 		_root.add_child(backdrop)
 		_root.move_child(backdrop, 0)
-		var ids := Game.fighters()
+		var ids := Game.fighters().filter(func(id: String) -> bool: return ResourceLoader.exists("res://assets/fighters/%s.glb" % id))
 		ids.shuffle()
 		if "jotaro" in ids:
 			ids.erase("jotaro")

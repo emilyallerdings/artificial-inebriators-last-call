@@ -20,7 +20,7 @@ for k_, (x, r_) in enumerate(((.625, .030),)):                                  
     tat = Poly([(-.030, .035), (.030, .035), (.020, .015), (.004, .006), (.004, -.025), (.018, -.032), (-.018, -.032), (-.004, -.025), (-.004, .006), (-.020, .015)], .2, (x, -.05, 1.505), (0, 90, 0)); b.paint(tat, skin('#3a2a30', .55, .5, .2), 0, .0015)
 m.add(b, density=1.3)
 GL = U(Off(HD, .0035), *both(lambda s: arm(rig, s, [(1.80, .058, .054), (1.92, .052, .047), (2.03, .047, .041)], .2)), k=.012); GL = And(GL, Sym(Half((.768, 0, 0), (-1, 0, 0)))); cuff = Sym(Torus((.772, .02, 1.49), .052, .007, (0, 90, 0), (1, 1.05, 1)))
-g = mesh(U(GL, cuff, k=.006), leather('#2a2420', .48, 1., .7), h=.0058, tris=4600)
+g = mesh(U(GL, cuff, k=.006), leather('#2a2420', .48, 1., .7), h=.0058, tris=4400)
 GLOW = glow('#ff6a10', .55, '#ffa030'); GL2 = glow('#25d5c8', .9, '#c8fff0')
 kn = [rig.J[f'DEF-f_{f}.0{j}.L'] for f in FINGERS for j in (1, 2)]; h_ = rig.hand
 g.paint(Sym(Many([Ball(p + A((0, 0, .013 * h_)), (.013 * h_, .0095 * h_, .010 * h_)) for p in kn[::2]])), GLOW, .0035, .0012)                  # glowing knuckle studs
@@ -60,7 +60,7 @@ for s in (1, -1): m.add(shoe(rig, s, .315, .054, .080, .95, .022, 8, mat_=leathe
 # ---- head: fade haircut swept back, neat beard, one-sided half smile
 AT, SZ = (0, -.045, 1.775), .272; F_, P_ = place(AT, SZ)
 hd = Head(jaw=1.10, chin=1.15, cheek=1.05, brow=1.0, eye=(.150, .03, .080), upper=.26, lower=-.46, tilt=5, nose_size=.128, nose_wide=1.28, nose_z=-.14, mouth=(.112, -.288, .35), lip=1.25, folds=.7, ear_size=.125)
-h = mesh(F_(hd.skin), skin(SK, .48, ruddy='#7a2c1c'), h=.0040, tris=5200); h.paint(F_(Off(hd.lips, .003)), skin('#7a4438', .4), 0, .0015); BK = '#17110f'
+h = mesh(F_(hd.skin), skin(SK, .48, ruddy='#7a2c1c'), h=.0040, tris=4950); h.paint(F_(Off(hd.lips, .003)), skin('#7a4438', .4), 0, .0015); BK = '#17110f'
 top = lambda P: np.interp(P[:, 1], [-.42, -.30, -.20, -.10, -.02, .03], [-.27, -.245, -.22, -.15, -.02, .10])
 beard = Fn(lambda P: np.maximum(np.maximum(P[:, 2] - top(P), P[:, 1] - .045), -Ball((0, -.42, -.285), (.132, .3, .052)).f(P) - .0) + .012 * (noise(P, 40, 2) - .5)); mst = Fn(lambda P: np.maximum(np.abs(P[:, 2] + .232 + .35 * np.abs(P[:, 0]) ** 1.4) - .020, np.maximum(np.abs(P[:, 0]) - .135, P[:, 1])))
 earb = Sym(Ball((.40, .055, -.01), (.085, .115, .155))); B = X(Cut(U(beard, mst, k=.01), earb), AT, SZ); bm_ = And(Disp(F_(Off(hd.bald, .040)), lambda P: -.0022 * noise(P, 160, 3)), B, k=.010); m.add(mesh(bm_, hair(BK, '#4a352a', (0, 0, -1), .8), h=.0040, tris=1700, lo=(-.12, -.2, 1.62), hi=(.12, .0, 1.83)), weights='DEF-head', density=1.8)

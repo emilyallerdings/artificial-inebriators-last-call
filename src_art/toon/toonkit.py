@@ -428,15 +428,21 @@ def leather(col, rough=.5, grain=1., wear=.8, size=1.):
     return Material(sh, lambda P, N: grain * (.0005 * ridge(P, 170 / size, 2, 2) + .0011 * ridge(P, (38, 38, 24), 2, 6) ** 3))
 
 
+def scratches(P):
+    """0..1: short, nearly straight scratches in two directions, in patches."""
+    a = smooth(ridge(P @ A(((.8, .6, 0), (-.6, .8, 0), (0, 0, 1))), (150, 8, 14), 1, 14), .955, .99) * smooth(noise(P, 38, 21), .58, .72); b = smooth(ridge(P @ A(((.6, 0, .8), (0, 1, 0), (-.8, 0, .6))), (10, 14, 170), 1, 15), .955, .99) * smooth(noise(P, 44, 22), .60, .74)
+    return np.maximum(a, b)
+
+
 def metal(col='#9a9da3', rough=.32, wear=.7, dirt=.6, brush=None, scratch=1.):
     """brush: axis 0..2 for brushed streaks."""
     c = rgb(col); fr = [260, 260, 260]
     if brush is not None: fr[brush] = 9
     def sh(P, N, ao, cu):
-        n = fbm(P, 24, 3, 2); s = noise(P, fr, 3); sc = smooth(ridge(P, (95, 30, 60), 1, 14), .965, .995) * scratch; C = _tone(c[None], .86 + .18 * n + .10 * (s - .5))
+        n = fbm(P, 24, 3, 2); s = noise(P, fr, 3); sc = scratches(P) * scratch; C = _tone(c[None], .86 + .18 * n + .10 * (s - .5))
         C = _lerp(C, np.minimum(C * 1.35 + .10, 1), np.clip(cu * 1.5, 0, 1) * wear); C = C * (1 + .15 * sc)[:, None]; gr = np.clip((1 - ao) * 1.3 + (n - .62), 0, 1) * dirt
         return _lerp(C, C * .35, gr), np.clip(rough + .25 * (n - .5) + .10 * (s - .5) + .35 * gr - .10 * np.clip(cu, 0, 1), .08, 1), 1 - .5 * gr, None
-    return Material(sh, lambda P, N: .00006 * noise(P, fr, 3) - .00012 * scratch * smooth(ridge(P, (95, 30, 60), 1, 14), .965, .995))
+    return Material(sh, lambda P, N: .00006 * noise(P, fr, 3) - .00012 * scratch * scratches(P))
 
 
 def paint(col, rough=.45, chips=.5, under='#8a8a8c', under_metal=1.):
@@ -839,7 +845,7 @@ def hand(rig, s, fat=1., k=.007, thick=1.):
     r0 = .0128 * h * fat * ff; mid = lambda t, dy=0, dz=0: (w[0] + s * t * h, w[1] + dy * h, w[2] + dz * h)
     palm = Loft([(mid(-.012), .026 * h * fat, .020 * h * thick, 2.3), (mid(.03), .038 * h * ff, .020 * h * thick, 2.7), (mid(.07), .047 * h * ff, .0175 * h * thick, 3), (mid(.090), .046 * h * ff, .013 * h * thick, 3)], side=(0, 1, 0), cap=.6)
     for f in FINGERS:
-        q = [J[f'DEF-f_{f}.0{j}{S}'] for j in (1, 2, 3)] + [E[f'DEF-f_{f}.03{S}']]; r = r0 * (.84 if f == 'pinky' else 1); e = q[3] - q[2]; e = e / np.linalg.norm(e); up = np.cross(e, (0, s, 0)); up *= np.sign(up[2]); tip = q[3] - e * r * .8
+        q = [J[f'DEF-f_{f}.0{j}{S}'] for j in (1, 2, 3)] + [E[f'DEF-f_{f}.03{S}']]; r = r0 * (.84 if f == 'pinky' else 1); e = q[3] - q[2]; el = np.linalg.norm(e); e = e / el; up = np.cross(e, (0, s, 0)); up *= np.sign(up[2]); tip = q[3] - e * min(r * .8, el * .45)
         p.append(Loft([(q[0], r * 1.06, r * 1.04, 2.2), ((q[0] + q[1]) / 2, r * .98, r * .98, 2.3), (q[1], r * 1.08, r * 1.06, 2.2), ((q[1] + q[2]) / 2, r * .95, r * .93, 2.3), (q[2], r * 1.02, r * .97, 2.2), (tip, r * .90, r * .78, 2.2)], side=(0, 1, 0), sub=2))
         extra += [Ball(q[0] + A((0, 0, r * .42)), (r * 1.15, r * .85, r * .75)), Cap(A(mid(.025, (q[0][1] - w[1]) / h * .45, .013 * thick)), q[0] + A((0, 0, r * .55)), r * .32, r * .40)]
         p.append(Ball(tip + up * r * .56 + e * r * .10, A((r * .74, r * .66, r * .30)), (0, math.degrees(math.atan2(-e[2], e[0] * s)) * s, 0)))

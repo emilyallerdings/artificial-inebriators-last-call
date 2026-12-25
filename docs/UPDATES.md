@@ -28,7 +28,7 @@ If the game doesn't start at all, run the install file again with the same folde
 
 **Releasing.** Push to `main`. That's all. GitHub builds the game (`.github/workflows/build.yml`), starts it once to check it, and publishes it as release *Build N*. Pushes that only touch things outside the game (`docs`, `tests`, `src_art`) are skipped. A newer push replaces a build that is still running. The newest 3 builds are kept.
 
-An update is at least about 25 MB, even after a tiny change: every build imports the models anew, and Godot numbers their parts differently each time.
+An update is about 50 MB, even after a tiny change: every build imports the models anew, and Godot numbers their parts differently each time.
 
 **It has to stay private.** The game contains clips, music and character models that aren't ours. That is fine among friends, not for the public. So the repository stays private, and with it the releases. Never make the repository public, and don't put the builds anywhere anybody can download them.
 

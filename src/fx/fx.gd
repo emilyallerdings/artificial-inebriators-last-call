@@ -209,7 +209,7 @@ func beam(from: Vector3, to: Vector3, color: Color, width := 0.12, secs := 0.15)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = _hot(color, 2.5)
+	mat.albedo_color = _hot(color, 1.3)
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
@@ -225,8 +225,8 @@ func beam(from: Vector3, to: Vector3, color: Color, width := 0.12, secs := 0.15)
 
 func explosion(at: Vector3, radius := 3.0, color := Color("ff9a3c")) -> void:
 	light(at + Vector3.UP * 0.4, color, 14.0, radius * 3.5, 0.35)
-	burst(at, {"count": 26, "speed": radius * 5.0, "color": _hot(color, 3.0), "size": radius * 0.34, "life": 0.32, "gravity": 0.0, "drag": 14.0, "grow": 0.2})
-	burst(at, {"count": 26, "speed": radius * 6.5, "color": _hot(color, 4.0), "size": 0.06, "stretch": 6.0, "life": 0.6, "gravity": 18.0})
+	burst(at, {"count": 26, "speed": radius * 5.0, "color": _hot(color, 1.6), "size": radius * 0.34, "life": 0.32, "gravity": 0.0, "drag": 14.0, "grow": 0.2})
+	burst(at, {"count": 26, "speed": radius * 6.5, "color": _hot(color, 2.4), "size": 0.06, "stretch": 6.0, "life": 0.6, "gravity": 18.0})
 	smoke(at, radius)
 	ring(at, radius * 1.15, color, 0.4)
 	for w: Variant in _views():
@@ -256,6 +256,11 @@ func word(text: String, at: Vector3, color: Color, size := 1.0, secs := 0.7) -> 
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.fixed_size = false
+	# Two people hit at once: the second word goes above the first instead of through it.
+	for other: Node in get_tree().get_nodes_in_group("fx_word"):
+		if other is Label3D and other.global_position.distance_to(at) < 0.75 * size:
+			at.y = maxf(at.y, other.global_position.y + 0.65 * size)
+	l.add_to_group("fx_word")
 	add_child(l)
 	l.global_position = at
 	l.scale = Vector3.ONE * 0.3
@@ -347,7 +352,7 @@ func knockout(v: Fighter, how: String) -> void:
 	if how == "fall":
 		at = v.global_position
 		at.y = maxf(at.y, -6.0)
-		beam(at - Vector3.UP * 6.0, at + Vector3.UP * 26.0, c, 1.3, 0.7)
+		beam(at - Vector3.UP * 6.0, at + Vector3.UP * 26.0, c, 0.7, 0.6)
 		light(at + Vector3.UP * 3.0, c, 16.0, 22.0, 0.7)
 		v.visible = false
 		return
@@ -359,7 +364,7 @@ func knockout(v: Fighter, how: String) -> void:
 
 
 func arrive(at: Vector3, color: Color) -> void:
-	beam(at, at + Vector3.UP * 14.0, color, 0.7, 0.5)
+	beam(at, at + Vector3.UP * 9.0, color, 0.35, 0.4)
 	ring(at + Vector3.UP * 0.1, 3.0, color, 0.5)
 
 

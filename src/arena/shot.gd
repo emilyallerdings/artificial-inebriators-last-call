@@ -1,0 +1,159 @@
+class_name Shot
+extends Node3D
+## Something flying. Every machine flies its own copy; only the shooter's machine decides what it hits.
+## Fields: dmg, knock, lift, stun, buff, tag, word, sound (as for hits, see Cast), plus
+##   speed, gravity, radius (how near counts), life (s), pierce (goes through people), bounces, homing (degrees a second),
+##   look ("bolt", "orb", "ball", or a model name in assets/weapons), color, scale, spin (degrees a second), trail (true),
+##   spread (degrees), from (Vector3), dir (Vector3), blast ({radius, dmg, knock...} when it ends), stick (stays where it lands
+##   until its life ends), ghost (goes through walls), bat (can be hit back), on_end (callable: cast, position), on_tick.
+
+var cast: Cast
+var key := ""
+var o := {}
+var owner_f: Fighter
+var velocity := Vector3.ZERO
+var life := 2.0
+var stuck := false
+var _bounces := 0
+var _hits := {}
+var _over := false
+var _flown := 0.0
+
+
+func launch(c: Cast, key_: String, o_: Dictionary) -> void:
+	cast = c
+	key = key_
+	o = o_
+	owner_f = c.f
+	life = o.get("life", 2.0)
+	_bounces = o.get("bounces", 0)
+	var from: Vector3 = o.get("from", owner_f.muzzle())
+	var dir: Vector3 = o.get("dir", Vector3.ZERO)
+	if dir == Vector3.ZERO:
+		dir = (c.arena.aim_point(owner_f) - from).normalized()
+	var spread: float = o.get("spread", 0.0)
+	if spread > 0.0:
+		dir = dir.rotated(Vector3.UP, deg_to_rad(c.rng.randf_range(-spread, spread)))
+		dir = dir.rotated(dir.cross(Vector3.UP).normalized(), deg_to_rad(c.rng.randf_range(-spread, spread) * 0.6))
+	velocity = dir.normalized() * float(o.get("speed", 40.0))
+	velocity.y += o.get("up", 0.0)
+	position = from
+	# Don't start on the far side of a wall.
+	var w := c.arena.ray(owner_f.center(), from)
+	if not w.is_empty():
+		position = w.position + w.normal * 0.1
+	add_child(ShotLook.make(o.get("look", "bolt"), o.get("color", owner_f.def.color), o.get("scale", 1.0), o.get("trail", true)))
+	_point()
+
+
+func _physics_process(dt: float) -> void:
+	if _over:
+		return
+	life -= dt
+	if life <= 0.0:
+		end(global_position, Vector3.UP)
+		return
+	if o.has("on_tick"):
+		o.on_tick.call(self, dt)
+	if stuck:
+		return
+	velocity.y -= o.get("gravity", 0.0) * dt
+	var home: float = o.get("homing", 0.0)
+	if home > 0.0 and is_instance_valid(cast.target) and cast.target.alive():
+		var want := (cast.target.center() - global_position).normalized()
+		var have := velocity.normalized()
+		var angle := have.angle_to(want)
+		if angle > 0.001:
+			velocity = have.slerp(want, minf(1.0, deg_to_rad(home) * dt / angle)) * velocity.length()
+	var from := global_position
+	var to := from + velocity * dt
+	_flown += velocity.length() * dt
+	var wall := {} if o.get("ghost", false) else cast.arena.ray(from, to)
+	if not wall.is_empty():
+		to = wall.position
+	if owner_f.is_local:
+		_touch(from, to)
+		if _over:
+			return
+	global_position = to
+	var spin: float = o.get("spin", 0.0)
+	if spin != 0.0:
+		get_child(0).rotate_object_local(Vector3.RIGHT, deg_to_rad(spin) * dt)
+	if not wall.is_empty():
+		if o.get("stick", false):
+			stuck = true
+			global_position = wall.position + wall.normal * 0.08
+			cast.arena.fx.sparks(global_position, wall.normal, o.get("color", owner_f.def.color), 6)
+		elif _bounces > 0:
+			_bounces -= 1
+			velocity = velocity.bounce(wall.normal) * float(o.get("bounce", 0.8))
+			global_position = wall.position + wall.normal * 0.06
+			_hits.clear()
+		else:
+			end(wall.position, wall.normal)
+		return
+	_point()
+
+
+func _touch(from: Vector3, to: Vector3) -> void:
+	var r: float = o.get("radius", 0.35)
+	for v in cast.arena.enemies(owner_f):
+		if _hits.has(v.seat):
+			continue
+		var tall := Vector3.UP * v.def.height * 0.38 * v.size()
+		var near := Geometry3D.get_closest_points_between_segments(from, to, v.center() - tall, v.center() + tall)
+		if near[0].distance_to(near[1]) > r + v.radius():
+			continue
+		_hits[v.seat] = true
+		if v.untouchable():
+			if v.dodging():
+				cast.arena.near_miss(v)
+			continue
+		if o.has("dmg"):
+			var h := o.duplicate()
+			h.dir = velocity
+			h.melee = false
+			var far := clampf((_flown - 25.0) / 25.0, 0.0, 0.6)
+			h.dmg = float(o.dmg) * (1.0 - far)
+			cast.arena.report_hit(owner_f, v, h, velocity)
+			cast.landed += 1
+		if not o.get("pierce", false):
+			cast.arena.end_shot.rpc(key, near[0], -velocity.normalized())
+			return
+	if cast.arena.whack(owner_f, to, r + 0.3, {"dmg": o.get("dmg", 0.0), "dir": velocity, "from_shot": true}) and not o.get("pierce", false):
+		cast.arena.end_shot.rpc(key, to, -velocity.normalized())
+
+
+func end(at: Vector3, normal: Vector3) -> void:
+	if _over:
+		return
+	_over = true
+	cast.arena.shots.erase(key)
+	if o.has("blast"):
+		var b: Dictionary = o.blast.duplicate()
+		b.at = at + normal * 0.2
+		b.key = "blast" + key
+		b.melee = false
+		cast.arena.fx.explosion(b.at, b.get("radius", 3.0), o.get("color", owner_f.def.color))
+		Sfx.at(b.get("sound", "explosion"), at)
+		cast.blast(b)
+	else:
+		cast.arena.fx.sparks(at, normal, o.get("color", owner_f.def.color), 7)
+	if o.has("on_end"):
+		o.on_end.call(cast, at)
+	queue_free()
+
+
+## Hit back by somebody: now it is theirs.
+func batted(by: Fighter, dir: Vector3) -> void:
+	owner_f = by
+	_hits.clear()
+	velocity = dir.normalized() * maxf(velocity.length() * 1.3, 24.0)
+	life = maxf(life, 1.5)
+	o = o.duplicate()
+	o.dmg = float(o.get("dmg", 8.0)) * 1.2
+
+
+func _point() -> void:
+	if o.get("spin", 0.0) == 0.0 and velocity.length_squared() > 0.1:
+		look_at(global_position + velocity, Vector3.UP if absf(velocity.normalized().y) < 0.98 else Vector3.RIGHT)

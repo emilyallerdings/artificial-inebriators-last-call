@@ -1,0 +1,419 @@
+class_name Fx
+extends Node3D
+## Every shared effect: sparks, dust, shockwaves, light flashes, explosions, words. Fighters combine these for their own.
+
+static var _dot: Texture2D
+static var _puff: Texture2D
+
+
+static func _soft(inner: float) -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_offset(0, inner)
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	t.width = 64
+	t.height = 64
+	return t
+
+
+static func _sprite(size: Vector2, color: Color, add: bool, tex: Texture2D) -> QuadMesh:
+	var q := QuadMesh.new()
+	q.size = size
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = color
+	m.albedo_texture = tex
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	if add:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	q.material = m
+	return q
+
+
+static func dot() -> Texture2D:
+	if _dot == null:
+		_dot = _soft(0.15)
+	return _dot
+
+
+static func puff() -> Texture2D:
+	if _puff == null:
+		_puff = _soft(0.0)
+	return _puff
+
+
+## The general one-off burst. fields: count, life, speed, spread, gravity, size, color, add, drag, grow, box, dir, stretch
+func burst(at: Vector3, o: Dictionary) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	var m := ParticleProcessMaterial.new()
+	var life: float = o.get("life", 0.5)
+	var speed: float = o.get("speed", 6.0)
+	m.direction = o.get("dir", Vector3.UP)
+	m.spread = o.get("spread", 180.0)
+	m.initial_velocity_min = speed * 0.3
+	m.initial_velocity_max = speed
+	m.gravity = Vector3(0, -o.get("gravity", 9.0), 0)
+	m.damping_min = o.get("drag", 2.0)
+	m.damping_max = o.get("drag", 2.0) * 1.5
+	if o.has("box"):
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		m.emission_sphere_radius = o.box
+	m.scale_min = 0.5
+	m.scale_max = 1.2
+	var c := CurveTexture.new()
+	var cv := Curve.new()
+	cv.max_value = 4.0
+	cv.add_point(Vector2(0, 1.0))
+	cv.add_point(Vector2(1, o.get("grow", 0.0)))
+	c.curve = cv
+	m.scale_curve = c
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	m.color_ramp = gt
+	var size: float = o.get("size", 0.12)
+	var add: bool = o.get("add", true)
+	var stretch: float = o.get("stretch", 1.0)
+	var mesh := _sprite(Vector2(size, size * stretch), o.get("color", Color.WHITE), add, dot() if add else puff())
+	if stretch > 1.0:
+		m.particle_flag_align_y = true
+		(mesh.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		(mesh.material as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	p.draw_pass_1 = mesh
+	p.process_material = m
+	p.amount = maxi(int(o.get("count", 12)), 1)
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = o.get("burst", 1.0)
+	p.visibility_aabb = AABB(Vector3.ONE * -8.0, Vector3.ONE * 16.0)
+	add_child(p)
+	p.global_position = at
+	p.emitting = true
+	_later(life + 0.4, p)
+	return p
+
+
+func _later(secs: float, n: Node) -> void:
+	get_tree().create_timer(secs).timeout.connect(func() -> void:
+		if is_instance_valid(n):
+			n.queue_free())
+
+
+func light(at: Vector3, color: Color, energy: float, reach: float, secs: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = reach
+	add_child(l)
+	l.global_position = at
+	var t := create_tween()
+	t.tween_property(l, "light_energy", 0.0, secs)
+	t.tween_callback(l.queue_free)
+
+
+func sparks(at: Vector3, dir: Vector3, color: Color, count := 12, speed := 11.0) -> void:
+	burst(at, {"count": count, "dir": dir, "spread": 48.0, "speed": speed, "color": _hot(color, 4.0), "size": 0.045, "stretch": 6.0, "life": 0.38, "gravity": 16.0})
+
+
+func dust(at: Vector3, count := 8, dir := Vector3.UP) -> void:
+	burst(at + Vector3.UP * 0.12, {"count": count, "dir": dir + Vector3.UP * 0.4, "spread": 75.0, "speed": 2.6, "color": Color(0.75, 0.7, 0.66, 0.34), "add": false,
+		"size": 0.55, "life": 0.7, "gravity": -0.5, "grow": 2.0, "drag": 3.0})
+
+
+func smoke(at: Vector3, radius: float, color := Color(0.2, 0.18, 0.2, 0.5), count := 14, life := 1.2) -> void:
+	burst(at, {"count": count, "speed": radius * 1.6, "color": color, "add": false, "size": radius * 0.7, "life": life, "gravity": -1.2, "grow": 1.8, "drag": 4.0, "box": radius * 0.3})
+
+
+## A flat shockwave on the floor (or facing `normal`).
+func ring(at: Vector3, radius: float, color: Color, secs := 0.35, normal := Vector3.UP) -> void:
+	var m := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = 0.86
+	t.outer_radius = 1.0
+	t.rings = 48
+	t.ring_segments = 6
+	m.mesh = t
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = _hot(color, 1.1)
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	m.global_position = at
+	if absf(normal.y) < 0.95:
+		m.quaternion = Quaternion(Vector3.UP, normal.normalized())
+	m.scale = Vector3(0.2, 0.3, 0.2)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3(radius, 0.15, radius), secs).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, secs).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## The bright sweep behind a swing: an arc in front of a fighter. from/to in degrees (0 ahead, + left).
+func slash(f: Fighter, color: Color, reach := 2.4, from := -70.0, to := 70.0, tilt := 12.0, secs := 0.2, high := 0.6) -> void:
+	var steps := 18
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in steps + 1:
+		var x := float(i) / steps
+		var a := deg_to_rad(lerpf(from, to, x))
+		var d := Vector3(-sin(a), 0, -cos(a))
+		var wide := sin(x * PI) * 0.3 + 0.02
+		st.set_color(Color(1, 1, 1, x))
+		st.add_vertex(d * reach)
+		st.set_color(Color(1, 1, 1, 0))
+		st.add_vertex(d * reach * (1.0 - wide))
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = _hot(color, 1.7)
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.add_child(m)
+	m.position.y = f.def.height * high * f.size()
+	m.rotation = Vector3(0, f.intent.yaw, deg_to_rad(tilt))
+	m.scale = Vector3.ONE * 0.85 * f.size()
+	var tw := create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3.ONE * 1.08 * f.size(), secs).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, secs).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## A glowing beam between two points.
+func beam(from: Vector3, to: Vector3, color: Color, width := 0.12, secs := 0.15) -> void:
+	var m := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 1.0
+	c.bottom_radius = 1.0
+	c.height = 1.0
+	c.radial_segments = 12
+	m.mesh = c
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = _hot(color, 2.5)
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	var d := to - from
+	m.global_position = (from + to) * 0.5
+	if d.length() > 0.01:
+		m.quaternion = Quaternion(Vector3.UP, d.normalized()) if absf(d.normalized().y) < 0.999 else Quaternion.IDENTITY
+	m.scale = Vector3(width, d.length(), width)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3(0.01, d.length(), 0.01), secs).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(m.queue_free)
+
+
+func explosion(at: Vector3, radius := 3.0, color := Color("ff9a3c")) -> void:
+	light(at + Vector3.UP * 0.4, color, 14.0, radius * 3.5, 0.35)
+	burst(at, {"count": 26, "speed": radius * 5.0, "color": _hot(color, 3.0), "size": radius * 0.34, "life": 0.32, "gravity": 0.0, "drag": 14.0, "grow": 0.2})
+	burst(at, {"count": 26, "speed": radius * 6.5, "color": _hot(color, 4.0), "size": 0.06, "stretch": 6.0, "life": 0.6, "gravity": 18.0})
+	smoke(at, radius)
+	ring(at, radius * 1.15, color, 0.4)
+	for w: Variant in _views():
+		w.shake_at(at, 0.35 + radius * 0.08)
+
+
+func debris(at: Vector3, look := "crate") -> void:
+	var c := Color("b98b5e") if look != "keg" else Color("cfd3da")
+	burst(at, {"count": 22, "speed": 9.0, "color": c, "add": false, "size": 0.14, "life": 0.8, "gravity": 20.0, "grow": 0.6})
+	if look == "keg":
+		burst(at, {"count": 40, "speed": 7.0, "color": Color(1.0, 0.85, 0.45, 0.7), "add": false, "size": 0.16, "life": 0.7, "gravity": 15.0})
+	dust(at, 8)
+
+
+## Floating words in the world.
+func word(text: String, at: Vector3, color: Color, size := 1.0, secs := 0.7) -> void:
+	if text == "":
+		return
+	var l := Label3D.new()
+	l.text = text
+	l.font = Type.bold()
+	l.font_size = 96
+	l.outline_size = 22
+	l.outline_modulate = Color(0.04, 0.02, 0.07, 0.85)
+	l.modulate = color.lerp(Color.WHITE, 0.25)
+	l.pixel_size = 0.0055 * size
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = false
+	add_child(l)
+	l.global_position = at
+	l.scale = Vector3.ONE * 0.3
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector3.ONE, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "global_position:y", at.y + 0.9, secs).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, 0.18)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.18)
+	tw.tween_callback(l.queue_free)
+
+
+static func trail(color: Color, width: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	var m := ParticleProcessMaterial.new()
+	m.gravity = Vector3.ZERO
+	m.initial_velocity_max = 0.2
+	m.spread = 180.0
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.8))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	m.color_ramp = gt
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 1))
+	cv.add_point(Vector2(1, 0.1))
+	var ct := CurveTexture.new()
+	ct.curve = cv
+	m.scale_curve = ct
+	p.process_material = m
+	p.draw_pass_1 = _sprite(Vector2.ONE * width * 1.8, _hot(color, 2.0), true, dot())
+	p.amount = 24
+	p.lifetime = 0.22
+	p.local_coords = false
+	p.interpolate = true
+	p.fract_delta = true
+	return p
+
+
+static func _hot(c: Color, k: float) -> Color:
+	return Color(c.r * k, c.g * k, c.b * k, c.a)
+
+
+func _views() -> Array:
+	return Arena.current.views if Arena.current else []
+
+
+# --- Moments every fight has -----------------------------------------------------------------------------------------
+
+func hit(v: Fighter, a: Fighter, h: Dictionary) -> void:
+	var color := a.def.color if a else Color("ffd27a")
+	var dir: Vector3 = (h.k as Vector3).normalized() if (h.k as Vector3).length() > 0.1 else Vector3.UP
+	var at := v.center() - dir * v.radius() * 0.8
+	var big: bool = h.l
+	if h.d > 0.5:
+		sparks(at, dir, color, 22 if big else 9, 17.0 if big else 10.0)
+		burst(at, {"count": 1, "speed": 0.0, "color": _hot(color.lerp(Color.WHITE, 0.5), 3.0), "size": 2.6 if big else 1.2, "life": 0.09, "gravity": 0.0})
+		light(at, color, 7.0 if big else 2.5, 7.0 if big else 4.0, 0.16)
+	if big:
+		ring(at, 2.4, color, 0.28, dir)
+		dust(v.global_position, 12)
+	Sfx.at(h.snd if h.has("snd") else ("punch_heavy" if big else "punch"), at, 0.0 if big else -4.0)
+	if big:
+		Sfx.at("launch", at, -5.0)
+	if h.has("w") and h.w != "":
+		word(h.w, v.top() + Vector3.UP * 0.4, color, 1.25)
+
+
+func splat(at: Vector3, n: Vector3, speed: float) -> void:
+	ring(at + n * 0.05, clampf(speed * 0.13, 1.6, 4.0), Color("fff0d0"), 0.35, n)
+	burst(at, {"count": 24, "dir": n, "spread": 65.0, "speed": 9.0, "color": Color(0.6, 0.55, 0.52, 0.8), "add": false, "size": 0.22, "life": 0.8, "gravity": 14.0, "grow": 0.7})
+	smoke(at + n * 0.3, 1.0, Color(0.7, 0.66, 0.62, 0.4), 8, 0.8)
+	Sfx.at("wall_splat", at, 2.0)
+
+
+func perfect(v: Fighter) -> void:
+	ring(v.center(), 2.6, Color("9fe8ff"), 0.4)
+	word("PERFECT", v.top() + Vector3.UP * 0.3, Color("9fe8ff"), 1.0)
+	light(v.center(), Color("9fe8ff"), 5.0, 6.0, 0.3)
+	Sfx.at("perfect", v.center())
+
+
+func knockout(v: Fighter, how: String) -> void:
+	var c := v.color()
+	var at := v.center()
+	for w: Variant in _views():
+		w.shake_at(at, 0.8)
+	Sfx.at("ko", at, 2.0)
+	if how == "fall":
+		at = v.global_position
+		at.y = maxf(at.y, -6.0)
+		beam(at - Vector3.UP * 6.0, at + Vector3.UP * 26.0, c, 1.3, 0.7)
+		light(at + Vector3.UP * 3.0, c, 16.0, 22.0, 0.7)
+		v.visible = false
+		return
+	light(at, c, 12.0, 14.0, 0.4)
+	get_tree().create_timer(0.85).timeout.connect(func() -> void:
+		if is_instance_valid(v) and v.state == Fighter.S.DEAD:
+			explosion(v.center(), 2.2, c)
+			v.visible = false)
+
+
+func arrive(at: Vector3, color: Color) -> void:
+	beam(at, at + Vector3.UP * 14.0, color, 0.7, 0.5)
+	ring(at + Vector3.UP * 0.1, 3.0, color, 0.5)
+
+
+func ult_burst(f: Fighter) -> void:
+	var c := f.def.color
+	light(f.center(), c, 14.0, 14.0, 0.6)
+	ring(f.global_position + Vector3.UP * 0.15, 5.0, c, 0.5)
+	burst(f.global_position, {"count": 50, "dir": Vector3.UP, "spread": 24.0, "speed": 11.0, "color": _hot(c, 3.0), "size": 0.1, "life": 0.8, "gravity": 2.0, "box": 0.9})
+	for w: Variant in _views():
+		w.shake_at(f.center(), 0.4)
+	Sfx.voice(f, f.def.id, "ult")
+	Sfx.at("ult_start", f.center())
+
+
+func drink(at: Vector3, color: Color) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.global_position = at
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.9, 0.96, 1.0, 0.22)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.03
+	glass.metallic_specular = 0.9
+	glass.rim_enabled = true
+	var spin := Node3D.new()
+	n.add_child(spin)
+	spin.position.y = 1.0
+	for part: Array in [[0.26, 0.21, 0.62, glass, 0.0], [0.22, 0.18, 0.46, ArenaMap.glow(color, 1.6), -0.05], [0.23, 0.22, 0.07, ArenaMap.paint(Color("fff6e4"), 0.9), 0.2]]:
+		var m := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = part[0]
+		c.bottom_radius = part[1]
+		c.height = part[2]
+		m.mesh = c
+		m.material_override = part[3]
+		spin.add_child(m)
+		m.position.y = part[4]
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.light_energy = 3.0
+	l.omni_range = 7.0
+	n.add_child(l)
+	l.position.y = 1.2
+	var tw := n.create_tween().set_loops()
+	tw.tween_property(spin, "rotation:y", TAU, 3.0).from(0.0)
+	var t2 := n.create_tween().set_loops()
+	t2.tween_property(spin, "position:y", 1.25, 0.9).set_trans(Tween.TRANS_SINE)
+	t2.tween_property(spin, "position:y", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+	beam(at, at + Vector3.UP * 12.0, color, 0.5, 0.8)
+	Sfx.at("drink_appears", at)
+	return n
+
+
+func drunk(f: Fighter, text: String, color: Color) -> void:
+	word(text, f.top() + Vector3.UP * 0.4, color, 1.1, 1.2)
+	ring(f.global_position + Vector3.UP * 0.1, 3.0, color)
+	Sfx.at("pickup", f.center())

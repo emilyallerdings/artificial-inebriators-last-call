@@ -1,0 +1,29 @@
+[gd_resource type="AudioBusLayout" load_steps=3 format=3]
+
+[sub_resource type="AudioEffectHardLimiter" id="lim"]
+ceiling_db = -0.5
+
+[sub_resource type="AudioEffectCompressor" id="duck"]
+threshold = -22.0
+ratio = 4.0
+attack_us = 8000.0
+release_ms = 260.0
+sidechain = &"Voice"
+
+[resource]
+bus/0/effect/0 = SubResource("lim")
+bus/0/effect/0/enabled = true
+bus/1/name = &"Music"
+bus/1/volume_db = -9.0
+bus/1/send = &"Master"
+bus/1/effect/0 = SubResource("duck")
+bus/1/effect/0/enabled = true
+bus/2/name = &"Sfx"
+bus/2/volume_db = -2.0
+bus/2/send = &"Master"
+bus/3/name = &"Voice"
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
+bus/4/name = &"Ui"
+bus/4/volume_db = -4.0
+bus/4/send = &"Master"

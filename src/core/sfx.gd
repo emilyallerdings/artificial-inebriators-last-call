@@ -1,0 +1,116 @@
+extends Node
+## Every sound. Clips are found by event name in assets/audio/index.json; a missing one is silent.
+
+const INDEX := "res://assets/audio/index.json"
+
+var index := {}
+var _last := {}
+var _music: AudioStreamPlayer
+var _music_event := ""
+var _voices := {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if FileAccess.file_exists(INDEX):
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(INDEX))
+		if data is Dictionary:
+			index = data
+	_music = AudioStreamPlayer.new()
+	_music.bus = &"Music"
+	add_child(_music)
+
+
+func has(event: String) -> bool:
+	return index.has(event)
+
+
+## Picks a clip, never the same one twice in a row.
+func clip(event: String) -> AudioStream:
+	if not index.has(event):
+		return null
+	var entry: Variant = index[event]
+	var files: Array = entry.files if entry is Dictionary else entry
+	if files.is_empty():
+		return null
+	var i := randi() % files.size()
+	if files.size() > 1 and i == _last.get(event, -1):
+		i = (i + 1) % files.size()
+	_last[event] = i
+	var f: Variant = files[i]
+	var path: String = f.file if f is Dictionary else f
+	if not path.begins_with("res://"):
+		path = "res://assets/audio/" + path
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+## In the world. Names without a folder are shared sounds: "punch" is "common/punch".
+func at(event: String, where: Vector3, db := 0.0, pitch := 1.0, bus := &"Sfx") -> void:
+	var s := clip(event if "/" in event else "common/" + event)
+	var arena := Arena.current
+	if s == null or arena == null:
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = s
+	p.bus = bus
+	p.volume_db = db
+	p.pitch_scale = pitch * randf_range(0.95, 1.06)
+	p.unit_size = 14.0
+	p.max_distance = 90.0
+	p.attenuation_filter_cutoff_hz = 20500.0
+	arena.add_child(p)
+	p.global_position = where
+	p.play()
+	p.finished.connect(p.queue_free)
+
+
+func ui(event: String, db := 0.0) -> void:
+	var s := clip(event if "/" in event else "common/" + event)
+	if s == null:
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = s
+	p.bus = &"Voice" if event.begins_with("announcer/") else &"Ui"
+	p.volume_db = db
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+
+
+## A fighter's recorded line. One at a time per fighter, so nobody talks over themselves.
+func voice(who: Node3D, id: String, event: String) -> void:
+	var s := clip("voice/%s/%s" % [id, event])
+	if s == null:
+		return
+	var old: Variant = _voices.get(who)
+	if is_instance_valid(old):
+		old.queue_free()
+	var p := AudioStreamPlayer3D.new()
+	p.stream = s
+	p.bus = &"Voice"
+	p.unit_size = 18.0
+	p.max_distance = 110.0
+	who.add_child(p)
+	p.position.y = 1.5
+	p.play()
+	p.finished.connect(p.queue_free)
+	_voices[who] = p
+
+
+func music(event: String, fade := 0.6) -> void:
+	if event == _music_event:
+		return
+	var s := clip("music/" + event)
+	if s == null and event != "":
+		return
+	_music_event = event
+	var old := _music
+	create_tween().tween_property(old, "volume_db", -50.0, fade).finished.connect(old.queue_free)
+	_music = AudioStreamPlayer.new()
+	_music.bus = &"Music"
+	add_child(_music)
+	if s:
+		if "loop" in s:
+			s.set("loop", true)
+		_music.stream = s
+		_music.play()

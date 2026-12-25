@@ -1,0 +1,670 @@
+class_name Arena
+extends Node3D
+## One match: the map, the fighters, hits, knockouts, rules. Always at the same path so machines can call each other.
+## The host decides health, knockouts, scores, drinks and time. Everybody else asks it and is told.
+
+signal finished(results: Array)
+signal knocked_out(victim: Fighter, by: Fighter, how: String)
+signal announced(text: String, color: Color)
+
+enum Phase { INTRO, FIGHT, OVER }
+
+const RESPAWN := 2.5
+const DRINKS := {
+	"double": ["DOUBLE SHOT", Color("ff9d2e"), 8.0, {"knock": 1.6, "damage": 1.15}],
+	"energy": ["ENERGY DRINK", Color("7dff4d"), 8.0, {"speed": 1.45, "jump": 1.1}],
+	"protein": ["PROTEIN SHAKE", Color("ff7ab8"), 8.0, {"size": 1.6, "damage": 1.25, "taken": 0.8, "speed": 0.92}],
+	"fizzy": ["FIZZY WATER", Color("6fd8ff"), 9.0, {"gravity": 0.42, "jump": 1.15}],
+	"coffee": ["COFFEE", Color("c98a55"), 9.0, {"haste": 3.0, "speed": 1.1}],
+	"milk": ["MILK", Color("ffffff"), 0.0, {}],
+}
+
+static var current: Arena
+
+var map: ArenaMap
+var fx: Fx
+var fighters: Array[Fighter] = []
+var shots := {}
+var things := {}
+var loose: Array[LooseProp] = []
+var phase := Phase.INTRO
+var clock := 0.0 ## Seconds since the fight began.
+var left := 240.0
+var scores: Array[int] = []
+var falls: Array[int] = []
+var lives: Array[int] = []
+var dealt: Array[float] = []
+var streak: Array[int] = []
+var king_spot := 0
+var drink := {} ## {kind, at, node}
+var views: Array = []
+
+var _cast_id := 0
+var _back := {} ## seat -> seconds until it returns (host)
+var _chain := {} ## seat -> [hits, last time] (host)
+var _drink_wait := 9.0
+var _king_left := 20.0
+var _king_points := {}
+var _send := 0
+var _second := 0.0
+
+
+func _enter_tree() -> void:
+	current = self
+
+
+func _exit_tree() -> void:
+	if current == self:
+		current = null
+
+
+func setup() -> void:
+	name = "Arena"
+	map = load("res://src/maps/%s.gd" % Game.rules.map).new()
+	map.rng.seed = hash(Game.rules.map)
+	add_child(map)
+	map.build()
+	map.arena = self
+	fx = Fx.new()
+	add_child(fx)
+	left = Game.rules.minutes * 60.0
+	for i in Game.seats.size():
+		var s: Dictionary = Game.seats[i]
+		scores.append(0)
+		falls.append(0)
+		dealt.append(0.0)
+		streak.append(0)
+		lives.append(int(Game.rules.lives))
+		var f := Fighter.new()
+		add_child(f)
+		f.setup(self, i, Game.def(s.fighter))
+		f.team = s.team if Game.rules.mode == Game.Mode.TEAMS else -1
+		var me := multiplayer.get_unique_id()
+		f.is_local = (s.peer == me) if s.kind == Game.Kind.HUMAN else multiplayer.is_server()
+		if f.is_local and s.kind == Game.Kind.HUMAN:
+			f.pad = Pad.new(s.device)
+		elif f.is_local:
+			f.bot = Bot.new(f, s.level)
+		fighters.append(f)
+		var spot := _spawn_at(i)
+		f.spawn(spot, _yaw_in(spot))
+		f.safe = 0.0
+	map.start()
+	_bake_paths()
+	Sfx.music("map_" + Game.rules.map if Sfx.has("music/map_" + Game.rules.map) else map.music)
+
+
+func host() -> bool:
+	return multiplayer.is_server()
+
+
+func running() -> bool:
+	return phase == Phase.FIGHT
+
+
+@rpc("authority", "call_local", "reliable")
+func begin() -> void:
+	phase = Phase.FIGHT
+	announced.emit("FIGHT!", Color("ffc83d"))
+	Sfx.ui("announcer/fight")
+
+
+func _physics_process(dt: float) -> void:
+	if phase != Phase.FIGHT:
+		return
+	clock += dt
+	left = maxf(left - dt, 0.0)
+	map.time += dt
+	map.tick(dt)
+	_send += 1
+	if _send % 2 == 0 and multiplayer.get_peers().size() > 0:
+		var out := []
+		for f in fighters:
+			if f.is_local:
+				out.append(f.pack())
+		states.rpc(out)
+	_touch_drink()
+	if host():
+		_host_tick(dt)
+
+
+func _host_tick(dt: float) -> void:
+	_second += dt
+	if _second >= 1.0:
+		_second = 0.0
+		if multiplayer.get_peers().size() > 0:
+			sync_clock.rpc(clock, left)
+	for seat: int in _back.keys():
+		_back[seat] -= dt
+		if _back[seat] <= 0.0:
+			_back.erase(seat)
+			var at := _best_spawn(seat)
+			respawn.rpc(seat, at, _yaw_in(at))
+	if Game.rules.drinks and drink.is_empty() and not map.drink_spots.is_empty():
+		_drink_wait -= dt
+		if _drink_wait <= 0.0:
+			_drink_wait = 14.0
+			put_drink.rpc(DRINKS.keys().pick_random(), randi() % map.drink_spots.size())
+	if Game.rules.mode == Game.Mode.KING:
+		_king(dt)
+	if left <= 0.0:
+		_finish()
+
+
+# --- Finding people --------------------------------------------------------------------------------------------------
+
+func by_seat(seat: int) -> Fighter:
+	return fighters[seat] if seat >= 0 and seat < fighters.size() else null
+
+
+func enemies(f: Fighter) -> Array[Fighter]:
+	return fighters.filter(func(v: Fighter) -> bool: return v != f and v.alive() and (f.team < 0 or v.team != f.team))
+
+
+func ray(from: Vector3, to: Vector3) -> Dictionary:
+	if from.is_equal_approx(to):
+		return {}
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+
+
+func wall_between(a: Vector3, b: Vector3) -> bool:
+	return not ray(a, b).is_empty()
+
+
+## Who the fighter is most likely aiming at: close to the reticle counts for more than close by.
+func aimed_at(f: Fighter) -> Fighter:
+	var best: Fighter = null
+	var score := 1.0
+	var look := f.aim()
+	for v in enemies(f):
+		if v.flag("unseen"):
+			continue
+		var to := v.center() - f.center()
+		var far := to.length()
+		if far > 45.0:
+			continue
+		var angle := look.angle_to(to)
+		var limit := deg_to_rad(lerpf(75.0, 12.0, clampf(far / 16.0, 0.0, 1.0)))
+		if angle > limit:
+			continue
+		var s := angle / limit * 0.7 + far / 45.0 * 0.6
+		if s < score and not wall_between(f.center(), v.center()):
+			score = s
+			best = v
+	return best
+
+
+## The point under the reticle, with a little help onto a target near it.
+func aim_point(f: Fighter) -> Vector3:
+	var eye := f.global_position + Vector3.UP * (f.def.height * 0.95 * f.size() + 0.25)
+	var dir := f.aim()
+	if is_instance_valid(f.target) and f.target.alive():
+		var to := f.target.center() - eye
+		if dir.angle_to(to) < deg_to_rad(f.intent.assist):
+			return f.target.center()
+	var hit := ray(eye, eye + dir * 80.0)
+	return hit.position if not hit.is_empty() and eye.distance_to(hit.position) > 1.5 else eye + dir * 80.0
+
+
+# --- Hits ------------------------------------------------------------------------------------------------------------
+
+## From the machine that owns the attacker.
+func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3) -> void:
+	var flat := Vector3(dir.x, 0, dir.z)
+	flat = flat.normalized() if flat.length() > 0.05 else -a.global_basis.z
+	var lift: float = o.get("lift", 0.38)
+	var knock: float = float(o.get("knock", 3.0)) * a.stat("knock")
+	var h := {
+		"a": a.seat, "v": v.seat, "d": float(o.get("dmg", 5.0)) * a.stat("damage"), "k": (flat * (1.0 - lift * 0.5) + Vector3.UP * lift).normalized() * knock,
+		"st": float(o.get("stun", 0.24)), "melee": o.get("melee", true),
+	}
+	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"]]:
+		if o.has(pair[0]):
+			h[pair[1]] = o[pair[0]]
+	if host():
+		_judge(h)
+	else:
+		_ask_hit.rpc_id(1, h)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_hit(h: Dictionary) -> void:
+	if host():
+		_judge(h)
+
+
+## Host: what a hit really does.
+func _judge(h: Dictionary) -> void:
+	var v := by_seat(h.v)
+	if v == null or not v.alive() or v.safe > 0.0 or phase != Phase.FIGHT:
+		return
+	var d: float = h.d * v.stat("taken")
+	var knock: Vector3 = h.k
+	var launch := knock.length() >= 10.0
+	if h.get("fl", false) == false and h.a >= 0:
+		var c: Array = _chain.get(h.v, [0, -9.0])
+		c = [c[0] + 1 if clock - c[1] < 0.75 else 1, clock]
+		if c[0] >= 4 and not launch and h.get("h", 0.0) <= 0.0:
+			knock = knock.normalized() * 11.0 + Vector3.UP * 4.0
+			launch = true
+		if launch:
+			c = [0, -9.0]
+		_chain[h.v] = c
+	var hp := maxf(v.health - d, 0.0)
+	var missing := 1.0 - hp / v.def.max_health()
+	if launch:
+		knock *= (1.0 + 1.2 * missing) / v.def.heft()
+		if hp <= 0.0:
+			knock = knock.normalized() * maxf(knock.length() * 1.35, 30.0)
+		knock = knock.limit_length(46.0)
+	elif hp <= 0.0:
+		knock = (knock.normalized() + Vector3.UP * 0.5).normalized() * 28.0
+		launch = true
+	h.d = d
+	h.hp = hp
+	h.k = knock
+	h.l = launch
+	h.s = clampf(0.035 + d * 0.0055, 0.03, 0.16) if h.get("melee", true) else 0.02
+	if hp <= 0.0:
+		h.s = 0.2
+	if h.a >= 0:
+		dealt[h.a] += d
+	apply_hit.rpc(h)
+	if hp <= 0.0:
+		_ko(h.v, h.a, knock, h.get("how", "hit"))
+
+
+@rpc("authority", "call_local", "reliable")
+func apply_hit(h: Dictionary) -> void:
+	var v := by_seat(h.v)
+	if v == null:
+		return
+	v.take(h)
+	fx.hit(v, by_seat(h.a), h)
+	for w: Variant in views:
+		w.on_hit(h)
+
+
+## Attacks on loose props, shots that can be hit back, and breakable things. Owner's machine only. True if it hit any.
+func whack(f: Fighter, at: Vector3, reach: float, o: Dictionary) -> bool:
+	var any := false
+	var dir: Vector3 = o.get("dir", f.aim())
+	for i in loose.size():
+		if loose[i].ready_to_fly() and loose[i].global_position.distance_to(at) < reach + 0.7:
+			throw_prop.rpc(i, f.seat, dir.normalized())
+			any = true
+	for t: Thing in things.values():
+		if t.health > 0.0 and t.cast.f != f and t.global_position.distance_to(at) < reach + 0.6:
+			hurt_thing.rpc(t.key, float(o.get("dmg", 5.0)))
+			any = true
+	if not o.get("from_shot", false):
+		for s: Shot in shots.values():
+			if s.o.get("bat", false) and s.owner_f != f and s.global_position.distance_to(at) < reach + 0.8:
+				bat_shot.rpc(s.key, f.seat, f.aim())
+	return any
+
+
+## Hurt by the map: from the host only.
+func map_hit(v: Fighter, dmg: float, knock: Vector3, word := "") -> void:
+	if host() and v.alive() and not v.untouchable():
+		var h := {"a": v.last_hit_by if clock - v.last_hit_time < 6.0 else -1, "v": v.seat, "d": dmg, "k": knock, "st": 0.3, "melee": false, "how": "map", "fl": true}
+		if word != "":
+			h.w = word
+		_judge(h)
+
+
+func near_miss(v: Fighter) -> void:
+	perfect.rpc(v.seat)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func perfect(seat: int) -> void:
+	var v := by_seat(seat)
+	if v == null or v.mem.get("perfect_t", -9.0) > clock - 0.5:
+		return
+	v.mem.perfect_t = clock
+	v.gain_ult(12.0)
+	v.dodge_wait = 0.0
+	v.safe = maxf(v.safe, 0.35)
+	fx.perfect(v)
+
+
+func report_splat(f: Fighter, at: Vector3, n: Vector3, speed: float) -> void:
+	_splat.rpc_id(1, f.seat, at, n, speed)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _splat(seat: int, at: Vector3, n: Vector3, speed: float) -> void:
+	var v := by_seat(seat)
+	if not host() or v == null or not v.alive():
+		return
+	show_splat.rpc(seat, at, n, speed)
+	var by := v.last_hit_by if clock - v.last_hit_time < 6.0 else -1
+	var hp := maxf(v.health - 6.0, 0.0)
+	set_health.rpc(seat, hp)
+	if hp <= 0.0:
+		_ko(seat, by, n * 12.0 + Vector3.UP * 10.0, "wall")
+
+
+@rpc("authority", "call_local", "reliable")
+func show_splat(seat: int, at: Vector3, n: Vector3, speed: float) -> void:
+	var v := by_seat(seat)
+	if v:
+		v.freeze = 0.12
+		v.body.squash(-0.35)
+		fx.splat(at, n, speed)
+		for w: Variant in views:
+			w.shake_at(at, 0.5)
+
+
+@rpc("authority", "call_local", "reliable")
+func set_health(seat: int, hp: float) -> void:
+	by_seat(seat).health = hp
+
+
+# --- Knockouts -------------------------------------------------------------------------------------------------------
+
+func report_fall(f: Fighter) -> void:
+	if f.alive() and not f.mem.get("fell", false):
+		f.mem.fell = true
+		_fell.rpc_id(1, f.seat)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _fell(seat: int) -> void:
+	var v := by_seat(seat)
+	if host() and v and v.alive():
+		_ko(seat, v.last_hit_by if clock - v.last_hit_time < 6.0 else -1, Vector3.ZERO, "fall")
+
+
+func _ko(seat: int, by: int, vel: Vector3, how: String) -> void:
+	if phase != Phase.FIGHT:
+		return
+	falls[seat] += 1
+	streak[seat] = 0
+	if by >= 0 and by != seat:
+		streak[by] += 1
+		if Game.rules.mode != Game.Mode.KING:
+			scores[by] += 1
+	lives[seat] -= 1
+	knocked.rpc(seat, by, vel, how, scores, lives, falls)
+	if Game.rules.mode != Game.Mode.LAST_CALL or lives[seat] > 0:
+		_back[seat] = RESPAWN
+	elif _standing().size() <= 1:
+		_finish()
+
+
+func _standing() -> Array:
+	return range(fighters.size()).filter(func(i: int) -> bool: return lives[i] > 0)
+
+
+@rpc("authority", "call_local", "reliable")
+func knocked(seat: int, by: int, vel: Vector3, how: String, scores_: Array, lives_: Array, falls_: Array) -> void:
+	var v := by_seat(seat)
+	var a := by_seat(by)
+	scores.assign(scores_)
+	lives.assign(lives_)
+	falls.assign(falls_)
+	v.die(vel)
+	fx.knockout(v, how)
+	if a and a != v:
+		Sfx.voice(a, a.def.id, "kill")
+	knocked_out.emit(v, a, how)
+
+
+@rpc("authority", "call_local", "reliable")
+func respawn(seat: int, at: Vector3, yaw: float) -> void:
+	var v := by_seat(seat)
+	v.spawn(at + Vector3.UP * 3.5, yaw)
+	fx.arrive(at, v.color())
+
+
+func _best_spawn(seat: int) -> Vector3:
+	var best := map.spawns[0]
+	var score := -1.0
+	for s in map.spawns:
+		var near := 99.0
+		for v in fighters:
+			if v.alive() and v.seat != seat:
+				near = minf(near, v.global_position.distance_to(s))
+		near = minf(near, 18.0) + randf() * 4.0
+		if near > score:
+			score = near
+			best = s
+	return best
+
+
+func _spawn_at(i: int) -> Vector3:
+	return map.spawns[i % map.spawns.size()]
+
+
+func _yaw_in(at: Vector3) -> float:
+	return atan2(at.x, at.z)
+
+
+func _finish() -> void:
+	var order := range(fighters.size())
+	var worth := func(i: int) -> float:
+		return float(lives[i]) * 1000.0 + dealt[i] * 0.01 if Game.rules.mode == Game.Mode.LAST_CALL else float(scores[i]) * 1000.0 - falls[i]
+	order.sort_custom(func(a: int, b: int) -> bool: return worth.call(a) > worth.call(b))
+	var out := []
+	for i: int in order:
+		out.append({"seat": i, "score": scores[i], "falls": falls[i], "lives": lives[i], "damage": dealt[i]})
+	over.rpc(out)
+
+
+@rpc("authority", "call_local", "reliable")
+func over(results: Array) -> void:
+	phase = Phase.OVER
+	announced.emit("LAST CALL!", Color("ff4d5e"))
+	Sfx.ui("announcer/game_over")
+	finished.emit(results)
+
+
+# --- Drinks and the spotlight ----------------------------------------------------------------------------------------
+
+@rpc("authority", "call_local", "reliable")
+func put_drink(kind: String, spot: int) -> void:
+	take_drink_away()
+	drink = {"kind": kind, "at": map.drink_spots[spot], "node": fx.drink(map.drink_spots[spot], DRINKS[kind][1]), "asked": false}
+
+
+func take_drink_away() -> void:
+	if not drink.is_empty() and is_instance_valid(drink.node):
+		drink.node.queue_free()
+	drink = {}
+
+
+func _touch_drink() -> void:
+	if drink.is_empty() or drink.asked:
+		return
+	for f in fighters:
+		if f.is_local and f.alive() and f.state != Fighter.S.LAUNCHED and f.global_position.distance_to(drink.at) < 1.5 + f.radius():
+			drink.asked = true
+			_ask_drink.rpc_id(1, f.seat)
+			return
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask_drink(seat: int) -> void:
+	if host() and not drink.is_empty():
+		drank.rpc(seat, drink.kind)
+
+
+@rpc("authority", "call_local", "reliable")
+func drank(seat: int, kind: String) -> void:
+	var f := by_seat(seat)
+	var d: Array = DRINKS[kind]
+	take_drink_away()
+	if kind == "milk":
+		f.health = minf(f.health + 40.0, f.def.max_health())
+	else:
+		var fields: Dictionary = d[3].duplicate()
+		fields.color = d[1]
+		f.buff("drink", d[2], fields)
+	f.body.flash(d[1])
+	fx.drunk(f, d[0], d[1])
+
+
+func _king(dt: float) -> void:
+	_king_left -= dt
+	if _king_left <= 0.0 and map.king_spots.size() > 1:
+		_king_left = 20.0
+		move_king.rpc((king_spot + 1 + randi() % (map.king_spots.size() - 1)) % map.king_spots.size())
+	if map.king_spots.is_empty():
+		return
+	var inside := fighters.filter(func(f: Fighter) -> bool: return f.alive() and f.global_position.distance_to(map.king_spots[king_spot]) < 4.0)
+	if inside.size() == 1:
+		var i: int = inside[0].seat
+		_king_points[i] = float(_king_points.get(i, 0.0)) + dt
+		if _king_points[i] >= 1.0:
+			_king_points[i] -= 1.0
+			scores[i] += 1
+			set_scores.rpc(scores)
+
+
+@rpc("authority", "call_local", "reliable")
+func move_king(spot: int) -> void:
+	king_spot = spot
+
+
+@rpc("authority", "call_local", "reliable")
+func set_scores(s: Array) -> void:
+	scores.assign(s)
+
+
+# --- Messages between machines ---------------------------------------------------------------------------------------
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func states(list: Array) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	for a: Array in list:
+		var f := by_seat(a[0])
+		if f and not f.is_local and _owner_of(f.seat) == from:
+			f.unpack(a)
+
+
+func _owner_of(seat: int) -> int:
+	var s: Dictionary = Game.seats[seat]
+	return s.peer if s.kind == Game.Kind.HUMAN else 1
+
+
+@rpc("authority", "call_remote", "unreliable")
+func sync_clock(clock_: float, left_: float) -> void:
+	clock = clock_
+	left = left_
+	map.time = clock_
+
+
+@rpc("any_peer", "call_local", "reliable")
+func cast_move(seat: int, slot: int, step: int, pos: Vector3, yaw: float, pitch: float, target_seat: int, roll: int) -> void:
+	by_seat(seat).begin_cast(slot, step, pos, yaw, pitch, target_seat, roll, hash([seat, roll]))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func release(seat: int) -> void:
+	var f := by_seat(seat)
+	if f.cast:
+		f.cast.released = true
+
+
+@rpc("any_peer", "call_local", "reliable")
+func show_dodge(seat: int, dir: Vector3) -> void:
+	by_seat(seat).begin_dodge(dir)
+
+
+@rpc("any_peer", "call_local", "unreliable")
+func show_jump(seat: int, second: bool) -> void:
+	var f := by_seat(seat)
+	f.body.squash(0.28)
+	Sfx.at("jump", f.global_position, -9.0, 1.15 if second else 1.0)
+	fx.dust(f.global_position, 6)
+
+
+@rpc("any_peer", "call_local", "unreliable")
+func show_bounce(seat: int, at: Vector3) -> void:
+	by_seat(seat).body.squash(-0.3)
+	fx.dust(at, 12)
+	Sfx.at("land", at, 0.0, 0.8)
+
+
+func add_shot(c: Cast, key: String, o: Dictionary) -> Shot:
+	var s := Shot.new()
+	shots[key] = s
+	add_child(s)
+	s.launch(c, key, o)
+	return s
+
+
+@rpc("any_peer", "call_local", "reliable")
+func end_shot(key: String, at: Vector3, normal: Vector3) -> void:
+	if shots.has(key):
+		shots[key].end(at, normal)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func bat_shot(key: String, seat: int, dir: Vector3) -> void:
+	if shots.has(key):
+		shots[key].batted(by_seat(seat), dir)
+		Sfx.at("metal_hit", shots[key].global_position)
+
+
+func add_thing(c: Cast, key: String, o: Dictionary) -> Thing:
+	var t := Thing.new()
+	things[key] = t
+	add_child(t)
+	t.setup(c, key, o)
+	return t
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func move_thing(key: String, at: Vector3, vel: Vector3) -> void:
+	if things.has(key):
+		things[key].global_position = at
+		things[key].velocity = vel
+
+
+@rpc("any_peer", "call_local", "reliable")
+func hurt_thing(key: String, dmg: float) -> void:
+	if things.has(key):
+		var t: Thing = things[key]
+		t.health -= dmg
+		fx.sparks(t.global_position + Vector3.UP * 0.5, Vector3.UP, Color.WHITE, 6)
+		if t.health <= 0.0:
+			t.finish()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func throw_prop(i: int, seat: int, dir: Vector3) -> void:
+	loose[i].fly(by_seat(seat), dir)
+
+
+# --- Bots' feet ------------------------------------------------------------------------------------------------------
+
+var _nav: NavigationRegion3D
+
+
+func _bake_paths() -> void:
+	_nav = NavigationRegion3D.new()
+	var m := NavigationMesh.new()
+	m.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	m.geometry_collision_mask = 1
+	m.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
+	m.agent_radius = 0.5
+	m.agent_height = 1.75
+	m.agent_max_climb = 0.5
+	m.agent_max_slope = 48.0
+	m.cell_size = 0.25
+	m.cell_height = 0.25
+	_nav.navigation_mesh = m
+	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, 0.25)
+	NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map, 0.25)
+	add_child(_nav)
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(m, src, map)
+	NavigationServer3D.bake_from_source_geometry_data(m, src)
+	_nav.navigation_mesh = m
+
+
+func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	return NavigationServer3D.map_get_path(get_world_3d().navigation_map, from, to, true)

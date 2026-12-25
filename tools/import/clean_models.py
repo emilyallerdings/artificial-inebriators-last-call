@@ -200,8 +200,12 @@ def build(name, cfg):
             if glb.match(cfg.get("drop_mat", []), mname):
                 continue
             at = q["attributes"]
-            p = {"pos": src.acc(at["POSITION"]).copy(), "nor": src.acc(at["NORMAL"]).copy(), "uv": src.acc(at["TEXCOORD_0"]).copy(),
+            p = {"pos": src.acc(at["POSITION"]).copy(), "nor": src.acc(at["NORMAL"]).copy(),
+                 "uv": src.acc(at["TEXCOORD_0"]).copy() if "TEXCOORD_0" in at else np.zeros((g["accessors"][at["POSITION"]]["count"], 2), np.float32),
                  "idx": src.acc(q["indices"]).reshape(-1, 3).astype(int)}
+            t = g["materials"][q["material"]].get("pbrMetallicRoughness", {}).get("baseColorTexture", {})
+            t = t.get("extensions", {}).get("KHR_texture_transform", {})  # baked in, so nobody needs the extension
+            p["uv"] = (p["uv"] * t.get("scale", [1, 1]) + t.get("offset", [0, 0])).astype(np.float32)
             if cfg.get("skin", True):
                 p["joints"], p["weights"] = src.acc(at["JOINTS_0"]).copy(), src.acc(at["WEIGHTS_0"]).astype(np.float32)
             elif "skin" not in node:
@@ -213,6 +217,8 @@ def build(name, cfg):
                 continue
             m = dict(g["materials"][q["material"]])
             key = json.dumps({k: v for k, v in m.items() if k != "name" and k != "extras"} if not cfg.get("mat") else m, sort_keys=True)
+            split = cfg["split"](node["name"]) if "split" in cfg else ""
+            key = (split, key)
             if key not in groups:
                 groups[key] = (q["material"], [])
             groups[key][1].append(p)
@@ -225,7 +231,7 @@ def build(name, cfg):
             cfg["rest"]([p for _, parts in groups.values() for p in parts], rest, names)
         rest[:, :3, 3] *= s
     prims, seen, tris = [], {}, 0
-    for mi, parts in groups.values():
+    for (split, _), (mi, parts) in groups.items():
         p = concat(parts)
         r = cfg.get("decimate", 1.0)
         if isinstance(r, dict):
@@ -236,24 +242,41 @@ def build(name, cfg):
         # Points inside each triangle too: corners of a leaf card are transparent even when the leaf is not.
         uv = np.concatenate([p["uv"], p["uv"][p["idx"]].mean(1)])
         m = material(src, w, mi, uv, cfg)
-        key = json.dumps({k: v for k, v in m.items() if k != "name"}, sort_keys=True)
+        key = (split, json.dumps({k: v for k, v in m.items() if k != "name"}, sort_keys=True))
         if key in seen:
             seen[key][1].append(p)
         else:
             seen[key] = (m, [p])
-    w.g["materials"] = []
-    for m, parts in seen.values():
+    w.g["materials"], meshes, mats = [], {}, {}
+    pivot = {}
+    for (split, _), (m, parts) in seen.items():  # a moving part turns about its own middle
+        if split:
+            q = np.concatenate([p["pos"] for p in parts])
+            lo, hi = pivot.get(split, (q.min(0), q.max(0)))
+            pivot[split] = np.minimum(lo, q.min(0)), np.maximum(hi, q.max(0))
+    for (split, key), (m, parts) in seen.items():
         p = concat(parts)
         tris += len(p["idx"])
-        w.g["materials"].append(m)
-        prims.append(w.primitive(p, len(w.g["materials"]) - 1))
-    w.g["meshes"] = [{"name": name, "primitives": prims}]
+        if key not in mats:
+            mats[key] = len(w.g["materials"])
+            w.g["materials"].append(m)
+        if split:
+            p["pos"] = p["pos"] - sum(pivot[split]) / 2
+        prims.append(w.primitive(p, mats[key]))
+        meshes.setdefault(split, []).append(prims[-1])
+    w.g["meshes"] = [{"name": k or os.path.basename(name), "primitives": v} for k, v in meshes.items()]
     if cfg.get("skin", True):
         skeleton(w, g, rest)
         w.g["nodes"].append({"name": "Body", "mesh": 0, "skin": 0})
         w.g["nodes"].append({"name": "Rig", "children": [0, len(w.g["nodes"]) - 1]})
     else:
-        w.g["nodes"].append({"name": os.path.basename(name), "mesh": 0})
+        for i, k in enumerate(meshes):
+            n = {"name": k or os.path.basename(name), "mesh": i}
+            if k:
+                n["translation"] = [round(float(x), 5) for x in sum(pivot[k]) / 2]
+            w.g["nodes"].append(n)
+        if len(meshes) > 1:
+            w.g["nodes"].append({"name": os.path.basename(name).upper(), "children": list(range(len(meshes)))})
     w.g["scenes"][0]["nodes"] = [len(w.g["nodes"]) - 1]
     path = os.path.join(NEW, "assets", name + ".glb")
     os.makedirs(os.path.dirname(path), exist_ok=True)

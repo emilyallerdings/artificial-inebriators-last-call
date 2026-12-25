@@ -1,5 +1,5 @@
 """Renders many glb files in one grid, to look at them.
-blender --background --factory-startup --python contact_sheet.py -- out.png [--yaw=180] [--cols=7] [--cell=2.4] [--fit] a.glb b.glb ...
+blender --background --factory-startup --python contact_sheet.py -- out.png [--yaw=180] [--cols=7] [--cell=2.4] [--fit] [--pose] [--at=height shown in the middle] a.glb b.glb ...
 The camera looks at the front of a model that faces +Z in glTF (-Y in Blender)."""
 import math
 import sys
@@ -12,6 +12,11 @@ opt = dict((a[2:].split("=") + ["1"])[:2] for a in args if a.startswith("--"))
 files = [a for a in args if not a.startswith("--")]
 out, files = files[0], files[1:]
 yaw, cols, cell, fit = float(opt.get("yaw", 0)), int(opt.get("cols", 7)), float(opt.get("cell", 2.4)), "fit" in opt
+
+# Blender axes: the model faces -Y, his left is +X.
+POSE = {"DEF-spine.002": [("X", 12), ("Z", 15)], "DEF-head": [("Z", 25)], "DEF-upper_arm.L": [("Y", 55)], "DEF-forearm.L": [("Z", -70)],
+        "DEF-upper_arm.R": [("Z", 60)], "DEF-forearm.R": [("Z", 70)], "DEF-hand.R": [("X", 30)], "DEF-thigh.L": [("X", -55)], "DEF-shin.L": [("X", 60)],
+        "DEF-thigh.R": [("X", 25)], "DEF-shin.R": [("X", 25)]}
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -26,6 +31,16 @@ for i, f in enumerate(files):
         if o.type == "ARMATURE":
             for b in o.pose.bones:
                 b.custom_shape = None
+            if "pose" in opt:  # a lunge with bent arms and a turned head: shows wrong joints and weights
+                for bone, turns in POSE.items():
+                    if bone in o.pose.bones:
+                        b = o.pose.bones[bone]
+                        r = Matrix.Identity(4)
+                        for axis, deg in turns:
+                            r = Matrix.Rotation(math.radians(deg), 4, axis) @ r
+                        head = Matrix.Translation(b.head)
+                        b.matrix = head @ r @ head.inverted() @ b.matrix
+                        bpy.context.view_layer.update()
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     pts = []
@@ -43,7 +58,7 @@ for i, f in enumerate(files):
     print("SHEET %-28s height %.2f  min(gltf xyz) %.2f %.2f %.2f  max %.2f %.2f %.2f  tris %d" % (
         name, hi.z - lo.z, lo.x, lo.z, -hi.y, hi.x, hi.z, -lo.y, tris))
     s = (cell * 0.85) / max(hi - lo) if fit else 1.0
-    c = (lo + hi) / 2 if fit else Vector((0, 0, cell / 2 - 0.15))
+    c = (lo + hi) / 2 if fit else Vector((0, 0, float(opt.get("at", cell / 2 - 0.15))))
     x, z = (i % cols) * cell, -(i // cols) * cell
     move = Matrix.Translation((x, 0, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(s, 4) @ Matrix.Translation(-c)
     for o in new:

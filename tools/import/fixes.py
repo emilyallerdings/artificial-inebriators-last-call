@@ -220,7 +220,7 @@ class Made:
 
     def __init__(self, d, parts, skeleton=None, rest=None, names=None):
         self.d, self.parts, self.rest = d, parts, rest
-        self.g = {"materials": d.g["materials"], "images": d.g["images"], "textures": d.g["textures"], "accessors": [], "meshes": [], "nodes": []}
+        self.g = {"materials": d.g["materials"], "images": d.g.get("images", []), "textures": d.g.get("textures", []), "accessors": [], "meshes": [], "nodes": []}
         self.arrays = []
         mats = [m["name"] for m in d.g["materials"]]
         if skeleton:
@@ -311,6 +311,301 @@ def dedede_hammer(old, new, remesh):
     return Made(made.d, [("mat4", p) for p in parts])
 
 
+def rifle(p, node, mat, g):
+    """The battle rifle lies on its side in his hand: stood up, muzzle to +Z, pistol grip at the origin."""
+    fwd = np.array([-0.966, 0.253, 0.045])
+    up = np.array([0.129, 0.328, 0.936])
+    up = up - fwd * (up @ fwd) / (fwd @ fwd)
+    fwd, up = fwd / np.linalg.norm(fwd), up / np.linalg.norm(up)
+    m = np.stack([np.cross(up, fwd), up, fwd])
+    p["pos"] = (p["pos"] - np.array(RIFLE_GRIP)) @ m.T
+    p["nor"] = p["nor"] @ m.T
+    return p
+
+
+RIFLE_GRIP = (-1.0, 1.6, -0.1)
+
+
+def moved(v):
+    def go(p, *_):
+        p["pos"] = p["pos"] + np.array(v)
+        return p
+    return go
+
+
+def ae86(old, new, remesh):
+    """The car as downloaded, scaled to the real one's 4.2 m, wheels on the ground at y = 0, middle at the origin."""
+    d = gltf_as_glb(old + "/assets/third_party/ae86_trueno/scene.gltf")
+    out = []
+    for n, m, path in d.nodes():
+        if "mesh" in n:
+            for q in d.g["meshes"][n["mesh"]]["primitives"]:
+                p = d.part(q, m)
+                p["pos"] = (p["pos"] - np.array([0.035, -0.943, -0.364])) * (4.2 / 9.656)
+                out.append((path[-1], d.g["materials"][q["material"]]["name"], p))
+    made = Made(d, [(mat, p) for _, mat, p in out])
+    for node, (name, _, _) in zip(made.g["nodes"], out):
+        node["name"] = name
+    return made
+
+
+def wheel(name):
+    for k, v in {"Circle.005_": "Wheel_RL", "Circle.001_": "Wheel_RR", "Circle.002_": "Wheel_FL", "Circle.003_": "Wheel_FR"}.items():
+        if name.startswith(k):
+            return v
+    return ""
+
+
+def asgore(old, new, remesh):
+    """King Asgore, moved from his own small skeleton to the shared one, arms lifted to a T-pose, ink outline shell left out."""
+    d = gltf_as_glb(old + "/assets/third_party/asgore_light_world/scene.gltf")
+    base = glb.Glb(new + "/assets/fighters/jotaro.glb")
+    names = [base.g["nodes"][j]["name"] for j in base.g["skins"][0]["joints"]]
+    at = {n: i for i, n in enumerate(names)}
+    rest = np.linalg.inv(base.acc(base.g["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float))
+    world = {n["name"]: m for n, m, _ in d.nodes() if "name" in n}
+    sk = d.g["skins"][0]
+    own = [d.g["nodes"][j]["name"] for j in sk["joints"]]
+    bind = d.src.acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
+    show = np.stack([world[n] for n in own]) @ bind  # bind pose -> the pose it is shown in
+    J = {n: world[n][:3, 3] for n in own}
+    allpos = []
+    raw = []
+    for n in d.g["nodes"]:
+        if "mesh" not in n or n["name"] == "Object_22":  # Object_22: the black hull that draws his outline
+            continue
+        for q in d.g["meshes"][n["mesh"]]["primitives"]:
+            a = q["attributes"]
+            pos, nor = d.src.acc(a["POSITION"]).astype(float), d.src.acc(a["NORMAL"]).astype(float)
+            j, wt = d.src.acc(a["JOINTS_0"]).astype(int), d.src.acc(a["WEIGHTS_0"]).astype(float)
+            wt /= wt.sum(1, keepdims=True)
+            m = (show[j] * wt[..., None, None]).sum(1)
+            pos = np.einsum("nij,nj->ni", m[:, :3, :3], pos) + m[:, :3, 3]
+            nor = np.einsum("nij,nj->ni", m[:, :3, :3], nor)
+            nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
+            raw.append((d.g["materials"][q["material"]]["name"], pos, nor, j, wt, d.src.acc(q["indices"]).reshape(-1, 3).astype(int)))
+            allpos.append(pos)
+    P = np.concatenate(allpos)
+    lo, s = P.min(0), 2.3 / np.ptp(P[:, 1])
+    off = np.array([0, lo[1], 0])
+    J = {k: (v - off) * s for k, v in J.items()}
+    for k, v in J.items():
+        print("   asgore", k, v.round(2))
+    find = lambda part, sg: next(k for k in own if k.startswith(part) and J[k][0] * sg > 0)
+    put, table, lift = {"root": np.zeros(3)}, {}, {}
+    pelvis, torso, head = (next(k for k in own if k.startswith(x)) for x in ("pelvis", "torso", "head"))
+    put["DEF-hips"] = J[pelvis]
+    top = J[head]
+    for i, n in enumerate(("DEF-spine.001", "DEF-spine.002", "DEF-spine.003", "DEF-neck", "DEF-head")):
+        put[n] = J[pelvis] + (top - J[pelvis]) * (0.15, 0.4, 0.65, 0.92, 1.0)[i]
+    table["_rootJoint"], table[pelvis], table[head] = "DEF-hips", "DEF-hips", "DEF-head"
+    for sg, sfx in ((1, ".L"), (-1, ".R")):
+        u, f, h = find("upperarm", sg), find("lowerarm", sg), find("hand", sg)
+        a, b, c = J[u], J[f], J[h]
+        L1, L2 = np.linalg.norm(b - a), np.linalg.norm(c - b)
+        # Shortest turn that takes each arm bone to straight out sideways.
+        def to_side(v):
+            v = v / np.linalg.norm(v)
+            t = np.array([sg, 0, 0.0])
+            ax, co = np.cross(v, t), v @ t
+            k = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+            return np.eye(3) + k + k @ k / (1 + co)
+        ru, rf = to_side(b - a), to_side(c - b)
+        nb = a + [sg * L1, 0, 0]
+        nc = nb + [sg * L2, 0, 0]
+        lift[u], lift[f], lift[h] = (ru, a, a), (rf, b, nb), (rf, c, nc)
+        put["DEF-shoulder" + sfx] = a * [0.4, 1, 1]
+        put["DEF-upper_arm" + sfx], put["DEF-forearm" + sfx], put["DEF-hand" + sfx] = a, nb, nc
+        for i, n in enumerate(["f_index", "f_middle", "f_ring", "f_pinky"]):
+            for k in range(3):
+                put["DEF-%s.0%d%s" % (n, k + 1, sfx)] = nc + [sg * (0.1 + 0.03 * k), 0, 0.04 - 0.025 * i]
+        for k in range(3):
+            put["DEF-thumb.0%d%s" % (k + 1, sfx)] = nc + [sg * (0.04 + 0.03 * k), 0, 0.06]
+        t, c2, ft = find("thigh", sg), find("calves", sg), find("foot", sg)
+        put["DEF-thigh" + sfx], put["DEF-shin" + sfx], put["DEF-foot" + sfx] = J[t], J[c2], J[ft]
+        put["DEF-toe" + sfx] = J[ft] * [1, 0, 1] + [0, 0.03, 0.14]
+        table.update({u: "DEF-upper_arm" + sfx, f: "DEF-forearm" + sfx, h: "DEF-hand" + sfx, t: "DEF-thigh" + sfx, c2: "DEF-shin" + sfx, ft: "DEF-foot" + sfx})
+    for n, v in put.items():
+        rest[at[n], :3, 3] = v
+    lifts = np.tile(np.eye(4), (len(own), 1, 1))
+    for k, (r, a, b) in lift.items():
+        i = own.index(k)
+        lifts[i, :3, :3], lifts[i, :3, 3] = r, b - r @ a
+    spine = own.index(torso)
+    parts = []
+    for mat, pos, nor, j, wt, idx in raw:
+        pos = (pos - off) * s
+        m = (lifts[j] * wt[..., None, None]).sum(1)
+        y = pos[:, 1].copy()
+        pos = np.einsum("nij,nj->ni", m[:, :3, :3], pos) + m[:, :3, 3]
+        nor = np.einsum("nij,nj->ni", m[:, :3, :3], nor)
+        full = np.zeros((len(pos), len(names)), np.float32)
+        for k in range(4):
+            for o in range(len(own)):
+                f = j[:, k] == o
+                if o != spine:
+                    full[f, at[table[own[o]]]] += wt[f, k]
+                else:  # his one torso bone becomes three
+                    ys = [put["DEF-spine.00%d" % q][1] for q in (1, 2, 3)]
+                    t = np.clip(np.interp(y, ys, [0, 1, 2]), 0, 2)
+                    for q in range(3):
+                        full[f, at["DEF-spine.00%d" % (q + 1)]] += (wt[:, k] * np.clip(1 - abs(t - q), 0, 1))[f]
+        o = np.argsort(-full, 1)[:, :4]
+        w4 = np.take_along_axis(full, o, 1)
+        parts.append((mat, {"pos": pos, "nor": nor, "uv": np.zeros((len(pos), 2), np.float32), "idx": idx, "joints": o.astype(np.uint8), "weights": w4 / w4.sum(1, keepdims=True)}))
+    return Made(d, parts, base.g, rest, names)
+
+
+def ramp(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def gopnik(parts, rest, names):
+    """The download is off centre, lopsided and has both legs on one bone: centred, evened out and weighted anew."""
+    at = {n: i for i, n in enumerate(names)}
+    put = {"hips": (0, 0.95, 0), "spine.001": (0, 1.04, 0), "spine.002": (0, 1.16, 0), "spine.003": (0, 1.3, 0), "neck": (0, 1.47, 0), "head": (0, 1.55, 0)}
+    for s, sg in ((".L", 1), (".R", -1)):
+        for n, v in {"shoulder": (0.03, 1.40, 0), "upper_arm": (0.16, 1.40, 0), "forearm": (0.46, 1.40, 0), "hand": (0.76, 1.40, 0), "thigh": (0.075, 0.92, 0),
+                     "shin": (0.07, 0.5, 0), "foot": (0.065, 0.09, -0.04), "toe": (0.065, 0.03, 0.06)}.items():
+            put[n + s] = (v[0] * sg, v[1], v[2])
+        for i, n in enumerate(("f_index", "f_middle", "f_ring", "f_pinky")):
+            for k in range(3):
+                put["%s.0%d%s" % (n, k + 1, s)] = ((0.80 + 0.02 * k) * sg, 1.40, 0.03 - 0.02 * i)
+        for k in range(3):
+            put["thumb.0%d%s" % (k + 1, s)] = ((0.78 + 0.02 * k) * sg, 1.39, 0.04)
+    for n, v in put.items():
+        rest[at["DEF-" + n], :3, 3] = v
+    for p in parts:
+        p["pos"] = p["pos"] + np.array([0.11, 0, 0.12])
+        x, y, _ = p["pos"].T
+        out = ramp(abs(x), 0.16, 0.4) * (y > 1.15)
+        p["pos"] = np.column_stack([np.where(y > 1.15, x + np.sign(x) * np.maximum(abs(x) - 0.16, 0) * np.where(x > 0, -0.073, 0.086), x),
+                                    y - out * np.where(x > 0, -0.022, 0.035), p["pos"][:, 2]])
+        x, y, z = p["pos"].T
+        w = np.zeros((len(x), len(names)), np.float32)
+        left, arm = ramp(x, -0.03, 0.03), ramp(abs(x), 0.11, 0.21) * (y > 1.15)
+        leg = 1 - ramp(y, 0.86, 0.98)
+        up = [ramp(y, 0.98, 1.1), ramp(y, 1.1, 1.22), ramp(y, 1.22, 1.38), ramp(y, 1.47, 1.55)]
+        core = (1 - arm) * (1 - leg)
+        w[:, at["DEF-hips"]] = core * (1 - up[0])
+        w[:, at["DEF-spine.001"]] = core * up[0] * (1 - up[1])
+        w[:, at["DEF-spine.002"]] = core * up[1] * (1 - up[2])
+        w[:, at["DEF-spine.003"]] = core * up[2] * (1 - up[3])
+        w[:, at["DEF-head"]] = core * up[3]
+        for s, side in ((".L", left), (".R", 1 - left)):
+            f, h = ramp(abs(x), 0.42, 0.5), ramp(abs(x), 0.73, 0.79)
+            w[:, at["DEF-upper_arm" + s]] = arm * side * (1 - f)
+            w[:, at["DEF-forearm" + s]] = arm * side * f * (1 - h)
+            w[:, at["DEF-hand" + s]] = arm * side * h
+            k, a, t = 1 - ramp(y, 0.43, 0.57), 1 - ramp(y, 0.06, 0.12), ramp(z, 0.02, 0.09)
+            w[:, at["DEF-thigh" + s]] = leg * side * (1 - k)
+            w[:, at["DEF-shin" + s]] = leg * side * k * (1 - a)
+            w[:, at["DEF-foot" + s]] = leg * side * a * (1 - t)
+            w[:, at["DEF-toe" + s]] = leg * side * a * t
+        o = np.argsort(-w, 1)[:, :4]
+        w4 = np.take_along_axis(w, o, 1)
+        p["joints"], p["weights"] = o.astype(np.uint8), w4 / w4.sum(1, keepdims=True)
+
+
+def reimu(p, node, mat, g):
+    """Most of her bare arms stayed behind when the arms were lifted: drawn back in along the arm, inside the sleeve."""
+    if node != "Object_61":
+        return p
+    x, y, z = p["pos"].T
+    off = np.column_stack([np.zeros(len(x)), y - 1.241, z + 0.038])
+    d = np.linalg.norm(off, axis=1)
+    lost = (abs(x) > 0.118) & (abs(x) < 0.5) & (y > 0.95) & (d > 0.03)
+    n = off[lost] / d[lost, None]
+    p["pos"][lost] = np.column_stack([x[lost], 1.241 + n[:, 1] * 0.03, -0.038 + n[:, 2] * 0.03])
+    p["nor"][lost] = n
+    for s, sg in ((".L", 1), (".R", -1)):
+        f = ramp(x * sg, 0.27, 0.35)
+        v = lost & (x * sg > 0)
+        p["joints"][v] = [joint(g, "DEF-upper_arm" + s), joint(g, "DEF-forearm" + s), 0, 0]
+        p["weights"][v] = np.column_stack([1 - f, f, f * 0, f * 0])[v]
+    return p
+
+
+def grand_dad(old, new, remesh):
+    """The sculpted head from the download, in its own colours. Those are painted per vertex, so they are baked to a texture."""
+    import os
+    import tempfile
+
+    import bpy
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(old, "art_src/personal/grand_dad/scene.gltf"))
+    objs = [o for o in bpy.data.objects if o not in before]
+    halves = [o for o in objs if o.type == "MESH" and not o.name.startswith("Icosphere")]  # the download is cut in two
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in halves:
+        o.select_set(True)
+        m = o.matrix_world.copy()
+        o.parent, o.matrix_world = None, m
+    ob = halves[0]
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.join()
+    objs = [o for o in bpy.data.objects if o not in before]
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=0.001)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    mod = ob.modifiers.new("d", "DECIMATE")
+    mod.ratio = 14000 / len(ob.data.loop_triangles or ob.data.polygons)
+    bpy.ops.object.modifier_apply(modifier="d")
+    ob.data.materials.clear()
+    mat = bpy.data.materials.new("Head")
+    mat.use_nodes = True
+    t = mat.node_tree
+    img = bpy.data.images.new("grand_dad_head", 1024, 1024)
+    tex, col, glow = t.nodes.new("ShaderNodeTexImage"), t.nodes.new("ShaderNodeVertexColor"), t.nodes.new("ShaderNodeEmission")
+    tex.image, col.layer_name = img, ob.data.color_attributes[0].name
+    t.links.new(col.outputs[0], glow.inputs[0])
+    t.links.new(glow.outputs[0], next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
+    t.nodes.active = tex
+    ob.data.materials.append(mat)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    ob.data.shade_smooth()
+    s = bpy.context.scene
+    s.render.engine, s.cycles.samples, s.cycles.device = "CYCLES", 4, "CPU"
+    bpy.ops.object.bake(type="EMIT", margin=6)
+    path = os.path.join(tempfile.mkdtemp(), "head.png")
+    img.filepath_raw, img.file_format = path, "PNG"
+    img.save()
+    me = ob.data
+    me.calc_loop_triangles()
+    v = np.array([x.co for x in me.vertices])
+    L = np.array([x.vertex_index for x in me.loops])
+    uv = np.array([x.uv for x in me.uv_layers.active.data], np.float32)
+    nor = np.array([x.vector for x in me.corner_normals])
+    tri = np.array([x.loops for x in me.loop_triangles])
+    _, first, inv = np.unique(np.column_stack([L, np.round(uv, 5)]), axis=0, return_index=True, return_inverse=True)
+
+    def y_up(a):
+        return np.column_stack([a[:, 0], a[:, 2], -a[:, 1]])
+    pos = y_up(v[L[first]])
+    pos = (pos - [0, pos[:, 1].min(), 0]) * (0.42 / np.ptp(pos[:, 1]))
+    p = {"pos": pos, "nor": y_up(nor[first]), "uv": np.column_stack([uv[first][:, 0], 1 - uv[first][:, 1]]), "idx": inv.reshape(-1)[tri]}
+    for o in objs:
+        bpy.data.objects.remove(o)
+
+    class Source:
+        g = {"materials": [{"name": "Head", "pbrMetallicRoughness": {"metallicFactor": 0, "baseColorTexture": {"index": 0}}}], "images": [], "textures": []}
+        data = open(path, "rb").read()
+
+        def image(self, _):
+            return "grand_dad_head", self.data
+
+        def px(self, _):
+            return glb.pixels(self.data)
+    return Made(Source(), [("Head", p)])
+
+
+CLOTH, SKIN, HAIR, EYES = {"rough": 0.8}, {"rough": 0.6}, {"rough": 0.55}, {"rough": 0.25}
 MODELS = {
     "fighters/jotaro": {"src": C % "jotaro", "part_fix": jotaro,
                         "mat": {"Eye": {"rough": 0.25}, "Teeth": {"rough": 0.35}, "Tongue": {"rough": 0.45, "color": [0.45, 0.12, 0.12, 1]},
@@ -323,4 +618,33 @@ MODELS = {
     "fighters/dedede": {"make": lambda *a: dedede(*a)[0], "scale": 1.9 / 2.05,
                         "mat": {"mat[12]": {"rough": 0.2}, "mat3": {"rough": 0.8}, "mat5": {"rough": 0.8}}},
     "weapons/dedede_hammer": {"make": dedede_hammer, "skin": False, "scale": 1.9 / 2.05, "mat": {"mat4": {"rough": 0.65}}},
+    "weapons/battle_rifle": {"src": C % "chief", "only": ["^BattleRifle"], "skin": False, "part_fix": rifle, "decimate": 0.35, "tex": 1024,
+                             "mat": {"Base|Main|^material": {"metal": 0.6}, "AmmoCounter": {"name": "AmmoCounter"}, "Text": {"rough": 0.6}}},
+    "fighters/jotaro_star_platinum": {"src": C % "star_platinum", "mat": {".": {"rough": 0.55}}},
+    "fighters/kira": {"src": C % "kira", "drop_mat": ["^material_2$"], "mat": {"^material$": {"rough": 0.75}, "_[01]$": EYES}},
+    "fighters/kira_killer_queen": {"src": C % "killer_queen", "mat": {"body": {"rough": 0.5}, "eye": EYES}},
+    "fighters/cruelty": {"src": C % "cruelty", "drop": ["^Gun"], "mat": {"^Material": {"rough": 0.45}, "glasses": {"rough": 0.15, "alpha": "OPAQUE"}}},
+    "fighters/flandre": {"src": C % "flandre", "decimate": 0.68,
+                         "mat": {"^Body": SKIN, "Cloth": CLOTH, "Hair": HAIR, "Shoes": {"rough": 0.35}, "Crystal": {"rough": 0.15}}},
+    "fighters/freddy_fazbear": {"src": C % "freddy", "drop": ["^Mic"],
+                                "mat": {"FHead|FTorso|FBody|FOther": {"rough": 0.85}, "FSkeleton": {"rough": 0.4, "metal": 0.8}}},
+    "fighters/koishi": {"src": C % "koishi", "drop_mat": ["^bra$"],
+                        "mat": {"skin": SKIN, "hair": HAIR, "eye|pupil|highlight|teeth": EYES, "clothes|hat|skirt|collar|ruffles|Thigh": CLOTH}},
+    "fighters/marisa_bot": {"src": C % "robowitch", "drop": ["^Hakkero"], "mat": {}},
+    "fighters/suika": {"src": C % "suika", "drop": ["^Gourd"], "scale": 1.5 / 1.55},
+    "fighters/surfer": {"src": C % "surfer", "drop": ["^Gun"], "mat": {"^ct_urban$": {"metal": 1.0}, "glass": {"metal": 0.0, "rough": 0.1}}},
+    "fighters/trickshot": {"src": C % "trickshot", "drop": ["^Gun"], "mat": {".": {"rough": 0.9}}},
+    "fighters/rat_chef": {"src": C % "rat_chef", "drop": ["^Pan"], "decimate": 0.42,
+                          "mat": {"skin": SKIN, "shoe": {"rough": 0.4}, "sclera|iris|lens": {"rough": 0.12}, "frame_silver": {"metal": 1.0, "rough": 0.3}}},
+    "fighters/grand_dad_head": {"make": grand_dad, "skin": False, "mat": {".": {"rough": 0.6}}},
+    "fighters/ae86": {"make": ae86, "skin": False, "split": wheel,
+                      "mat": {"Material.001": {"name": "PaintWhite", "rough": 0.3}, "Material.002$": {"name": "PaintBlack", "rough": 0.35},
+                              "Material.004|Material.020": {"name": "Tyre", "rough": 0.9}, "Material.003": {"name": "Rim", "metal": 0.8, "rough": 0.4},
+                              "Material.011": {"name": "Glass", "rough": 0.08}}},
+    "fighters/ae86_asgore": {"make": asgore, "mat": {"black": {"rough": 0.4}, "blonde|white": {"rough": 0.85}, "pants|pink": {"rough": 0.8}}},
+    "npc/reimu": {"src": C % "reimu", "part_fix": reimu, "drop_mat": ["Cornea"], "mat": {"Shirt|Skirt|Sleeve|Dress": CLOTH, "skin": SKIN, "hair": {"rough": 0.55, "no_mr": True}, "eye": EYES}},
+    "npc/gopnik": {"src": C % "gopnik", "drop": ["^Bottle"], "rest": gopnik},
+    "npc/rat": {"src": P % "rc_rat", "skin": False, "mat": {"fur|light": {"rough": 0.9}, "eye": {"rough": 0.1}}},
+    "npc/giant_rat": {"src": P % "rc_giant_rat", "skin": False, "scale": 4.0, "mat": {"gold": {"metal": 1.0, "rough": 0.3}, "fur|light": {"rough": 0.9}, "rat_eye": {"rough": 0.1}}},
+    "npc/scp173": {"src": P % "scp173", "skin": False},
 }

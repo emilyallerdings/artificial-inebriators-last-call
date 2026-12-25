@@ -73,7 +73,8 @@ class Head:
         for i in range(n):
             t = i / (n - 1); x = inner + (ex * reach - inner) * t; z = ez + er * 1.42 + rise * (t - .4) + .022 * math.sin(math.pi * min(t * 1.1, 1)); w = thick * (1 - .55 * t ** 2); P, N = surf(b, [(x + dx, -1, z + dz) for dx, dz in ((0, -w * .45), (er * .30, w * .15), (er * .62, w * (.75 - 1.2 * t) + r.uniform(-.1, .1) * w))], (0, 1, 0))
             T.append(Loft([(P[0] + N[0] * depth * .20, w * .50, depth * .55), (P[1] + N[1] * depth * .45, w * .48, depth * .60), (P[2] + N[2] * depth * .18, w * .12, depth * .22)], side=(0, 0, 1), sub=3))
-        return Sym(U(*T, k=thick * k))
+        x = np.linspace(inner, ex * reach * 1.04, 6); t = np.linspace(0, 1, 6); P, N = surf(b, np.stack([x, 0 * x - 1, ez + er * 1.42 + rise * (t - .4) + .022 * np.sin(math.pi * np.minimum(t * 1.1, 1))], 1), (0, 1, 0))
+        core = Loft([(p + n * depth * .25, thick * .56 * (1 - .62 * u ** 2), depth * .62 * (1 - .5 * u)) for p, n, u in zip(P, N, t)], side=(0, 0, 1)); return Sym(U(core, *T, k=thick * k))
 
 
 def tufts(field, starts, dirs, flow, length, r, lift=.25, curl=0., flat=.55, seed=1, segs=4, jitter=.12, root=.35, taper=.10):

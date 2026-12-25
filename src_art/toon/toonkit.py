@@ -1183,11 +1183,11 @@ def preview(ob, rig_ob, name, hz, top, face=None):
         x = 0; sets = []; ob.hide_render = False
         for ps, yaw, w in views:
             a, o = pose(ob, rig_ob, ps); a.location = (x + w / 2, 0, 0); a.rotation_euler = (0, 0, math.radians(yaw)); x += w + .04 * H; sets.append((a, o))
-        ob.hide_render = True; hh = 1.32 if len(rows) else 1.08; rows.append(shoot(Vector((x / 2 - .02 * H, -20, H * (hh / 2 - .04))), x, H * hh, 2000, '_b.png'))
+        ob.hide_render = True; hh = 1.32 if len(rows) else 1.08; rows.append(shoot(Vector((x / 2 - .02 * H, -20, H * (hh / 2 - .04))), x, H * hh, 2000, f'_{name}_b.png'))
         for a, o in sets: bpy.data.objects.remove(o); bpy.data.objects.remove(a)
     f = face or (top - hz) * 1.75; ims = []; ob.modifiers['Armature'].show_render = False; p0 = ob.parent; ob.parent = None; ob.hide_render = False
     for i, yaw in enumerate((0, 35, 90)):
-        ob.rotation_euler = (0, 0, math.radians(yaw)); ims.append(shoot(Vector((0, -20, (hz + top) / 2)), f, f, 666, '_f.png'))
+        ob.rotation_euler = (0, 0, math.radians(yaw)); ims.append(shoot(Vector((0, -20, (hz + top) / 2)), f, f, 666, f'_{name}_f.png'))
     ob.rotation_euler = (0, 0, 0); ob.parent = p0; ob.modifiers['Armature'].show_render = True; low = np.concatenate(ims, 1); low = np.concatenate([low, np.zeros((low.shape[0], 2000 - low.shape[1], 4), np.float32)], 1); save(np.concatenate([low, rows[1], rows[0]], 0), name + '.png')
 
 

@@ -167,21 +167,40 @@ func tick(f: Fighter, dt: float) -> void:
 			f.arena.report_hit(f, v, {"dmg": 6.0 + b.hits * 1.4, "knock": 13.0 + b.hits * 1.3, "lift": 0.7, "melee": false, "word": "CRASH"}, v.global_position - f.global_position)
 
 
-## What stays behind: a blanket over a heap of pillows, with two slippers sticking out.
+## The plaid of the blanket he wears, for the copy he leaves behind.
+static var _plaid: StandardMaterial3D
+
+
+static func _blanket() -> StandardMaterial3D:
+	if _plaid == null:
+		var im := Image.create(64, 64, true, Image.FORMAT_RGB8)
+		for y in 64:
+			for x in 64:
+				var dark := int(x % 32 >= 16) + int(y % 32 >= 16)
+				im.set_pixel(x, y, Color("e0a848") if x % 64 in [7, 8] or y % 64 in [7, 8] else [Color("8c2636"), Color("5a2040"), Color("2c2448")][dark])
+		im.generate_mipmaps()
+		_plaid = Kit.stuff("Fabric087", Color.WHITE, 0.45).duplicate()
+		_plaid.albedo_texture = ImageTexture.create_from_image(im)
+	return _plaid
+
+
+## What stays behind: his blanket over a heap of pillows, with a bun on top and two slippers sticking out.
 static func _heap(c: Cast) -> void:
-	var wool := Kit.stuff("Fabric087", Color("6d8fe0"), 0.7)
-	var linen := Kit.stuff("Fabric087", Color("fff6e6"), 0.6)
+	var wool := _blanket()
+	var linen := Kit.stuff("Fabric087", Color("6a6288"), 0.6)
+	var hair := Kit.stuff("Fabric087", Color("4a2f38"), 0.3)
+	var fur := Kit.stuff("Fabric087", Color("c9c6cc"), 0.3)
 	var pink := ArenaMap.paint(Color("f2b4c4"), 0.95)
-	# Two pillows standing up where a head would be, the blanket slung round them, its hem spread on the floor.
+	# A hood stuffed with a pillow where a head would be, the blanket slung round it, its hem spread on the floor.
 	var n := Kit.group([])
-	for p: Array in [[Vector3(0.05, 1.12, 0.06), Vector3(0.72, 0.5, 0.36), Vector3(-10, 0, 8), linen], [Vector3(-0.1, 0.72, 0.1), Vector3(0.9, 0.6, 0.5), Vector3(-6, 14, -10), linen],
+	for p: Array in [[Vector3(0.05, 1.12, 0.06), Vector3(0.5, 0.5, 0.48), Vector3(-10, 0, 8), linen], [Vector3(0.05, 1.18, -0.02), Vector3(0.42, 0.4, 0.42), Vector3.ZERO, hair], [Vector3(0.05, 1.45, 0.04), Vector3(0.2, 0.2, 0.2), Vector3.ZERO, hair], [Vector3(-0.1, 0.72, 0.1), Vector3(0.9, 0.6, 0.5), Vector3(-6, 14, -10), linen],
 			[Vector3(0, 0.44, 0), Vector3(1.15, 0.95, 0.95), Vector3(0, 0, 0), wool], [Vector3(0.24, 0.62, 0.12), Vector3(0.75, 0.9, 0.7), Vector3(0, 0, 24), wool], [Vector3(0, 0.12, -0.35), Vector3(1.1, 0.42, 1.2), Vector3(4, 0, 0), wool],
 			[Vector3(0, 0.03, 0), Vector3(1.6, 0.12, 1.5), Vector3.ZERO, wool]]:
 		var lump := Kit.part(Kit.ball(0.5), p[3], p[0], p[2])
 		lump.scale = p[1]
 		n.add_child(lump)
 	for x: float in [-0.2, 0.2]:
-		var toe := Kit.part(Kit.ball(0.13), pink, Vector3(x, 0.12, -0.92))
+		var toe := Kit.part(Kit.ball(0.13), fur, Vector3(x, 0.12, -0.92))
 		toe.scale = Vector3(1, 0.8, 1.5)
 		n.add_child(toe)
 		for e: float in [-0.05, 0.05]:

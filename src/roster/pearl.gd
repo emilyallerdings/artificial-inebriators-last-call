@@ -40,7 +40,7 @@ func setup() -> void:
 			[0.54, {"hips": [-6, 48], "hips_at": [0, 0.03, 0.1], "spine": [-10, 26], "chest": [-18, 48], "head": [6, -70], "arm_r": [172, -34], "fore_r": 60, "hand_r": 20, "arm_l": [154, 0, 60], "fore_l": 66, "leg_l": [8, 12], "leg_r": [-26, 22], "shin_l": 6, "shin_r": 44, "foot_r": 40}],
 			[0.72, {}]])}) \
 			.at(0.245, func(c: Cast) -> void:
-				c.melee({"dmg": 9.0, "knock": 15.0, "reach": 2.9, "arc": 110.0, "lift": 0.85, "word": "FRAME"})
+				c.melee({"dmg": 9.0, "knock": 15.0, "reach": 2.9, "arc": 110.0, "lift": 0.85, "word": "SPLIT!"})
 				c.fx().slash(c.f, ROSE, 3.0, 30.0, -80.0, 74.0, 0.26)
 				c.fx().dust(c.f.global_position + c.flat() * 1.2, 10, Vector3.UP + c.flat())
 				c.sound("whoosh", 1.0, 0.7)),
@@ -89,6 +89,7 @@ func setup() -> void:
 			[1.02, {"hips_at": [0, -0.16, 0.1], "spine": 16, "chest": [16, 24], "head": -16, "arm_r": [74, 0], "fore_r": 0, "arm_l": [-20, 50], "fore_l": 90, "leg_l": [46, 12], "shin_l": 50, "leg_r": [-22, 16], "shin_r": 20}],
 			[1.2, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
+			Kit.jam(c, "music/ult_test_gunner", 2.2)
 			_giant_ball(c))
 
 
@@ -213,7 +214,7 @@ static func _giant_ball(c: Cast) -> void:
 		var r := 4.8 * minf(t.age / 0.9, 1.0)
 		t.look.scale = Vector3(r, 1, r)})
 	c.sound("whoosh", 3.0, 0.45)
-	c.thing({"at": spot + Vector3.UP * 40.0, "look": holder, "life": 3.3, "tick": func(t: Thing, dt: float) -> void:
+	c.thing({"at": spot + Vector3.UP * 40.0, "look": holder, "life": 2.3, "tick": func(t: Thing, dt: float) -> void:
 		if t.age < 0.75:
 			t.visible = false
 			return

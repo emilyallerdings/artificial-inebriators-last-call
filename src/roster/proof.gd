@@ -6,6 +6,8 @@ const CRUST := Color("ffb95e")
 const FLOUR := Color("f3e6cf")
 const MOST := 6
 
+var _flat: Move ## Punch Down before he has risen.
+
 
 func setup() -> void:
 	name = "PROOF"
@@ -48,31 +50,8 @@ func setup() -> void:
 				c.fx().light(at, CRUST, 5.0, 6.0, 0.2)
 				c.sound("slam", 0.0, 1.3)),
 	]
-	special = Move.new("Punch Down", "Lets out all the air he has gained: the bigger he was, the bigger the bang.").time(0.95, 0.75).with(
-		{"cooldown": 6.0, "reach": 3.4, "walk": 0.3, "tough": true, "icon": "PUFF", "anim": Clip.make(0.95, [
-			[0.0, {}],
-			[0.26, {"hips_at": [0, -0.42, 0], "hips": 20, "spine": 40, "chest": 30, "head": 20, "arm_l": [70, 0, 80], "arm_r": [70, 0, 80], "fore_l": 120, "fore_r": 120, "leg_l": [80, 14], "leg_r": [80, 14], "shin_l": 100, "shin_r": 100, "fist_l": 1, "fist_r": 1}],
-			[0.36, {"hips_at": [0, 0.12, 0], "hips": 0, "spine": -18, "chest": -28, "head": -30, "arm_l": [40, 120], "arm_r": [40, 120], "fore_l": 0, "fore_r": 0, "leg_l": [6, 34], "leg_r": [6, 34], "shin_l": 4, "shin_r": 4, "foot_l": 30, "foot_r": 30, "fist_l": 0, "fist_r": 0}, "in"],
-			[0.7, {"hips_at": [0, 0.02, 0], "spine": -16, "chest": -26, "head": -30, "arm_l": [36, 112], "arm_r": [36, 112], "fore_l": 6, "fore_r": 6, "leg_l": [8, 32], "leg_r": [8, 32], "shin_l": 10, "shin_r": 10, "fist_l": 0, "fist_r": 0}], [0.95, {}]], {"aims": false})}) \
-		.at(0.0, func(c: Cast) -> void:
-			c.f.body.squash(-0.3)
-			c.data.n = c.f.mem.get("grow", 0)
-			c.sound("whoosh", 0.0, 0.5)) \
-		.at(0.33, func(c: Cast) -> void:
-			var n: int = c.data.n
-			var r := 2.9 + 0.45 * n
-			c.blast({"radius": r, "dmg": 9.0 + 1.5 * n, "knock": 14.0 + 1.3 * n, "lift": 0.5, "melee": true, "word": "PUNCHED DOWN" if n >= 3 else ""})
-			c.f.mem.grow = 0
-			c.f.unbuff("grow")
-			c.f.body.squash(0.5)
-			var at := c.f.center()
-			c.fx().light(at, CRUST, 8.0 + n, r * 3.0, 0.4)
-			c.fx().ring(c.f.global_position + Vector3.UP * 0.12, r * 1.1, CRUST, 0.4)
-			c.fx().burst(at, {"count": 14 + n * 3, "speed": r * 5.0, "color": Color(FLOUR, 0.45), "add": false, "size": 0.7, "life": 0.7, "gravity": 0.0, "drag": 8.0, "grow": 1.8})
-			_shell(c, at, r)
-			for w: Variant in c.arena.views:
-				w.shake_at(at, 0.25 + n * 0.08)
-			c.sound("explosion", 0.0, 1.2 - n * 0.07))
+	special = _punch_down(3.4)
+	_flat = _punch_down(0.0)
 	trick = Move.new("Flour Barrel", "Lobs a barrel of flour: it bursts, launches people and leaves a cloud that slows.").time(0.8, 0.62).with(
 		{"cooldown": 7.5, "reach": 14.0, "reach_min": 3.0, "walk": 0.3, "icon": "FLOUR", "anim": Clip.make(0.8, [
 			[0.0, {}],
@@ -113,6 +92,7 @@ func setup() -> void:
 			[0.42, {"hips_at": [0, 0, 0], "spine": -10, "chest": -22, "head": -26, "arm_l": [70, 100], "arm_r": [70, 100], "fore_l": 100, "fore_r": 100, "leg_l": [10, 30], "leg_r": [10, 30], "shin_l": 14, "shin_r": 14, "fist_l": 1, "fist_r": 1}, "over"],
 			[0.76, {"hips_at": [0, 0, 0], "spine": -10, "chest": -22, "head": -26, "arm_l": [74, 100], "arm_r": [74, 100], "fore_l": 110, "fore_r": 110, "leg_l": [10, 30], "leg_r": [10, 30], "shin_l": 14, "shin_r": 14, "fist_l": 1, "fist_r": 1}], [0.9, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
+			Kit.jam(c, "music/ult_test_mage_brawler", 6.0)
 			c.f.mem.grow = 0
 			c.f.unbuff("grow")) \
 		.at(0.22, func(c: Cast) -> void:
@@ -123,6 +103,41 @@ func setup() -> void:
 			c.blast({"radius": 4.5, "dmg": 6.0, "knock": 14.0, "lift": 0.5, "key": "start"})
 			c.fx().dust(c.f.global_position, 14)
 			c.sound("launch", 3.0, 0.5))
+
+
+## The same move twice: bots leave the one with no reach alone, so they save it until there is something to let out.
+func _punch_down(reach: float) -> Move:
+	return Move.new("Punch Down", "Lets out all the air he has gained: the bigger he was, the bigger the bang.").time(0.95, 0.75).with(
+		{"cooldown": 6.0, "reach": reach, "walk": 0.3, "tough": true, "icon": "PUFF", "anim": Clip.make(0.95, [
+			[0.0, {}],
+			[0.26, {"hips_at": [0, -0.42, 0], "hips": 20, "spine": 40, "chest": 30, "head": 20, "arm_l": [70, 0, 80], "arm_r": [70, 0, 80], "fore_l": 120, "fore_r": 120, "leg_l": [80, 14], "leg_r": [80, 14], "shin_l": 100, "shin_r": 100, "fist_l": 1, "fist_r": 1}],
+			[0.36, {"hips_at": [0, 0.12, 0], "hips": 0, "spine": -18, "chest": -28, "head": -30, "arm_l": [40, 120], "arm_r": [40, 120], "fore_l": 0, "fore_r": 0, "leg_l": [6, 34], "leg_r": [6, 34], "shin_l": 4, "shin_r": 4, "foot_l": 30, "foot_r": 30, "fist_l": 0, "fist_r": 0}, "in"],
+			[0.7, {"hips_at": [0, 0.02, 0], "spine": -16, "chest": -26, "head": -30, "arm_l": [36, 112], "arm_r": [36, 112], "fore_l": 6, "fore_r": 6, "leg_l": [8, 32], "leg_r": [8, 32], "shin_l": 10, "shin_r": 10, "fist_l": 0, "fist_r": 0}], [0.95, {}]], {"aims": false})}) \
+		.at(0.0, func(c: Cast) -> void:
+			c.f.body.squash(-0.3)
+			c.data.n = c.f.mem.get("grow", 0)
+			c.sound("whoosh", 0.0, 0.5)) \
+		.at(0.33, func(c: Cast) -> void:
+			var n: int = c.data.n
+			var r := 2.9 + 0.45 * n
+			c.blast({"radius": r, "dmg": 9.0 + 1.5 * n, "knock": 14.0 + 1.3 * n, "lift": 0.5, "melee": true, "word": "PFFFT!" if n >= 3 else ""})
+			c.f.mem.grow = 0
+			c.f.unbuff("grow")
+			c.f.body.squash(0.5)
+			var at := c.f.center()
+			c.fx().light(at, CRUST, 8.0 + n, r * 3.0, 0.4)
+			c.fx().ring(c.f.global_position + Vector3.UP * 0.12, r * 1.1, CRUST, 0.4)
+			c.fx().burst(at, {"count": 14 + n * 3, "speed": r * 5.0, "color": Color(FLOUR, 0.45), "add": false, "size": 0.7, "life": 0.7, "gravity": 0.0, "drag": 8.0, "grow": 1.8})
+			_shell(c, at, r)
+			for w: Variant in c.arena.views:
+				w.shake_at(at, 0.25 + n * 0.08)
+			c.sound("explosion", 0.0, 1.2 - n * 0.07))
+
+
+func pick(f: Fighter, slot: int, step: int) -> Move:
+	if slot == 1 and f.mem.get("grow", 0) < 3:
+		return _flat
+	return super(f, slot, step)
 
 
 ## A bubble of light that swells and is gone.

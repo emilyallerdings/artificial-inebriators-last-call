@@ -46,6 +46,24 @@ static func hoop(inner: float, outer: float) -> TorusMesh:
 	return t
 
 
+## A slice of a wheel that turns round the x axis: flat on both sides, from one angle to another (radians, 0 is up).
+static func slice(r: float, from: float, to: float, thick: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [0.5, -0.5]:
+		st.set_normal(Vector3(signf(side), 0, 0))
+		for i in 4:
+			var x := side * thick
+			var a := lerpf(from, to, i / 4.0)
+			var b := lerpf(from, to, (i + 1) / 4.0)
+			var edge := [Vector3(x, cos(b) * r, sin(b) * r), Vector3(x, cos(a) * r, sin(a) * r)]
+			if side < 0.0:
+				edge.reverse()
+			for p: Vector3 in [Vector3(x, 0, 0), edge[0], edge[1]]:
+				st.add_vertex(p)
+	return st.commit()
+
+
 ## See-through light, for glows, markers and magic. Its own copy, so it may be faded.
 static func light_mat(color: Color, energy := 1.5, alpha := 0.5) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -62,15 +80,16 @@ static func stuff(name: String, tint := Color.WHITE, metres := 1.0) -> StandardM
 	return ArenaMap.mat(name, tint, metres, {"uv1_world_triplanar": false, "roughness_texture": null, "roughness": 0.92, "metallic_specular": 0.25})
 
 
-## A bubble: bright at its rim, clear in the middle. Fade it with the "strength" parameter.
-static func bubble(color: Color, strength := 1.0) -> ShaderMaterial:
+## A bubble: bright at its rim, clear in the middle. Fade it with the "strength" parameter; core fills the middle.
+static func bubble(color: Color, strength := 1.0, core := 0.0) -> ShaderMaterial:
 	if _bubble == null:
 		_bubble = Shader.new()
-		_bubble.code = "shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;\nuniform vec3 tint; uniform float strength = 1.0;\nvoid fragment() { float e = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.6); ALBEDO = tint * (e * 1.6 + 0.04); ALPHA = clamp(strength, 0.0, 1.0) * (e + 0.05); }"
+		_bubble.code = "shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;\nuniform vec3 tint; uniform float strength = 1.0; uniform float core = 0.0;\nvoid fragment() { float e = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.6); ALBEDO = tint * (e * 1.6 + 0.04 + core); ALPHA = clamp(strength, 0.0, 1.0) * (e + 0.05 + core * 0.6); }"
 	var m := ShaderMaterial.new()
 	m.shader = _bubble
 	m.set_shader_parameter("tint", Vector3(color.r, color.g, color.b))
 	m.set_shader_parameter("strength", strength)
+	m.set_shader_parameter("core", core)
 	return m
 
 static var _bubble: Shader
@@ -100,6 +119,9 @@ static func held(c: Cast) -> Array[Fighter]:
 ## Shows a held person somewhere else than in front of the chest: only looks, their place in the game stays the hold point.
 ## offset in metres from the hold point (world axes), tilt in degrees round their own middle.
 static func carry(c: Cast, v: Fighter, offset: Vector3, tilt := Vector3.ZERO) -> void:
+	if v.body.has_meta("glide"):
+		(v.body.get_meta("glide") as Tween).kill()
+		v.body.remove_meta("glide")
 	var b := Basis.from_euler(tilt * (PI / 180.0))
 	var mid := Vector3.UP * v.def.height * 0.5
 	v.body.position = offset
@@ -110,13 +132,24 @@ static func carry(c: Cast, v: Fighter, offset: Vector3, tilt := Vector3.ZERO) ->
 		all.append(v)
 
 
-## Puts everybody carried back into their own body. Belongs in Move.after().
+## Lets everybody carried slide back into their own body, a moment later, so that nobody jumps. Belongs in Move.after().
 static func let_go(c: Cast) -> void:
-	for v: Fighter in c.data.get("carried", []):
-		if is_instance_valid(v):
-			v.body.position = Vector3.ZERO
-			v.body.model.position = Vector3.ZERO
-			v.body.model.basis = Basis(Vector3.UP, PI) * Basis.from_scale(v.body.model.scale)
+	for v: Variant in c.data.get("carried", []):
+		if not is_instance_valid(v):
+			continue
+		var body: Body = v.body
+		var from := body.position
+		var at := body.model.position
+		var size := body.model.scale
+		var turn := body.model.basis.orthonormalized().get_rotation_quaternion()
+		var home := Quaternion(Vector3.UP, PI)
+		var tw := body.create_tween()
+		tw.tween_interval(0.1) # The hit holds them still for this long.
+		tw.tween_method(func(x: float) -> void:
+			body.position = from.lerp(Vector3.ZERO, x)
+			body.model.position = at.lerp(Vector3.ZERO, x)
+			body.model.basis = Basis(turn.slerp(home, x)) * Basis.from_scale(size), 0.0, 1.0, 0.16)
+		body.set_meta("glide", tw)
 	c.data.erase("carried")
 
 

@@ -23,14 +23,14 @@ func setup() -> void:
 	# Shuffles: slippers never leave the floor.
 	gait = {"kind": "stiff", "stride": 1.25, "leg": 26.0, "knee": 40.0, "lift": 0.0, "lean": 11.0, "twist": 5.0, "sway": 5.0, "arm": 0.0, "head": 6.0}
 	attack = [_key(0), _key(1), _key(2)]
-	special = Move.new("It's a Feature", "Smacks a bug into somebody; three seconds later it crashes, harder for every hit they took since.").time(0.62, 0.46).with(
+	special = Move.new("Known Issue", "Smacks a bug into somebody; three seconds later it crashes, harder for every hit they took since.").time(0.62, 0.46).with(
 		{"cooldown": 7.0, "reach": 2.8, "lunge": 4.0, "walk": 0.3, "icon": "BUG", "anim": Clip.make(0.62, [
 			[0.0, {}],
 			[0.16, {"chest": [-6, 48], "spine": [2, 14], "head": [-6, -40], "arm_l": [60, 94], "fore_l": 50, "arm_r": [50, 20], "fore_r": 110}],
 			[0.22, {"chest": [16, -40], "spine": [12, -14], "head": [-20, 34], "arm_l": [84, -20], "fore_l": 6, "arm_r": [-20, 40], "fore_r": 80}, "in"],
 			[0.42, {"chest": [16, -48], "spine": [12, -16], "head": [-20, 40], "arm_l": [82, -34], "fore_l": 12, "arm_r": [-20, 40], "fore_r": 80}], [0.62, {}]])}) \
 		.at(0.19, func(c: Cast) -> void:
-			c.melee({"dmg": 5.0, "knock": 4.0, "reach": 3.0, "arc": 100.0, "stun": 0.35, "tag": "bug", "word": "BUG ADDED"})
+			c.melee({"dmg": 5.0, "knock": 4.0, "reach": 3.0, "arc": 100.0, "stun": 0.35, "tag": "bug", "word": "BUGGED"})
 			c.fx().slash(c.f, BLUE, 2.7, 70.0, -70.0, 6.0)
 			_caps(c.arena, c.f.muzzle(1.4, 0.0), 8, 7.0)
 			c.sound("ui_error", 0.0, 0.8)
@@ -169,19 +169,23 @@ func tick(f: Fighter, dt: float) -> void:
 
 ## What stays behind: a blanket over a heap of pillows, with two slippers sticking out.
 static func _heap(c: Cast) -> void:
-	var wool := Kit.stuff("Fabric085", Color("5b6fae"), 0.8)
+	var wool := Kit.stuff("Fabric087", Color("6d8fe0"), 0.7)
+	var linen := Kit.stuff("Fabric087", Color("fff6e6"), 0.6)
 	var pink := ArenaMap.paint(Color("f2b4c4"), 0.95)
-	var top := Kit.part(Kit.ball(0.36), wool, Vector3(0, 0.95, 0.05))
-	var mid := Kit.part(Kit.ball(0.5), wool, Vector3(0, 0.55, 0))
-	mid.scale = Vector3(1.05, 1.0, 0.95)
-	var hem := Kit.part(Kit.tube(0.78, 0.46, 0.62, 18), wool, Vector3(0, 0.31, 0))
-	var n := Kit.group([top, mid, hem])
+	# Two pillows standing up where a head would be, the blanket slung round them, its hem spread on the floor.
+	var n := Kit.group([])
+	for p: Array in [[Vector3(0.05, 1.12, 0.06), Vector3(0.72, 0.5, 0.36), Vector3(-10, 0, 8), linen], [Vector3(-0.1, 0.72, 0.1), Vector3(0.9, 0.6, 0.5), Vector3(-6, 14, -10), linen],
+			[Vector3(0, 0.44, 0), Vector3(1.15, 0.95, 0.95), Vector3(0, 0, 0), wool], [Vector3(0.24, 0.62, 0.12), Vector3(0.75, 0.9, 0.7), Vector3(0, 0, 24), wool], [Vector3(0, 0.12, -0.35), Vector3(1.1, 0.42, 1.2), Vector3(4, 0, 0), wool],
+			[Vector3(0, 0.03, 0), Vector3(1.6, 0.12, 1.5), Vector3.ZERO, wool]]:
+		var lump := Kit.part(Kit.ball(0.5), p[3], p[0], p[2])
+		lump.scale = p[1]
+		n.add_child(lump)
 	for x: float in [-0.2, 0.2]:
-		var toe := Kit.part(Kit.ball(0.13), pink, Vector3(x, 0.1, -0.8))
+		var toe := Kit.part(Kit.ball(0.13), pink, Vector3(x, 0.12, -0.92))
 		toe.scale = Vector3(1, 0.8, 1.5)
 		n.add_child(toe)
 		for e: float in [-0.05, 0.05]:
-			var ear := Kit.part(Kit.ball(0.05), pink, Vector3(x + e, 0.28, -0.8))
+			var ear := Kit.part(Kit.ball(0.05), pink, Vector3(x + e, 0.3, -0.92))
 			ear.scale = Vector3(0.7, 2.6, 0.5)
 			n.add_child(ear)
 	var t := c.thing({"at": Kit.floor_at(c.arena, c.f.global_position), "life": 3.0, "health": 1.0, "look": n, "tick": func(x: Thing, _d: float) -> void:

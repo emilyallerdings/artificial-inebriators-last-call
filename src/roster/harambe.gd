@@ -33,7 +33,7 @@ func setup() -> void:
 			[0.13, {"chest": [22, 40], "spine": 20, "hips": 34, "arm_l": [-44, 26], "fore_l": 30, "arm_r": [70, 10], "fore_r": 40, "head": [-30, -26]}],
 			[0.19, {"chest": [-14, -30], "spine": -8, "hips": 6, "arm_l": [142, 2], "fore_l": 46, "arm_r": [-10, 50], "fore_r": 50, "head": [-6, 16]}, "in"],
 			[0.34, {"chest": [-18, -34], "spine": -10, "hips": 6, "arm_l": [156, 6], "fore_l": 50, "arm_r": [-10, 50], "fore_r": 50, "head": [-6, 16]}], [0.5, {}]]), 1.0, 5.0),
-		Move.new("Ground Pound", "Haymaker, scoop, then both fists into the floor: everyone close flies.").time(0.76, 0.58).with({"reach": 2.6, "lunge": 2.6, "icon": "✊", "walk": 0.05, "anim": Clip.make(0.76, [
+		Move.new("Both Fists", "Haymaker, scoop, then both fists into the floor: everyone close flies.").time(0.76, 0.58).with({"reach": 2.6, "lunge": 2.6, "icon": "✊", "walk": 0.05, "anim": Clip.make(0.76, [
 			[0.0, {}],
 			[0.2, {"hips_at": [0, 0.08, 0], "hips": -8, "spine": -14, "chest": -18, "head": 0, "arm_l": [172, 22], "arm_r": [172, 22], "fore_l": 40, "fore_r": 40, "leg_l": [10, 20], "leg_r": [4, 22], "shin_l": 24, "shin_r": 22}],
 			[0.28, {"hips_at": [0, -0.4, 0.1], "hips": 46, "spine": 28, "chest": 22, "head": -40, "arm_l": [84, 8], "arm_r": [84, 8], "fore_l": 0, "fore_r": 0, "leg_l": [92, 22], "leg_r": [80, 24], "shin_l": 88, "shin_r": 88}, "in"],
@@ -63,7 +63,7 @@ func setup() -> void:
 		.at(0.42, func(c: Cast) -> void: c.f.body.play(_THROW)) \
 		.at(0.52, func(c: Cast) -> void:
 			for v in Kit.held(c):
-				c.hit(v, {"dmg": 10.0, "knock": 23.0, "lift": 0.3, "key": "throw", "dir": c.flat(), "tag": "ammo", "word": "HEAVE"})
+				c.hit(v, {"dmg": 10.0, "knock": 23.0, "lift": 0.3, "key": "throw", "dir": c.flat(), "tag": "ammo"})
 			Kit.let_go(c)
 			c.fx().slash(c.f, GOLD, 2.6, 20.0, -20.0, 90.0, 0.25, 0.9)
 			c.sound("whoosh", 2.0, 0.6)) \
@@ -79,11 +79,15 @@ func setup() -> void:
 			var from := c.f.global_position
 			var hook := from + c.flat() * 5.0 + Vector3.UP * 11.0
 			var rope := Kit.group([Kit.part(Kit.tube(0.05, 0.05, 1.0, 8), Kit.stuff("Grass005", VINE, 0.5))])
-			for i in 7:
-				rope.add_child(Kit.part(Kit.ball(0.14), ArenaMap.paint(VINE.darkened(0.3 + 0.12 * (i % 3)), 0.9), Vector3(0.09 * (1 if i % 2 else -1), -0.45 + i * 0.15, 0.05)))
-				rope.get_child(-1).scale = Vector3(1.2, 0.012, 0.7)
+			for i in 9:
+				var leaf := Kit.part(Kit.ball(0.5), Kit.stuff("Grass005", VINE.lightened(0.1 * (i % 3)), 0.5), Vector3.ZERO, Vector3(24, i * 137.0, 32))
+				leaf.scale = Vector3(0.5, 0.05, 0.26)
+				rope.add_child(leaf)
 			c.thing({"look": rope, "life": 0.62, "tick": func(t: Thing, _d: float) -> void:
-				Kit.span(t.look, c.f.body.socket("DEF-hand.R").global_position, hook)})
+				var hand := c.f.body.socket("DEF-hand.R").global_position
+				Kit.span(rope.get_child(0), hand, hook)
+				for i in 9:
+					(rope.get_child(i + 1) as Node3D).global_position = hand.lerp(hook, 0.06 + i * 0.08) + Basis(Vector3.UP, deg_to_rad(i * 137.0)) * Vector3(0.2, 0, 0)})
 			c.dash(c.flat() * 17.0, 0.56, false)
 			c.sound("whoosh", 0.0, 0.8)) \
 		.during(0.05, 0.6, func(c: Cast, _dt: float) -> void:
@@ -92,11 +96,11 @@ func setup() -> void:
 				c.f.velocity.y = lerpf(-1.0, 13.0, x * x) if not c.f.is_on_floor() or x > 0.12 else 5.0
 			if c.t > 0.16:
 				c.melee({"dmg": 9.0, "knock": 15.0, "reach": 2.0, "arc": 170.0, "lift": 0.45, "height": 1.9, "word": "KICK"}))
-	ult = Move.new("Silverback Rage", "Beats his chest: for seven seconds he is bigger, faster and shakes the floor with every hit.").time(1.05, 0.9).with(
+	ult = Move.new("Silverback Rage", "Beats his chest: for six seconds he is bigger, faster and shakes the floor with every hit.").time(1.05, 0.9).with(
 		{"reach": 7.0, "walk": 0.0, "tough": true, "icon": "RAGE", "anim": Clip.make(1.05, _chest_beat())}) \
 		.at(0.0, func(c: Cast) -> void:
-			Kit.jam(c, "music/ult_test_gunner", 7.5)
-			c.f.buff("rage", 8.0, {"size": 1.3, "speed": 1.35, "damage": 1.2, "taken": 0.8, "tough": true, "color": GOLD})) \
+			Kit.jam(c, "music/ult_test_gunner", 6.6)
+			c.f.buff("rage", 7.0, {"size": 1.3, "speed": 1.35, "damage": 1.2, "taken": 0.8, "tough": true, "color": GOLD})) \
 		.every(0.2, 0.11, 6, func(c: Cast, i: int) -> void:
 			c.sound("punch", -1.0, 0.6)
 			c.f.body.squash(0.07)

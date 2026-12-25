@@ -8,6 +8,8 @@ const ICE := Color("5ab8ff")
 const GOLD := Color("ffc23a")
 const BELL := Color("ffd98a")
 
+var _idle: Move ## Counter Service while nobody is swinging.
+
 
 func setup() -> void:
 	name = "THE BARTENDER"
@@ -35,14 +37,14 @@ func setup() -> void:
 			[0.08, {"chest": [14, 38], "spine": 12, "arm_l": [-20, 40], "fore_l": 100, "arm_r": [60, 20], "fore_r": 110, "head": [-10, -26]}],
 			[0.13, {"chest": [-2, -36], "spine": 0, "arm_l": [74, 10, 60], "fore_l": 70, "arm_r": [40, 30], "fore_r": 120, "head": [-2, 24]}, "in"],
 			[0.25, {"chest": [-4, -42], "spine": 0, "arm_l": [84, -6, 60], "fore_l": 76, "arm_r": [40, 30], "fore_r": 120, "head": [-2, 28]}], [0.38, {}]]), {"buff": ["chill", 1.6, {"speed": 0.62, "color": ICE}]}, 1.0),
-		Move.new("Golden Hour", "Three cocktail fists: red burns, blue slows, gold sends them home.").time(0.62, 0.46).with({"reach": 2.4, "lunge": 3.4, "icon": "PUNCH", "walk": 0.1, "anim": Clip.make(0.62, [
+		Move.new("Top Shelf", "Three cocktail fists: red burns, blue slows, gold sends them home.").time(0.62, 0.46).with({"reach": 2.4, "lunge": 3.4, "icon": "PUNCH", "walk": 0.1, "anim": Clip.make(0.62, [
 			[0.0, {}],
 			[0.14, {"hips_at": [0, -0.26, 0], "hips": [10, -20], "spine": 18, "chest": [14, -36], "arm_r": [-24, 24], "fore_r": 90, "arm_l": [70, 20], "fore_l": 90, "head": [-24, 40], "leg_l": [54, 12], "shin_l": 74, "leg_r": [30, 16], "shin_r": 66}],
 			[0.2, {"hips_at": [0, 0.06, 0.08], "hips": [-4, 14], "spine": -10, "chest": [-16, 36], "arm_r": [152, -8], "fore_r": 40, "arm_l": [-10, 30], "fore_l": 90, "head": [-16, -20], "leg_l": [14, 8], "shin_l": 8, "leg_r": [-24, 10], "shin_r": 14, "foot_r": 40}, "in"],
 			[0.42, {"hips_at": [0, 0.08, 0.08], "hips": [-4, 18], "spine": -12, "chest": [-18, 42], "arm_r": [166, -8], "fore_r": 30, "arm_l": [-10, 30], "fore_l": 90, "head": [-20, -24], "leg_l": [14, 8], "shin_l": 8, "leg_r": [-24, 10], "shin_r": 14, "foot_r": 40}], [0.62, {}]])}) \
 			.at(0.0, func(c: Cast) -> void: _glow(c.f, GOLD)) \
 			.at(0.18, func(c: Cast) -> void:
-				c.melee({"dmg": 9.0, "knock": 14.0, "reach": 2.6, "arc": 95.0, "lift": 0.75, "word": "ON THE HOUSE"})
+				c.melee({"dmg": 9.0, "knock": 14.0, "reach": 2.6, "arc": 95.0, "lift": 0.75, "word": "NEAT!"})
 				c.fx().slash(c.f, GOLD, 2.4, -50.0, 60.0, 74.0, 0.24)
 				_splash(c, c.f.muzzle(1.1, 0.1), GOLD, 20, Vector3.UP + c.flat() * 0.5)
 				c.sound("whoosh", 0.0, 0.9)),
@@ -64,15 +66,40 @@ func setup() -> void:
 			var far := clampf(from.distance_to(to), 3.0, 20.0)
 			var speed := 21.0
 			var fly := far / speed
-			c.shoot({"look": "shaker", "scale": 1.5, "speed": speed, "up": 0.5 * 18.0 * fly, "gravity": 18.0, "life": 2.2, "radius": 0.45, "spin": -900.0, "bat": true, "from": from, "color": TEAL,
-				"blast": {"radius": 2.9 + 1.7 * c.charge, "dmg": 12.0 + 6.0 * c.charge, "knock": 15.0 + 4.0 * c.charge, "lift": 0.55, "word": "SHAKEN" if c.charge > 0.8 else ""},
+			var s := c.shoot({"look": "none", "scale": 1.0, "speed": speed, "up": 0.5 * 18.0 * fly, "gravity": 18.0, "life": 2.2, "radius": 0.45, "spin": -900.0, "bat": true, "from": from, "color": TEAL,
+				"blast": {"radius": 2.9 + 1.7 * c.charge, "dmg": 12.0 + 6.0 * c.charge, "knock": 15.0 + 4.0 * c.charge, "lift": 0.55, "word": "WELL MIXED" if c.charge > 0.8 else ""},
 				"on_end": func(k: Cast, at: Vector3) -> void:
 					for i in 4:
 						_splash(k, at, [RED, ICE, GOLD, TEAL][i], 12, Vector3.UP, 10.0)})
+			for n in s.get_child(0).get_children():
+				if n is MeshInstance3D:
+					n.queue_free()
+			var tin := _shaker()
+			tin.scale = Vector3.ONE * 2.2
+			s.get_child(0).add_child(tin)
 			c.sound("whoosh", 0.0, 1.1)) \
 		.after(func(c: Cast) -> void: (c.f.get_meta("shaker") as Node3D).visible = false)
-	trick = Move.new("Counter Service", "Leans on a bar counter that pops up: whoever hits it is served straight back.").time(0.95, 0.75).with(
-		{"cooldown": 7.0, "reach": 3.2, "walk": 0.0, "icon": "BAR", "anim": Clip.make(0.95, [
+	trick = _counter_service(3.2)
+	_idle = _counter_service(0.0)
+	ult = Move.new("Last Orders", "Rings the bell three times; each ring sends out a wave of beer. Jump over it!").time(3.0, 2.8).with(
+		{"reach": 8.0, "walk": 0.25, "tough": true, "icon": "BELL", "anim": Clip.make(3.0, _bell_keys(), {"aims": false})}) \
+		.at(0.0, func(c: Cast) -> void:
+			Kit.jam(c, "music/ult_test_mage_brawler", 3.0)
+			c.thing({"look": _bell(), "life": 2.9, "tick": func(t: Thing, _d: float) -> void:
+				t.global_position = c.f.global_position + Vector3.UP * (c.f.def.height * c.f.size() + 1.15)
+				t.look.scale = Vector3.ONE * clampf(minf(t.age * 5.0, t.life * 6.0), 0.01, 1.0)
+				var since := 9.0
+				for hit: float in [0.55, 1.35, 2.15]:
+					if t.age >= hit:
+						since = t.age - hit
+				t.look.rotation = Vector3(0, c.f.facing, 0) + Vector3(sin(since * 15.0) * 0.5 * exp(-since * 2.5), 0, 0)})) \
+		.every(0.55, 0.8, 3, func(c: Cast, i: int) -> void: _wave(c, i))
+
+
+## The same move twice: bots leave the one with no reach alone, so they only lean on the bar when somebody is swinging at them.
+func _counter_service(reach: float) -> Move:
+	return Move.new("Counter Service", "Leans on a bar counter that pops up: whoever hits it is served straight back.").time(0.95, 0.75).with(
+		{"cooldown": 7.0, "reach": reach, "walk": 0.0, "icon": "BAR", "anim": Clip.make(0.95, [
 			[0.0, {}],
 			[0.1, {"hips_at": [0, -0.08, 0.1], "spine": 18, "chest": [12, 0], "head": [-16, 0, 8], "arm_l": [58, 26], "arm_r": [58, 26], "fore_l": 8, "fore_r": 8, "fist_l": 0, "fist_r": 0, "leg_l": [-6, 6], "leg_r": [-16, 8], "shin_l": 6, "shin_r": 20}],
 			[0.74, {"hips_at": [0, -0.08, 0.1], "spine": 18, "chest": [12, 0], "head": [-16, 0, -8], "arm_l": [58, 26], "arm_r": [58, 26], "fore_l": 8, "fore_r": 8, "fist_l": 0, "fist_r": 0, "leg_l": [-6, 6], "leg_r": [-16, 8], "shin_l": 6, "shin_r": 20}], [0.95, {}]], {"aims": false})}) \
@@ -112,19 +139,15 @@ func setup() -> void:
 			c.blast({"at": c.f.center() + c.data.dir * 1.0, "radius": 2.4, "dmg": 12.0, "knock": 18.0, "lift": 0.45, "dir": c.data.dir, "word": "SERVED", "melee": true})
 			c.fx().slash(c.f, GOLD, 2.9, 80.0, -80.0, -8.0)
 			_splash(c, c.f.center() + c.data.dir * 1.2, GOLD, 26, c.data.dir, 11.0))
-	ult = Move.new("Last Orders", "Rings the bell three times; each ring sends out a wave of beer. Jump over it!").time(3.0, 2.8).with(
-		{"reach": 8.0, "walk": 0.25, "tough": true, "icon": "BELL", "anim": Clip.make(3.0, _bell_keys(), {"aims": false})}) \
-		.at(0.0, func(c: Cast) -> void:
-			Kit.jam(c, "music/ult_test_mage_brawler", 3.0)
-			c.thing({"look": _bell(), "life": 2.9, "tick": func(t: Thing, _d: float) -> void:
-				t.global_position = c.f.global_position + Vector3.UP * (c.f.def.height * c.f.size() + 1.15)
-				t.look.scale = Vector3.ONE * clampf(minf(t.age * 5.0, t.life * 6.0), 0.01, 1.0)
-				var since := 9.0
-				for hit: float in [0.55, 1.35, 2.15]:
-					if t.age >= hit:
-						since = t.age - hit
-				t.look.rotation = Vector3(0, c.f.facing, 0) + Vector3(sin(since * 15.0) * 0.5 * exp(-since * 2.5), 0, 0)})) \
-		.every(0.55, 0.8, 3, func(c: Cast, i: int) -> void: _wave(c, i))
+
+
+func pick(f: Fighter, slot: int, step: int) -> Move:
+	if slot == 2:
+		for v in f.arena.enemies(f):
+			if v.cast and v.cast.t < 0.3 and v.global_position.distance_to(f.global_position) < v.cast.move.reach + v.cast.move.lunge + 1.0:
+				return trick
+		return _idle
+	return super(f, slot, step)
 
 
 static var _THROW := Clip.make(0.36, [
@@ -162,7 +185,7 @@ static func _bell_keys() -> Array:
 func dress(f: Fighter, body: Body) -> void:
 	var lamps := []
 	for bone: String in ["DEF-hand.L", "DEF-hand.R"]:
-		var mat := Kit.bubble(TEAL, 0.9)
+		var mat := Kit.bubble(TEAL, 0.9, 0.45)
 		var orb := Kit.part(Kit.ball(0.17), mat, Vector3.ZERO, Vector3.ZERO, false)
 		var l := OmniLight3D.new()
 		l.light_color = TEAL
@@ -172,12 +195,16 @@ func dress(f: Fighter, body: Body) -> void:
 		body.socket(bone).add_child(orb)
 		lamps.append([mat, l])
 	f.set_meta("fists", lamps)
-	var steel := ArenaMap.paint(Color("c3c8cf"), 0.25, 0.9)
-	var shaker := body.attach("shaker", "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO, 1.2)
-	if shaker.get_parent() == null:
-		shaker = body.attach(Kit.group([Kit.part(Kit.tube(0.05, 0.065, 0.2), steel, Vector3(0, 0, 0.02), Vector3(90, 0, 0)), Kit.part(Kit.tube(0.065, 0.03, 0.08), steel, Vector3(0, 0, 0.16), Vector3(90, 0, 0)), Kit.part(Kit.tube(0.03, 0.026, 0.05), steel, Vector3(0, 0, 0.22), Vector3(90, 0, 0))]))
+	var shaker := body.attach(_shaker(), "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO, 1.2)
 	shaker.visible = false
 	f.set_meta("shaker", shaker)
+
+
+static func _shaker() -> Node3D:
+	var steel := ArenaMap.paint(Color("c3c8cf"), 0.35, 0.6)
+	var band := ArenaMap.paint(Color("c99a4a"), 0.35, 0.6)
+	return Kit.group([Kit.part(Kit.tube(0.05, 0.065, 0.2), steel, Vector3(0, 0, 0.02), Vector3(90, 0, 0)), Kit.part(Kit.tube(0.067, 0.067, 0.02), band, Vector3(0, 0, 0.115), Vector3(90, 0, 0)),
+		Kit.part(Kit.tube(0.065, 0.03, 0.08), steel, Vector3(0, 0, 0.16), Vector3(90, 0, 0)), Kit.part(Kit.tube(0.03, 0.026, 0.05), steel, Vector3(0, 0, 0.22), Vector3(90, 0, 0))])
 
 
 static func _glow(f: Fighter, color: Color) -> void:
@@ -259,7 +286,7 @@ static func _wave(c: Cast, i: int) -> void:
 		for v in c.arena.enemies(c.f):
 			var d := v.global_position - from
 			if absf(Vector2(d.x, d.z).length() - r) < 0.6 + v.radius() and d.y < tall and d.y > -1.6 and not c.arena.wall_between(from + Vector3.UP * 0.8, v.center()):
-				c.hit(v, {"dmg": 13.0 if last else 11.0, "knock": 21.0 if last else 5.0, "lift": 0.55, "stun": 0.4, "key": "wave%d" % i, "melee": false, "flurry": true, "dir": Vector3(d.x, 0, d.z), "word": "CLOSING TIME" if last else ""})})
+				c.hit(v, {"dmg": 13.0 if last else 11.0, "knock": 21.0 if last else 5.0, "lift": 0.55, "stun": 0.4, "key": "wave%d" % i, "melee": false, "flurry": true, "dir": Vector3(d.x, 0, d.z), "word": "LAST CALL!" if last else ""})})
 
 
 func on_hurt(f: Fighter, by: Fighter, _dmg: float) -> void:

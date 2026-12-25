@@ -194,9 +194,10 @@ static func _wheel(c: Cast) -> void:
 	var paints := [Color("d8452e"), Color("ffe9c4"), Color("2f7f86"), Color("f0b23c")]
 	for i in 12:
 		var a := TAU * i / 12.0
-		var slice := Kit.part(ArenaMap.bevel_box(Vector3(0.24, r * 0.8, 0.98), 0.04), ArenaMap.paint(paints[i % 4], 0.55), Vector3(0, cos(a), sin(a)) * r * 0.52)
-		slice.rotation.x = a
-		w.add_child(slice)
+		w.add_child(Kit.part(Kit.slice(r * 0.93, a - TAU / 24.0, a + TAU / 24.0, 0.2), ArenaMap.paint(paints[i % 4], 0.65)))
+		var peg := Kit.part(ArenaMap.bevel_box(Vector3(0.25, r * 0.62, 0.04), 0.01), Kit.stuff("Wood095", Color("7a3a24"), 0.7), Vector3(0, cos(a + TAU / 24.0), sin(a + TAU / 24.0)) * r * 0.6)
+		peg.rotation.x = a + TAU / 24.0
+		w.add_child(peg)
 		w.add_child(Kit.part(Kit.ball(0.1), ArenaMap.glow(Color("ffd98a"), 3.0), Vector3(0.0, cos(a + 0.26), sin(a + 0.26)) * r * 0.99))
 	w.add_child(Kit.part(Kit.hoop(r * 0.9, r), Kit.stuff("Wood095", Color("7a3a24"), 0.7), Vector3.ZERO, Vector3(0, 0, 90)))
 	w.add_child(Kit.part(Kit.tube(0.42, 0.42, 0.5), ArenaMap.paint(Color("e0a83c"), 0.35, 0.8), Vector3.ZERO, Vector3(0, 0, 90)))

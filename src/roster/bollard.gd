@@ -271,7 +271,7 @@ func _drop(c: Cast, _dt: float) -> void:
 
 
 static func _container() -> Node3D:
-	var steel := ArenaMap.mat("CorrugatedSteel009", Color("e0762a"), 1.4, {"uv1_world_triplanar": false})
+	var steel := ArenaMap.mat("CorrugatedSteel009", Color("e0762a"), 1.4, {"uv1_world_triplanar": false, "metallic_texture": null, "metallic": 0.2, "roughness_texture": null, "roughness": 0.7})
 	var edge := ArenaMap.paint(Color("8a3f16"), 0.7, 0.3)
 	var g := Kit.group([Kit.part(ArenaMap.bevel_box(Vector3(5.0, 2.4, 2.4), 0.04), steel, Vector3(0, 1.25, 0))])
 	for y: float in [0.08, 2.42]:

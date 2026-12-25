@@ -158,9 +158,13 @@ static func _bang(c: Cast, big: bool) -> void:
 static func _toss(c: Cast) -> void:
 	c.sound("bottle", 2.0)
 	c.sound("whoosh", 0.0, 0.8)
-	var d := c.flat()
+	var to := c.arena.aim_point(c.f) - c.f.global_position
+	if is_instance_valid(c.target) and c.target.alive():
+		to = c.target.global_position - c.f.global_position
+	to.y = 0.0
+	var d := to.normalized() if to.length() > 0.5 else c.flat()
 	var side := d.cross(Vector3.UP)
-	var far := clampf((c.arena.aim_point(c.f) - c.f.global_position).dot(d), 5.0, 13.0)
+	var far := clampf(to.length(), 5.0, 13.0)
 	var from := c.f.muzzle(0.5, 0.0) + Vector3.UP * 0.4
 	c.data.at = []
 	for i in 6:

@@ -14,6 +14,7 @@ const HOLE := Vector3(0, 0, 0)
 
 var _water: Node3D
 var _water_mat: ShaderMaterial
+var _turn := 0.0
 var _floats: Array = [] ## [body, home angle, distance, height]
 var _plug: Node3D
 
@@ -276,7 +277,9 @@ func tick(dt: float) -> void:
 	var early := smoothstep(14.0, 16.0, t) * (1.0 - smoothstep(20.8, 21.8, t))
 	_plug.position = Vector3(0, absf(sin(t * 18.0)) * 0.25 * (early if t < 16.0 else 0.0), 0)
 	_water_mat.set_shader_parameter("foamy", 0.5 + early * 0.5)
-	_water.rotation.y -= early * 1.5 * dt
+	# The sheet is oval: turn its pattern, not the sheet.
+	_turn = fmod(_turn - early * 2.9 * dt, 12.0)
+	_water_mat.set_shader_parameter("turn", _turn)
 	_water.position.y = 0.72 - early * 0.1
 	if pull <= 0.0:
 		return

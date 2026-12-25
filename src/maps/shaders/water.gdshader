@@ -7,6 +7,7 @@ uniform vec2 flow = vec2(0.0, 1.0);
 uniform float speed = 1.0;
 uniform float size = 1.0;
 uniform float swirl = 0.0; // Turns round the middle instead of flowing.
+uniform float turn = 0.0; // Pushes the swirl round, for maps that speed it up.
 uniform float foamy = 0.4;
 uniform float alpha = 0.9;
 uniform float wave = 0.05;
@@ -29,7 +30,7 @@ vec2 place(vec3 l, vec3 w) {
 		float r = length(l.xz);
 		float a = atan(l.z, l.x) / 6.28318;
 		// Whole turns only, so the seam closes.
-		return vec2(a * 12.0 + TIME * speed * swirl, r * 1.4 + TIME * speed);
+		return vec2(a * 12.0 + TIME * speed * swirl + turn, r * 1.4 + TIME * speed);
 	}
 	return w.xz * size - flow * TIME * speed;
 }

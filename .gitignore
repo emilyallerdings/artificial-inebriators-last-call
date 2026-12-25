@@ -1,0 +1,8 @@
+.godot/
+/bin/
+/.test_logs/
+*.tmp
+~*.dll
+__pycache__/
+*.blend1
+/src_art/downloads/

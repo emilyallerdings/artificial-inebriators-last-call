@@ -1,0 +1,102 @@
+# ARTIFICIAL INEBRIATORS: LAST CALL - design
+
+A 3D arena brawler for 1-8 fighters. 1-4 people on one screen, friends online through Steam (app 480), bots in any free seat.
+The bar is closing and everybody wants the last drink.
+
+## Reuse rule (the owner's words, strict)
+Only **character models and audio that came from the internet** may be taken from the old game. Everything else is new:
+code, maps, textures, props, weapons, interface, icons, animation. Homemade parts glued to downloaded models (guns, leek,
+gourd, microphone, bodies under Grand Dad's and Yandere Dev's heads) are old homemade assets, so they are removed and made
+again. Homemade or synthesised sounds stay behind. Libraries (GodotSteam) are fine.
+
+## Rules of a fight
+- **Health** 85 (light), 100 (medium), 125 (heavy). No armour, no shields, no regeneration.
+- **Launch:** knockback = move's knock x (1 + 1.2 x missing health share) / weight. Weight: light 0.85, medium 1, heavy 1.25.
+- **Wall splat:** hitting a wall faster than 13 m/s while launched: +6 damage, short stun, stars.
+- **Knockout:** health 0 (the last hit sends you flying) or leaving the arena. The last person to hit you in 6 s gets it.
+- **Hit-stun** 0.15-0.45 s. The fourth hit in one chain always launches, and a launched fighter who lands is untouchable for 0.5 s.
+- **Dodge:** 0.28 s of untouchable, every 1.1 s, any direction, also in the air (once). Dodging through an attack at the last
+  moment is a **Perfect Dodge**: a moment of slow motion for you and +12 ultimate.
+- **Jump** twice.
+- **Ultimate** fills from damage dealt (x1), damage taken (x0.6) and slowly by itself. Full takes about 45 s. Kept when knocked out (half).
+- **Lunge:** melee slides you up to 3.5 m to the target nearest your aim, so close enough is close enough.
+- **Ranged:** basic shots 3-5 damage, visible projectiles, no launch; they fall off beyond 25 m.
+- **Loose things** (kegs, stools, crates): any hit sends them flying the way you aim, 12 damage and a launch to whoever they meet.
+- **Drinks** (one at a time, centre spots, every 14 s, held for 8 s): *Double Shot* (your next 3 hits launch twice as far), *Energy Drink*
+  (much faster), *Protein Shake* (giant), *Fizzy Water* (moon jumps), *Coffee* (specials recharge three times as fast), *Milk* (heals 40).
+- **Respawn** 2.5 s, drop in from above, 1.5 s untouchable (ends when you attack).
+
+## Damage budget
+| Move | Damage | Notes |
+|---|---|---|
+| Attack, melee | 5 / 5 / 9 | third hit launches; about 1.2 s for the string |
+| Attack, ranged | 7-9 a second if all hit | no launch |
+| Special (5-8 s) | 12-18 | the character's signature, launches |
+| Trick (6-10 s) | 0-12 | movement, trap, counter, summon |
+| Ultimate | 30-45 to one person | big, loud, avoidable, at most 6 s long |
+Nothing takes more than 45 % of a medium fighter's health in one go.
+
+## Modes
+Brawl (most knockouts), Teams, Last Call (3 lives, last one standing), King of the Bar (hold the moving spotlight).
+Any seat can be a person, a bot with a chosen fighter, or a bot with a random one. Bots: Tipsy, Sober, Designated Driver.
+
+## Look
+Comic book after midnight: flat colour in two or three tones, ink outlines on everything (screen-space edges), halftone dots in
+the shadows, a coloured rim light, saturated palettes with one accent colour per map, hit words in slanted comic lettering.
+Animation is posed: strong keys, fast in-betweens, small overshoot, held frames on hits. Effects are drawn shapes, not smoke photos.
+
+## Fighters
+Role: B brawler, H heavy, S shooter, T trickster. Weight class: L, M, H. Kits are new; do not port the old numbers or moves.
+
+| id | Name | Class | Idea for the kit (Attack / Special / Trick / Ultimate) |
+|---|---|---|---|
+| ae86 | AE86 TRUENO | H car | Bumper and spin-out / drift ring that flings / nitro hop / King Asgore takes the wheel and drives through everybody |
+| cruelty | MT FOXTROT | S M | Burst SMG / market crash: a red graph line falls from the sky / intestine hook pulls him or them / everything weightless for him to juggle |
+| dedede | KING DEDEDE | H | Two hammer swings / Gordo batted across the room, can be batted back / inhale and spit a person as a missile / rocket hammer spin |
+| expand_dong | EXPAND DONG | H | Arm swings / bursts bigger: each hit he lands grows him / barrel cannon / giant, stomping. No novelty bat |
+| flandre | Flandre Scarlet | B L | Laevateinn sword / fist closes on the marked target: boom / bat swarm step / four of her |
+| freddy_fazbear | Freddy Fazbear | H | Microphone club and bite / jumpscare lunge grab / vent: goes in here, comes out there / lights out, his eyes are everywhere |
+| grand_dad | GRAND DAD | B M | Club string / bowling ball, people are the pins / footmobile ram / giant head lands: FLINTSTONES |
+| harambe | Harambe | H | Ape fists / picks somebody up and throws them / vine leap / silverback rage |
+| jotaro | Jotaro Kujo | B M | Star Platinum punches beside him / ORA rush then launch / star finger / ZA WARUDO: 2.5 s, stored hits land when time restarts |
+| kira | Kira Yoshikage | T M | Killer Queen jabs / touch makes a bomb, press again: click / Sheer Heart Attack tank / Bites the Dust: everyone back 4 s, his health too |
+| koishi | Koishi Komeiji | T L | Knife, stronger from behind / rose burst / unseen for 2.5 s / phone rings, she is behind you |
+| marisa_bot | MARISA-BOT | S L | Star shots / Master Spark (short) / broom ride / full Master Spark sweep |
+| master_chief | MASTER CHIEF | S M | Battle rifle bursts / sticky grenade / bubble shield / gravity hammer rampage |
+| miku | HATSUNE MIKU | S L | Voice notes that bounce / bass drop ring / leek spin / concert: a stage rises and the beat launches everybody |
+| pker | RuneScape PKer | B M | Whip / ice barrage holds feet 1 s / dragon spear dash / godsword special |
+| rat_chef | Rat Chef | T M | Frying pan / pan fire breath / oil slick, burns / giant rat charge |
+| sans | Sans | T L | Bone rows / blaster / shortcut teleport and gravity slam / bad time |
+| steve | Steve | T M | Sword / TNT / instant block wall and pearl / anvil rain |
+| suika | SUIKA IBUKI | B M | Chain fists / boulder / mist / turns giant |
+| surfer | surf_kitsune_god | S L | Deagle / flash and dash / surf: speed becomes damage / bomb has been planted |
+| test_gunner | THE REGULAR | S M | (was Test Gunner) a veteran who never left the bar: revolver / bottle rocket / slide / draws on everyone: high noon |
+| test_mage_brawler | THE BARTENDER | B M | (was Test Mage-Brawler) glowing cocktail fists / shaker bomb / bar slide counter / Last Orders |
+| trickshot | xX_360_N0SC0PE_Xx | S L | Sniper, stronger while spinning / tomahawk / 360 hop / airstrike montage |
+| tung_sahur | Tung Tung Tung Sahur | B M | Bat, every third hit is a TUNG / home run / answers from behind / the ninth beat |
+| tyler1 | TYLER1 | B M | Axes that come back / scream cone / run it down / whirling death. Cartoon figure, not a likeness |
+| verity | Verity | T L | Orb zaps / CAPTCHA box trap / behind you / true form |
+| vindicta | Vindicta | S L | Rifle / stake tether / hover / crow storm execute |
+| wise_old_man | Wise Old Man | S M | Rune bolts, four elements / telegrab / bank tab teleport / drop party |
+| yandere_dev | Yandere Dev | S M | If-else chain / milk puddle / revert 3 s / 10,000 lines of else-if fall down |
+| yani | YANI NEKO | T L | Claws / smoke ring launch / cat pounce off walls / smoke break storm. An adult, fully dressed |
+| zangief | ZANGIEF | H | Heavy hands / spinning piledriver / lariat through shots / bear hug bodyslam off the top of the screen |
+
+## Maps
+About 36-50 m across, open sky or cut-away roof, two or three heights linked by ramps and jump pads, no dead ends, at least two
+ways out of every place, one landmark, **one gimmick with a loud 2 s warning**, launchable props, 8 spawns, 3 drink spots.
+
+| id | Name | Old map | New idea |
+|---|---|---|---|
+| last_call | The Last Call | (new) | The bar itself: long counter, upper gallery, dance floor. Gimmick: the counter fires bar trays down its length |
+| dust2 | Dust 2 AM | dust2 | Only the middle: double doors, a raised cat-walk, A ramp. Gimmick: the double doors slam and launch whoever stands in them |
+| nuketown | Nuketown Block Party | nuketown | Two open house fronts, bus in the middle. Gimmick: the bus drives through; at the end the bomb |
+| pizzeria | Freddy's After Hours | pizzeria | One big party room, stage and kitchen. Gimmick: the power goes, the stage lights up and the show pulls you in |
+| hakurei | Hakurei Shrine | hakurei | Floating shrine island with torii gates as launch rings. Edges. Gimmick: danmaku rings from Reimu |
+| cruelty_hq | Cruelty HQ | cruelty_hq | Rooftop office with glass floors that break and come back. Edges |
+| rave | Gopnik Rave | rave | Round LED floor. Gimmick: lit tiles throw people on the drop |
+| scp_lab | Site-19 | scp_lab | Ring round a glass core. Gimmick: 173 moves whenever nobody looks at it |
+| skibidi | The Bowl | skibidi | You are small and fight on the toilet rim. Gimmick: the flush, a whirlpool that pulls everybody in. Edges |
+| tilted_wreckage | Tilted Wreckage | tilted_wreckage | Two broken towers, plane wing as a bridge that tilts under weight. Edges |
+| valhalla | Valhalla | valhalla | Small green canyon with man cannons across it, river in the middle that carries you off. Edges |
+| pit | The Pit | pit | Small duel platform on chains over spikes, sides drop away. Edges |

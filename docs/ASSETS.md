@@ -23,13 +23,14 @@ by the owner.** Nothing homemade: no generated models, weapons, textures, icons,
   fingers `DEF-f_{index,middle,ring,pinky}.0{1,2,3}.{L,R}`, `DEF-thumb.0{1,2,3}`), `DEF-thigh/shin/foot/toe.{L,R}`, under `root`.
   Rest pose is a **T-pose**: arms straight out to the sides, palms down. The game animates in model axes relative to that rest pose,
   so bone roll does not matter, but the rest pose does.
-- 2,000-40,000 triangles, textures at most 2048 px, one skin. Materials keep their colour texture; roughness and normals are
-  ignored by the comic shader (it reads albedo, alpha and emission).
+- 2,000-40,000 triangles, textures at most 2048 px, one skin. Real PBR materials: base colour, roughness, metallic,
+  normal map where it helps, emission for things that glow. Unlit or plastic-looking downloads get sensible roughness (about 0.6-0.9).
 - Vehicles and orbs (`ae86`, `verity`) have no skeleton; moving parts are separate named nodes (`Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`).
 
 ## Weapons
 Origin at the grip, **+Z is forward** (blade tip, muzzle), +Y is up. Real size in metres, under 3,000 triangles.
 
 ## Look
-Comic: big readable shapes, flat saturated colours, few materials, strong silhouette. Detail is painted by colour blocks,
-not by noise. The game adds ink outlines and shading itself.
+Stylised realism (see DESIGN.md): believable materials and light on slightly exaggerated shapes. **No outlines, no cel shading.**
+Bevel hard edges so they catch light. Give cloth, leather, skin, fur, wood and metal their own roughness and a fine normal map or
+baked detail. Avoid flat single-colour surfaces, and avoid noise. It must look clearly better than the old game, not like it.

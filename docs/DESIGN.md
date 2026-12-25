@@ -41,9 +41,18 @@ Brawl (most knockouts), Teams, Last Call (3 lives, last one standing), King of t
 Any seat can be a person, a bot with a chosen fighter, or a bot with a random one. Bots: Tipsy, Sober, Designated Driver.
 
 ## Look
-Comic book after midnight: flat colour in two or three tones, ink outlines on everything (screen-space edges), halftone dots in
-the shadows, a coloured rim light, saturated palettes with one accent colour per map, hit words in slanted comic lettering.
-Animation is posed: strong keys, fast in-betweens, small overshoot, held frames on hits. Effects are drawn shapes, not smoke photos.
+**Stylised realism, lit like a film.** (Owner, 2026-12-25: no comic look; the same kind of aesthetic as the last game, but it must
+not look like the last game, and must look better.) No outlines, no halftone, no flat cel shading.
+- **Materials are real:** cloth, leather, skin, metal, wood, wet stone, each with its own roughness and fine surface detail (PBR).
+- **Light does the work:** one strong key light with a colour, a cooler fill, rim light on the fighters so they stand out from
+  the background, light shafts and haze, glowing signs and lamps that really light the room, reflections on wet or polished floors.
+- **Shapes are slightly exaggerated**, textures are not noisy. A fighter reads from 20 m away in a quarter of the screen.
+- **What the last game got wrong and this one must not repeat:** bare tiled textures on huge flat boxes, bright even daylight with no
+  mood, mannequin bodies with stuck-on parts, floating glowing hoops, no small details where walls meet floors. So: bevelled edges,
+  trim, skirting, props in groups, decals, worn edges, at least one strong mood per map.
+- Each map has its own time of day, weather and accent colour.
+- Animation: strong readable poses, fast attacks, weight and follow-through, held frames on hits.
+- Effects: glowing sparks, dust, shockwaves, heat, real light flashes. Short, and never hiding the fight.
 
 ## Fighters
 Role: B brawler, H heavy, S shooter, T trickster. Weight class: L, M, H. Kits are new; do not port the old numbers or moves.

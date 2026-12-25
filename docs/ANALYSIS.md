@@ -33,7 +33,7 @@ music, any mix of people and bots, and friends-only online through Steam.
 
 **LAST CALL is a 3D arena brawler: launch your friends across the room.** Not a shooter.
 
-1. **Every hit is an event.** Hit-stop, camera kick, squash, comic hit words, a sound that fits. Heavy hits *launch*.
+1. **Every hit is an event.** Hit-stop, camera kick, flying sparks and dust, a sound that fits. Heavy hits *launch*.
 2. **The lower your health, the farther you fly.** Everyone understands it at once, and the end of every fight is a home run.
 3. **The room is a weapon.** Being launched into a wall hurts more, furniture smashes, kegs fly when hit, and most maps have an edge to be thrown off.
 4. **Four moves, one button each:** Attack, Special, Trick, Ultimate. Jump and Dodge are the same for all. Each move fits in one sentence.
@@ -42,7 +42,8 @@ music, any mix of people and bots, and friends-only online through Steam.
 7. **You keep control.** No blackouts, no silences, no long stuns. The longest hold is 1 s, and chains of hits always end in a launch that sets you free.
 8. **Drinks, not upgrades.** One drink at a time appears in the middle of the map and everybody runs for it. Effects are short, loud and visible.
 9. **Small, open arenas with one big gimmick each** that everyone sees coming. No ceilings in the way of the camera, no dead ends, a fight within 5 s of spawning.
-10. **One look.** Ink outlines, flat bright colours and comic lettering on everything, so a Halo soldier and a Kirby king belong in the same picture.
+10. **One light.** Real materials under strong, coloured, film-like light, the same for every fighter, so a Halo soldier and a
+    Kirby king belong in the same picture. Every map has its own mood instead of flat daylight on tiled boxes.
 11. **Everybody moves like themselves.** New animation made of strong, held poses, with own stances and own attacks.
 12. **Small code.** A fighter is one file, a map is one file. Each player's own machine runs their fighter online, so controls never lag.
 

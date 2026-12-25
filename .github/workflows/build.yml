@@ -1,0 +1,100 @@
+# Every push to main that changes the game becomes a Windows build on the Releases page; installed copies then
+# update themselves (docs/UPDATES.md). Builds live in releases, not in Actions artifacts, whose free storage is 500 MB.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    # Things that aren't in the game.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "tests/**"
+      - "src_art/**"
+      - "Play.bat"
+  workflow_dispatch:
+
+# A newer push replaces a build that is still running.
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    permissions:
+      contents: write # create and delete releases; nothing else
+    defaults:
+      run:
+        shell: powershell
+    env:
+      GODOT_DIR: C:\godot
+      GODOT: C:\godot\Godot_v4.7.2-stable_win64_console.exe
+    steps:
+      # Only the newest commit, without the folders the game isn't made from (art sources, documents).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/src_art/
+            !/docs/
+            !/tests/
+
+      - name: Restore Godot
+        id: godot
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: C:\godot
+          key: godot-4.7.2-stable-${{ hashFiles('tools/release/get_godot.ps1') }}
+
+      - name: Download Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: tools\release\get_godot.ps1 -Dir $env:GODOT_DIR
+
+      - name: Put the export templates where Godot looks
+        run: |
+          $to = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
+          New-Item -ItemType Directory -Force $to | Out-Null
+          Copy-Item "$env:GODOT_DIR\templates\*" $to
+          if ((Get-Content "$to\version.txt").Trim() -ne "4.7.2.stable") { throw "wrong templates" }
+
+      # Imported models, sounds and textures of earlier builds. Godot checks each against its source by hash and
+      # imports again only what changed.
+      - name: Restore imported assets
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .godot/imported
+            .godot/editor
+            .godot/uid_cache.bin
+          key: import-4.7.2-${{ hashFiles('assets/**') }}
+          restore-keys: import-4.7.2-
+
+      - name: Import
+        run: tools\release\import.ps1
+
+      - name: Choose the build number
+        id: number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $n = tools\release\number.ps1 -Repo $env:GITHUB_REPOSITORY -RunNumber $env:GITHUB_RUN_NUMBER
+          Write-Host "build $n"
+          Add-Content $env:GITHUB_OUTPUT "n=$n" -Encoding ascii
+
+      - name: Build and try it
+        env:
+          BUILD: ${{ steps.number.outputs.n }}
+        run: tools\release\build.ps1 -Build $env:BUILD -Commit $env:GITHUB_SHA -Out bin\release
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools\release\publish.ps1 -Dir bin\release -Repo $env:GITHUB_REPOSITORY -Keep 3

@@ -87,9 +87,14 @@ Role: B brawler, H heavy, S shooter, T trickster. Weight class: L, M, H. Kits ar
 | hush | HUSH | original | A theatre curtain with a porcelain face |
 | parallax | PROFESSOR PARALLAX | original | An astronomer with a small star for a head |
 | mags | MAGS | original | Runs the scrapyard: if it is iron, it is hers |
+| bollard | BOLLARD | original, H | Harbour stevedore in yellow oilskins: grabs, hauls and slams people like cargo |
+| pearl | PEARL TENPIN | original, B M | Retired bowling champion: swings a pin, rolls a ball |
+| proof | PROOF | original, H | A bread-dough golem who rises as he fights |
+| holler | HOLLER | original, B M | Fairground axe thrower with a megaphone |
+| kernel | KERNEL PANIC | original, S M | A programmer who hasn't slept: hoodie, blanket cape, bunny slippers |
 
 Fighters are either model files the owner supplied, or originals made here with their own name, look and moves. We don't model other
-people's characters. Five more originals are being designed: a grappler, a bowler, a brute who grows, an axe thrower, a programmer.
+people's characters.
 
 ## Maps
 Every map is an original place with its own name, floor plan and landmarks. The table is being redone; ids may change.

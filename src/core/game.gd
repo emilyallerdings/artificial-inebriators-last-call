@@ -7,6 +7,7 @@ enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 const FIGHTERS: Array[String] = [
 	"jotaro", "miku", "master_chief", "ae86", "cruelty", "dedede", "flandre", "freddy_fazbear", "harambe", "kira", "koishi",
 	"marisa_bot", "rat_chef", "suika", "surfer", "trickshot", "test_gunner", "test_mage_brawler",
+	"bollard", "pearl", "proof", "holler", "kernel",
 	"shellac", "brine", "rosa", "wick", "lucky_lou", "pidge", "tilda", "hush", "parallax", "mags",
 ]
 const MAPS: Array[String] = [

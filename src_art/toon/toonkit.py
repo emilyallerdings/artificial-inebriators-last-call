@@ -28,6 +28,7 @@ MODELLING SPACE is Blender's: metres, Z up, the fighter FACES -Y, his LEFT is +X
 Fields: Ball(c, r|(rx,ry,rz), rot) Box(c, half, round, rot) Cap(a, b, ra, rb) Loft(rings, side) Cyl(a, b, r, round) Torus(c, R, r, rot, squash)
   Poly(points2d, depth, at, rot) Above(z) Below(z) Half(point, normal) Fn(f)
 Mixing: U(*fields, k=0) melts, Cut(a, *b, k=0), And(a, *b, k=0), Off(a, d) grows, Shell(a, t) hollow skin t thick outward,
+  Many(list, k) = fast U for hundreds (hair), surf(field, o, d) finds the surface along a ray,
   Sym(a) mirrors +X to -X, X(a, at, scale, rot) places a field built round the origin, Disp(a, f) adds f(P) metres (negative = outward).
   Operators: a | b, a & b, a - b.   rot is always (x, y, z) degrees.
 Loft rings: ((x,y,z), ra, rb[, power]): ra along `side` (default X), rb across. power 2 = ellipse, 3-4 = blocky. Rings are splined.
@@ -77,12 +78,14 @@ class F:
     def __init__(self, f, lo, hi):
         self.f, self.lo, self.hi = f, A(lo), A(hi); self.box = bool(np.all(np.isfinite(self.lo)) and np.all(np.isfinite(self.hi)))
 
-    def __call__(self, P):
+    def __call__(self, P): return self.near(P, .06)
+
+    def near(self, P, m):
+        """The field, but further than m from its box only the distance to the box (much faster); fades over so blends stay smooth."""
         if not self.box or len(P) < 64: return self.f(P)
-        out = np.maximum(np.maximum(self.lo - P, P - self.hi), 0); d = np.sqrt((out * out).sum(1)); m = d < .06   # far away a rough distance will do
-        if m.all(): return self.f(P)
-        if m.any(): d[m] = self.f(P[m])
-        return d
+        out = np.maximum(np.maximum(self.lo - P, P - self.hi), 0); d = np.sqrt((out * out).sum(1)); i = d < m
+        if not i.any(): return d
+        q = self.f(P[i]); t = smooth(d[i], m * .5, m); d[i] = q * (1 - t) + d[i] * t; return d
 
     def __or__(s, o): return U(s, o)
     def __and__(s, o): return And(s, o)
@@ -195,6 +198,14 @@ def spline(pts, sub=5):
     return np.vstack(out + [p[-1]])
 
 
+def _hermite(x, y, q, flat=False):
+    """Smooth curve through (x, y) with uneven steps, no wild overshoot."""
+    d = np.diff(y) / np.diff(x); m = np.r_[d[0], (d[1:] * np.diff(x)[:-1] + d[:-1] * np.diff(x)[1:]) / (x[2:] - x[:-2]), d[-1]]
+    if flat: m[0] = m[-1] = 0
+    i = np.clip(np.searchsorted(x, q, 'right') - 1, 0, len(x) - 2); h = x[i + 1] - x[i]; t = (q - x[i]) / h
+    return (2 * t ** 3 - 3 * t * t + 1) * y[i] + (t ** 3 - 2 * t * t + t) * h * m[i] + (3 * t * t - 2 * t ** 3) * y[i + 1] + (t ** 3 - t * t) * h * m[i + 1]
+
+
 def Loft(rings, side=(1, 0, 0), cap=1., sub=4):
     """Limb of changing section along a splined axis. cap: how far the ends bulge (in radii), .1 = nearly flat."""
     R = A([(*r[0], r[1], r[2], r[3] if len(r) > 3 else 2.) for r in rings])
@@ -212,6 +223,15 @@ def Loft(rings, side=(1, 0, 0), cap=1., sub=4):
         mn = np.minimum(r1, r2); w = np.where((idx + tt[:, 0] > 1e-6) & (idx + tt[:, 0] < n - 1e-6), 0, w) / (cap * mn + 1e-6)
         rel = np.sqrt((u / r1) ** 2 + (v / r2) ** 2 + w * w) if round2 else ((u / r1) ** p + (v / r2) ** p + w ** p) ** (1 / p)
         return (rel - 1) * mn
+    ch = A(rings[-1][0]) - A(rings[0][0]); L0 = np.linalg.norm(ch); ch = ch / max(L0, 1e-9); hs = (A([q[0] for q in rings]) - A(rings[0][0])) @ ch
+    if len(rings) > 2 and L0 > 1e-6 and np.all(np.diff(hs) > .15 * L0 / len(rings)) and (T @ ch).min() > .80 and abs(A(side) @ ch) < .75:   # nearly straight: one smooth function of the height
+        G = A([(*q[0], q[1], q[2], q[3] if len(q) > 3 else 2.) for q in rings]); hh = np.linspace(0, L0, 160); G = np.stack([_hermite(hs, G[:, i], hh, i > 2) for i in range(6)], 1); G[:, 3:5] = np.maximum(G[:, 3:5], 5e-4); G[:, 5] = np.maximum(G[:, 5], 1.2)
+        s0 = A(side) - (A(side) @ ch) * ch; s0 /= np.linalg.norm(s0); b0 = np.cross(ch, s0); o = A(rings[0][0])
+        def f1(P):
+            z = (P - o) @ ch; zz = np.clip(z, 0, L0) * (159 / L0); i = np.minimum(zz.astype(int), 158); t = (zz - i)[:, None]; g = G[i] * (1 - t) + G[i + 1] * t
+            q = P - g[:, :3]; u, v = np.abs(q @ s0), np.abs(q @ b0); w = np.maximum(np.maximum(-z, z - L0), 0); r1, r2, p = g[:, 3], g[:, 4], g[:, 5]; mn = np.minimum(r1, r2); w = w / (cap * mn + 1e-6)
+            rel = np.sqrt((u / r1) ** 2 + (v / r2) ** 2 + w * w) if round2 else ((u / r1) ** p + (v / r2) ** p + w ** p) ** (1 / p)
+            return (rel - 1) * mn
     f = lambda P: np.concatenate([f1(P[i:i + 60000]) for i in range(0, len(P), 60000)]) if len(P) else np.zeros(0)
     m = np.maximum(ra, rb)[:, None] * 1.02
     return F(f, (C - m).min(0), (C + m).max(0))
@@ -227,46 +247,61 @@ def U(*s, k=0.):
     """Union; k = melt radius in metres."""
     s = [x for x in s if x is not None]
     def f(P):
-        d = s[0](P)
-        for x in s[1:]: d = smin(d, x(P), k)
+        m = .06 + 3 * k; d = s[0].near(P, m)
+        for x in s[1:]: d = smin(d, x.near(P, m), k)
         return d
     return Fn(f, np.min([x.lo for x in s], 0) - k * .25, np.max([x.hi for x in s], 0) + k * .25)
 
 
+def Many(fields, k=0., group=4):
+    """Union of a lot of small fields (hair, fur, scales): same as U, but sorted into nested boxes, so it stays fast."""
+    L = list(fields)
+    if len(L) <= group: return U(*L, k=k)
+    c = np.array([(a.lo + a.hi) / 2 for a in L]); o = np.argsort(c[:, int(np.argmax(np.ptp(c, 0)))]); h = len(L) // 2
+    return U(Many([L[i] for i in o[:h]], k, group), Many([L[i] for i in o[h:]], k, group), k=k)
+
+
+def surf(field, o, d, far=2.):
+    """Where rays from o (Nx3 or 3) along d first meet the field: (points, normals). Rays that miss end at `far`."""
+    o = np.atleast_2d(A(o)); d = np.broadcast_to(A(d), o.shape); d = d / np.linalg.norm(d, axis=1, keepdims=True); t = np.zeros(len(o))
+    for _ in range(90): t = np.minimum(t + np.maximum(field.f(o + t[:, None] * d), 0) * .7, far)
+    P = o + t[:, None] * d; e = 1e-3; N = np.stack([field.f(P + e * np.eye(3)[i]) - field.f(P - e * np.eye(3)[i]) for i in range(3)], 1); return P, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+
+
 def And(a, *b, k=0.):
     def f(P):
-        d = a(P)
-        for x in b: d = -smin(-d, -x(P), k)
+        m = .06 + 3 * k; d = a.near(P, m)
+        for x in b: d = -smin(-d, -x.near(P, m), k)
         return d
     return Fn(f, np.max([a.lo] + [x.lo for x in b], 0), np.min([a.hi] + [x.hi for x in b], 0))
 
 
 def Cut(a, *b, k=0.):
     def f(P):
-        d = a(P)
-        for x in b: d = -smin(-d, x(P), k)
+        m = .06 + 3 * k; d = a.near(P, m)
+        for x in b: d = -smin(-d, x.near(P, m), k)
         return d
     return Fn(f, a.lo, a.hi)
 
 
-def Off(a, d): return Fn(lambda P: a(P) - d, a.lo - d, a.hi + d)
-def Shell(a, t): return Fn(lambda P: (lambda d: np.maximum(d - t, -d))(a(P)), a.lo - t, a.hi + t)
-def Disp(a, g, pad=.03): return Fn(lambda P: a(P) + g(P), a.lo - pad, a.hi + pad)
+def Off(a, d): return Fn(lambda P: a.f(P) - d, a.lo - d, a.hi + d)
+def Shell(a, t): return Fn(lambda P: (lambda d: np.maximum(d - t, -d))(a.f(P)), a.lo - t, a.hi + t)
+def Disp(a, g, pad=.03): return Fn(lambda P: a.f(P) + g(P), a.lo - pad, a.hi + pad)
 
 
 def Sym(a):
     """The field and its mirror image (+X side is the original)."""
     m = max(abs(a.lo[0]), abs(a.hi[0]))
-    def f(P): return a(np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]))
+    def f(P): return a.near(np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]), .35)
     return Fn(f, (-m, a.lo[1], a.lo[2]), (m, a.hi[1], a.hi[2]))
 
 
-def Flip(a): return Fn(lambda P: a(P * [-1, 1, 1]), (-a.hi[0], a.lo[1], a.lo[2]), (-a.lo[0], a.hi[1], a.hi[2]))
+def Flip(a): return Fn(lambda P: a.f(P * [-1, 1, 1]), (-a.hi[0], a.lo[1], a.lo[2]), (-a.lo[0], a.hi[1], a.hi[2]))
 
 
 def X(a, at=(0, 0, 0), scale=1., rot=(0, 0, 0)):
     at, M = A(at), rotm(rot); s = A([scale] * 3 if np.isscalar(scale) else scale)
-    f = lambda P: a((P - at) @ M / s) * s.min()
+    f = lambda P: a.f((P - at) @ M / s) * s.min()
     if not a.box: return Fn(f)
     C = _corners(a.lo, a.hi) * s @ M.T + at
     return Fn(f, C.min(0), C.max(0))
@@ -310,9 +345,13 @@ def add_folds(*g): return lambda P: sum(x(P) for x in g)
 _TAB = np.random.default_rng(7).random((32, 32, 32), dtype=np.float32)
 
 
+_TURN = rotm((31, 47, 23)).astype(np.float32)
+
+
 def noise(P, freq=1., seed=0):
     """Smooth value noise 0..1. freq in 1/m, a number or one per axis."""
-    Q = np.asarray(P, np.float32) * np.asarray(freq, np.float32) + np.float32(seed * 7.31 + 1000); I = np.floor(Q); f = Q - I; f = f * f * (3 - 2 * f); I = I.astype(np.int32)
+    Q = np.asarray(P, np.float32); Q = Q @ _TURN if np.isscalar(freq) or np.ptp(freq) == 0 else Q
+    Q = Q * np.asarray(freq, np.float32) + np.float32(seed * 7.31 + 1000); I = np.floor(Q); f = Q - I; f = f * f * (3 - 2 * f); I = I.astype(np.int32)
     i0, i1 = I & 31, (I + 1) & 31; x, y, z = f.T; T = _TAB
     a = T[i0[:, 0], i0[:, 1], i0[:, 2]] * (1 - x) + T[i1[:, 0], i0[:, 1], i0[:, 2]] * x; b = T[i0[:, 0], i1[:, 1], i0[:, 2]] * (1 - x) + T[i1[:, 0], i1[:, 1], i0[:, 2]] * x
     c = T[i0[:, 0], i0[:, 1], i1[:, 2]] * (1 - x) + T[i1[:, 0], i0[:, 1], i1[:, 2]] * x; d = T[i0[:, 0], i1[:, 1], i1[:, 2]] * (1 - x) + T[i1[:, 0], i1[:, 1], i1[:, 2]] * x
@@ -342,7 +381,7 @@ def mix(a, b, t): return hexof(rgb(a) * (1 - t) + rgb(b) * t)
 
 class Material:
     """shade(P, N, ao, curv) -> colour Nx3 (sRGB), roughness, metal, glow Nx3 or None;  height(P, N) -> metres or None."""
-    def __init__(self, shade, height=None): self.shade, self.height = shade, height
+    def __init__(self, shade, height=None, local=False): self.shade, self.height, self.local = shade, height, local   # local: P is not scaled to metres
 
 
 def _tone(c, v): return np.clip(c * v[:, None], 0, 1)
@@ -356,7 +395,7 @@ def skin(col, rough=.55, pores=1., blotch=1., ruddy='#b0402c'):
         n = fbm(P, 14, 3, 1); m = fbm(P, 60, 2, 5); C = _tone(c[None], .93 + .10 * n + .06 * m); C = _lerp(C, C * .35 + red * .65 * c.mean() * 1.5, np.clip((n - .52) * 1.3 * blotch + (1 - ao) * .30, 0, .45))
         C = C * (1 + np.clip(cu, -.6, .6) * .18)[:, None]; sp = noise(P, 130, 9); C = _tone(C, 1 - .10 * smooth(sp, .80, .92))
         return _dirt(C, ao, .35), rough + .14 * (m - .5) + .08 * (1 - ao), 0., None
-    return Material(sh, lambda P, N: .00028 * pores * ridge(P, 190, 1, 2) + .0004 * pores * fbm(P, 60, 2, 4))
+    return Material(sh, lambda P, N: .00013 * pores * noise(P, 520, 2) + .00035 * pores * fbm(P, 70, 2, 4))
 
 
 def cloth(col, weave='twill', size=.006, rough=.86, wrinkle=.0014, wear=.5, second=None, bump=1.):
@@ -438,12 +477,14 @@ def stone(col='#8b8880', rough=.88, bump=1.):
 
 
 def _strand(P, d, freq, stretch, seed):
-    d = A(d) / np.linalg.norm(d); Q = P - (P @ d)[:, None] * d * (1 - 1 / stretch); Q = Q + .006 * np.stack([noise(P, 26, 31 + i) for i in range(3)], 1)
+    if isinstance(d, tuple) and callable(d[-1]):                    # two directions, mixed by a mask
+        t = d[2](P); a, b = _strand(P, d[0], freq, stretch, seed), _strand(P, d[1], freq, stretch, seed); return tuple(x + (y - x) * t for x, y in zip(a, b))
+    d = np.atleast_2d(A(d(P) if callable(d) else d)); d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); Q = P - (P * d).sum(1)[:, None] * d * (1 - 1 / stretch); Q = Q + .006 * np.stack([noise(P, 26, 31 + i) for i in range(3)], 1)
     return noise(Q, freq, seed), noise(Q, freq * .27, seed + 1)
 
 
 def fur(col, tip=None, d=(0, .25, -1), rough=.82, length=1., freq=210):
-    """d: the way the hairs lie."""
+    """d: the way the hairs lie, one direction, or (d1, d2, f) with f(P) = 0..1 mixing two (d may be a function P -> Nx3)."""
     c = rgb(col); t = rgb(tip) if tip else np.minimum(c * 1.55 + .03, 1)
     def sh(P, N, ao, cu):
         s, cl = _strand(P, d, freq, 14, 3); n = fbm(P, 7, 2, 5); C = _lerp(np.repeat(c[None] * .62, len(P), 0), t, np.clip(.62 * s + .55 * cl - .15 + .35 * (n - .5), 0, 1))
@@ -452,8 +493,8 @@ def fur(col, tip=None, d=(0, .25, -1), rough=.82, length=1., freq=210):
     return Material(sh, h)
 
 
-def hair(col, tip=None, d=(0, .2, 1), rough=.5, freq=330):
-    return fur(col, tip or hexof(np.minimum(rgb(col) * 1.6 + .04, 1)), d, rough + .1, .8, freq)
+def hair(col, tip=None, d=(0, .2, 1), rough=.72, freq=620):
+    return fur(col, tip or hexof(np.minimum(rgb(col) * 1.6 + .04, 1)), d, rough + .1, .55, freq)
 
 
 def glow(col, power=1., core=None):
@@ -478,7 +519,7 @@ def iris(col, centre, axis, r):
     def sh(P, N, ao, cu):
         q = P - o; x, y = q @ u, q @ v; R = np.hypot(x, y) / r; a = np.arctan2(y, x); f = noise(np.stack([np.cos(a) * 9, np.sin(a) * 9, R * 1.5], 1), 1, 2)
         k = (.62 + .75 * f) * (1.25 - .55 * R) * (1 - .75 * smooth(R, .78, 1.)) * (1 + .5 * smooth(-y / r, -.1, .8)); return np.clip(c * k[:, None], 0, 1), np.full(len(P), .10), 0., None
-    return Material(sh)
+    return Material(sh, local=True)
 
 
 MATS, _seen = [], {}
@@ -978,6 +1019,8 @@ class Model:
         bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
         ob = bpy.data.objects.new(self.name, me); bpy.context.scene.collection.objects.link(ob); self.ob = ob; self.tris = len(me.polygons); log('joined', self.tris); self._unwrap(ob, res); log('unwrapped'); self._bake(ob, res); log('baked')
         if self.rig: self._skin(ob, W)
+        ob.data.validate(clean_customdata=False); self.tris = len(ob.data.polygons)
+        if self.tris > 40000: log('TOO MANY TRIANGLES', self.tris)
         return ob
 
     def _unwrap(self, ob, res):
@@ -1025,10 +1068,10 @@ class Model:
                     return h
                 h0 = relief(Q); d1 = (relief(Q + eps * t1) - h0) / eps; d2 = (relief(Q + eps * t2) - h0) / eps; lim = 1.6 / np.maximum(np.hypot(d1, d2), 1.6); nn = nl - t1 * (d1 * lim)[:, None] - t2 * (d2 * lim)[:, None]; nn = nn @ (np.linalg.inv(Mi)).T
                 NN[I] = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); cc, rr, mm, ee = np.zeros((len(I), 3)), np.zeros(len(I)), np.zeros(len(I)), np.zeros((len(I), 3))
-                for m_ in np.unique(base): q = base == m_; x = MATS[m_].shade(Q[q] * sc, nl[q], a[q], CU[I][q]); cc[q], rr[q], mm[q] = x[0], x[1], x[2]; ee[q] = 0 if x[3] is None else x[3]
+                for m_ in np.unique(base): q = base == m_; x = MATS[m_].shade(Q[q] * (1 if MATS[m_].local else sc), nl[q], a[q], CU[I][q]); cc[q], rr[q], mm[q] = x[0], x[1], x[2]; ee[q] = 0 if x[3] is None else x[3]
                 for fl, m_, ra, so in lay:
                     w = smooth(fl(Q), so, -so); q = w > 0
-                    if q.any(): x = MATS[m_].shade(Q[q] * sc, nl[q], a[q], CU[I][q]); wq = w[q]; cc[q] = _lerp(cc[q], x[0], wq); rr[q] += (x[1] - rr[q]) * wq; mm[q] += (x[2] - mm[q]) * wq; ee[q] = _lerp(ee[q], np.zeros((q.sum(), 3)) if x[3] is None else x[3], wq)
+                    if q.any(): x = MATS[m_].shade(Q[q] * (1 if MATS[m_].local else sc), nl[q], a[q], CU[I][q]); wq = w[q]; cc[q] = _lerp(cc[q], x[0], wq); rr[q] += (x[1] - rr[q]) * wq; mm[q] += (x[2] - mm[q]) * wq; ee[q] = _lerp(ee[q], np.zeros((q.sum(), 3)) if x[3] is None else x[3], wq)
                 C[I], R[I], M[I], AO[I] = cc, rr, mm, a
                 if ee.any(): G = np.zeros((n, 3), np.float32) if G is None else G; G[I] = ee
         Tn = Tn - (Tn * N).sum(1, keepdims=True) * N; Tn /= np.maximum(np.linalg.norm(Tn, axis=1, keepdims=True), 1e-9); Bn = np.cross(N, Tn) * sg; tn = np.stack([(NN * Tn).sum(1), (NN * Bn).sum(1), np.maximum((NN * N).sum(1), .12)], 1); tn /= np.linalg.norm(tn, axis=1, keepdims=True)
@@ -1134,16 +1177,18 @@ def save(a, name): R = bpy.data.images.new('sheet', a.shape[1], a.shape[0]); R.p
 
 
 def preview(ob, rig_ob, name, hz, top, face=None):
-    """Front, side, back, run, punch, arms up (upper row) and face close-ups (lower row) in one picture."""
-    V = np.array([v.co[:] for v in ob.data.vertices]); H = V[:, 2].max(); wid = np.ptp(V[:, 0]); x = 0; sets = []
-    for ps, yaw, w in ((None, 0, wid), (None, 90, .45 * H), ('stand', 160, .7 * H), ('stand', 25, .7 * H), ('run', 35, .62 * H), ('punch', -40, .75 * H), ('up', -15, .8 * H)):
-        a, o = pose(ob, rig_ob, ps); a.location = (x + w / 2, 0, 0); a.rotation_euler = (0, 0, math.radians(yaw)); x += w + .08 * H; sets.append((a, o))
-    ob.hide_render = True; body = shoot(Vector((x / 2 - .04 * H, -20, H * .59)), x, H * 1.27, 2000, name + '_body.png')
-    for a, o in sets: bpy.data.objects.remove(o); bpy.data.objects.remove(a)
+    """Upper row: front, side, back, standing. Middle: run, punch, arms up. Lower: face close-ups. One picture, 2000 wide."""
+    V = np.array([v.co[:] for v in ob.data.vertices]); H = V[:, 2].max(); wid = np.ptp(V[:, 0]); rows = []
+    for views in (((None, 0, wid), (None, 90, .5 * H), ('stand', 160, .75 * H), ('stand', 25, .75 * H)), (('run', 35, .85 * H), ('punch', -40, .95 * H), ('up', -15, .9 * H), ('punch', 60, .9 * H))):
+        x = 0; sets = []; ob.hide_render = False
+        for ps, yaw, w in views:
+            a, o = pose(ob, rig_ob, ps); a.location = (x + w / 2, 0, 0); a.rotation_euler = (0, 0, math.radians(yaw)); x += w + .04 * H; sets.append((a, o))
+        ob.hide_render = True; hh = 1.32 if len(rows) else 1.08; rows.append(shoot(Vector((x / 2 - .02 * H, -20, H * (hh / 2 - .04))), x, H * hh, 2000, '_b.png'))
+        for a, o in sets: bpy.data.objects.remove(o); bpy.data.objects.remove(a)
     f = face or (top - hz) * 1.75; ims = []; ob.modifiers['Armature'].show_render = False; p0 = ob.parent; ob.parent = None; ob.hide_render = False
     for i, yaw in enumerate((0, 35, 90)):
         ob.rotation_euler = (0, 0, math.radians(yaw)); ims.append(shoot(Vector((0, -20, (hz + top) / 2)), f, f, 666, '_f.png'))
-    ob.rotation_euler = (0, 0, 0); ob.parent = p0; ob.modifiers['Armature'].show_render = True; low = np.concatenate(ims, 1); low = np.concatenate([low, np.zeros((low.shape[0], 2000 - low.shape[1], 4), np.float32)], 1); save(np.concatenate([low, body], 0), name + '.png')
+    ob.rotation_euler = (0, 0, 0); ob.parent = p0; ob.modifiers['Armature'].show_render = True; low = np.concatenate(ims, 1); low = np.concatenate([low, np.zeros((low.shape[0], 2000 - low.shape[1], 4), np.float32)], 1); save(np.concatenate([low, rows[1], rows[0]], 0), name + '.png')
 
 
 def prop(name, parts, res=1024):

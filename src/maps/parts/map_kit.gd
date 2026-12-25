@@ -675,3 +675,79 @@ func mover(at_: Vector3, s: Vector3, m: Material, bevel := 0.05) -> AnimatableBo
 	add_child(b)
 	b.position = at_
 	return b
+
+
+# --- Fewer things to draw --------------------------------------------------------------------------------------------
+
+## Joins still pieces that share a material into one mesh per patch of ground: split screen draws everything four times
+## and the processor pays per piece. Last line of build(). Pieces the map keeps in a variable or gave a name stay
+## separate, because they move or change. Collision isn't touched.
+func pack(root: Node3D = self, sun_splits := true) -> void:
+	if DisplayServer.get_name() == "headless" or Game.args.has("nopack"):
+		return
+	var held := {}
+	for p in get_script().get_script_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			_hold(get(p.name), held)
+	var groups := {}
+	for body in root.get_children():
+		if not (body.get_class() in ["Node3D", "StaticBody3D"]) or held.has(body) or not body.visible or body.scene_file_path != "" or body.get_script() or not body.get_meta_list().is_empty() or not str(body.name).begins_with("@"):
+			continue
+		for mi in body.get_children():
+			if mi.get_class() != "MeshInstance3D" or held.has(mi) or not mi.visible or not _still(mi.material_override) or mi.mesh.get_surface_count() != 1:
+				continue
+			var x: Transform3D = body.transform * mi.transform
+			var b: AABB = x * mi.mesh.get_aabb()
+			var mid := b.get_center()
+			var cell := 16.0 if Vector2(mid.x, mid.z).length() < size * 1.4 else 60.0
+			var shade: int = mi.cast_shadow
+			if b.get_longest_axis_size() < 0.5:
+				shade = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var key := [mi.material_override, floori(mid.x / cell), floori(mid.z / cell), cell, shade, mi.layers, mi.mesh is PrimitiveMesh]
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append([mi, x])
+	for key: Array in groups:
+		var list: Array = groups[key]
+		if list.size() < 2:
+			(list[0][0] as MeshInstance3D).cast_shadow = key[4]
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for e: Array in list:
+			st.append_from((e[0] as MeshInstance3D).mesh, 0, e[1])
+		var one := MeshInstance3D.new()
+		one.mesh = st.commit()
+		one.material_override = key[0]
+		one.cast_shadow = key[4]
+		one.layers = key[5]
+		one.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+		root.add_child(one)
+		for e: Array in list:
+			var body: Node = e[0].get_parent()
+			e[0].free()
+			if body.get_child_count() == 0:
+				body.free()
+	if root == self and sun_splits:
+		for l in get_children():
+			if l is DirectionalLight3D:
+				l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				l.directional_shadow_max_distance = 64.0
+
+
+static func _hold(v: Variant, held: Dictionary) -> void:
+	if v is Array:
+		for e: Variant in v:
+			_hold(e, held)
+	elif v is Dictionary:
+		for e: Variant in v.values():
+			_hold(e, held)
+	elif typeof(v) == TYPE_OBJECT and is_instance_valid(v) and v is Node:
+		held[v] = true
+
+
+## Only opaque materials that draw the same wherever the mesh's own middle is.
+static func _still(m: Material) -> bool:
+	if m is StandardMaterial3D:
+		return m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED and (m.uv1_world_triplanar or m.albedo_texture == null)
+	return m is ShaderMaterial and m.shader.resource_path.ends_with("/ground.gdshader")

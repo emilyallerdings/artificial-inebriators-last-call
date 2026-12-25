@@ -25,6 +25,7 @@ func build() -> void:
 	_steps()
 	_walks()
 	_volcano()
+	pack()
 
 
 func _light() -> void:

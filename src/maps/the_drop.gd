@@ -30,6 +30,7 @@ func build() -> void:
 	_make_plates()
 	_ledges()
 	_shaft()
+	pack()
 
 
 func _light() -> void:

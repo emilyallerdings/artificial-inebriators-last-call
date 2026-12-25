@@ -28,6 +28,7 @@ func build() -> void:
 	_fuselage()
 	_wreckage()
 	_beyond()
+	pack()
 
 
 func _light() -> void:

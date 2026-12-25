@@ -28,6 +28,7 @@ func build() -> void:
 	_balcony()
 	_office()
 	_beyond()
+	pack()
 
 
 func _light() -> void:

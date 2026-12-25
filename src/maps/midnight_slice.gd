@@ -34,6 +34,7 @@ func build() -> void:
 	_oven()
 	_mezzanine()
 	_furniture()
+	pack()
 
 
 func _light() -> void:

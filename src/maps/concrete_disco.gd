@@ -34,6 +34,7 @@ func build() -> void:
 	_ring()
 	_stage()
 	_crowd_things()
+	pack()
 
 
 func _light() -> void:

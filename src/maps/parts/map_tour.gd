@@ -1,7 +1,7 @@
 extends Node
 ## Looks at many maps in one run, for checking them:
 ##   godot --path . res://src/maps/parts/map_tour.tscn -- --windowed --out=folder --tour="pier:x,y,z,tx,ty,tz@seconds;view@seconds|bazaar:..."
-## Every stop is a free camera, or "view" for a player's own picture. @ sets the map's clock first, to catch a gimmick.
+## Every stop is a free camera, "view" for a player's own picture, or "views" for four of them. @ sets the map's clock first, to catch a gimmick.
 
 func _ready() -> void:
 	for part in str(Game.args.tour).split("|", false):
@@ -31,15 +31,17 @@ func _visit(id: String, stops: PackedStringArray) -> void:
 			arena.clock = float(when[1])
 			arena.map.time = float(when[1])
 		var eye: Node
-		if when[0] == "view":
-			var v := View.new()
+		if when[0].begins_with("view"):
 			var grid := GridContainer.new()
 			grid.set_anchors_preset(Control.PRESET_FULL_RECT)
+			grid.columns = 2 if when[0] == "views" else 1
 			add_child(grid)
-			grid.add_child(v)
-			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			v.setup(arena, arena.fighters[0])
+			for k in 4 if when[0] == "views" else 1:
+				var v := View.new()
+				grid.add_child(v)
+				v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				v.setup(arena, arena.fighters[k])
 			eye = grid
 		else:
 			var p := when[0].split_floats(",")

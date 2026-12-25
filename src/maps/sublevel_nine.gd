@@ -32,6 +32,7 @@ func build() -> void:
 	_walls()
 	_core()
 	_kit()
+	pack()
 
 
 func _light() -> void:

@@ -32,6 +32,7 @@ func build() -> void:
 	_belfry()
 	_garden()
 	_beyond()
+	pack()
 
 
 func _light() -> void:

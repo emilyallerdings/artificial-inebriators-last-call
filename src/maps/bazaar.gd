@@ -8,7 +8,6 @@ const UP := 5.0
 const EVERY := 24.0
 
 var _storm: GPUParticles3D
-var _flags: Array[Node3D] = []
 
 
 func build() -> void:
@@ -26,6 +25,7 @@ func build() -> void:
 	_arcade()
 	_market()
 	_beyond()
+	pack()
 
 
 func _light() -> void:
@@ -175,8 +175,7 @@ func _stall(at_: Vector3, yaw: float, cloth: Color) -> void:
 		var x := -1.75 + k * 0.5
 		var n := box(at_ + b * Vector3(x, 2.86, 0.05), Vector3(0.5, 0.05, 2.3), stripe[k % 2], yaw, Vector3.ZERO, false, 0.01)
 		n.basis = b * Basis(Vector3.RIGHT, 0.17)
-		var f := box(at_ + b * Vector3(x, 2.42, 1.2), Vector3(0.48, 0.3, 0.03), stripe[k % 2], yaw, Vector3.ZERO, false, 0.01)
-		_flags.append(f)
+		box(at_ + b * Vector3(x, 2.42, 1.2), Vector3(0.48, 0.3, 0.03), stripe[k % 2], yaw, Vector3.ZERO, false, 0.01)
 	# Spices and fruit in heaps
 	for k in 4:
 		var c: Color = [Color("d8731c"), Color("b5261e"), Color("e0b32a"), Color("5c8a2c")][k]

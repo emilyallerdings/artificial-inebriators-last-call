@@ -42,6 +42,9 @@ func build() -> void:
 	_carousel()
 	_rails()
 	_beyond()
+	pack()
+	pack(_wheel)
+	pack(_turn)
 
 
 func _light() -> void:

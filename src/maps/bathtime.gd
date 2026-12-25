@@ -33,6 +33,7 @@ func build() -> void:
 	_toys()
 	_shelf()
 	_room()
+	pack()
 
 
 func _light() -> void:

@@ -479,7 +479,9 @@ def stone(col='#8b8880', rough=.88, bump=1.):
 def _strand(P, d, freq, stretch, seed):
     if isinstance(d, tuple) and callable(d[-1]):                    # two directions, mixed by a mask
         t = d[2](P); a, b = _strand(P, d[0], freq, stretch, seed), _strand(P, d[1], freq, stretch, seed); return tuple(x + (y - x) * t for x, y in zip(a, b))
-    d = np.atleast_2d(A(d(P) if callable(d) else d)); d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); Q = P - (P * d).sum(1)[:, None] * d * (1 - 1 / stretch); Q = Q + .006 * np.stack([noise(P, 26, 31 + i) for i in range(3)], 1)
+    if hasattr(d, 'warp'): Q = d.warp(P, stretch)                    # winding hair: the function gives the stretched coordinates itself
+    else: d = np.atleast_2d(A(d(P) if callable(d) else d)); d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); Q = P - (P * d).sum(1)[:, None] * d * (1 - 1 / stretch)
+    Q = Q + .006 * np.stack([noise(P, 26, 31 + i) for i in range(3)], 1)
     return noise(Q, freq, seed), noise(Q, freq * .27, seed + 1)
 
 

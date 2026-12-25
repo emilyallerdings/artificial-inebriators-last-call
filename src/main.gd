@@ -1,11 +1,14 @@
 extends Node
-## Starts the menus, or straight into a match for checks:  -- --match --map=last_call --seats=jotaro,miku --shots=60,200
+## Starts the menus. The checks in tools/check take over when they are asked for on the command line, after "--":
+##   --match --map=last_call --seats=jotaro,miku --shots=60,200     (more: docs/TECH.md)
+
+const CHECKS := {"match": "match_check", "showcase": "showcase", "faces": "faces", "net": "net_check", "menus": "menu_check", "steam": "steam_check"}
 
 
 func _ready() -> void:
-	if Game.args.has("match"):
-		add_child(load("res://tools/check/match_check.gd").new())
-	elif Game.args.has("showcase"):
-		add_child(load("res://tools/check/showcase.gd").new())
-	elif ResourceLoader.exists("res://src/ui/menus.gd"):
-		add_child(load("res://src/ui/menus.gd").new())
+	for c: String in CHECKS:
+		var path := "res://tools/check/%s.gd" % CHECKS[c]
+		if Game.args.has(c) and ResourceLoader.exists(path):
+			add_child(load(path).new())
+			return
+	add_child(Menus.new())

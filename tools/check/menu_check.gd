@@ -167,6 +167,8 @@ func _toggle() -> void:
 		await get_tree().create_timer(1.6).timeout
 		print("  %-26s %.1f ms a frame" % [what, (Time.get_ticks_usec() - t) / 1000.0 / (Engine.get_frames_drawn() - n)])
 	await rate.call("everything")
+	menus.split.set_process(false)
+	await rate.call("interfaces drawn, not redone")
 	for v in menus.split.views:
 		v.hud.visible = false
 	await rate.call("no interface")
@@ -185,4 +187,6 @@ func _toggle() -> void:
 	await rate.call("+ no map")
 	menus.split.visible = false
 	await rate.call("+ no views")
+	menus.split.visible = true
+	menus.split.set_process(true)
 	a.process_mode = Node.PROCESS_MODE_INHERIT

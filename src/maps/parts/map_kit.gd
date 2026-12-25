@@ -311,30 +311,65 @@ func skyline(near: float, far: float, count: int, low: float, tall: float, base:
 	many(b, shader("city", fields), list, tints, false)
 
 
-## A ragged ring of mountains, darker near, hazier far.
-func mountains(radius: float, tall: float, base: float, color: Color, seed_ := 1, rough := 0.09) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+## A ring of hazy mountains in one colour. The farther, the paler.
+func mountains(radius: float, tall: float, base: float, color: Color, seed_ := 1, mist := -1.0) -> void:
+	cliffs(radius, tall * 1.25, base, [color.darkened(0.55), color.lightened(0.12), color], mist if mist >= 0.0 else clampf(radius / 260.0, 0.3, 0.75), seed_)
+
+
+## A sea of cloud far below. colors: low, high, horizon.
+func cloud_sea(y: float, colors: Array, light := Vector2(0.7, -0.7)) -> void:
+	var p := PlaneMesh.new()
+	p.size = Vector2(700, 700)
+	_place(p, Vector3(0, y, 0), Vector3.ZERO, shader("cloudsea", {"low": colors[0], "high": colors[1], "horizon": colors[2], "light": light}), null)
+
+
+## Rock faces some way off: ledges, gullies, a broken skyline, bands of stone, haze at the foot. Several at growing distance
+## and mist make depth. colors: dark, pale, haze. Angles in degrees, 0 is +x, 90 is +z.
+func cliffs(radius: float, tall: float, base: float, colors: Array, mist: float, seed_ := 1, from := 0.0, to := 360.0) -> void:
 	var n := FastNoiseLite.new()
 	n.seed = seed_
-	n.frequency = rough / 10.0
+	n.frequency = 1.0
 	n.fractal_octaves = 5
-	var steps := 160
-	var pt := func(i: int) -> Vector3:
-		var a := TAU * (i % steps) / steps
-		var p := Vector3(cos(a), 0, sin(a)) * radius
-		return p + Vector3.UP * (base + tall * (0.55 + 0.75 * n.get_noise_2d(p.x, p.z)))
+	var m := FastNoiseLite.new()
+	m.seed = seed_ + 9
+	m.frequency = 1.0
+	m.fractal_octaves = 2
+	var steps := int(absf(to - from) * 1.2)
+	const ROWS := 22
+	var pts: Array[PackedVector3Array] = []
+	for i in steps + 1:
+		var a := deg_to_rad(lerpf(from, to, float(i) / steps))
+		var d := Vector3(cos(a), 0, sin(a))
+		var q := d * radius
+		# Buttresses stand forward, gullies cut back; the skyline has blocks as well as slopes.
+		var ridge := 1.0 - absf(n.get_noise_2d(q.x * 0.03, q.z * 0.03)) * 2.6
+		var chunk := roundf(n.get_noise_2d(q.x * 0.022 + 40, q.z * 0.022) * 5.0) / 5.0
+		var h := tall * clampf(0.72 + 0.9 * m.get_noise_2d(q.x * 0.02, q.z * 0.02) + 0.3 * chunk + 0.1 * n.get_noise_2d(q.x * 0.12, q.z * 0.12), 0.3, 1.5)
+		var col := PackedVector3Array()
+		for k in ROWS + 1:
+			var t := float(k) / ROWS
+			# Going up in steps: steep faces, then ledges.
+			var s := t * 5.0 + n.get_noise_2d(q.x * 0.04, t * 3.0) * 0.8
+			var ledge := (floorf(s) + smoothstep(0.55, 1.0, fposmod(s, 1.0))) / 5.0
+			var y := base + h * t
+			var back := ledge * tall * 0.55 - ridge * tall * 0.3 * (1.0 - t * 0.5) + n.get_noise_3d(q.x * 0.12, y * 0.14, q.z * 0.12) * tall * 0.16
+			col.append(d * (radius + back) + Vector3.UP * y)
+		pts.append(col)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in steps:
-		var a: Vector3 = pt.call(i)
-		var b: Vector3 = pt.call(i + 1)
-		for v: Vector3 in [a, b, Vector3(a.x, base - 40, a.z), b, Vector3(b.x, base - 40, b.z), Vector3(a.x, base - 40, a.z)]:
-			st.add_vertex(v)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.disable_fog = true
-	_place(st.commit(), Vector3.ZERO, Vector3.ZERO, m, null)
+		for k in ROWS:
+			var a := pts[i][k]
+			var b := pts[i + 1][k]
+			var c := pts[i + 1][k + 1]
+			var e := pts[i][k + 1]
+			for v: Vector3 in [a, b, c, a, c, e]:
+				st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	var node := _place(st.commit(), Vector3.ZERO, Vector3.ZERO, shader("cliff", {"stone": load(DIR + "Rock063_color.jpg"), "dark": colors[0], "pale": colors[1], "haze": colors[2],
+		"mist": mist, "foot": base + tall * 0.12, "tall": tall}), null)
+	(node.get_child(0) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # --- Plants ----------------------------------------------------------------------------------------------------------

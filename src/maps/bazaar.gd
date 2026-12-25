@@ -4,7 +4,7 @@ extends MapKit
 
 const LAMP := Color("ff9a45")
 const TEAL := Color("2fd0c0")
-const UP := 4.6
+const UP := 5.0
 const EVERY := 24.0
 
 var _storm: GPUParticles3D
@@ -188,10 +188,12 @@ func _stall(at_: Vector3, yaw: float, cloth: Color) -> void:
 
 func _beyond() -> void:
 	# The far side of the gorge, a village with domes, dunes under the moon.
-	var far := ground("Ground103", Color("8a6f86"), 9.0)
 	weather("steam", Vector3(0, -12, 24), Vector3(60, 3, 24), 26, Color(0.55, 0.45, 0.6, 0.16))
-	for i in 13:
-		rock(Vector3(-46 + i * 8.0, -9 + rng.randf() * 5, 40 + rng.randf() * 7), Vector3(17, 26, 14), far, rng.randf() * 360, false)
+	var tones := [Color("4a3040"), Color("b07a5e"), Color("4c3f62")]
+	cliffs(37, 15, -15, tones, 0.16, 5, 20, 160)
+	cliffs(54, 25, -15, tones, 0.38, 12, -25, 205)
+	cliffs(84, 38, -15, tones, 0.62, 27)
+	cliffs(130, 58, -15, tones, 0.8, 41)
 	var plaster := paint(Color("6e5a62"), 0.9)
 	var lit := glow(Color("ffa348"), 1.8)
 	for i in 34:
@@ -212,8 +214,7 @@ func _beyond() -> void:
 	lathe([Vector2(2.6, 0), Vector2(2.8, 0.8), Vector2(2.0, 2.4), Vector2(0.3, 3.8), Vector2(0.04, 5.4)], t + Vector3.UP * 19.5, mat("Tiles141", Color("2fa39b"), 1.6, {"roughness": 0.35}), false, 28)
 	ball(t + Vector3.UP * 17.6, 0.8, glow(Color("ff8a30"), 7.0))
 	lamp(t + Vector3(-1, 18, 3), LAMP, 9.0, 16.0)
-	mountains(120, 20, -4, Color("2a2744"), 3, 0.09)
-	mountains(160, 34, -4, Color("3d3555"), 8, 0.07)
+
 
 
 func start() -> void:

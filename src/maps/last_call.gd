@@ -82,9 +82,9 @@ func _room() -> void:
 			if (i + k) % 2 == 0:
 				var c: Color = [Color("c01060"), Color("0a7fae"), Color("b85a10"), Color("4a22c0")][(i * 2 + k) % 4]
 				var at := Vector3(-6 + i * 2.0, -0.6, -0.5 + k * 2.0)
-				var pane := mat("Marble021", c.darkened(0.35), 1.6, {"roughness": 0.12, "emission_enabled": true, "emission": c, "emission_energy_multiplier": 0.1})
+				var pane := mat("Marble021", c.darkened(0.35), 1.6, {"roughness": 0.34, "emission_enabled": true, "emission": c, "emission_energy_multiplier": 0.1})
 				for q in 4:
-					box(at + Vector3((q % 2) - 0.5, 0, (q / 2) - 0.5) * 0.94, Vector3(0.88, 0.02, 0.88), pane, 0, Vector3.ZERO, false, 0.008)
+					box(at + Vector3((q % 2) - 0.5, 0, (q / 2) - 0.5) * 0.94, Vector3(0.88, 0.02, 0.88), pane, 0, Vector3.ZERO, false, 0.0)
 				if (i + k * 3) % 4 == 0:
 					lamp(at + Vector3.UP * 0.5, c.lightened(0.15), 0.9, 3.2)
 	for s: float in [-1.0, 1.0]:

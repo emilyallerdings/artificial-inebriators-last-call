@@ -363,6 +363,8 @@ func bounce(center: Vector3, extents: Vector3) -> void:
 	r.max_distance = 60.0
 	r.intensity = 0.9
 	r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	r.cull_mask = 1 # Fighters (layer 2) are neither in the reflection nor reflect it.
+	r.reflection_mask = 1
 	add_child(r)
 	r.position = center
 

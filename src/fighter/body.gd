@@ -75,21 +75,21 @@ func setup(def: FighterDef, path := "") -> void:
 	dress(model)
 
 
-## Gives a part the fighters' light: a soft rim so they stand out from any background.
+## Tones down the shine of downloaded materials and adds the hit flash.
 func dress(part: Node3D) -> void:
 	for m: MeshInstance3D in _meshes(part):
 		m.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 		m.extra_cull_margin = 1.0
+		m.layers = 2 # Out of the reach of the maps' reflection probes, which turn skin and cloth into chrome.
 		for i in m.mesh.get_surface_count():
 			var src := m.get_active_material(i) as BaseMaterial3D
 			if src == null:
 				continue
 			var mat: BaseMaterial3D = src.duplicate()
-			mat.rim_enabled = true
-			mat.rim = 0.12
-			mat.rim_tint = 0.6
 			mat.roughness = maxf(mat.roughness, 0.55)
-			if mat.metallic_texture == null:
+			if mat.metallic_texture:
+				mat.metallic = minf(mat.metallic, 0.45) # Full metal is black without a room to mirror.
+			else:
 				mat.metallic = minf(mat.metallic, 0.2)
 			mat.metallic_specular = 0.35
 			mat.next_pass = _overlay

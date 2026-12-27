@@ -2,6 +2,7 @@ extends Node
 ## Takes the small pictures the menus use: a portrait of every fighter and a view of every map. Run it again when somebody
 ## new arrives:  -- --windowed --faces            all of them
 ##               -- --windowed --faces=miku,sans  only these (fighters or maps)
+##               add --bare to leave out what they hold, if it hides the face
 ## then import once (--headless --import). Pictures go to assets/ui.
 
 
@@ -11,7 +12,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/ui/maps")
 	for id in Game.fighters():
 		# Without a body of their own they would get somebody else's picture.
-		if (only.is_empty() or id in only) and ResourceLoader.exists("res://assets/fighters/%s.glb" % id):
+		if (only.is_empty() or id in only) and (Game.def(id).placeholder or ResourceLoader.exists("res://assets/fighters/%s.glb" % id)):
 			await _face(id)
 	var file := "res://assets/ui/maps/names.json"
 	var names: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else {}
@@ -33,6 +34,9 @@ func _face(id: String) -> void:
 	s.size = Vector2(384, 560)
 	var d := s.add_doll(Vector3.ZERO, 20.0)
 	if d.show_fighter(id):
+		if Game.args.has("bare") and d.body:
+			for held: Node3D in d.body.sockets.values():
+				held.visible = false
 		for i in 12:
 			await get_tree().process_frame
 		var top := d.def.height

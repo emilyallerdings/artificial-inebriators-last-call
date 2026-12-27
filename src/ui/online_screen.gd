@@ -14,7 +14,12 @@ func build() -> void:
 	heading("ONLINE")
 	var steam := Net.steam
 	first = _big("OPEN A TABLE ON STEAM", "Friends can join from their friends list, or you invite them.", 180, func() -> void: Net.open_steam())
-	_big("OPEN A TABLE ON THIS NETWORK", "For PCs in the same house.", 330, func() -> void: Net.open_lan())
+	var lan := _big("OPEN A TABLE ON THIS NETWORK", "For PCs in the same house.", 330, func() -> void: Net.open_lan())
+	if not SteamLink.wanted():
+		(first as Button).disabled = true
+		first.focus_mode = Control.FOCUS_NONE
+		first.modulate.a = 0.45
+		first = lan
 	put(Look.label("JOIN BY ADDRESS", 34, Look.AMBER, Type.bold()), 130, 500, 500, 44)
 	_where = LineEdit.new()
 	_where.placeholder_text = "192.168.1.20"

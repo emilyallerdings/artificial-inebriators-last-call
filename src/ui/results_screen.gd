@@ -98,7 +98,7 @@ func _podium() -> void:
 		var c := Game.color_of(l[i].seat)
 		_stage.pedestal(spots[i][0], spots[i][1], 1.4, c)
 		var d := _stage.add_doll(spots[i][0], spots[i][2])
-		d.show_fighter(Game.seats[l[i].seat].fighter)
+		d.show_fighter(Game.seats[l[i].seat].fighter, Game.alt_of(Game.seats, l[i].seat))
 		_winners.append(d)
 	_stage.cam.fov = 32.0
 	_stage.cam.look_at_from_position(Vector3(0, 1.8, -9.6), Vector3(0, 1.05, 0))

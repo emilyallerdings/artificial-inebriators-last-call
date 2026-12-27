@@ -1,6 +1,14 @@
 class_name PauseScreen
 extends MenuScreen
 
+var who: Fighter ## Whoever pressed the button: it is their moves that are listed.
+
+
+static func make(by: Fighter) -> PauseScreen:
+	var s := PauseScreen.new()
+	s.who = by
+	return s
+
 
 func build() -> void:
 	var shade := ColorRect.new()
@@ -22,6 +30,33 @@ func build() -> void:
 		if first == null:
 			first = b
 		y += 86.0
+	_move_list()
+
+
+## What every button does for whoever paused. The first person on this PC if nobody in particular did.
+func _move_list() -> void:
+	var arena: Arena = get_tree().root.find_child("Arena", true, false)
+	if arena == null:
+		return
+	var here := arena.fighters.filter(func(f: Fighter) -> bool: return f.pad != null)
+	if here.is_empty():
+		return
+	if not is_instance_valid(who) or who.pad == null:
+		who = here[0]
+	var d := who.def
+	put(Look.label(d.name if here.size() < 2 else "P%d  %s" % [here.find(who) + 1, d.name], 54, d.color, Type.bold()), 800, 250, 1000, 64)
+	var y := 330.0
+	for slot: int in [0, 1, 2, 4, 5, 3]:
+		var m := d.pick(who, slot, 0)
+		if m == null:
+			continue
+		var wait := "  %d s" % ceili(m.cooldown) if m.cooldown > 0.0 else ("  when full" if slot == 3 else "")
+		put(Look.label(Pad.label(who.pad.device, slot), 40, Look.AMBER, Type.bold()), 800, y, 120, 50)
+		put(Look.label(m.name + wait, 36, Look.CREAM, Type.bold()), 930, y - 2, 880, 46)
+		var l := Look.label(m.info, 27)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		put(l, 930, y + 42, 880, 60)
+		y += 108.0
 
 
 func back() -> void:

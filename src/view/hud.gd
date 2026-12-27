@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## What one person needs during a fight and nothing else: health, three moves, ultimate, score, time, words.
+## What one person needs during a fight and nothing else: health, moves with their buttons, score, time, words.
 
 var BOLD := Type.bold()
 var SEMI := Type.semi()
@@ -45,7 +45,7 @@ func say(text: String, color: Color) -> void:
 
 
 func _ko(v: Fighter, a: Fighter, how: String) -> void:
-	var verb: String = {"fall": "threw out", "wall": "flattened", "map": "fed to the bar"}.get(how, "knocked out")
+	var verb: String = {"fall": "threw out", "wall": "flattened", "map": "fed to the bar", "heart": "gave a heart attack to"}.get(how, "knocked out")
 	if a and a != v:
 		_feed.append([_who(a), a.color(), verb, _who(v), v.color(), 0.0])
 	else:
@@ -137,39 +137,73 @@ func _draw_panel() -> void:
 	_bar(hp, share, c, Color(0, 0, 0, 0))
 	_label(BOLD, hp.position + Vector2(_u(4), -_u(10)), "%d" % ceili(f.health), 50, Color.WHITE)
 	_label(SEMI, hp.position + Vector2(_u(78), -_u(12)), f.def.name, 26, f.color())
+	var pool := f.def.pool(f)
+	if not pool.is_empty(): # What they carry, above the health.
+		var r := Rect2(m + _u(9), hp.position.y - _u(84), _u(250), _u(17))
+		_bar(r, pool[1], pool[2])
+		_label(SEMI, r.position + Vector2(r.size.x + _u(16), _u(17)), "%s %d" % [pool[0], roundi(pool[1] * 100.0)], 24, pool[2])
 	_moves(m)
 	_top()
 	_on = self
 
 
+## Every attack with the button for it, and the seconds until it is ready again.
 func _moves(m: float) -> void:
-	var r := _u(37.0)
-	var y := size.y - m - r
-	var x := size.x - m - r * 1.35
-	# Ultimate: the big one in the corner
-	var full := f.ult >= 100.0
-	var at := Vector2(x, y - r * 0.35)
-	var big := r * 1.35
-	_on.draw_circle(at, big, INK)
-	_on.draw_arc(at, big * 0.88, -PI * 0.5, -PI * 0.5 + TAU * f.ult / 100.0, 48, f.def.color, _u(8.0), true)
-	if full:
-		var p := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
-		_on.draw_circle(at, big * 0.74, Color(f.def.color, 0.55 + 0.35 * p))
-	_center(at, f.def.ult.icon if full and f.def.ult else "%d" % int(f.ult), 40 if full else 32, Color.WHITE)
-	x -= big + r * 1.35
-	for slot: int in [2, 1]:
-		var mv := f.def.pick(f, slot, 0)
-		if mv:
-			var wait: float = f.cooldowns[slot]
-			at = Vector2(x, y)
-			_on.draw_circle(at, r, INK)
-			if wait > 0.0:
-				_on.draw_arc(at, r * 0.88, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - wait / f.cooldown_full[slot]), 40, Color(1, 1, 1, 0.55), _u(5.0), true)
-				_center(at, "%d" % ceili(wait), 32, Color(1, 1, 1, 0.75))
-			else:
-				_on.draw_arc(at, r * 0.88, 0, TAU, 40, f.def.color, _u(5.0), true)
-				_center(at, mv.icon, 30, Color.WHITE)
-		x -= r * 2.35
+	var w := _u(92.0)
+	var h := _u(82.0)
+	var x := size.x - m - w
+	var y := size.y - m - h - _u(4)
+	for slot: int in [3, 5, 4, 2, 1, 0]:
+		var mv := f.def.pick(f, slot, f._step if slot == 0 and f._step_left > 0.0 else 0)
+		if mv == null:
+			continue
+		var r := Rect2(x, y, w, h)
+		var c := f.def.color
+		var wait: float = f.cooldowns[slot]
+		var ready := wait <= 0.0 if slot != 3 else f.ult >= 100.0
+		ready = ready and f.def.ready(f, slot)
+		var using := f.cast != null and f.cast.slot == slot
+		_on.draw_rect(r, INK)
+		if slot == 3 and not ready:
+			var up := h * f.ult / 100.0
+			_on.draw_rect(Rect2(x, y + h - up, w, up), Color(c, 0.38))
+		elif not ready:
+			var up := h * clampf(1.0 - wait / f.cooldown_full[slot], 0.0, 1.0)
+			_on.draw_rect(Rect2(x, y + h - up, w, up), Color(1, 1, 1, 0.14))
+		elif slot == 3:
+			_on.draw_rect(r, Color(c, 0.4 + 0.3 * sin(Time.get_ticks_msec() * 0.008)))
+		else:
+			_on.draw_rect(r, Color(c, 0.5 if using else 0.2))
+		var heat := f.def.gauge(f, slot)
+		if heat > 0.0 and ready:
+			var hot := Color("ffb03a").lerp(Color("ff2a1c"), heat)
+			if heat > 0.75:
+				hot = hot.lerp(Color.WHITE, 0.25 + 0.25 * sin(Time.get_ticks_msec() * 0.025))
+			_on.draw_rect(Rect2(x, y + h * (1.0 - heat), w, h * heat), Color(hot, 0.8))
+		_on.draw_rect(r, Color(c, 1.0) if ready else Color(1, 1, 1, 0.28), false, _u(3.0))
+		var mid := r.get_center() + Vector2(0, _u(7))
+		if ready:
+			_center(mid, mv.icon, _fit(mv.icon, 32, w - _u(10)), Color.WHITE)
+		elif slot != 3 and wait <= 0.0: # Something else is missing.
+			_center(mid, mv.icon, _fit(mv.icon, 32, w - _u(10)), Color(1, 1, 1, 0.35))
+		elif slot == 3:
+			_center(mid, "%d%%" % int(f.ult), 30, Color(1, 1, 1, 0.85))
+		else:
+			_center(mid, ("%.1f" % wait) if wait < 3.0 else str(ceili(wait)), 42, Color.WHITE)
+		# The button, on a light key cap over the top edge.
+		var on_pad := f.pad != null and f.pad.device != Pad.KBM
+		var key := ("AUTO" if slot == 3 else "A" if on_pad else "SPACE") if mv.passive else Pad.label(f.pad.device if f.pad else Pad.KBM, slot)
+		var cap := Rect2(x + w * 0.5 - _u(27), y - _u(19), _u(54), _u(30))
+		_on.draw_rect(cap, Color("fff1da") if ready else Color("a39a94"))
+		_center(cap.get_center(), key, _fit(key, 25, cap.size.x - _u(6)), Color("1a1020"))
+		_center(Vector2(x + w * 0.5, y + h + _u(15)), mv.name, _fit(mv.name, 21, w + _u(4)), Color(1, 1, 1, 0.95 if ready else 0.6))
+		x -= w + _u(10)
+
+
+## The size up to px at which the text fits.
+func _fit(text: String, px: float, wide: float) -> float:
+	var have := BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_u(px))).x
+	return px if have <= wide else px * wide / have
 
 
 func _center(at: Vector2, text: String, px: float, color: Color) -> void:
@@ -223,14 +257,13 @@ func _top() -> void:
 	var life: bool = Game.rules.mode == Game.Mode.LAST_CALL
 	var points := arena.lives if life else arena.scores
 	order.sort_custom(func(a: int, b: int) -> bool: return points[a] > points[b])
-	var x := _u(44)
-	for n in mini(order.size(), 4):
+	var fits := maxi(int((size.x * 0.5 - _u(144)) / _u(82)), 1) # Next to the clock; the rest go into another row.
+	for n in order.size(): # Everybody, the best first.
 		var i: int = order[n]
 		var who := arena.fighters[i]
-		var r := Rect2(x, _u(28), _u(64), _u(46))
+		var r := Rect2(_u(44) + n % fits * _u(82), _u(28) + n / fits * _u(54), _u(64), _u(46))
 		_bar(r, 1.0, Color(who.color().darkened(0.25), 0.9) if who == f else Color(who.color().darkened(0.55), 0.75))
 		_label(BOLD, r.position + Vector2(_u(8), _u(37)), str(points[i]), 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, _u(64))
-		x += _u(82)
 	var y := _u(52)
 	for e: Array in _feed:
 		var a := clampf(4.5 - e[5], 0.0, 1.0)

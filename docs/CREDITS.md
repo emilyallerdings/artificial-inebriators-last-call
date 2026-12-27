@@ -1,3 +1,7 @@
+| `sfx/master_chief/laser` | Supplied by the owner: Halo 3 Spartan Laser (Bungie) | none stated; belongs to its owner |
+| `sfx/master_chief/sword_hit`, `sfx/master_chief/sword_miss` | Supplied by the owner: Halo energy sword (Bungie; upload by Gun Nut productions) | none stated; belongs to its owner |
+| `weapons/laevateinn` | Supplied by the owner (`custom models/Flandre Scarlet/laevateinn.glb`) / Touhou | the owner | - | - |
+| `weapons/spartan_laser` | Weapons>Human>Spartan Laser (the green one of the five) | jameslucino117 | CC-BY-4.0 | https://sketchfab.com/3d-models/weaponshumanspartan-laser-9350382242ce4486a840ae224e63a081 |
 # Credits
 
 **For private play only.** Most models and recordings below belong to other people and companies (games, films, music, streams) and nobody
@@ -12,6 +16,12 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 
 | File | Title | Author | Licence | Source |
 |---|---|---|---|---|
+| `fighters/tyler1` | Supplied by the owner (`custom models/Tyler1/tyler.blend`, converted by `tools/import/fit_tyler1.py`) | the owner | - | - |
+| `fighters/cyborg`, `weapons/cyborg_fist` | Supplied by the owner (`custom models/GD/cyborg.glb`, made light by `tools/import/fit_cyborg.py`) | the owner | - | - |
+| `fighters/epic_gamer` | Made for the owner in Blender from their pictures (`custom models/Epic Gamer`, on a CC0 Blender human base mesh; made light by `tools/import/fit_epic_gamer.py`) | the owner | - | - |
+| `fighters/zangief` | Made for the owner in Blender from their picture (`custom models/Zangief`, on a CC0 Blender human base mesh; made light by `tools/import/fit_zangief.py`) | the owner | - | - |
+| `fighters/yandere_dev` | Supplied by the owner (`custom models/Yandere Dev`, made in Blender from their pictures on a CC0 Blender human base mesh; made light by `tools/import/fit_yandere_dev.py`) | the owner | - | - |
+| `fighters/flowery` | Supplied by the owner (`custom models/Flowery/flowery.glb`, put on bones by `tools/import/fit_flowery.py`): Flowery from Deltarune, a Sketchfab download without its author's name in the file | not known | not stated | supplied by the owner, 2026-12-26 |
 | `fighters/ae86_asgore` | asgore light world form - deltarune | DAR 88 | CC-BY-4.0 | https://sketchfab.com/3d-models/asgore-light-world-form-deltarune-b737a9be43064e878a5260e552ed3657 |
 | `fighters/ae86` | Toyota Corolla AE86 Trueno | Lexyc16 | CC-BY-4.0 | https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea |
 | `fighters/cruelty` | intro_guy | devingray626 | CC Attribution | https://sketchfab.com/3d-models/intro-guy-0774bc98517f49658b241d430598c080 |
@@ -31,8 +41,13 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `fighters/suika` | MMD Touhou - Suika Ibuki (Montecore style) | Montecore, OrientalCrimsonMMD | Free to use and edit; no commercial use; no redistribution, even edited; credit Montecore (see read me.txt) | DeviantArt: orientalcrimsonmmd, 'mmd_touhou_montecore_styled_suika_ibuki_dl' (dahdup6); supplied by the owner |
 | `fighters/surfer` | CT urban | 3axapV | CC Attribution | https://sketchfab.com/3d-models/ct-urban-ed08a88e145846479c389174ef5a1d66 |
 | `fighters/trickshot` | Full Ghillie Suits | darlak97 | CC Attribution | https://sketchfab.com/3d-models/full-ghillie-suits-d9120c3d7bcd478a9af85143ffd27ebf |
+| `weapons/gravity_hammer` | Gravity Hammer | dev-shawn | CC-BY-4.0 | https://sketchfab.com/3d-models/gravity-hammer-b7d26f055f5a466d9e8489f95034b1dd |
 | `npc/gopnik` | G o p n i k - Rigged- Low poly | VertexVendingMachine | CC Attribution | https://sketchfab.com/3d-models/g-o-p-n-i-k-rigged-low-poly-3ce345aeb369419c9f8da17ee78e4287 |
 | `npc/reimu` | Reimu for Touhou Multi Scroll Shooting 2. | SriSkydash | CC Attribution | https://sketchfab.com/3d-models/reimu-for-touhou-multi-scroll-shooting-2-a9c6da55c9684ee5b50cf75b4700373a |
+| `assets/maps/valhalla.glb` | Shapes of the Valhalla map from the first Artificial Inebriators (`tools/import/fit_valhalla.py`) | the owner's own project | own work | the owner's earlier game, brought over at their request, 2026-12-27 |
+| `assets/maps/memekit/*` | memekitpvp_realistic.glb, split in three (`tools/import/fit_memekit.py`) | not known | not stated | supplied by the owner, 2026-12-27 |
+| `assets/maps/memekit_blocks/world.glb` | memekitpvp_minecraft.glb, unchanged | not known | not stated | supplied by the owner, 2026-12-27 |
+| `assets/maps/meme2/world_a.glb`, `world_b.glb` | meme2_minecraft.glb split in two, eleven sign texts and two swastikas removed | not known | not stated | supplied by the owner, 2026-12-27 |
 | `npc/scp173` | SCP-173 (scene.glb) | not known | not stated | supplied by the owner, 2026-10-12 |
 
 "CC Attribution" is CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/. All other models in `assets/fighters` and `assets/weapons` were made for this game.
@@ -55,23 +70,26 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | Sounds (keys in `assets/audio/index.json`) | From | Licence |
 |---|---|---|
 | `announcer/choose`, `announcer/combo`, `announcer/fight`, `announcer/flawless`, `announcer/game_over`, `announcer/multi_kill`, `announcer/one`, `announcer/prepare`, `announcer/sudden_death`, `announcer/three`, `announcer/tie`, `announcer/time`, `announcer/two`, `announcer/winner` | Kenney (kenney.nl): Voiceover Pack: Fighter | CC0 (public domain) |
-| `music/map_the_drop`, `music/ult_expand_dong`, `music/ult_kira`, `music/ult_rat_chef`, `music/ult_steve`, `music/ult_test_gunner`, `music/ult_test_mage_brawler`, `music/ult_tyler1`, `music/ult_vindicta`, `music/ult_yani` | Juhani Junkala (SubspaceAudio): Epic Boss Battle, https://opengameart.org/content/boss-battle-music | CC0 (public domain) |
-| `music/map_geyser_steps`, `music/ult_expand_dong`, `music/ult_kira`, `music/ult_rat_chef`, `music/ult_steve`, `music/ult_test_gunner`, `music/ult_test_mage_brawler`, `music/ult_tyler1`, `music/ult_vindicta`, `music/ult_yani` | cynicmusic: Battle Theme A, https://opengameart.org/content/battle-theme-a | CC0 (public domain) |
+| `music/map_the_drop`, `music/ult_cyborg`, `music/ult_expand_dong`, `music/ult_kira`, `music/ult_rat_chef`, `music/ult_steve`, `music/ult_test_gunner`, `music/ult_test_mage_brawler`, `music/ult_tyler1`, `music/ult_vindicta`, `music/ult_yani` | Juhani Junkala (SubspaceAudio): Epic Boss Battle, https://opengameart.org/content/boss-battle-music | CC0 (public domain) |
+| `music/map_geyser_steps`, `music/ult_cyborg`, `music/ult_expand_dong`, `music/ult_kira`, `music/ult_rat_chef`, `music/ult_steve`, `music/ult_test_gunner`, `music/ult_test_mage_brawler`, `music/ult_tyler1`, `music/ult_vindicta`, `music/ult_yani` | cynicmusic: Battle Theme A, https://opengameart.org/content/battle-theme-a | CC0 (public domain) |
 | `music/map_bazaar`, `music/map_pier`, `music/map_broken_wing`, `music/match`, `music/results` | Juhani Junkala (SubspaceAudio): 5 Action Chiptunes, https://opengameart.org/content/5-chiptunes-action | CC0 (public domain) |
 | `music/menu` | mrpoly: Menu Music "awesomeness", https://opengameart.org/content/menu-music | CC0 (public domain) |
 | `music/map_last_call`, `music/map_sublevel_nine`, `music/select` | Juhani Junkala (SubspaceAudio): Chiptune Adventures, https://opengameart.org/content/4-chiptunes-adventure | CC0 (public domain) |
 | `common/beam`, `common/countdown`, `common/dash`, `common/drink_appears`, `common/explosion`, `common/glass`, `common/grab`, `common/jump`, `common/jump_pad`, `common/land`, `common/launch`, `common/launcher`, `common/metal_hit`, `common/paper`, `common/pickup`, `common/punch`, `common/punch_heavy`, `common/slam`, `common/smash`, `common/star`, `common/step`, `common/time_stop`, `common/ui_back`, `common/ui_click`, `common/ui_confirm`, `common/ui_error`, `common/ui_move`, `common/wall_splat`, `common/whoosh`, `common/zap`, `sfx/test_gunner/bottle`, `sfx/test_gunner/rocket`, `sfx/test_mage_brawler/glass` | Kenney (kenney.nl): Sci-fi Sounds, Impact Sounds, RPG Audio, Interface Sounds | CC0 (public domain) |
+| `music/showcase` | Supplied by the owner: Old RuneScape Soundtrack, "Warriors' Guild" (Jagex; upload by OldScapeMusic) | none stated; belongs to its owner |
 | `music/ult_ae86` | Supplied by the owner: the "driving in my car right after a beer" song | none stated; belongs to its owner |
 | `music/ult_cruelty` | YouTube imxSXI1IYVs, "Toxic Crisis (Cruelty Squad OST)" | none stated; belongs to its owner |
 | `music/ult_dedede` | YouTube 1267sFz1DYk, "King Dedede's Theme (Brawl)" | none stated; belongs to its owner |
 | `music/ult_flandre` | myinstants "UN Owen is Her?", https://www.myinstants.com/en/instant/un-owen-is-her-23295/ | none stated; belongs to its owner |
+| `music/ult_flowery` | Deltarune: "Flower Man" (Toby Fox, Camellia), from the owner's installed game (`mus/Flowerman_Arrangement.ogg`, first 20 s) | none stated; belongs to its owner |
+| `voice/epic_gamer/*` | The owner's own joke clips from The Amazing Digital Gangbang 2 (`custom audio/Epic Gamer`, cut by `tools/import/epic_gamer_voice.py`) | supplied by the owner |
+| `voice/flowery/*`, `sfx/flowery/*` | Deltarune (Toby Fox): Flowery's voice clips, https://deltarune.wiki/w/Flowery/Voice_Clips, and sounds from chapter 5 of the owner's installed game | none stated; belongs to its owner |
 | `music/ult_freddy_fazbear` | myinstants "fnaf toreador march" | none stated; belongs to its owner |
 | `music/ult_grand_dad` | myinstants "GRAND DAD's Theme", https://www.myinstants.com/en/instant/grand-dads-theme/ | none stated; belongs to its owner |
 | `music/ult_jotaro` | YouTube _VUx9Ke70vw, "Jotaro's theme best part looped" | none stated; belongs to its owner |
 | `music/ult_koishi` | myinstants "Koishi's Theme Sample", https://www.myinstants.com/en/instant/koishis-theme-sample-160/ | none stated; belongs to its owner |
 | `music/ult_marisa_bot` | YouTube _6L6E7TLy10, "Love-colored Master Spark" | none stated; belongs to its owner |
 | `music/ult_miku` | YouTube jhl5afLEKdo, "World is Mine" | none stated; belongs to its owner |
-| `music/ult_pker` | myinstants "Tuba Sea Shanty OSRS", https://www.myinstants.com/en/instant/tuba-sea-shanty-osrs-96224/ | none stated; belongs to its owner |
 | `music/ult_suika` | YouTube 2gP3J--2-HA, "Onigashima in the Fairyland ~ Missing Power" | none stated; belongs to its owner |
 | `music/ult_trickshot` | YouTube y6120QOlsfU, "Darude - Sandstorm" | none stated; belongs to its owner |
 | `music/ult_wise_old_man` | myinstants "sea shanty 2", https://www.myinstants.com/en/instant/sea-shanty-2-963/ | none stated; belongs to its owner |
@@ -134,6 +152,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/miku/bass_drop` | myinstants "d-d-d-drop the bass", https://www.myinstants.com/en/instant/d-d-d-drop-the-bass/ | none stated; belongs to its owner |
 | `sfx/miku/glitch` | myinstants "Glitch_5", https://www.myinstants.com/en/instant/glitch-5-51601/ | none stated; belongs to its owner |
 | `sfx/miku/note` | myinstants "Po Pi Po", https://www.myinstants.com/en/instant/po-pi-po/ | none stated; belongs to its owner |
+| `sfx/pker/ags_spec` | Supplied by the owner: Old School RuneScape Armadyl godsword special (Jagex) | none stated; belongs to its owner |
 | `sfx/pker/blood` | Old School RuneScape Wiki "File:Blood Barrage.ogg", https://oldschool.runescape.wiki/w/File%3ABlood_Barrage.ogg | none stated; belongs to its owner |
 | `sfx/pker/crossbow` | Old School RuneScape Wiki "File:Crossbow attack.wav", https://oldschool.runescape.wiki/w/File%3ACrossbow_attack.wav | none stated; belongs to its owner |
 | `sfx/pker/equip` | Old School RuneScape Wiki "File:Equip sword.wav", https://oldschool.runescape.wiki/w/File%3AEquip_sword.wav | none stated; belongs to its owner |
@@ -176,7 +195,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/surfer/deagle`, `sfx/test_gunner/revolver` | myinstants "Desert Eagle", https://www.myinstants.com/en/instant/desert-eagle-cs-82913/ | none stated; belongs to its owner |
 | `sfx/surfer/knife` | myinstants "Knife Slash", https://www.myinstants.com/en/instant/knife-slash-33933/ | none stated; belongs to its owner |
 | `music/ult_surfer`, `sfx/surfer/surf` | myinstants "Subway Surfers", https://www.myinstants.com/en/instant/subway-surfers-48885/ | none stated; belongs to its owner |
-| `sfx/test_mage_brawler/bell`, `sfx/verity/box_pass` | myinstants "Price is Right ding", https://www.myinstants.com/en/instant/price-is-right-ding-86634/ | none stated; belongs to its owner |
+| `sfx/test_mage_brawler/bell` | myinstants "Price is Right ding", https://www.myinstants.com/en/instant/price-is-right-ding-86634/ | none stated; belongs to its owner |
 | `common/splash`, `sfx/test_mage_brawler/splash`, `sfx/yandere_dev/splash_small` | myinstants "Cartoon Splash", https://www.myinstants.com/en/instant/cartoon-splash-94811/ | none stated; belongs to its owner |
 | `sfx/trickshot/airhorn` | myinstants "MLG Airhorn" | none stated; belongs to its owner |
 | `sfx/trickshot/airhorn` | myinstants "MLG Airhorn", https://www.myinstants.com/en/instant/mlg-airhorn/ | none stated; belongs to its owner |
@@ -193,15 +212,10 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/tyler1/axe` | myinstants "Draven Passive", https://www.myinstants.com/en/instant/draven-passive-12082/ | none stated; belongs to its owner |
 | `sfx/tyler1/axe_catch` | myinstants "draven passive sound", https://www.myinstants.com/en/instant/draven-passive-sound-95931/ | none stated; belongs to its owner |
 | `sfx/tyler1/keyboard` | myinstants "MAN SMASHING KEYBOARD", https://www.myinstants.com/en/instant/man-smashing-keyboard-63740/ | none stated; belongs to its owner |
-| `sfx/verity/box_fail`, `sfx/yandere_dev/error` | myinstants "Windows XP Error", https://www.myinstants.com/en/instant/windows-xp-error/ | none stated; belongs to its owner |
-| `sfx/verity/box_hit` | myinstants "WINDOWS 10 NOTIFICATION SHORT", https://www.myinstants.com/en/instant/windows-10-notification-short-54078/ | none stated; belongs to its owner |
-| `sfx/verity/clicker` | myinstants "Last of Us Clicker sound", https://www.myinstants.com/en/instant/last-of-us-clicker-sound-10817/ | none stated; belongs to its owner |
-| `sfx/verity/gift` | myinstants "Surprise Emote Animal Crossing", https://www.myinstants.com/en/instant/surprise-emote-animal-crossing-22290/ | none stated; belongs to its owner |
-| `sfx/verity/knock` | myinstants "Door Knocking SOUND EFFECT", https://www.myinstants.com/en/instant/door-knocking-sound-effect-614/ | none stated; belongs to its owner |
-| `sfx/verity/loading` | myinstants "Loading icon", https://www.myinstants.com/en/instant/loading-icon-67893/ | none stated; belongs to its owner |
-| `sfx/verity/notify` | myinstants "Windows xp notification", https://www.myinstants.com/en/instant/windows-xp-notification-31827/ | none stated; belongs to its owner |
-| `sfx/verity/scream` | myinstants "Scary Maze Game Scream Sound", https://www.myinstants.com/en/instant/scary-maze-game-scream-sound-47386/ | none stated; belongs to its owner |
-| `common/door_slam`, `sfx/verity/slam` | myinstants "Door slamming hard", https://www.myinstants.com/en/instant/door-slamming-hard-96168/ | none stated; belongs to its owner |
+| `sfx/tyler1/mid` | Supplied by the owner (`custom audio/Tyler1/mid.mp3`) | the owner |
+| `sfx/tyler1/ult` | Supplied by the owner (`custom audio/Tyler1/ult.mp3`) | the owner |
+| `sfx/yandere_dev/error` | myinstants "Windows XP Error", https://www.myinstants.com/en/instant/windows-xp-error/ | none stated; belongs to its owner |
+| `common/door_slam` | myinstants "Door slamming hard", https://www.myinstants.com/en/instant/door-slamming-hard-96168/ | none stated; belongs to its owner |
 | `sfx/vindicta/crow` | Deadlock Wiki "Deadlock - Vindicta_familiar_cast_01", https://deadlock.wiki/Vindicta/Sounds | none stated; belongs to its owner |
 | `sfx/vindicta/crow` | Deadlock Wiki "Deadlock - Vindicta_familiar_cast_02", https://deadlock.wiki/Vindicta/Sounds | none stated; belongs to its owner |
 | `sfx/vindicta/execute` | Deadlock Wiki "Deadlock - Vindicta_assassinate_fire_01", https://deadlock.wiki/Vindicta/Sounds | none stated; belongs to its owner |
@@ -235,9 +249,16 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/yandere_dev/lag` | myinstants "Lagging/loading", https://www.myinstants.com/en/instant/lagging-loading-11339/ | none stated; belongs to its owner |
 | `sfx/yandere_dev/school_bell` | myinstants "Yandere Simulator Akademi school bell", https://www.myinstants.com/en/instant/yandere-simulator-akademi-school-bell-45421/ | none stated; belongs to its owner |
 | `sfx/yandere_dev/splash` | myinstants "Heavy Water Splash", https://www.myinstants.com/en/instant/heavy-water-splash-37594/ | none stated; belongs to its owner |
+| `sfx/yandere_dev/toothbrush` | myinstants "Toothbrush", https://www.myinstants.com/en/instant/toothbrush-98757/ | none stated; belongs to its owner |
 | `sfx/yandere_dev/typing` | myinstants "Keyboard Typing Sound", https://www.myinstants.com/en/instant/keyboard-typing-sound-16012/ | none stated; belongs to its owner |
 | `sfx/yani/cough` | myinstants "cough meme", https://www.myinstants.com/en/instant/cough-meme-94709/ | none stated; belongs to its owner |
 | `sfx/yani/smoke` | myinstants "smoke grenade", https://www.myinstants.com/en/instant/smoke-grenade-91271/ | none stated; belongs to its owner |
+| `sfx/jotaro/` ora_big, impact, rush_end, stretch, clock; `voice/jotaro/rush` | Layered from recordings already in this list, with made tones (`tools/import/jotaro_sounds.py`); `rush` is `voice/jotaro/special`, faster | as their sources |
+| `sfx/cyborg/` beam_start, beam_loop, beam_end, ult_spool, ult_launch, ult_grab, ult_slam, ult_boom | Layered from recordings already in this list, with made tones (`tools/import/cyborg_sounds.py`) | as their sources |
+| Basic attacks: `sfx/` miku/tone, leek; ae86/bump, skid, sideswipe; cyborg/; dedede/heave, whack, pound; epic_gamer/; flandre/rip, shred, swipe; flowery/sweep, stamp; freddy_fazbear/servo, mic; harambe/lasso, thwap; koishi/prick, twirl; rat_chef/ding, toss; suika/fling, yank, clunk; grand_dad/tok, knock, seventh; yani/bap, hiss; zangief/thunder | Layered with ffmpeg from recordings already in this list (`tools/import/basic_attack_sounds.sh` names them for each) | as their sources |
+| `sfx/zangief/` arm, clap, clinch, cyclone, jab, knockout, leap, palm, swing | Layered with ffmpeg from this game's own `common/` Kenney recordings (kenney.nl) | CC0 |
+| `sfx/zangief/` chop, crunch, flat | The same, with `common/door_slam` (myinstants "Door slamming hard") | none stated; belongs to its owner |
+| `sfx/zangief/bell` | `common/bell` (Cruelty Squad, Consumer Softproducts) struck three times | belongs to its owner |
 | `sfx/zangief/punch` | myinstants "Smash bros hit 3", https://www.myinstants.com/en/instant/smash-bros-hit-3-76034/ | none stated; belongs to its owner |
 | `sfx/ae86/crash`, `voice/ae86/death` | myinstants "Car Crash SFX", https://www.myinstants.com/en/instant/car-crash-sfx-87972/ | none stated; belongs to its owner |
 | `sfx/ae86/horn`, `voice/ae86/kill`, `voice/ae86/taunt` | myinstants "La Cucaracha car horn", https://www.myinstants.com/en/instant/la-cucaracha-car-horn-51677/ | none stated; belongs to its owner |
@@ -289,7 +310,8 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/jotaro/kill`, `voice/jotaro/spawn`, `voice/jotaro/taunt` | myinstants, "Yare Yare Daze" clips | none stated; belongs to its owner |
 | `sfx/jotaro/ora`, `sfx/jotaro/ora_final`, `sfx/jotaro/ora_rush`, `voice/jotaro/special` | YouTube bz5Z1yxs8cY, "ORA ORA ORA - Sound effect" | none stated; belongs to its owner |
 | `voice/jotaro/taunt` | myinstants "Star Platinum! - Jotaro" | none stated; belongs to its owner |
-| `voice/jotaro/trick` | myinstants "STAR FINGER OVA", https://www.myinstants.com/en/instant/star-finger-ova-10728/ | none stated; belongs to its owner |
+| `sfx/cruelty/pistol`, `sfx/cruelty/bore_fly`, `sfx/cruelty/bore_drill` | `custom audio/MT Foxtrot/pistol.mp3`, `boreFlying.wav`, `boreDrilling.mp3`, given by the owner of the game | none stated; belongs to its owner |
+| `voice/jotaro/trick` | `custom audio/Jotaro/starFinger.mp3`, given by the owner of the game | none stated; belongs to its owner |
 | `voice/jotaro/ult` | myinstants "Star Platinum: The World!" and "STAR PLATINUM ZA WARUDO" | none stated; belongs to its owner |
 | `voice/kira/death` | myinstants "To be Continued (jojo)", https://www.myinstants.com/en/instant/to-be-continued-jojo/ | none stated; belongs to its owner |
 | `voice/kira/kill` | myinstants "Kira Laugh", https://www.myinstants.com/en/instant/kira-laugh/ | none stated; belongs to its owner |
@@ -301,12 +323,12 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/kira/ult` | myinstants "Third Bomb: Bites the Dust!", https://www.myinstants.com/en/instant/third-bomb-bites-the-dust-8974/ | none stated; belongs to its owner |
 | `voice/koishi/death`, `voice/reimu/hurt`, `voice/suika/hurt` | myinstants "pichu~n", https://www.myinstants.com/en/instant/pichun/ | none stated; belongs to its owner |
 | `voice/koishi/hurt` | myinstants ""Huh?"(Cute Anime Voice)~MagicalMysticVA", https://www.myinstants.com/en/instant/huh-cute-anime-voice-magicalmysticva-43395/ | none stated; belongs to its owner |
-| `voice/koishi/kill`, `voice/koishi/taunt` | myinstants "Hehe! (Cute anime voiceover)", https://www.myinstants.com/en/instant/hehe-cute-anime-voiceover-39016/ | none stated; belongs to its owner |
+| `voice/koishi/kill`, `voice/koishi/taunt`, `voice/koishi/ult` | myinstants "Hehe! (Cute anime voiceover)", https://www.myinstants.com/en/instant/hehe-cute-anime-voiceover-39016/ | none stated; belongs to its owner |
 | `voice/koishi/spawn`, `voice/koishi/taunt` | myinstants "*Giggle* Cute Anime Girl Sound Effect", https://www.myinstants.com/en/instant/giggle-cute-anime-girl-sound-effect-86785/ | none stated; belongs to its owner |
-| `voice/koishi/ult` | myinstants "I'm right behind you !", https://www.myinstants.com/en/instant/im-right-behind-you-65148/ | none stated; belongs to its owner |
+| `voice/koishi/behind` | myinstants "I'm right behind you !", https://www.myinstants.com/en/instant/im-right-behind-you-65148/ | none stated; belongs to its owner |
 | `voice/marisa_bot/death`, `voice/marisa_bot/hurt`, `voice/marisa_bot/kill`, `voice/marisa_bot/spawn`, `voice/marisa_bot/special`, `voice/marisa_bot/trick`, `voice/marisa_bot/ult` | YouTube 02iDPLCZqXg, "Touhou Lost Word voice lines - Marisa Kirisame" | none stated; belongs to its owner |
 | `voice/marisa_bot/taunt` | myinstants "marisa stole", https://www.myinstants.com/en/instant/marisa-stole-29374/ | none stated; belongs to its owner |
-| `announcer/double_kill`, `announcer/gained_the_lead`, `announcer/hill_moved`, `announcer/killing_spree`, `announcer/king_of_the_hill`, `announcer/last_man_standing`, `announcer/one_minute`, `announcer/overkill`, `announcer/ten_seconds`, `announcer/thirty_seconds`, `announcer/triple_kill`, `announcer/unstoppable`, `common/metal_hit`, `sfx/master_chief/armed`, `sfx/master_chief/bubble_down`, `sfx/master_chief/bubble_up`, `sfx/master_chief/grenade_boom`, `sfx/master_chief/hammer`, `sfx/master_chief/hammer_ready`, `sfx/master_chief/hammer_swing`, `sfx/master_chief/reload`, `sfx/master_chief/rifle`, `sfx/master_chief/throw`, `sfx/master_chief/zoom_in`, `sfx/master_chief/zoom_out`, `voice/master_chief/death`, `voice/master_chief/kill`, `voice/master_chief/taunt` | Halo 3 (Bungie), sound rip supplied by the owner | none stated; belongs to its owner |
+| `announcer/double_kill`, `announcer/gained_the_lead`, `announcer/hill_moved`, `announcer/killing_spree`, `announcer/king_of_the_hill`, `announcer/last_man_standing`, `announcer/one_minute`, `announcer/overkill`, `announcer/ten_seconds`, `announcer/thirty_seconds`, `announcer/triple_kill`, `announcer/unstoppable`, `common/metal_hit`, `sfx/master_chief/armed`, `sfx/master_chief/bubble_down`, `sfx/master_chief/bubble_up`, `sfx/master_chief/grenade_boom`, `sfx/master_chief/grenade_fuse`, `sfx/master_chief/grenade_stick`, `sfx/master_chief/hammer`, `sfx/master_chief/hammer_ready`, `sfx/master_chief/hammer_swing`, `sfx/master_chief/reload`, `sfx/master_chief/rifle`, `sfx/master_chief/throw`, `sfx/master_chief/zoom_in`, `sfx/master_chief/zoom_out`, `voice/master_chief/death`, `voice/master_chief/kill`, `voice/master_chief/taunt` | Halo 3 (Bungie), sound rip supplied by the owner | none stated; belongs to its owner |
 | `music/ult_master_chief`, `voice/master_chief/spawn` | myinstants "Halo", https://www.myinstants.com/en/instant/halo/ | none stated; belongs to its owner |
 | `voice/miku/death` | myinstants "hatsune miku screaming", https://www.myinstants.com/en/instant/hatsune-miku-screaming-12725/ | none stated; belongs to its owner |
 | `voice/miku/hurt` | myinstants "Nani?", https://www.myinstants.com/en/instant/nani-hatsune-miku-70142/ | none stated; belongs to its owner |
@@ -314,12 +336,12 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/miku/spawn` | myinstants "Mikudayooooooo", https://www.myinstants.com/en/instant/mikudayooooooo-50628/ | none stated; belongs to its owner |
 | `voice/miku/taunt` | myinstants "hatsune miku WEEEEEEEE", https://www.myinstants.com/en/instant/hatsune-miku-weeeeeeee-92752/ | none stated; belongs to its owner |
 | `voice/miku/taunt` | myinstants "Miku Yeeeee", https://www.myinstants.com/en/instant/miku-yeeeee-88866/ | none stated; belongs to its owner |
-| `sfx/miku/leek_spin`, `voice/miku/trick` | myinstants "Leek Spin", https://www.myinstants.com/en/instant/leek-spin/ | none stated; belongs to its owner |
-| `voice/miku/ult` | myinstants "miku miku beam", https://www.myinstants.com/en/instant/miku-miku-beam-44917/ | none stated; belongs to its owner |
+| `sfx/miku/polka`, `sfx/miku/beam` | `custom audio/Hatsune miku/polka.mp3`, `beam.mp3`, given by the owner of the game | none stated; belongs to its owner |
+| `voice/miku/trick` | myinstants "Leek Spin", https://www.myinstants.com/en/instant/leek-spin/ | none stated; belongs to its owner |
 | `voice/pker/death`, `voice/wise_old_man/death` | myinstants "Runescape death tune", https://www.myinstants.com/en/instant/runescape-death-tune-21319/ | none stated; belongs to its owner |
 | `voice/pker/hurt` | myinstants "Runescape damage updated", https://www.myinstants.com/en/instant/runescape-damage-updated-99026/ | none stated; belongs to its owner |
 | `voice/pker/kill`, `voice/wise_old_man/spawn` | myinstants "Runescape", https://www.myinstants.com/en/instant/runescape-attack-level-up-66715/ | none stated; belongs to its owner |
-| `voice/pker/spawn` | myinstants "I aamm HIM", https://www.myinstants.com/en/instant/i-aamm-him-68805/ | none stated; belongs to its owner |
+| `voice/pker/spawn` | Old School RuneScape Wiki "File:Teleport.ogg", https://oldschool.runescape.wiki/w/File%3ATeleport.ogg | none stated; belongs to its owner |
 | `voice/rat_chef/death` | myinstants "Filthy Frank", https://www.myinstants.com/en/instant/filthy-frank-this-is-not-ok/ | none stated; belongs to its owner |
 | `voice/rat_chef/hurt` | myinstants "Filthy Frank", https://www.myinstants.com/en/instant/filthy-frank-help/ | none stated; belongs to its owner |
 | `voice/rat_chef/kill` | myinstants "Filthy Frank OH YEAH", https://www.myinstants.com/en/instant/filthy-frank-oh-yeah/ | none stated; belongs to its owner |
@@ -375,11 +397,6 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/tyler1/taunt` | myinstants "Tyler1 Help", https://www.myinstants.com/en/instant/tyler1-help-59211/ | none stated; belongs to its owner |
 | `voice/tyler1/trick` | myinstants "Tyler1 Car Noise", https://www.myinstants.com/en/instant/tyler1-car-noise-68240/ | none stated; belongs to its owner |
 | `voice/tyler1/ult` | myinstants "League Of Draven", https://www.myinstants.com/en/instant/league-of-draven/ | none stated; belongs to its owner |
-| `voice/verity/death` | myinstants "horror scream high quality", https://www.myinstants.com/en/instant/horror-scream-high-quality-64681/ | none stated; belongs to its owner |
-| `sfx/verity/whisper`, `voice/verity/kill` | myinstants "Scary Whisper", https://www.myinstants.com/en/instant/scary-whisper-99851/ | none stated; belongs to its owner |
-| `voice/verity/spawn` | myinstants "see you", https://www.myinstants.com/en/instant/see-you-71367/ | none stated; belongs to its owner |
-| `music/ult_verity`, `voice/verity/taunt` | myinstants "Creepy and unsettling soundd", https://www.myinstants.com/en/instant/creepy-and-unsettling-soundd-92626/ | none stated; belongs to its owner |
-| `sfx/verity/monster`, `voice/verity/ult` | myinstants "Monster Scream Aggressive", https://www.myinstants.com/en/instant/monster-scream-aggressive-58224/ | none stated; belongs to its owner |
 | `voice/vindicta/death` | Deadlock Wiki "Deadlock - Hornet_pain_death_01", https://deadlock.wiki/Vindicta/Sounds | none stated; belongs to its owner |
 | `voice/vindicta/death` | Deadlock Wiki "Deadlock - Hornet_pain_death_02", https://deadlock.wiki/Vindicta/Sounds | none stated; belongs to its owner |
 | `voice/vindicta/hurt` | Deadlock Wiki "Deadlock - Hornet_pain_small_01", https://deadlock.wiki/Vindicta/Sounds | none stated; belongs to its owner |

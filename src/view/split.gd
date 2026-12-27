@@ -14,6 +14,7 @@ var paused := false:
 		paused = v
 		_hold_mouse()
 var over := false
+var demo := false ## Nobody asked for this match: looks at everybody in turn, and leaves the mouse alone.
 
 var _cells: Array[Control] = []
 var _scale_3d := 1.0
@@ -21,6 +22,7 @@ var _slow := 0.0
 var _warm := 3.0
 var _dead_for := {}
 var _swap := 0.0
+var _turn := 0.0
 
 
 func setup(arena_: Arena) -> void:
@@ -163,6 +165,9 @@ func _keep_up(dt: float) -> void:
 func _hold_mouse() -> void:
 	if not is_inside_tree() or DisplayServer.get_name() == "headless" or Game.args.has("shy"):
 		return
+	if demo:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		return
 	var needed := people.any(func(f: Fighter) -> bool: return f == null or (f.pad != null and f.pad.device == Pad.KBM))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if needed and not paused and not over and get_window().has_focus() else Input.MOUSE_MODE_VISIBLE
 	for f in people:
@@ -188,8 +193,10 @@ func _process(dt: float) -> void:
 			continue
 		# Out for good, or only watching: follow whoever is still fighting.
 		_dead_for[i] = 0.0 if v.f.alive() else float(_dead_for.get(i, 0.0)) + dt
-		if _dead_for[i] > 1.6:
+		_turn = _turn + dt if arena.phase == Arena.Phase.FIGHT else 0.0
+		if _dead_for[i] > 1.6 or (demo and _turn > 10.0 and not over):
 			_dead_for[i] = 0.0
+			_turn = 0.0
 			_next(v, 1)
 		queue_redraw()
 

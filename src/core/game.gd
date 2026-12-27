@@ -5,14 +5,13 @@ enum Kind { EMPTY, HUMAN, BOT }
 enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 
 const FIGHTERS: Array[String] = [
-	"jotaro", "miku", "master_chief", "ae86", "cruelty", "dedede", "flandre", "freddy_fazbear", "harambe", "kira", "koishi",
-	"marisa_bot", "rat_chef", "suika", "surfer", "trickshot", "test_gunner", "test_mage_brawler",
-	"bollard", "pearl", "proof", "holler", "kernel",
-	"shellac", "brine", "rosa", "wick", "lucky_lou", "pidge", "tilda", "hush", "parallax", "mags",
+	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "kira", "koishi",
+	"marisa_bot", "rat_chef", "suika", "surfer", "trickshot",
+	"foxtrot", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
 ]
 const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "lantern_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
-	"bathtime", "broken_wing", "geyser_steps", "the_drop",
+	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme_kit_blocks", "meme2", "square_one",
 ]
 const MODE_NAMES := ["Brawl", "Teams", "Last Call", "King of the Bar"]
 const MODE_INFO := [
@@ -21,7 +20,10 @@ const MODE_INFO := [
 	"Three lives each. Last one standing wins.",
 	"Stand in the spotlight to score. It moves.",
 ]
-const LEVELS := ["Tipsy", "Sober", "Designated Driver"]
+## How good a computer player is, from nothing at all to unfair. What each of them can do is in Bot.BRAINS.
+const LEVELS := ["Vegetable", "Straight Edge", "Sober", "Tipsy", "Drunk", "Slammed", "Blackout", "Liver Cirrhosis"]
+const VEGETABLE := 0
+const USUAL_LEVEL := 3 ## New bots, and bots that take over from somebody who left.
 const SEAT_COLORS: Array[Color] = [
 	Color("ff4d5e"), Color("3fa7ff"), Color("5fe36a"), Color("ffc83d"), Color("c77dff"), Color("ff8f3f"), Color("3fe0d0"), Color("ff7ac8"),
 ]
@@ -42,6 +44,7 @@ var _defs := {}
 
 
 func _ready() -> void:
+	_menu_buttons()
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -69,20 +72,30 @@ func maps() -> Array[String]:
 
 
 static func seat(kind: Kind, fighter := "random", extra := {}) -> Dictionary:
-	var s := {"kind": kind, "peer": 1, "device": Pad.KBM, "fighter": fighter, "name": "", "level": 1, "team": 0}
+	var s := {"kind": kind, "peer": 1, "device": Pad.KBM, "fighter": fighter, "name": "", "level": USUAL_LEVEL, "team": 0}
 	s.merge(extra, true)
 	return s
 
 
 ## Settles every random pick. The host does this once, so everybody gets the same result.
 func resolve_random() -> void:
-	var pool := fighters()
+	# Nobody gets somebody who is taken already, whether that one was picked or drawn.
+	var pool := fighters().filter(func(id: String) -> bool: return not seats.any(func(s: Dictionary) -> bool: return s.fighter == id))
 	pool.shuffle()
 	for s in seats:
 		if s.fighter == "random" or def(s.fighter) == null:
 			s.fighter = pool.pop_back() if not pool.is_empty() else fighters().pick_random()
 	if rules.map == "random":
 		rules.map = maps().pick_random()
+
+
+## How many before this one have the same fighter: 0 wears the usual colours, everybody after them others (see AltColors).
+static func alt_of(list: Array, index: int) -> int:
+	var n := 0
+	for i in mini(index, list.size()):
+		if index < list.size() and list[i].kind != Kind.EMPTY and list[i].fighter == list[index].fighter:
+			n += 1
+	return n
 
 
 func color_of(index: int) -> Color:
@@ -117,3 +130,13 @@ func apply_settings() -> void:
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings.vsync else DisplayServer.VSYNC_DISABLED)
+
+
+## A picks and B goes back in the menus, on every pad: the engine itself only knows Enter and Esc for that.
+func _menu_buttons() -> void:
+	for pair: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		var e := InputEventJoypadButton.new()
+		e.device = -1
+		e.button_index = pair[1]
+		if not InputMap.action_has_event(pair[0], e):
+			InputMap.action_add_event(pair[0], e)

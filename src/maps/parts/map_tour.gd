@@ -16,7 +16,7 @@ func _visit(id: String, stops: PackedStringArray) -> void:
 	Game.seats.clear()
 	var ids := str(Game.args.get("seats", "jotaro,jotaro,jotaro,jotaro")).split(",")
 	for f in ids:
-		Game.seats.append(Game.seat(Game.Kind.BOT, f, {"level": 1}))
+		Game.seats.append(Game.seat(Game.Kind.BOT, f, {"level": Game.USUAL_LEVEL}))
 	var began := Time.get_ticks_msec()
 	var arena := Arena.new()
 	add_child(arena)

@@ -19,6 +19,8 @@ var reach := 2.6 ## For bots and the lunge: how far away this is useful.
 var reach_min := 0.0
 var air := true ## May be started in the air.
 var hover := false ## Falls slowly meanwhile.
+var passive := false ## Works by itself (see the fighter's drive): the button does nothing.
+var semi := false ## One go for each press of the button: holding it down does nothing more.
 var icon := "" ## One or two letters or a symbol for the interface.
 var anim: Clip
 var events: Array = []
@@ -35,6 +37,19 @@ func time(total: float, cancel_after := -1.0) -> Move:
 	duration = total
 	cancel = cancel_after if cancel_after >= 0.0 else total * 0.75
 	return self
+
+
+## Whether it ties the fighter down: no jumping out of it, and a dodge ends it. Everything else goes on while jumping and dodging.
+## Heavy are ultimates, charged moves, whatever flies or plants the feet, and tough moves that aren't made for walking about.
+func heavy(slot: int) -> bool:
+	return slot == 3 or (slot != 0 and (hold > 0.0 or hover or walk <= 0.3 or (tough and walk < 0.8)))
+
+
+## The walking speed left while it is used in this slot: light moves never bring anybody to a halt.
+func pace(slot: int) -> float:
+	if heavy(slot):
+		return walk
+	return maxf(walk, 0.6 if slot == 0 else 0.5)
 
 
 func clip(c: Clip) -> Move:

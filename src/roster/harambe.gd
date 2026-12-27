@@ -2,13 +2,16 @@ extends FighterDef
 ## Walks on his knuckles, hits with his whole back, and uses people as ammunition.
 
 const Kit := preload("res://src/roster/parts/roster2_kit.gd")
+const Arts := preload("res://src/roster/parts/guest_arts.gd")
+const Props := preload("res://src/roster/parts/props.gd")
+const Kid := preload("res://src/roster/parts/kid.gd")
 const GOLD := Color("ffc24a")
 const VINE := Color("5b8f3a")
 
 
 func setup() -> void:
 	name = "Harambe"
-	tagline = "Silverback. Do not tap on the glass."
+	tagline = "Cincinnati Zoo. Never forgotten."
 	role = "Heavy"
 	weight = Weight.HEAVY
 	color = GOLD
@@ -17,31 +20,20 @@ func setup() -> void:
 	speed = 8.0
 	stance = {
 		"hips_at": Vector3(0, -0.2, -0.05), "hips": Vector3(30, 0, 0), "spine": Vector3(16, 0, 0), "chest": Vector3(6, 0, 0), "neck": Vector3(-14, 0, 0), "head": Vector3(-26, 0, 0),
-		"arm_l": Vector3(66, 20, 0), "arm_r": Vector3(58, 22, 0), "fore_l": Vector3(12, 0, 0), "fore_r": Vector3(16, 0, 0),
+		"arm_l": Vector3(66, 20, 0), "arm_r": Vector3(8, 34, 0), "fore_l": Vector3(12, 0, 0), "fore_r": Vector3(18, 0, 0),
 		"leg_l": Vector3(66, 18, 20), "leg_r": Vector3(54, 20, 22), "shin_l": Vector3(66, 0, 0), "shin_r": Vector3(64, 0, 0),
 		"foot_l": Vector3(-14, 0, 0), "foot_r": Vector3(-12, 0, 0), "fist_l": Vector3(1, 0, 0), "fist_r": Vector3(1, 0, 0),
 	}
-	gait = {"kind": "knuckle", "stride": 2.7, "leg": 34.0, "knee": 58.0, "lift": 0.12, "lean": 16.0, "twist": 8.0, "sway": 6.0, "arm": 40.0}
+	gait = {"kind": "knuckle", "stride": 2.7, "leg": 34.0, "knee": 58.0, "lift": 0.12, "lean": 16.0, "twist": 8.0, "sway": 6.0, "arm": 40.0, "drag": true}
 	attack = [
-		_fist("Haymaker", Clip.make(0.5, [
+		_lasso(),
+		_swing("Home Run", Clip.make(0.84, [
 			[0.0, {}],
-			[0.13, {"chest": [-4, -42], "spine": 4, "hips": 14, "arm_r": [-20, 84], "fore_r": 50, "arm_l": [60, 20], "fore_l": 50, "head": [-14, 34]}],
-			[0.19, {"chest": [16, 46], "spine": 16, "hips": 24, "arm_r": [92, -34], "fore_r": 26, "arm_l": [10, 50], "fore_l": 40, "head": [-24, -26]}, "in"],
-			[0.34, {"chest": [16, 54], "spine": 16, "hips": 24, "arm_r": [90, -48], "fore_r": 34, "arm_l": [10, 50], "fore_l": 40, "head": [-24, -30]}], [0.5, {}]]), -1.0, 5.0),
-		_fist("Scoop", Clip.make(0.5, [
-			[0.0, {}],
-			[0.13, {"chest": [22, 40], "spine": 20, "hips": 34, "arm_l": [-44, 26], "fore_l": 30, "arm_r": [70, 10], "fore_r": 40, "head": [-30, -26]}],
-			[0.19, {"chest": [-14, -30], "spine": -8, "hips": 6, "arm_l": [142, 2], "fore_l": 46, "arm_r": [-10, 50], "fore_r": 50, "head": [-6, 16]}, "in"],
-			[0.34, {"chest": [-18, -34], "spine": -10, "hips": 6, "arm_l": [156, 6], "fore_l": 50, "arm_r": [-10, 50], "fore_r": 50, "head": [-6, 16]}], [0.5, {}]]), 1.0, 5.0),
-		Move.new("Both Fists", "Haymaker, scoop, then both fists into the floor: everyone close flies.").time(0.76, 0.58).with({"reach": 2.6, "lunge": 2.6, "icon": "✊", "walk": 0.05, "anim": Clip.make(0.76, [
-			[0.0, {}],
-			[0.2, {"hips_at": [0, 0.08, 0], "hips": -8, "spine": -14, "chest": -18, "head": 0, "arm_l": [172, 22], "arm_r": [172, 22], "fore_l": 40, "fore_r": 40, "leg_l": [10, 20], "leg_r": [4, 22], "shin_l": 24, "shin_r": 22}],
-			[0.28, {"hips_at": [0, -0.4, 0.1], "hips": 46, "spine": 28, "chest": 22, "head": -40, "arm_l": [84, 8], "arm_r": [84, 8], "fore_l": 0, "fore_r": 0, "leg_l": [92, 22], "leg_r": [80, 24], "shin_l": 88, "shin_r": 88}, "in"],
-			[0.54, {"hips_at": [0, -0.4, 0.1], "hips": 46, "spine": 28, "chest": 20, "head": -40, "arm_l": [82, 10], "arm_r": [82, 10], "fore_l": 0, "fore_r": 0, "leg_l": [92, 22], "leg_r": [80, 24], "shin_l": 88, "shin_r": 88}], [0.76, {}]])}) \
-			.at(0.26, func(c: Cast) -> void:
-				var at := c.f.global_position + c.flat() * 1.3 * c.f.size()
-				c.blast({"at": at + Vector3.UP * 0.6, "radius": 2.6 * c.f.size(), "dmg": 9.0, "knock": 14.0, "lift": 0.65, "dir": c.flat(), "melee": true})
-				_quake(c, at, 3.0)),
+			[0.22, {"hips_at": [0, -0.1, -0.1], "hips": [10, -20], "spine": [0, -16], "chest": [-6, -46], "head": [-8, 60], "arm_r": [-30, 80], "fore_r": 30, "arm_l": [70, -30], "fore_l": 40, "leg_l": [70, 18], "shin_l": 50, "leg_r": [20, 24], "shin_r": 50}],
+			[0.35, {"hips_at": [0, -0.12, 0.1], "hips": [20, 10], "spine": [10, 6], "chest": [6, 10], "head": [-20, -10], "arm_r": [84, 10], "fore_r": 0, "arm_l": [84, -20], "fore_l": 10, "leg_l": [66, 20], "shin_l": 60, "leg_r": [10, 24], "shin_r": 40}, "in"],
+			[0.48, {"hips_at": [0, -0.05, 0.15], "hips": [10, 30], "spine": [-4, 18], "chest": [-10, 50], "head": [-6, -50], "arm_r": [130, -36], "fore_r": 10, "arm_l": [110, 60], "fore_l": 20, "leg_l": [54, 20], "shin_l": 50, "leg_r": [0, 24], "shin_r": 30}, "line"],
+			[0.62, {"hips_at": [0, -0.05, 0.15], "hips": [10, 32], "spine": [-4, 18], "chest": [-10, 54], "head": [-6, -52], "arm_r": [136, -40], "fore_r": 16, "arm_l": [110, 60], "fore_l": 20, "leg_l": [54, 20], "shin_l": 50, "leg_r": [0, 24], "shin_r": 30}], [0.84, {}]]),
+			0.84, {"t0": 0.22, "t1": 0.48, "from": -150.0, "to": 110.0, "low": 0.35, "high": 0.75, "base": -1.0, "gain": 0.18, "most": 17.0, "knock": 11.0, "push": 0.09, "lift": 0.55}),
 	]
 	special = Move.new("People Are Ammo", "Picks somebody up; hold to carry them, let go to throw them at somebody else.").time(0.86, 0.72).with(
 		{"cooldown": 6.5, "reach": 2.4, "lunge": 2.8, "walk": 0.85, "tough": true, "hold": 0.4, "hold_max": 0.65, "icon": "THROW", "anim": _SCOOP_UP}) \
@@ -69,12 +61,12 @@ func setup() -> void:
 			c.sound("whoosh", 2.0, 0.6)) \
 		.after(func(c: Cast) -> void: Kit.let_go(c))
 	trick = Move.new("Vine Swing", "Swings through the air on a vine and kicks whoever is in the way.").time(0.78, 0.6).with(
-		{"cooldown": 7.0, "reach": 8.0, "walk": 0.3, "icon": "VINE", "anim": Clip.make(0.78, [
+		{"cooldown": 7.0, "reach": 8.0, "walk": 0.3, "icon": "VINE", "anim": Clip.make(0.78, [ # Turned round below: his right hand is taken.
 			[0.0, {}],
 			[0.1, {"arm_r": [176, 10], "fore_r": 10, "arm_l": [60, 40], "fore_l": 60, "hips": 0, "spine": -8, "chest": -6, "head": -10, "leg_l": [-24, 8], "leg_r": [-34, 8], "shin_l": 40, "shin_r": 50}],
 			[0.34, {"arm_r": [168, 6], "fore_r": 24, "arm_l": [150, 6], "fore_l": 50, "hips": -34, "spine": -4, "chest": 0, "head": 24, "leg_l": [94, 8], "leg_r": [90, 8], "shin_l": 14, "shin_r": 18, "foot_l": -20, "foot_r": -20}],
 			[0.6, {"arm_r": [150, 40], "fore_r": 10, "arm_l": [120, 60], "fore_l": 20, "hips": -36, "spine": -6, "chest": 0, "head": 26, "leg_l": [96, 10], "leg_r": [92, 10], "shin_l": 6, "shin_r": 8, "foot_l": -20, "foot_r": -20}],
-			[0.78, {}]], {"aims": false})}) \
+			[0.78, {}]], {"aims": false}).mirrored()}) \
 		.at(0.05, func(c: Cast) -> void:
 			var from := c.f.global_position
 			var hook := from + c.flat() * 5.0 + Vector3.UP * 11.0
@@ -84,7 +76,7 @@ func setup() -> void:
 				leaf.scale = Vector3(0.5, 0.05, 0.26)
 				rope.add_child(leaf)
 			c.thing({"look": rope, "life": 0.62, "tick": func(t: Thing, _d: float) -> void:
-				var hand := c.f.body.socket("DEF-hand.R").global_position
+				var hand := c.f.body.socket("DEF-hand.L").global_position
 				Kit.span(rope.get_child(0), hand, hook)
 				for i in 9:
 					(rope.get_child(i + 1) as Node3D).global_position = hand.lerp(hook, 0.06 + i * 0.08) + Basis(Vector3.UP, deg_to_rad(i * 137.0)) * Vector3(0.2, 0, 0)})
@@ -99,7 +91,9 @@ func setup() -> void:
 	ult = Move.new("Silverback Rage", "Beats his chest: for six seconds he is bigger, faster and shakes the floor with every hit.").time(1.05, 0.9).with(
 		{"reach": 7.0, "walk": 0.0, "tough": true, "icon": "RAGE", "anim": Clip.make(1.05, _chest_beat())}) \
 		.at(0.0, func(c: Cast) -> void:
-			Kit.jam(c, "music/ult_test_gunner", 6.6)
+			Kit.jam(c, "music/ult_harambe", 6.6)
+			c.sound("chest_beat", 2.0)
+			c.voice("ult")
 			c.f.buff("rage", 7.0, {"size": 1.3, "speed": 1.35, "damage": 1.2, "taken": 0.8, "tough": true, "color": GOLD})) \
 		.every(0.2, 0.11, 6, func(c: Cast, i: int) -> void:
 			c.sound("punch", -1.0, 0.6)
@@ -111,6 +105,13 @@ func setup() -> void:
 			c.blast({"radius": 5.5, "dmg": 9.0, "knock": 15.0, "lift": 0.45, "melee": true})
 			_quake(c, c.f.global_position, 6.0)
 			c.fx().light(c.f.center(), GOLD, 8.0, 12.0, 0.5))
+	power = Arts.barrier("The Enclosure", "Slams a piece of his cage into the floor. Nobody gets through.", "CAGE", 10.0, Vector3(4.0, 2.6, 0.3), 6.0, 36.0, Props.cage_wall)
+	gadget = Arts.hear(Arts.leap("Into the Moat", "Leaps like he's back at the zoo and lands with a splash.", "MOAT", 7.5, 14.0, 9.0, 4.0, {"dmg": 12.0, "knock": 17.0}), "monkeys") \
+		.during(0.35, 1.7, func(c: Cast, _dt: float) -> void:
+			if c.data.has("down") and not c.data.has("wet"):
+				c.data.wet = true
+				c.fx().burst(c.f.global_position, {"count": 60, "dir": Vector3.UP, "spread": 40.0, "speed": 13.0, "color": Color(0.6, 0.85, 1.0, 0.75), "add": false, "size": 0.28, "life": 0.9, "gravity": 20.0})
+				c.sound("splash", 2.0, 0.8))
 
 
 static var _SCOOP_UP := Clip.make(0.5, [
@@ -145,15 +146,38 @@ static func _chest_beat() -> Array:
 	return keys
 
 
-func _fist(label: String, clip: Clip, way: float, dmg: float) -> Move:
-	return Move.new(label, "Haymaker, scoop, then both fists into the floor: everyone close flies.").time(0.5, 0.36).with(
-		{"reach": 2.4, "lunge": 3.0, "icon": "✊", "anim": clip}) \
-		.at(0.165, func(c: Cast) -> void:
-			c.melee({"dmg": dmg, "knock": 3.5, "reach": 2.6, "arc": 120.0, "stun": 0.3})
-			c.fx().slash(c.f, GOLD, 2.6, -75.0 * way, 75.0 * way, 4.0 if way < 0.0 else 58.0)
-			c.sound("whoosh", -3.0, 0.75)
+## Swings the kid. What he hits, and how hard, is up to kid.gd: the faster the part of him, the more it hurts.
+## Round and round over his head like a cowboy, with the kid for a rope.
+func _lasso() -> Move:
+	var keys := [[0.0, {}], [0.16, {"chest": [-4, -46], "spine": [4, -10], "hips": 14, "arm_r": [-10, 84], "fore_r": 20, "arm_l": [60, 20], "fore_l": 50, "head": [-14, 40]}]]
+	for i in 9: # His fist draws a small circle up there; the rest of him leans against it.
+		var a := deg_to_rad(i * 90.0)
+		keys.append([0.26 + i * 0.075, {"hips": [10, 0, 5 * sin(a)], "spine": [2 + 5 * cos(a), 0, 5 * sin(a)], "chest": [-6, 8 * cos(a), 4 * sin(a)], "head": [-10, 0, -8 * sin(a)],
+			"arm_r": [168 + 18 * cos(a), 14 + 16 * sin(a)], "fore_r": 22, "arm_l": [50, 44], "fore_l": 40}, "line"])
+	keys.append([1.06, {}])
+	var m := _swing("Tag-Along", Clip.make(1.06, keys, {"aims": false}), 1.06, {"t0": 0.18, "t1": 0.84, "from": -115.0, "to": 605.0, "laps": 2, "low": 0.55, "high": 0.55, "base": -1.0, "gain": 0.14, "most": 9.0, "knock": 3.0, "push": 0.02, "lift": 0.3})
+	m.cancel = 0.84
+	m.walk = 0.7
+	return m
+
+
+func _swing(label: String, clip: Clip, secs: float, kid: Dictionary) -> Move:
+	var round_ := kid.has("laps")
+	var last := not round_
+	var m := Move.new(label, "Swings the kid like a rubber band. The faster the part that hits, the harder: feet beat hands.").time(secs, secs - 0.16).with(
+		{"reach": 3.0, "walk": 0.35 if last else 0.6, "icon": "KID", "anim": clip}) \
+		.at(kid.t0, func(c: Cast) -> void:
+			if round_:
+				c.sound("lasso", 0.0)
+			else:
+				c.sound("whoosh", 0.0, 0.65)
+			if last:
+				c.sound("wilhelm", -5.0, 1.35)) \
+		.at((kid.t0 + kid.t1) * 0.5, func(c: Cast) -> void:
 			if c.f.has_buff("rage"):
 				_quake(c, c.f.global_position + c.flat() * 1.8, 2.4))
+	m.set_meta("kid", kid)
+	return m
 
 
 static func _quake(c: Cast, at: Vector3, r: float) -> void:
@@ -191,6 +215,7 @@ func tick(f: Fighter, dt: float) -> void:
 
 
 ## Black fur swallows the light of the darker maps: lift it so his face and muscles can be read.
-func dress(_f: Fighter, body: Body) -> void:
+func dress(f: Fighter, body: Body) -> void:
 	for m in body.materials:
 		m.albedo_color = Color(2.1, 2.0, 1.95)
+	f.set_meta("kid", Kid.give(f, body))

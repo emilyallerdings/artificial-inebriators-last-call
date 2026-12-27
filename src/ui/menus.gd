@@ -2,6 +2,8 @@ class_name Menus
 extends Node
 ## Starts first and runs everything around the fights: the screens, and one match after another.
 
+const DEMO_AFTER := 60.0 ## Seconds without anybody touching anything.
+
 var last_device := Pad.KBM ## Who touched something last: that person sits down first.
 var arena: Arena
 var split: Split
@@ -14,6 +16,11 @@ var _stack: Array[MenuScreen] = []
 var _run := 0 ## Counts matches, so a match that was called off stops loading.
 var _toast: Label
 var _toast_t := 0.0
+var _demo := false ## Computer players show the game to nobody, until somebody touches something.
+var _demo_sign: Label
+var _idle := 0.0
+var _nudge := 0.0 ## How far the mouse was pushed lately: a shaking table is not a person.
+var _kept_table := [] ## [seats, rules] from before the demo.
 
 
 func _ready() -> void:
@@ -34,6 +41,16 @@ func _ready() -> void:
 	_toast.visible = false
 	_toast.z_index = 50
 	_root.add_child(_toast)
+	_demo_sign = Look.label("DEMO", 120, Color("ffe600"), Type.sign())
+	_demo_sign.add_theme_color_override("font_outline_color", Look.INK)
+	_demo_sign.add_theme_constant_override("outline_size", 26)
+	_demo_sign.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_demo_sign.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_demo_sign.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_demo_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_demo_sign.visible = false
+	_demo_sign.z_index = 40
+	_root.add_child(_demo_sign)
 	Net.entered.connect(_entered)
 	Net.match_starting.connect(_load_match)
 	Net.match_ready.connect(_countdown)
@@ -56,6 +73,8 @@ func _title() -> void:
 		await get_tree().process_frame
 	_need_backdrop()
 	home()
+	if Game.args.get("open", "") == "showcase":
+		open(ShowcaseScreen.new())
 
 
 func _need_backdrop() -> void:
@@ -134,9 +153,20 @@ func _process(dt: float) -> void:
 		_toast_t -= dt
 		_toast.modulate.a = clampf(_toast_t * 2.0, 0.0, 1.0)
 		_toast.visible = _toast_t > 0.0
+	_nudge = maxf(_nudge - dt * 30.0, 0.0)
+	_demo_sign.visible = _demo and fmod(Time.get_ticks_msec() * 0.001, 1.0) < 0.6
+	_idle = _idle + dt if _may_demo() else 0.0
+	if _idle >= float(Game.args.get("demo", DEMO_AFTER)):
+		_start_demo()
 
 
 func _input(e: InputEvent) -> void:
+	touched(e)
+	if _demo:
+		if _pressed(e):
+			get_viewport().set_input_as_handled() # It only wakes the game up, and doesn't press anything.
+			_quit_demo()
+		return
 	if e is InputEventKey or e is InputEventMouseButton:
 		last_device = Pad.KBM
 	elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.6):
@@ -145,7 +175,7 @@ func _input(e: InputEvent) -> void:
 		var pause: bool = e.is_action_pressed(&"ui_cancel") and e is InputEventKey or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START)
 		if pause:
 			get_viewport().set_input_as_handled()
-			_pause()
+			_pause(Pad.KBM if e is InputEventKey else e.device)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -220,6 +250,59 @@ func leave_table() -> void:
 	home()
 
 
+# --- Demo ------------------------------------------------------------------------------------------------------------
+
+## A key or a button (a pad's triggers are buttons too). Moving the mouse, its wheel or a stick doesn't end the demo.
+func _pressed(e: InputEvent) -> bool:
+	if e is InputEventJoypadMotion:
+		return e.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and e.axis_value > 0.5
+	if e is InputEventMouseButton:
+		return e.pressed and not e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
+	return (e is InputEventKey or e is InputEventJoypadButton) and e.is_pressed()
+
+
+## If somebody really did something, the wait for the demo starts again. Here moving the mouse or a stick counts.
+func touched(e: InputEvent) -> void:
+	var real := false
+	if e is InputEventMouseMotion:
+		_nudge += e.relative.length()
+		real = _nudge > 12.0
+	elif e is InputEventJoypadMotion:
+		real = absf(e.axis_value) > 0.5
+	else:
+		real = e.is_pressed()
+	if real:
+		_idle = 0.0
+		_nudge = 0.0
+
+
+## Only in the main menu, and on no other screen.
+func _may_demo() -> bool:
+	if _demo or not top() is TitleScreen or not Net.alone() or Net.busy != "":
+		return false
+	return Game.args.has("demo") or (get_window().has_focus() and DisplayServer.get_name() != "headless" and not Game.args.has("shy"))
+
+
+func _start_demo() -> void:
+	_idle = 0.0
+	_kept_table = [Net.seats.duplicate(true), Net.rules.duplicate()]
+	Net.clear_table()
+	for i in 4:
+		Net.add_bot(i, "random", randi_range(Game.USUAL_LEVEL, Game.USUAL_LEVEL + 2))
+	Net.rules = {"mode": Game.Mode.BRAWL, "map": "random", "minutes": 2, "lives": 3, "drinks": true, "hazards": true}
+	Net.start_match()
+	_demo = true
+
+
+## Back to the main menu.
+func _quit_demo() -> void:
+	_stop_match()
+	Net.playing = false
+	Net.fighting = false
+	_need_backdrop()
+	home()
+
+
 # --- Matches ---------------------------------------------------------------------------------------------------------
 
 func _load_match() -> void:
@@ -256,6 +339,7 @@ func _load_match() -> void:
 	arena.finished.connect(_over)
 	split = Split.new()
 	split.process_mode = Node.PROCESS_MODE_PAUSABLE
+	split.demo = _demo
 	_under.add_child(split)
 	split.setup(arena)
 	# A few frames behind the curtain, so shaders are ready before the bell.
@@ -286,10 +370,12 @@ func _fighting() -> bool:
 	return arena != null and _stack.is_empty() and arena.phase != Arena.Phase.OVER
 
 
-func _pause() -> void:
+## device: whose button it was.
+func _pause(device: int) -> void:
 	get_tree().paused = Net.alone()
 	split.paused = true
-	open(PauseScreen.new())
+	var by := split.people.filter(func(f: Fighter) -> bool: return is_instance_valid(f) and f.pad != null and f.pad.device == device)
+	open(PauseScreen.make(by[0] if not by.is_empty() else null))
 
 
 func resume() -> void:
@@ -307,6 +393,9 @@ func _over(results: Array) -> void:
 	Sfx.music("")
 	await get_tree().create_timer(2.6).timeout
 	if run != _run or arena == null:
+		return
+	if _demo:
+		_quit_demo()
 		return
 	split.visible = false
 	open(ResultsScreen.make(results))
@@ -327,6 +416,10 @@ func _match_ended() -> void:
 
 func _stop_match() -> void:
 	_run += 1
+	if _demo:
+		_demo = false
+		Net.seats.assign(_kept_table[0])
+		Net.rules = _kept_table[1]
 	get_tree().paused = false
 	if split:
 		_under.remove_child(split)
@@ -341,7 +434,7 @@ func _stop_match() -> void:
 
 func _pad_changed(device: int, on: bool) -> void:
 	if not on and _fighting() and split.people.any(func(f: Fighter) -> bool: return f and f.pad and f.pad.device == device):
-		_pause()
+		_pause(device)
 		toast("A controller was unplugged.")
 
 

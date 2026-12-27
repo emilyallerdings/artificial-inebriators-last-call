@@ -4,12 +4,12 @@ extends RefCounted
 
 const JOINTS: Array[String] = [
 	"hips_at", "hips", "spine", "chest", "neck", "head", "arm_l", "arm_r", "fore_l", "fore_r", "hand_l", "hand_r",
-	"leg_l", "leg_r", "shin_l", "shin_r", "foot_l", "foot_r", "fist_l", "fist_r",
+	"leg_l", "leg_r", "shin_l", "shin_r", "foot_l", "foot_r", "fist_l", "fist_r", "two_l", "two_r", "jaw",
 ]
 const LOWER := {"hips_at": 1, "hips": 1, "leg_l": 1, "leg_r": 1, "shin_l": 1, "shin_r": 1, "foot_l": 1, "foot_r": 1}
 const BONES := {
 	"hips": ["DEF-hips"], "spine": ["DEF-spine.001", "DEF-spine.002"], "chest": ["DEF-spine.003"], "neck": ["DEF-neck"],
-	"head": ["DEF-head"], "arm_l": ["DEF-upper_arm.L"], "arm_r": ["DEF-upper_arm.R"], "fore_l": ["DEF-forearm.L"],
+	"head": ["DEF-head"], "jaw": ["DEF-jaw"], "arm_l": ["DEF-upper_arm.L"], "arm_r": ["DEF-upper_arm.R"], "fore_l": ["DEF-forearm.L"],
 	"fore_r": ["DEF-forearm.R"], "hand_l": ["DEF-hand.L"], "hand_r": ["DEF-hand.R"], "leg_l": ["DEF-thigh.L"],
 	"leg_r": ["DEF-thigh.R"], "shin_l": ["DEF-shin.L"], "shin_r": ["DEF-shin.R"], "foot_l": ["DEF-foot.L"], "foot_r": ["DEF-foot.R"],
 }
@@ -46,7 +46,7 @@ func _init(skeleton: Skeleton3D) -> void:
 				var b := _find("DEF-%s.0%d.%s" % [f, i, side.to_upper()])
 				if b >= 0:
 					var g := sk.get_bone_global_rest(sk.get_bone_parent(b)).basis.orthonormalized()
-					_fingers["fist_" + side].append([b, g.inverse(), g, sk.get_bone_rest(b).basis.orthonormalized(), f == "thumb"])
+					_fingers["fist_" + side].append([b, g.inverse(), g, sk.get_bone_rest(b).basis.orthonormalized(), f == "thumb", f in ["f_index", "f_middle"]])
 
 
 func _find(n: String) -> int:
@@ -83,12 +83,14 @@ func apply(pose: Dictionary) -> void:
 		sk.set_bone_pose_position(_hips, _hips_rest + _hips_to_model * (pose.get("hips_at", Vector3.ZERO) * scale))
 	for side: String in _fingers:
 		var close: float = pose.get(side, Vector3(0.35, 0, 0)).x
-		if absf(close - float(_closed.get(side, -9.0))) < 0.004:
+		var two: float = pose.get("two" + side.right(2), Vector3.ZERO).x
+		if absf(close - float(_closed.get(side, -9.0))) + absf(two - float(_closed.get("two" + side, 0.0))) < 0.004:
 			continue
 		_closed[side] = close
+		_closed["two" + side] = two
 		var s := 1.0 if side == "fist_l" else -1.0
 		for e: Array in _fingers[side]:
-			var t := Basis(Vector3.BACK, -s * deg_to_rad(82.0) * close)
+			var t := Basis(Vector3.BACK, -s * deg_to_rad(82.0) * close * (1.0 - two if e[5] else 1.0))
 			if e[4]:
 				t = Basis(Vector3.UP, s * deg_to_rad(28.0) * close) * Basis(Vector3.BACK, -s * deg_to_rad(20.0) * close)
 			sk.set_bone_pose_rotation(e[0], (e[1] * t * e[2] * e[3]).get_rotation_quaternion())

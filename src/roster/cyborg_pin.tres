@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PinPose" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/roster/parts/pin_pose.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+side = -0.5
+ahead = 0.46
+up = 0.17
+turn = 90.0
+lean = 0.0

@@ -10,6 +10,8 @@ signal invited(who: String, lobby: int)
 signal asked_to_join(lobby: int) ## Accepted an invite, or pressed "Join game" in the friends list.
 signal friends_found
 
+## The switch. false: the game never talks to Steam (turned off for now, 2026-12-26). -- --steam turns it on for one run.
+const ENABLED := false
 const APP := 480 ## Spacewar, Valve's test game. Our lobbies carry our own name so they never mix with other people's.
 const LOBBY_FRIENDS_ONLY := 1
 const FRIENDS := 4
@@ -28,8 +30,15 @@ var _joining := 0
 var _who := {} ## lobby -> friend's name
 
 
+static func wanted() -> bool:
+	return (ENABLED or Game.args.has("steam")) and not Game.args.has("nosteam")
+
+
 func start() -> void:
-	if on or Game.args.has("nosteam"):
+	if on:
+		return
+	if not wanted():
+		why = "Steam is turned off for now. Playing on this network still works."
 		return
 	if not Engine.has_singleton("Steam") or not ClassDB.class_exists("SteamMultiplayerPeer"):
 		why = "The Steam library is missing. LAN and offline play still work."

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ci72g6rhq183o"
+path="res://.godot/imported/time_stop_copy.glsl-b872c47d13a2880296bcb1d1d8afa4eb.res"
+
+[deps]
+
+source_file="res://src/fx/shaders/time_stop_copy.glsl"
+dest_files=["res://.godot/imported/time_stop_copy.glsl-b872c47d13a2880296bcb1d1d8afa4eb.res"]
+
+[params]
+

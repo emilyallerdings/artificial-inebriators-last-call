@@ -8,6 +8,7 @@ var _last := {}
 var _music: AudioStreamPlayer
 var _music_event := ""
 var _voices := {}
+var _over := 0 ## How many songs of somebody's own are playing over the music.
 
 
 func _ready() -> void:
@@ -78,10 +79,10 @@ func ui(event: String, db := 0.0) -> void:
 
 
 ## A fighter's recorded line. One at a time per fighter, so nobody talks over themselves.
-func voice(who: Node3D, id: String, event: String) -> void:
+func voice(who: Node3D, id: String, event: String) -> AudioStreamPlayer3D:
 	var s := clip("voice/%s/%s" % [id, event])
 	if s == null:
-		return
+		return null
 	var old: Variant = _voices.get(who)
 	if is_instance_valid(old):
 		old.queue_free()
@@ -95,6 +96,18 @@ func voice(who: Node3D, id: String, event: String) -> void:
 	p.play()
 	p.finished.connect(p.queue_free)
 	_voices[who] = p
+	return p
+
+
+## The match music steps back while somebody has a song of their own (true), and returns (false).
+func step_back(on: bool) -> void:
+	_over = maxi(_over + (1 if on else -1), 0)
+	_music.create_tween().tween_property(_music, "volume_db", -20.0 if _over > 0 else 0.0, 0.6)
+
+
+## Whether a fighter is in the middle of a line.
+func talking(who: Node3D) -> bool:
+	return is_instance_valid(_voices.get(who))
 
 
 func music(event: String, fade := 0.6) -> void:

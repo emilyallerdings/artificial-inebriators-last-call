@@ -70,15 +70,16 @@ FIGHTERS = {
         "taunt": [CHIEF % n for n in ("020la_210", "050lb_250", "070lc_030", "070lc_180", "100lc_040", "120la_150", "120lb_220")],
         "sfx": {"rifle": [("sfx/battle_rifle__%d" % i, {"max": 1.8}) for i in range(1, 8)], "reload": ["sfx/reload__%d" % i for i in (1, 2, 3)], "throw": ["sfx/plasma_grenade__1"],
                 "armed": ["sfx/grenade_armed__%d" % i for i in (1, 2, 3)], "grenade_boom": ["sfx/grenade_explode__%d" % i for i in (1, 2, 3, 4)], "bubble_up": ["sfx/bubble_deploy__1"],
+                # Made by hand from P:halo/Plasma Grenade: grenade_fuse (plasma_detonation_start 6.5 dB louder), grenade_stick (drop_soft with armed on top).
                 "bubble_down": ["sfx/bubble_collapse__1"], "hammer": [("sfx/gravity_hammer__%d" % i, {"max": 3}) for i in (1, 2, 3)],
                 "hammer_swing": ["P:halo/Gravity Hammer/fp_hammer/hammer_melee/hammer_melee%d" % i for i in (1, 2, 3)],
                 "hammer_ready": ["P:halo/Gravity Hammer/fp_hammer/hammer_ready/hammer_ready%d" % i for i in (1, 2, 3)], "zoom_in": ["sfx/zoom_in__1"], "zoom_out": ["sfx/zoom_out__1"]}},
     "miku": {
-        "spawn": ["voice/spawn__r1"], "kill": ["voice/kill__r1"], "hurt": ["voice/hurt__r1"], "death": ["voice/death__r1"], "trick": ["sfx/leek_spin__1"], "ult": ["sfx/miku_beam__1"],
+        "spawn": ["voice/spawn__r1"], "kill": ["voice/kill__r1"], "hurt": ["voice/hurt__r1"], "death": ["voice/death__r1"], "trick": ["sfx/leek_spin__1"],
         "taunt": [("sfx/world_is_mine__1", {"max": 4}), ("voice/world_is_mine__r1", {"max": 4})],
-        "sfx": {"note": ["sfx/voice_wave__1"], "bass_drop": ["sfx/bass_drop__1"], "leek_spin": ["sfx/leek_spin__1"], "glitch": ["sfx/glitch_step__1"]}},
+        "sfx": {"note": ["sfx/voice_wave__1"], "bass_drop": ["sfx/bass_drop__1"], "glitch": ["sfx/glitch_step__1"]}},
     "pker": {
-        "spawn": ["sfx/spawn__1"], "kill": ["C:characters/wise_old_man/sfx/spawn__1"], "hurt": ["P:retired_sfx/pker/sfx/dark_bow__1"], "death": ["C:characters/wise_old_man/sfx/death__1"],
+        "spawn": ["C:characters/wise_old_man/sfx/teleport__1"], "kill": ["C:characters/wise_old_man/sfx/spawn__1"], "hurt": ["P:retired_sfx/pker/sfx/dark_bow__1"], "death": ["C:characters/wise_old_man/sfx/death__1"],
         "sfx": {"whip": ["sfx/whip__1"], "whip_crack": ["sfx/whip_crack__1"], "spear": ["sfx/dragon_spear__1"], "stun": ["sfx/dragon_spear_hit__1"], "godsword": ["sfx/ags_spec__1"],
                 "ice": ["sfx/ice_barrage__1"], "freeze": [("sfx/freeze__1", {"max": 4})], "blood": ["sfx/blood_barrage__1"], "prayer_tick": ["sfx/prayer_flick__1"],
                 "prayer": ["sfx/prayer_protect_%s__1" % k for k in ("melee", "missiles", "magic")], "maul": ["sfx/granite_maul__1"], "equip": ["sfx/gear_switch__1"], "crossbow": ["sfx/crossbow__1"]}},
@@ -119,11 +120,6 @@ FIGHTERS = {
         "spawn": ["sfx/spawn__1"], "kill": ["sfx/kill__1"], "hurt": ["sfx/shoulder_check__1"], "death": ["sfx/death__1"], "special": ["sfx/alpha_scream__1"], "trick": ["sfx/run_it_down__1"],
         "ult": ["sfx/whirling_death__1"], "taunt": ["sfx/pre_workout__1", ("sfx/full_tilt__1", {"max": 4}), "sfx/axe_drop__1"],
         "sfx": {"axe": ["sfx/spinning_axes__1"], "axe_catch": ["sfx/axe_catch__1"], "keyboard": ["sfx/keyboard_toss__1"]}},
-    "verity": {
-        "spawn": ["sfx/spawn__1"], "kill": ["sfx/behind_you__1"], "death": ["sfx/death__1"], "ult": ["sfx/true_form__1"], "taunt": ["sfx/stare__1"],
-        "sfx": {"notify": ["sfx/captcha__1"], "box_hit": ["sfx/captcha_hit__1"], "box_pass": ["sfx/captcha_pass__1"], "box_fail": ["sfx/captcha_fail__1"], "gift": ["sfx/gift__1"],
-                "scream": ["sfx/gift_scare__1"], "loading": ["sfx/behind_you_warn__1"], "knock": ["sfx/knock__1"], "slam": ["sfx/knock_blast__1"], "whisper": ["sfx/behind_you__1"],
-                "monster": [("sfx/true_form__1", {"max": 4})], "clicker": ["sfx/stare_1__1", "sfx/stare_2__1", "sfx/stare_3__1"]}},
     "vindicta": {
         "spawn": ["sfx/spawn__1", "sfx/spawn__2", "sfx/spawn__3"], "kill": ["sfx/kill__%d" % i for i in range(1, 6)], "hurt": ["sfx/hurt__%d" % i for i in (1, 2, 3)],
         "death": ["sfx/death__1", "sfx/death__2"], "special": ["sfx/stake__2"], "trick": ["sfx/flight__2"], "ult": ["sfx/crow_familiar__3"], "taunt": ["sfx/spawn__3"],
@@ -138,7 +134,7 @@ FIGHTERS = {
         "spawn": ["sfx/spawn__1"], "kill": [("P:sfx_src/yandere_dev/yandere_knife__1", {"max": 3})], "death": ["sfx/death__1"],
         "sfx": {"typing": ["sfx/if_else_chain__1"], "error": ["sfx/revert_build__1"], "gulp": ["sfx/drink__1"], "splash": ["sfx/chalice_slam__1"], "splash_small": ["sfx/chalice_toss__1"],
                 "alarm": [("P:sfx_src/yandere_dev/delay__1", {"max": 3})], "lag": ["P:sfx_src/yandere_dev/old_kit/lag_spike__1"], "school_bell": [("P:sfx_src/yandere_dev/osana_release__1", {"max": 6})],
-                "aura": ["sfx/drink_end__1"]}},
+                "aura": ["sfx/drink_end__1"], "toothbrush": [("sfx/toothbrush__1", {"max": 1.6})]}},
     "yani": {
         "spawn": ["sfx/spawn__1"], "kill": ["voice/nicotine_rush__r1"], "hurt": ["sfx/cat_climb__1"], "death": ["sfx/death__1"], "ult": ["sfx/nicotine_rush__1"], "taunt": ["sfx/spawn__1"],
         "sfx": {"meow": ["sfx/spawn__1"], "angry_meow": ["sfx/cat_climb__1"], "cough": ["sfx/smoke_puff__1"], "smoke": ["sfx/smoke_bomb__1"]}},
@@ -196,6 +192,11 @@ ANNOUNCER = {
     "gained_the_lead": H + "general/gained_the_lead", "one_minute": H + "general/one_min_remaining", "thirty_seconds": H + "general/thirty_secs_remaining", "ten_seconds": H + "general/ten_secs_remaining",
 }
 
+# music/showcase (from "custom audio/Music/showcase.mp3") was added by hand: running clean_sounds.py again drops it.
+# So was voice/jotaro/trick (from "custom audio/Jotaro/starFinger.mp3", 3 dB quieter): running it again brings the old clip back.
+# And sfx/cruelty/pistol (from "custom audio/MT Foxtrot/pistol.mp3", its first second, 1 dB quieter), bore_fly and bore_drill (boreFlying.wav, boreDrilling.mp3, whole).
+# And sfx/miku/polka (from "custom audio/Hatsune miku/polka.mp3", whole, 1.4 dB quieter), instead of leek_spin, and sfx/miku/beam (beam.mp3, whole, 5 dB quieter), which also replaces voice/miku/ult.
+# And voice/flowery: run flowery_voice.py afterwards to bring it back.
 M = "A:music/"
 BOSS = M + "overtime_epic_boss_battle"
 MUSIC = {
@@ -205,9 +206,9 @@ MUSIC = {
     "map_skibidi": ["C:maps/skibidi/audio/music"], "map_tilted_wreckage": [M + "match_level_3"], "map_valhalla": [M + "match_battle_theme_a"], "map_pit": [BOSS],
 }
 # Ultimates: the loudest stretch of about 20 s, unless the start is already that loud. Fighters without a track of their own share one.
-ULT = {k: "audio/ultimate_music" for k in ("ae86", "cruelty", "dedede", "flandre", "freddy_fazbear", "grand_dad", "jotaro", "koishi", "marisa_bot", "miku", "pker", "suika", "trickshot",
+ULT = {k: "audio/ultimate_music" for k in ("ae86", "cruelty", "dedede", "flandre", "freddy_fazbear", "grand_dad", "jotaro", "koishi", "marisa_bot", "miku", "suika", "trickshot",
                                            "wise_old_man", "zangief")}
 ULT.update({"harambe": "P:sfx_src/harambe/spawn__1", "master_chief": "P:sfx_src/master_chief/spawn__1", "sans": "P:sfx_originals/sans/spawn__1", "surfer": "P:sfx_src/surfer/surf__1",
-            "tung_sahur": "P:sfx_originals/tung_sahur/the_call__1", "verity": "P:sfx_src/verity/stare__1", "yandere_dev": "P:sfx_src/yandere_dev/death__1"})
+            "tung_sahur": "P:sfx_originals/tung_sahur/the_call__1", "yandere_dev": "P:sfx_src/yandere_dev/death__1"})
 ULT_SHARED = [BOSS, M + "match_battle_theme_a"]
-ULT_BORROW = ("expand_dong", "kira", "rat_chef", "steve", "test_gunner", "test_mage_brawler", "tyler1", "vindicta", "yani")
+ULT_BORROW = ("cyborg", "expand_dong", "kira", "rat_chef", "steve", "test_gunner", "test_mage_brawler", "tyler1", "vindicta", "yani")

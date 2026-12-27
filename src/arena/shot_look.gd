@@ -44,3 +44,13 @@ static func make(look: String, color: Color, size: float, trail: bool) -> Node3D
 	if trail:
 		n.add_child(Fx.trail(color, 0.12 * size))
 	return n
+
+
+## The same for a ready node.
+static func wrap(what: Node3D, color: Color, size: float, trail: bool) -> Node3D:
+	var n := Node3D.new()
+	n.add_child(what)
+	n.scale = Vector3.ONE * size
+	if trail:
+		n.add_child(Fx.trail(color, 0.12 * size))
+	return n

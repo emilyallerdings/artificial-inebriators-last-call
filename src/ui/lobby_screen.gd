@@ -2,7 +2,7 @@ class_name LobbyScreen
 extends MenuScreen
 ## Everything before a match on one screen: who plays, as whom, and the rules.
 ## One person steers (mouse, arrows or the pad that opened it). Everybody else with a pad presses A to sit down and then
-## moves a marker of their own over the fighters.
+## moves a marker of their own over the fighters. A again locks their choice in; the fight waits until all of them have.
 
 const ROWS := 4
 
@@ -26,6 +26,7 @@ var _go: Button
 var _note: Label
 var _stick := {} ## pad -> last push of its stick
 var _maps: Array[String] = []
+var _locked := {} ## The devices of the others at this PC who are done choosing.
 
 
 static func make(title_: String) -> LobbyScreen:
@@ -56,7 +57,7 @@ func build() -> void:
 	_go.add_theme_stylebox_override("hover", _flat_lit())
 	_go.add_theme_stylebox_override("focus", _flat_lit())
 	put(Look.button("BACK", back, ""), 44, 1022, 185, 46)
-	var hint := Look.label("Sit down:  A on a pad" + ("" if leader == Pad.KBM else ",  Space on the keyboard") + "      Leave:  B      Pick a seat, then a fighter", 27, Look.DIM)
+	var hint := Look.label("Sit down:  A on a pad" + ("" if leader == Pad.KBM else ",  Space on the keyboard (choose with WASD)") + "      Lock in:  A again      Unlock, leave:  B", 27, Look.DIM)
 	put(hint, 250, 1024, 1100, 40)
 	if not Net.alone() and Net.is_host():
 		if Net.link == Net.Link.STEAM:
@@ -65,6 +66,7 @@ func build() -> void:
 			var a := _addresses()
 			hint.text = "Others join with this address:  %s" % ("  or  ".join(a) if not a.is_empty() else "(no network found)")
 	Net.changed.connect(refresh)
+	Net.match_starting.connect(_unlock_all) # Next time everybody chooses anew.
 	picked = maxi(Net.seat_of(leader), 0)
 	refresh()
 	look_at_fighter(Net.seats[picked].fighter)
@@ -91,15 +93,22 @@ func _fighter_side() -> void:
 	_question.align = HORIZONTAL_ALIGNMENT_CENTER
 	_name = put(NeonSign.make("", 74, Look.AMBER), 48, 566, 600, 90) as NeonSign
 	_tag = put(Look.label("", 30, Look.CREAM), 52, 650, 580, 36) as Label
-	for i in 4:
-		var l := put(Look.label("", 25, Color(Look.CREAM, 0.78)), 52, 688 + i * 31, 604, 32) as Label
+	for i in 6:
+		var l := put(Look.label("", 25, Color(Look.CREAM, 0.85)), 52 + (i % 2) * 302, 690 + (i / 2) * 27, 296, 32) as Label
 		l.clip_text = true
 		_moves.append(l)
 
 
+## The colours the seat being filled gets if it takes this fighter.
+func _alt(id: String) -> int:
+	var list := Net.seats.duplicate(true)
+	list[picked].fighter = id
+	return Game.alt_of(list, picked) if id != "random" else 0
+
+
 func look_at_fighter(id: String) -> void:
 	looking = id
-	_stage.browse(id)
+	_stage.browse(id, _alt(id))
 	var d := Game.def(id) if id != "random" else null
 	_question.visible = d == null
 	_name.color = d.color if d else Look.TEAL
@@ -107,12 +116,13 @@ func look_at_fighter(id: String) -> void:
 	_name.px = Look.fit(Type.sign(), n, 74, 560)
 	_name.say(n)
 	_tag.text = d.tagline if d else "Somebody nobody picked."
-	var list := [d.attack[0] if not d.attack.is_empty() else null, d.special, d.trick, d.ult] if d else []
+	var list := [d.attack[0] if not d.attack.is_empty() else null, d.special, d.trick, d.power, d.gadget, d.ult] if d else []
 	var px := 25
-	for i in 4:
+	var device: int = Net.seats[picked].device if Net.seats[picked].kind == Game.Kind.HUMAN else Pad.KBM
+	for i in 6:
 		var m: Move = list[i] if i < list.size() else null
-		_moves[i].text = m.info if m else ""
-		px = mini(px, Look.fit(Type.semi(), _moves[i].text, 25, 596))
+		_moves[i].text = "%s   %s" % [Pad.label(device, [0, 1, 2, 4, 5, 3][i]), m.name] if m else ""
+		px = mini(px, Look.fit(Type.semi(), _moves[i].text, 25, 290))
 	for l in _moves:
 		l.add_theme_font_size_override("font_size", px)
 
@@ -137,7 +147,7 @@ func _grid() -> void:
 
 
 func _choose(id: String) -> void:
-	if not Net.may(picked) or Net.seats[picked].kind == Game.Kind.EMPTY:
+	if not Net.may(picked) or Net.seats[picked].kind == Game.Kind.EMPTY or locked(picked):
 		Sfx.ui("ui_error")
 		return
 	Sfx.ui("ui_confirm")
@@ -198,6 +208,11 @@ func _start() -> void:
 	if Net.problem() != "":
 		Sfx.ui("ui_error")
 		menus.toast(Net.problem())
+	elif _undecided() >= 0:
+		var i := _undecided()
+		Sfx.ui("ui_error")
+		menus.toast("Player %d hasn't locked in yet (%s)." % [i + 1, "Space" if Net.seats[i].device == Pad.KBM else "A"])
+		_cards[i].pop()
 	else:
 		Sfx.ui("ui_confirm")
 		Net.start_match()
@@ -206,10 +221,18 @@ func _start() -> void:
 # --- Keeping up ------------------------------------------------------------------------------------------------------
 
 func refresh() -> void:
+	for d: int in _locked.keys():
+		if Net.seat_of(d) < 0:
+			_locked.erase(d)
 	if Net.seats[picked].kind == Game.Kind.EMPTY or not Net.may(picked):
 		var own := Net.seat_of(leader)
 		if own >= 0:
 			picked = own
+		else: # Only looking on: any seat they may change.
+			for i in Net.PLACES:
+				if Net.seats[i].kind != Game.Kind.EMPTY and Net.may(i):
+					picked = i
+					break
 	for c in _cards:
 		c.refresh()
 	for t in _tiles:
@@ -236,7 +259,7 @@ func refresh() -> void:
 func press_seat(i: int) -> void:
 	var s := Net.seats[i]
 	if s.kind == Game.Kind.EMPTY:
-		if Net.seat_of(leader) < 0:
+		if Net.seat_of(leader) < 0 and not Net.watching:
 			Net.sit(leader)
 		elif Net.is_host():
 			Net.add_bot(i)
@@ -270,15 +293,8 @@ func _input(e: InputEvent) -> void:
 	if not visible:
 		return
 	if e is InputEventKey:
-		if leader != Pad.KBM and e.pressed and not e.echo and e.physical_keycode in [KEY_SPACE, KEY_BACKSPACE]:
-			var at := Net.seat_of(Pad.KBM)
-			if at < 0 and e.physical_keycode == KEY_SPACE:
-				Net.sit(Pad.KBM)
-				Sfx.ui("ui_confirm")
-				get_viewport().set_input_as_handled()
-			elif at >= 0 and e.physical_keycode == KEY_BACKSPACE:
-				Net.stand_up(at)
-				get_viewport().set_input_as_handled()
+		if leader != Pad.KBM and e.pressed and not e.echo:
+			_key(e.physical_keycode)
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion) or e.device == leader:
 		return
@@ -291,10 +307,11 @@ func _input(e: InputEvent) -> void:
 				Sfx.ui("ui_confirm")
 			return
 		match e.button_index:
-			JOY_BUTTON_B:
-				Net.stand_up(seat)
-				Sfx.ui("ui_back")
-			JOY_BUTTON_Y: Net.choose(seat, "random")
+			JOY_BUTTON_A, JOY_BUTTON_START: _lock(seat)
+			JOY_BUTTON_B: _undo(seat)
+			JOY_BUTTON_Y:
+				if not locked(seat):
+					Net.choose(seat, "random")
 			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER: Net.set_team(seat, 1 - int(Net.seats[seat].team))
 			JOY_BUTTON_DPAD_LEFT: _walk(seat, Vector2i(-1, 0))
 			JOY_BUTTON_DPAD_RIGHT: _walk(seat, Vector2i(1, 0))
@@ -311,7 +328,71 @@ func _input(e: InputEvent) -> void:
 				_walk(seat, push)
 
 
+## The keyboard, while somebody with a pad steers: Space sits down and locks in, WASD chooses, Backspace undoes.
+func _key(k: int) -> void:
+	var seat := Net.seat_of(Pad.KBM)
+	var ways := {KEY_W: Vector2i(0, -1), KEY_S: Vector2i(0, 1), KEY_A: Vector2i(-1, 0), KEY_D: Vector2i(1, 0)}
+	if k == KEY_SPACE:
+		if seat < 0:
+			Net.sit(Pad.KBM)
+			Sfx.ui("ui_confirm")
+		else:
+			_lock(seat)
+	elif seat >= 0 and k == KEY_BACKSPACE:
+		_undo(seat)
+	elif seat >= 0 and ways.has(k):
+		_walk(seat, ways[k])
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+## Somebody else at this PC, with controls of their own: they lock in, the one who steers presses FIGHT.
+func chooses(seat: int) -> bool:
+	var s := Net.seats[seat]
+	return s.kind == Game.Kind.HUMAN and s.peer == Net.me() and s.device != leader
+
+
+func _unlock_all() -> void:
+	_locked.clear()
+
+
+func locked(seat: int) -> bool:
+	return chooses(seat) and _locked.has(Net.seats[seat].device)
+
+
+## The first one who still has to lock in, or -1.
+func _undecided() -> int:
+	for i in Net.PLACES:
+		if chooses(i) and not locked(i):
+			return i
+	return -1
+
+
+func _lock(seat: int) -> void:
+	if locked(seat):
+		return
+	_locked[Net.seats[seat].device] = true
+	Sfx.ui("ui_confirm")
+	look_at_fighter(Net.seats[seat].fighter)
+	_stage.dolls[0].pose()
+	refresh()
+	_cards[seat].pop()
+
+
+## Takes the lock off, or leaves the seat if there is none.
+func _undo(seat: int) -> void:
+	Sfx.ui("ui_back")
+	if locked(seat):
+		_locked.erase(Net.seats[seat].device)
+		refresh()
+	else:
+		Net.stand_up(seat)
+
+
 func _walk(seat: int, way: Vector2i) -> void:
+	if locked(seat):
+		return
 	var at := 0
 	for i in _tiles.size():
 		if _tiles[i].id == Net.seats[seat].fighter:
@@ -360,7 +441,7 @@ class FighterTile:
 			var s := Net.seats[i]
 			if s.kind == Game.Kind.HUMAN and s.fighter == id:
 				var sc := LobbyScreen.seat_color(i)
-				draw_rect(r.grow(-1.0 - n * 4.0), sc, false, 4.0)
+				draw_rect(r.grow(-1.0 - n * 4.0), sc, false, 9.0 if lobby.locked(i) else 4.0)
 				var at := Vector2(4 + n * 26, 4)
 				draw_rect(Rect2(at, Vector2(24, 28)), sc)
 				draw_string(Type.bold(), at + Vector2(0, 23), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 24, 24, Look.INK)
@@ -380,6 +461,7 @@ class SeatCard:
 	var level: Button
 	var gone: Button
 	var team: Button
+	var swap: Button ## Person or computer.
 	var _pop := 0.0
 
 	func _ready() -> void:
@@ -396,7 +478,12 @@ class SeatCard:
 			if Net.seats[i].kind != Game.Kind.EMPTY:
 				lobby.look_at_fighter(Net.seats[i].fighter))
 		level = _small("", func() -> void: Net.set_level(i, Net.seats[i].level + 1))
+		level.gui_input.connect(func(e: InputEvent) -> void: # The other mouse button goes back.
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and not level.disabled:
+				Sfx.ui("ui_click")
+				Net.set_level(i, Net.seats[i].level - 1))
 		team = _small("TEAM", func() -> void: Net.set_team(i, 1 - int(Net.seats[i].team)))
+		swap = _small("", _swap)
 		gone = _small("X", func() -> void:
 			Net.stand_up(i)
 			main.grab_focus())
@@ -412,23 +499,37 @@ class SeatCard:
 		add_child(b)
 		return b
 
+	func _swap() -> void:
+		if Net.seats[i].kind == Game.Kind.HUMAN:
+			Net.make_cpu(i)
+		else:
+			Net.make_player(i, lobby.leader)
+		lobby.press_seat(i)
+		main.grab_focus()
+
 	func refresh() -> void:
 		var s := Net.seats[i]
 		var teams: bool = Net.rules.mode == Game.Mode.TEAMS and s.kind != Game.Kind.EMPTY
 		var bot: bool = s.kind == Game.Kind.BOT
 		level.visible = bot
 		level.disabled = not Net.is_host()
-		level.text = ["TIPSY", "SOBER", "DRIVER"][s.level]
+		level.text = str((["Veg", "S. Edge", "Sober", "Tipsy", "Drunk", "Slammed", "Blackout", "Liver"] if teams else Game.LEVELS)[s.level]).to_upper()
 		gone.visible = s.kind != Game.Kind.EMPTY and (Net.may(i) or Net.is_host())
 		team.visible = teams and (Net.may(i) or Net.is_host())
 		team.text = "RED" if s.team == 0 else "BLUE"
+		var own: bool = s.kind == Game.Kind.HUMAN and Net.is_host() and Net.mine(i)
+		swap.visible = own or (bot and Net.is_host() and Net.seat_of(lobby.leader) < 0)
+		swap.text = ("CPU" if teams else "MAKE CPU") if own else "PLAY"
 		var x := 0.0
 		var wide := 185.0 - (44.0 if gone.visible else 0.0)
-		var parts := int(level.visible) + int(team.visible)
-		for b: Button in [level, team]:
-			if b.visible:
+		var parts := int(level.visible) + int(team.visible) + int(own)
+		for b: Button in [level, team, swap]:
+			if b.visible and (b != swap or own):
+				b.add_theme_font_size_override("font_size", Look.fit(b.get_theme_font("font"), b.text, 23, wide / parts - 12))
 				Look.place(b, x, 150, wide / parts - 4, 36)
 				x += wide / parts
+		if not own: # The person at this PC sits down here instead.
+			Look.place(swap, 5, 72, 60, 34)
 		Look.place(gone, 145, 150, 40, 36)
 		main.queue_redraw()
 
@@ -473,6 +574,10 @@ class SeatCard:
 			main.draw_string(Type.bold(), Vector2(9, 62), how, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, c.lightened(0.5))
 		main.draw_rect(Rect2(0, 114, r.size.x, 32), Color(0, 0, 0, 0.55))
 		Look.write(main, Type.bold(), Vector2(8, 138), d.name if d else "Random", 26, Look.CREAM, 168)
+		if lobby.chooses(i):
+			var done := lobby.locked(i)
+			main.draw_rect(Rect2(0, 80, r.size.x, 34), Color("3fdc7f") if done else Color(0.04, 0.02, 0.05, 0.85))
+			Look.write(main, Type.bold(), Vector2(8, 106), "LOCKED IN" if done else "%s: LOCK IN" % ("SPACE" if s.device == Pad.KBM else "A"), 27, Look.INK if done else Look.AMBER, 169, HORIZONTAL_ALIGNMENT_CENTER)
 		if lobby.picked == i and Net.may(i):
 			main.draw_rect(r.grow(-2), Look.CREAM, false, 4.0)
 

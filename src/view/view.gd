@@ -50,6 +50,8 @@ func _exit_tree() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if is_instance_valid(f) and f.pad:
+		f.pad.press(e)
 	if e is InputEventMouseMotion and f and f.pad and f.pad.device == Pad.KBM and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		f.pad.mouse += (e as InputEventMouseMotion).relative
 
@@ -70,13 +72,14 @@ func _process(dt: float) -> void:
 	_t += dt
 	if not is_instance_valid(f):
 		return
+	Ghosting.keep(self)
 	var who := f
 	var pos := who.get_global_transform_interpolated().origin
 	var tall := who.def.height * who.size()
 	var goal := pos + Vector3.UP * (tall * 0.86 + UP)
 	if who.state == Fighter.S.DEAD:
 		goal = _pivot
-	elif who.is_on_floor():
+	elif who.noclip or who.is_on_floor():
 		_stood = pos.y
 	elif pos.y < _stood - 2.0 and arena.ray(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * 30.0).is_empty():
 		# Over the edge with nothing below: stay up here and watch them go.
@@ -85,7 +88,7 @@ func _process(dt: float) -> void:
 	_pivot.x = goal.x
 	_pivot.z = goal.z
 	_pivot.y = lerpf(_pivot.y, goal.y, 1.0 - exp(-dt * 14.0))
-	if _pivot.distance_to(goal) > 6.0:
+	if who.noclip or _pivot.distance_to(goal) > 6.0:
 		_pivot = goal
 	var yaw := who.pad.intent.yaw if who.pad else who.intent.yaw
 	var pitch := who.pad.intent.pitch if who.pad else who.intent.pitch
@@ -98,7 +101,8 @@ func _process(dt: float) -> void:
 	ball.radius = 0.24
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = ball
-	q.collision_mask = 1
+	q.collision_mask = 0 if who.noclip else 1
+	cam.far = 900.0 if who.noclip else 260.0
 	q.transform.origin = _pivot
 	q.motion = side
 	side *= space.cast_motion(q)[0]
@@ -115,6 +119,9 @@ func _process(dt: float) -> void:
 	if who.state != Fighter.S.DEAD and drop > 5.0:
 		var down := cam.global_transform.looking_at(pos, Vector3.UP).basis if Vector2(pos.x - cam.global_position.x, pos.z - cam.global_position.z).length() > 0.5 else cam.global_transform.basis
 		cam.global_transform.basis = cam.global_transform.basis.orthonormalized().slerp(down.orthonormalized(), clampf((drop - 5.0) / 5.0, 0.0, 1.0))
+	if who.state == Fighter.S.DEAD and who.velocity.length() > Fx.ORBIT and pos.distance_to(cam.global_position) > 1.0: # Watch yourself go.
+		var bye := cam.global_transform.looking_at(pos, Vector3.UP).basis
+		cam.global_transform.basis = cam.global_transform.basis.orthonormalized().slerp(bye.orthonormalized(), smoothstep(2.0, 45.0, pos.distance_to(cam.global_position)))
 	cam.rotation += Vector3(jitter.x * 0.045, jitter.y * 0.045, jitter.z * 0.06)
 	var fast := Vector2(who.velocity.x, who.velocity.z).length()
 	_fov = lerpf(_fov, 74.0 + clampf(fast - 9.0, 0.0, 16.0) * 0.8, 1.0 - exp(-dt * 7.0))

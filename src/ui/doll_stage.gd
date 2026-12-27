@@ -6,6 +6,7 @@ var port := SubViewport.new()
 var cam := Camera3D.new()
 var dolls: Array[Doll] = []
 var _want := ""
+var _alt := 0
 var _wait := 0.0
 var _loading := ""
 var _t := 0.0
@@ -73,14 +74,15 @@ func add_doll(at := Vector3.ZERO, yaw := 0.0) -> Doll:
 
 
 ## One big fighter, swapped smoothly while somebody browses: loads in the background.
-func browse(id: String) -> void:
+func browse(id: String, alt := 0) -> void:
 	if dolls.is_empty():
 		pedestal(Vector3.ZERO, 0.95, 0.5, Look.PINK)
 		add_doll()
 		_sway = true
-	if id == _want:
+	if id == _want and alt == _alt:
 		return
 	_want = id
+	_alt = alt
 	_wait = 0.09
 	if id == "random":
 		dolls[0].clear()
@@ -117,7 +119,7 @@ func _process(dt: float) -> void:
 
 func _put() -> void:
 	var d := dolls[0]
-	if d.show_fighter(_want):
+	if d.show_fighter(_want, _alt):
 		frame_up(d.def.height)
 		d.pose()
 

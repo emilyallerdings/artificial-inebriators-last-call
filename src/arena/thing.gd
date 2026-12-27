@@ -49,7 +49,7 @@ func setup(c: Cast, key_: String, o_: Dictionary) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if _over:
+	if _over or (is_instance_valid(cast.f) and cast.f.flag("stopped")):
 		return
 	age += dt
 	life -= dt

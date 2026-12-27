@@ -311,16 +311,19 @@ func _views() -> Array:
 # --- Moments every fight has -----------------------------------------------------------------------------------------
 
 func hit(v: Fighter, a: Fighter, h: Dictionary) -> void:
+	if h.get("q", false) and not h.l:
+		return
 	var color := a.def.color if a else Color("ffd27a")
 	var dir: Vector3 = (h.k as Vector3).normalized() if (h.k as Vector3).length() > 0.1 else Vector3.UP
 	var at := v.center() - dir * v.radius() * 0.8
-	var big: bool = h.l
+	var big: bool = h.l or h.get("g", false)
 	if h.d > 0.5:
 		sparks(at, dir, color, 22 if big else 9, 17.0 if big else 10.0)
 		burst(at, {"count": 1, "speed": 0.0, "color": _hot(color.lerp(Color.WHITE, 0.3), 1.1), "size": 2.4 if big else 1.1, "life": 0.09, "gravity": 0.0})
 		light(at, color, 7.0 if big else 2.5, 7.0 if big else 4.0, 0.16)
 	if big:
-		ring(at, 2.4, color, 0.28, dir)
+		if h.get("t", "") != "quake": # The ground did it, not a flash of light.
+			ring(at, 2.4, color, 0.28, dir)
 		dust(v.global_position, 12)
 	Sfx.at(h.snd if h.has("snd") else ("punch_heavy" if big else "punch"), at, 0.0 if big else -4.0)
 	if big:
@@ -356,11 +359,51 @@ func knockout(v: Fighter, how: String) -> void:
 		light(at + Vector3.UP * 3.0, c, 16.0, 22.0, 0.7)
 		v.visible = false
 		return
+	if how == "heart": # Nothing is left of them.
+		v.visible = false
+		return
 	light(at, c, 12.0, 14.0, 0.4)
+	if v.velocity.length() > ORBIT:
+		_into_orbit(v, c)
+		return
 	get_tree().create_timer(0.85).timeout.connect(func() -> void:
 		if is_instance_valid(v) and v.state == Fighter.S.DEAD:
 			explosion(v.center(), 2.2, c)
 			v.visible = false)
+
+
+const ORBIT := 80.0 ## m/s. Nothing else throws anybody this hard.
+
+
+## Off over the horizon: a trail of smoke, and mostly fire, while they get smaller and smaller, then only a twinkle in the sky.
+func _into_orbit(v: Fighter, c: Color) -> void:
+	Sfx.at("launch", v.center(), 4.0, 0.6)
+	word("SENT", v.center() + Vector3.UP * 1.5, c, 2.2, 1.2)
+	var by := v.arena.by_seat(v.last_hit_by)
+	var fire := by == null or by.def.orbit_fire
+	if fire:
+		explosion(v.center(), 5.0, Color("ffb03a"))
+	for i in 36:
+		await get_tree().create_timer(0.05).timeout
+		if not is_instance_valid(v) or v.state != Fighter.S.DEAD:
+			return
+		var big := 1.0 + i * 0.3 # Still to be seen from far away.
+		var back := -v.velocity.normalized()
+		if fire:
+			burst(v.center() + back * (1.5 + 0.5 * big), {"count": 6, "dir": back, "spread": 14.0, "speed": 9.0, "color": Color(2.4, 1.2, 0.35), "size": 0.5 * big, "life": 0.9, "gravity": 0.0})
+			smoke(v.center() + back * (2.0 + 0.6 * big), 0.5 * big, Color(0.9, 0.86, 0.82, 0.6), 5, 2.0)
+		else: # Only a thin wisp.
+			smoke(v.center() + back * (1.0 + 0.3 * big), 0.2 * big, Color(0.9, 0.88, 0.86, 0.26), 3, 1.0)
+	var at := v.center()
+	v.visible = false
+	Sfx.at("star", at, 6.0)
+	for w: Variant in _views(): # Heard by everybody, however far off it is.
+		if w is Node and w.get("cam") is Camera3D:
+			Sfx.at("star", (w.cam as Camera3D).global_position + Vector3.UP * 2.0, -4.0)
+	for turned: float in [0.0, PI * 0.25]:
+		for i in 2:
+			var way := Vector3.UP.rotated(Vector3.FORWARD, turned + i * PI * 0.5) * (9.0 if turned == 0.0 else 4.5)
+			beam(at - way, at + way, Color.WHITE, 0.45, 0.45)
 
 
 func arrive(at: Vector3, color: Color) -> void:
@@ -371,7 +414,8 @@ func arrive(at: Vector3, color: Color) -> void:
 func ult_burst(f: Fighter) -> void:
 	var c := f.def.color
 	light(f.center(), c, 14.0, 14.0, 0.6)
-	ring(f.global_position + Vector3.UP * 0.15, 5.0, c, 0.5)
+	if f.def.ult_ring:
+		ring(f.global_position + Vector3.UP * 0.15, 5.0, c, 0.5)
 	burst(f.global_position, {"count": 50, "dir": Vector3.UP, "spread": 24.0, "speed": 11.0, "color": _hot(c, 3.0), "size": 0.1, "life": 0.8, "gravity": 2.0, "box": 0.9})
 	for w: Variant in _views():
 		w.shake_at(f.center(), 0.4)

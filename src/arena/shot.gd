@@ -3,9 +3,11 @@ extends Node3D
 ## Something flying. Every machine flies its own copy; only the shooter's machine decides what it hits.
 ## Fields: dmg, knock, lift, stun, buff, tag, word, sound (as for hits, see Cast), plus
 ##   speed, gravity, radius (how near counts), life (s), pierce (goes through people), bounces, homing (degrees a second),
-##   look ("bolt", "orb", "ball", or a model name in assets/weapons), color, scale, spin (degrees a second), trail (true),
+##   made (callable that returns a ready Node3D, instead of look), look ("bolt", "orb", "ball", or a model name in assets/weapons), color, scale, spin (degrees a second), trail (true),
 ##   spread (degrees), from (Vector3), dir (Vector3), blast ({radius, dmg, knock...} when it ends), stick (stays where it lands
-##   until its life ends), ghost (goes through walls), bat (can be hit back), on_end (callable: cast, position), on_tick.
+##   until its life ends), fuse (s: sticks to whatever it touches, people too, goes along with them, and ends that long afterwards;
+##   on_stick: callable: shot, the fighter it sticks to or null), bores (with fuse: flies at people's heads and goes inside; walls
+##   stop it), ghost (goes through walls), bat (can be hit back), on_end (callable: cast, position), on_tick.
 
 var cast: Cast
 var key := ""
@@ -14,10 +16,14 @@ var owner_f: Fighter
 var velocity := Vector3.ZERO
 var life := 2.0
 var stuck := false
+var host: Node3D ## What it sticks to, if that can move.
 var _bounces := 0
 var _hits := {}
 var _over := false
 var _flown := 0.0
+var _look: Node3D
+var _spot := Vector3.ZERO ## Where it sits on the host.
+var _noises: Array[AudioStreamPlayer3D] = []
 
 
 func launch(c: Cast, key_: String, o_: Dictionary) -> void:
@@ -42,12 +48,21 @@ func launch(c: Cast, key_: String, o_: Dictionary) -> void:
 	var w := c.arena.ray(owner_f.center(), from)
 	if not w.is_empty():
 		position = w.position + w.normal * 0.1
-	add_child(ShotLook.make(o.get("look", "bolt"), o.get("color", owner_f.def.color), o.get("scale", 1.0), o.get("trail", true)))
+	_look = ShotLook.wrap(o.made.call(), o.get("color", owner_f.def.color), o.get("scale", 1.0), o.get("trail", true)) if o.has("made") else ShotLook.make(o.get("look", "bolt"), o.get("color", owner_f.def.color), o.get("scale", 1.0), o.get("trail", true))
+	add_child(_look)
 	_point()
 
 
 func _physics_process(dt: float) -> void:
 	if _over:
+		return
+	var still := is_instance_valid(owner_f) and owner_f.flag("stopped") # Hangs in the air while time stands still.
+	for p in _noises:
+		if is_instance_valid(p):
+			p.stream_paused = still
+	if is_instance_valid(host):
+		global_position = host.global_transform * _spot
+	if still:
 		return
 	life -= dt
 	if life <= 0.0:
@@ -60,7 +75,7 @@ func _physics_process(dt: float) -> void:
 	velocity.y -= o.get("gravity", 0.0) * dt
 	var home: float = o.get("homing", 0.0)
 	if home > 0.0 and is_instance_valid(cast.target) and cast.target.alive():
-		var want := (cast.target.center() - global_position).normalized()
+		var want := ((cast.target.head_point() if o.get("bores", false) else cast.target.center()) - global_position).normalized()
 		var have := velocity.normalized()
 		var angle := have.angle_to(want)
 		if angle > 0.001:
@@ -73,14 +88,20 @@ func _physics_process(dt: float) -> void:
 		to = wall.position
 	if owner_f.is_local:
 		_touch(from, to)
-		if _over:
+		if _over or stuck:
 			return
 	global_position = to
 	var spin: float = o.get("spin", 0.0)
 	if spin != 0.0:
 		get_child(0).rotate_object_local(Vector3.RIGHT, deg_to_rad(spin) * dt)
 	if not wall.is_empty():
-		if o.get("stick", false):
+		if o.has("fuse") and not o.get("bores", false):
+			stuck = true # Everybody else waits here for the owner's word.
+			global_position = wall.position + wall.normal * 0.08
+			life = float(o.fuse) + 1.0
+			if owner_f.is_local:
+				cast.arena.stick_shot.rpc(key, "", global_position, wall.normal)
+		elif o.get("stick", false):
 			stuck = true
 			global_position = wall.position + wall.normal * 0.08
 			cast.arena.fx.sparks(global_position, wall.normal, o.get("color", owner_f.def.color), 6)
@@ -109,19 +130,118 @@ func _touch(from: Vector3, to: Vector3) -> void:
 			if v.dodging():
 				cast.arena.near_miss(v)
 			continue
+		if v.flag("parry") and o.has("dmg") and not o.has("fuse"): # Back where it came from.
+			cast.arena.bat_shot.rpc(key, v.seat, owner_f.center() - v.center())
+			return
 		if o.has("dmg"):
 			var h := o.duplicate()
 			h.dir = velocity
 			h.melee = false
 			var far := clampf((_flown - 25.0) / 25.0, 0.0, 0.6)
 			h.dmg = float(o.dmg) * (1.0 - far)
-			cast.arena.report_hit(owner_f, v, h, velocity)
+			cast.arena.report_hit(owner_f, v, h, velocity, cast.slot)
 			cast.landed += 1
+		if o.has("fuse"):
+			var out := near[0] - near[1]
+			out = out.normalized() if out.length() > 0.05 else -velocity.normalized()
+			var spot := near[1] + out * v.radius() * 0.8
+			if o.get("bores", false):
+				spot = v.head_point()
+				out = -velocity.normalized()
+			cast.arena.stick_shot.rpc(key, "f%d" % v.seat, v.body.turner.global_transform.affine_inverse() * spot, out)
+			return
 		if not o.get("pierce", false):
 			cast.arena.end_shot.rpc(key, near[0], -velocity.normalized())
 			return
+	if o.has("fuse") and not o.get("bores", false):
+		var what := cast.arena.touching(to, r, owner_f)
+		if what != "":
+			var node := cast.arena.named(what)
+			var way := (to - node.global_position).normalized()
+			cast.arena.stick_shot.rpc(key, what, node.global_transform.affine_inverse() * (node.global_position + way * minf(to.distance_to(node.global_position), 0.45)), way)
+		return
 	if cast.arena.whack(owner_f, to, r + 0.3, {"dmg": o.get("dmg", 0.0), "dir": velocity, "from_shot": true}) and not o.get("pierce", false):
 		cast.arena.end_shot.rpc(key, to, -velocity.normalized())
+
+
+const LIMBS: Array[String] = ["DEF-head", "DEF-spine.003", "DEF-spine.001", "DEF-upper_arm.L", "DEF-upper_arm.R", "DEF-thigh.L", "DEF-thigh.R", "DEF-shin.L", "DEF-shin.R"]
+
+
+## Every machine, when the owner says what it sticks to. `at` is seen from `what`; from the world for a wall or a floor.
+func cling(what: String, at: Vector3, out: Vector3) -> void:
+	if _over:
+		return
+	stuck = true
+	life = o.fuse
+	velocity = Vector3.ZERO
+	var v: Fighter = null
+	if what == "":
+		global_position = at
+	else:
+		host = cast.arena.named(what)
+		if host == null:
+			return
+		if host is Fighter:
+			v = host
+			at = v.body.turner.global_transform * at
+			host = _limb(v, at)
+		else:
+			at = host.global_transform * at
+		global_position = at
+		_spot = host.global_transform.affine_inverse() * at
+		_look.reparent(host) # Moves along with every step, not just every tick.
+		if o.get("bores", false):
+			set_meta("way_in", out)
+			var tw := _look.create_tween().set_parallel()
+			tw.tween_property(_look, "position", _spot, 0.16)
+			tw.tween_property(_look, "scale", _look.scale * 0.5, 0.22)
+		else:
+			_look.global_position = at
+	cast.arena.fx.sparks(at, out, o.get("color", owner_f.def.color), 8)
+	if o.has("on_stick"):
+		o.on_stick.call(self, v)
+
+
+## The part of somebody's body nearest to a point.
+static func _limb(v: Fighter, at: Vector3) -> Node3D:
+	if v.body.poser == null:
+		return v.body.turner
+	var sk := v.body.poser.sk
+	var best := ""
+	var near := INF
+	for b in LIMBS:
+		var i := v.body.poser._find(b)
+		if i >= 0:
+			var d := (sk.global_transform * sk.get_bone_global_pose(i).origin).distance_to(at)
+			if d < near:
+				near = d
+				best = b
+	return v.body.socket(best) if best != "" else v.body.turner
+
+
+## A sound that goes along with it, exactly as it was recorded, and stops with it.
+func sound(event: String, db := 0.0) -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = Sfx.clip(event)
+	p.bus = &"Sfx"
+	p.unit_size = 14.0
+	p.max_distance = 90.0
+	p.volume_db = db
+	add_child(p)
+	p.play()
+	_noises.append(p)
+
+
+func hush() -> void:
+	for p in _noises:
+		if is_instance_valid(p):
+			p.queue_free()
+	_noises.clear()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_look) and _look.get_parent() != self:
+		_look.queue_free()
 
 
 func end(at: Vector3, normal: Vector3) -> void:
@@ -136,6 +256,10 @@ func end(at: Vector3, normal: Vector3) -> void:
 		b.melee = false
 		cast.arena.fx.explosion(b.at, b.get("radius", 3.0), o.get("color", owner_f.def.color))
 		Sfx.at(b.get("sound", "explosion"), at)
+		if stuck and owner_f.is_local and is_instance_valid(host): # Nobody rolls away from what sticks to them.
+			for v in cast.arena.enemies(owner_f):
+				if v.is_ancestor_of(host) and v.dodging():
+					v.dodge_t = 0.0
 		cast.blast(b)
 	else:
 		cast.arena.fx.sparks(at, normal, o.get("color", owner_f.def.color), 7)

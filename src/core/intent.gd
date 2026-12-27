@@ -9,6 +9,10 @@ const ULT := 8
 const JUMP := 16
 const DODGE := 32
 const TAUNT := 64
+const POWER := 128
+const GADGET := 256
+## The button of each move slot: string, special, trick, ultimate, power, gadget.
+const SLOTS: Array[int] = [ATTACK, SPECIAL, TRICK, ULT, POWER, GADGET]
 
 var move := Vector3.ZERO ## World direction on the floor, length 0-1.
 var yaw := 0.0

@@ -9,7 +9,7 @@ var _holder: Fighter
 var _clips: Array = []
 
 
-func show_fighter(id_: String) -> bool:
+func show_fighter(id_: String, alt := 0) -> bool:
 	clear()
 	def = Game.def(id_)
 	if def == null:
@@ -23,7 +23,8 @@ func show_fighter(id_: String) -> bool:
 	_holder.def = def
 	_holder.body = body
 	def.dress(_holder, body)
-	for m: Move in [def.special, def.ult, def.trick]:
+	body.wear(alt)
+	for m: Move in [def.special, def.ult, def.trick, def.power, def.gadget]:
 		if m and m.anim and not m.anim.loop:
 			_clips.append(m.anim)
 	for m in def.attack:

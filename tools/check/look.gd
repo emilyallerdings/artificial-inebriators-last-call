@@ -20,6 +20,8 @@ func _ready() -> void:
 		var b := Body.new()
 		add_child(b)
 		b.setup(d)
+		for n: Node3D in b.model.find_children("Mystic*", "MeshInstance3D", true, false): # The PK'er's second outfit.
+			n.visible = false
 		b.position = Vector3((i - (ids.size() - 1) * 0.5) * 1.7, -0.6, 1.0)
 		bodies.append(b)
 	var c := Camera3D.new()

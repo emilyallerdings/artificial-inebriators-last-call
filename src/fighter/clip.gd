@@ -16,6 +16,8 @@ extends RefCounted
 ##   leg_l, leg_r   : swing forward +, spread +, turn out +
 ##   shin_l, shin_r : knee bend +            foot_l, foot_r : toes down +
 ##   fist_l, fist_r : x = 0 open hand, 1 closed fist
+##   two_l, two_r   : x = 1 stretches the first two fingers out of the fist
+##   jaw            : opens + (only bodies with a DEF-jaw)
 ## Arms swing before they spread: arm_r (90, 0, 0) points straight ahead, (180, 0, 0) straight up.
 
 var length := 0.4

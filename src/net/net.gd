@@ -14,7 +14,7 @@ signal said(text: String) ## One line worth showing.
 enum Link { ALONE, LAN, STEAM }
 
 const GAME := "artificial-inebriators-last-call"
-const PROTOCOL := 1 ## Raise when messages change in a way older builds don't understand.
+const PROTOCOL := 2 ## Raise when messages change in a way older builds don't understand.
 const PORT := 24570
 const PLACES := 8
 const PER_MACHINE := 4
@@ -26,6 +26,7 @@ var seats: Array[Dictionary] = [] ## Always eight; empty ones have kind EMPTY.
 var rules := {}
 var playing := false ## From the start of loading until everybody is back at the table.
 var fighting := false ## Everybody has loaded.
+var watching := false ## The person at this table gave their seat to a computer player and only looks on.
 var busy := "" ## Connecting: what is happening right now.
 var steam := SteamLink.new()
 var my_devices: Array[int] = [Pad.KBM] ## Who sits down from this machine when joining.
@@ -343,6 +344,7 @@ func _nobody() -> Dictionary:
 
 
 func clear_table() -> void:
+	watching = false
 	seats.clear()
 	for i in PLACES:
 		seats.append(_nobody())
@@ -387,10 +389,27 @@ func set_level(i: int, level: int) -> void:
 		_send_table()
 
 
-func add_bot(i: int, fighter := "random", level := 1) -> void:
+func add_bot(i: int, fighter := "random", level := Game.USUAL_LEVEL) -> void:
 	if is_host() and seats[i].kind == Game.Kind.EMPTY:
 		seats[i] = Game.seat(Game.Kind.BOT, fighter, {"level": level, "team": _smaller_team()})
 		_send_table()
+
+
+## Host: a computer player takes over somebody's seat at this machine, with the same fighter.
+func make_cpu(i: int) -> void:
+	if is_host() and not playing and mine(i):
+		seats[i] = Game.seat(Game.Kind.BOT, seats[i].fighter, {"level": Game.USUAL_LEVEL, "team": seats[i].team})
+		watching = true
+		_send_table()
+
+
+## Host: and the other way round.
+func make_player(i: int, device: int) -> void:
+	if not is_host() or playing or seats[i].kind != Game.Kind.BOT or seat_of(device) >= 0 or _here(me()) >= PER_MACHINE:
+		return
+	seats[i] = Game.seat(Game.Kind.HUMAN, seats[i].fighter, {"peer": me(), "device": device, "name": _called(me(), my_name()), "team": seats[i].team})
+	watching = false
+	_send_table()
 
 
 func set_rule(key: String, value: Variant) -> void:
@@ -420,14 +439,29 @@ func _ask(what: String, a: Variant, b: Variant, who: String) -> void:
 		_do(multiplayer.get_remote_sender_id(), what, a, b, who)
 
 
+## How many people play at one machine.
+func _here(peer: int) -> int:
+	return seats.filter(func(s: Dictionary) -> bool: return s.kind == Game.Kind.HUMAN and s.peer == peer).size()
+
+
+## The name on the seat of the next person at a machine.
+func _called(peer: int, who: String) -> String:
+	var clean := who.strip_edges().left(18).strip_escapes()
+	if clean == "":
+		clean = "Player"
+	var here := _here(peer)
+	if here > 0 or (peer == 1 and alone() and clean == "Player"):
+		clean = "%s %d" % [clean.left(15), here + 1]
+	return clean
+
+
 func _do(peer: int, what: String, a: Variant, b: Variant, who: String) -> void:
 	if not a is int or playing:
 		return
 	if what == "sit":
 		if a < Pad.KBM or a > 15 or seat_of(a, peer) >= 0:
 			return
-		var here := seats.filter(func(s: Dictionary) -> bool: return s.kind == Game.Kind.HUMAN and s.peer == peer).size()
-		if here >= PER_MACHINE:
+		if _here(peer) >= PER_MACHINE:
 			return
 		# The first free chair, or else a bot's.
 		var at := -1
@@ -439,13 +473,9 @@ func _do(peer: int, what: String, a: Variant, b: Variant, who: String) -> void:
 				at = i
 		if at < 0:
 			return
-		var clean := who.strip_edges().left(18).strip_escapes()
-		if clean == "":
-			clean = "Player"
-		if here > 0 or (peer == 1 and alone() and clean == "Player"):
-			clean = "%s %d" % [clean.left(15), here + 1]
-		var team := _smaller_team()
-		seats[at] = Game.seat(Game.Kind.HUMAN, _known(b), {"peer": peer, "device": a, "name": clean, "team": team})
+		seats[at] = Game.seat(Game.Kind.HUMAN, _known(b), {"peer": peer, "device": a, "name": _called(peer, who), "team": _smaller_team()})
+		if peer == 1:
+			watching = false
 	else:
 		if a < 0 or a >= PLACES:
 			return
@@ -580,7 +610,7 @@ func _replace(i: int) -> void:
 	if Arena.current:
 		Arena.current.take_over(i)
 	else:
-		Game.seats[i].merge({"kind": Game.Kind.BOT, "peer": 1, "level": 1}, true)
+		Game.seats[i].merge({"kind": Game.Kind.BOT, "peer": 1, "level": Game.USUAL_LEVEL}, true)
 
 
 ## Host: everybody back to the table.

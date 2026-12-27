@@ -1,6 +1,6 @@
 extends Node
 ## Plays a match with bots and writes what happened, with pictures if asked.
-##   --seats=a,b,c  --map=id  --views=1..4  --time=seconds  --shots=frame,frame  --out=folder  --speed=N  --look (posed camera)
+##   --seats=a,b,c  --map=id  --views=1..4  --time=seconds  --shots=frame,frame  --out=folder  --speed=N  --level=0..7 (Game.LEVELS; or one for each seat: 4,4,3)  --look (posed camera)
 
 var arena: Arena
 var frame := 0
@@ -14,12 +14,13 @@ func _ready() -> void:
 	Game.rules.map = a.get("map", "last_call")
 	Game.rules.minutes = float(a.get("time", "60")) / 60.0
 	Game.seats.clear()
+	var levels := str(a.get("level", Game.USUAL_LEVEL)).split(",")
 	for id: String in str(a.get("seats", "jotaro,jotaro,jotaro,jotaro")).split(","):
 		if id != "random" and Game.def(id) == null:
 			printerr("ERROR: there is no fighter called ", id)
 			get_tree().quit(1)
 			return
-		Game.seats.append(Game.seat(Game.Kind.BOT, id, {"level": 1}))
+		Game.seats.append(Game.seat(Game.Kind.BOT, id, {"level": int(levels[Game.seats.size() % levels.size()])}))
 	for s in str(a.get("shots", "")).split(",", false):
 		shots.append(int(s))
 	Engine.time_scale = float(a.get("speed", "1"))
@@ -30,7 +31,7 @@ func _ready() -> void:
 	arena.knocked_out.connect(func(v: Fighter, by: Fighter, how: String) -> void:
 		kos.append([snappedf(arena.clock, 0.1), by.def.id if by else "-", v.def.id, how]))
 	arena.finished.connect(func(r: Array) -> void:
-		print("RESULT ", JSON.stringify({"map": Game.rules.map, "kos": kos, "order": r.map(func(x: Dictionary) -> Array: return [Game.seats[x.seat].fighter, x.score, x.falls, snappedf(x.damage, 1)])}))
+		print("RESULT ", JSON.stringify({"map": Game.rules.map, "kos": kos, "order": r.map(func(x: Dictionary) -> Array: return ["%s L%d" % [Game.seats[x.seat].fighter, Game.seats[x.seat].level], x.score, x.falls, snappedf(x.damage, 1)])}))
 		get_tree().quit())
 	var n := int(a.get("views", "1"))
 	if DisplayServer.get_name() != "headless":
@@ -60,7 +61,7 @@ func _ready() -> void:
 ## Drill: seat 0 uses one move whenever it can, everybody else stands still in front of it.
 func _drill() -> void:
 	var what: PackedStringArray = str(Game.args.drill).split(":")
-	var slot := ["attack", "special", "trick", "ult"].find(what[1] if what.size() > 1 else "attack")
+	var slot := ["attack", "special", "trick", "ult", "power", "gadget"].find(what[1] if what.size() > 1 else "attack")
 	var me := arena.fighters[0]
 	var at := arena.map.drink_spots[0]
 	for i in range(1, arena.fighters.size()):
@@ -76,7 +77,7 @@ func _drill() -> void:
 		me.intent.pitch = -0.05
 		if slot == 3:
 			me.ult = maxf(me.ult, 100.0) if me.cast == null else me.ult
-		var bit: int = [Intent.ATTACK, Intent.SPECIAL, Intent.TRICK, Intent.ULT][slot]
+		var bit: int = Intent.SLOTS[slot]
 		me.intent.set_buttons(bit if frame % 50 < int(Game.args.get("hold", "4")) else 0)
 
 

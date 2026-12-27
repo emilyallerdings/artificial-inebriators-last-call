@@ -14,12 +14,23 @@ var color := Color("ffb03a") ## Accent for effects and interface.
 var height := 1.8
 var radius := 0.42
 var speed := 8.5
+var ult_time := Fighter.ULT_TIME ## Seconds until the ultimate is full.
 var stance := {} ## Changes to Body.STANCE
 var gait := {} ## Changes to Body.GAIT
+var orbit_fire := true ## Whoever they knock out of the map (see "orbit" in Cast) burns on the way. Otherwise only smoke.
+var ult_ring := true ## The coloured ring on the floor when the ultimate starts. Off: it brings a look of its own.
+var placeholder := false ## No model yet: Body shows a plain capsule in the accent colour.
 var attack: Array[Move] = [] ## The string: pressed again in time, the next one follows.
 var special: Move
 var trick: Move
+var power: Move
+var gadget: Move
 var ult: Move
+
+
+## Whether they have to get close to hit anybody with the basic attack.
+func melee() -> bool:
+	return role != "Shooter" and not attack.is_empty() and attack[0].reach < 6.5
 
 
 func setup() -> void:
@@ -37,6 +48,8 @@ func pick(_f: Fighter, slot: int, step: int) -> Move:
 		0: return attack[step % attack.size()] if not attack.is_empty() else null
 		1: return special
 		2: return trick
+		4: return power
+		5: return gadget
 	return ult
 
 
@@ -55,9 +68,45 @@ func on_hit(_f: Fighter, _victim: Fighter, _tag: String) -> void:
 	pass
 
 
+## Every machine, when the fighter's owner says so with Arena.tell: something that has to be in the same place for everybody.
+func told(_f: Fighter, _what: String, _a: Vector3, _b: Vector3) -> void:
+	pass
+
+
 ## Every machine, when this fighter is hit.
 func on_hurt(_f: Fighter, _by: Fighter, _dmg: float) -> void:
 	pass
+
+
+## Every machine, once a hit on this fighter has done its work. h: the hit as the host decided it (d damage, k knock, l launches, a who).
+func took(_f: Fighter, _h: Dictionary) -> void:
+	pass
+
+
+## The host, when this fighter is about to be knocked out. True: not yet; "last_stand" is told to every machine (see told), and from then on
+## a buff with "deathless" keeps them going until their own script calls Arena.expire.
+func last_stand(_f: Fighter) -> bool:
+	return false
+
+
+## How far something of theirs has run up (heat, 0-1), for the interface. Below 0: nothing to show in this slot.
+func gauge(_f: Fighter, _slot: int) -> float:
+	return -1.0
+
+
+## Whether they have what a move needs besides its cooldown (see pool). False: the button does nothing yet and shows it.
+func ready(_f: Fighter, _slot: int) -> bool:
+	return true
+
+
+## Something they carry that fills and empties, for the interface: [name, 0-1, colour]. Empty: nothing.
+func pool(_f: Fighter) -> Array:
+	return []
+
+
+## Buttons a computer player should hold down as well right now (Intent bits).
+func bot_holds(_f: Fighter) -> int:
+	return 0
 
 
 func max_health() -> float:

@@ -41,7 +41,8 @@ var views: Array = []
 
 var _cast_id := 0
 var _back := {} ## seat -> seconds until it returns (host)
-var _chain := {} ## seat -> [hits, last time] (host)
+var _steady := {} ## seat -> until when nothing staggers them again (host)
+var _kept := {} ## seat -> the hits that wait for time to go on, added up (host)
 var _drink_wait := 9.0
 var _king_left := 20.0
 var _king_points := {}
@@ -139,6 +140,9 @@ func _host_tick(dt: float) -> void:
 		_second = 0.0
 		if multiplayer.get_peers().size() > 0:
 			sync_clock.rpc(clock, left)
+	for seat: int in _kept.keys():
+		if not by_seat(seat).flag("stopped"):
+			_let_go(seat)
 	for seat: int in _back.keys():
 		_back[seat] -= dt
 		if _back[seat] <= 0.0:
@@ -214,18 +218,24 @@ func aim_point(f: Fighter) -> Vector3:
 # --- Hits ------------------------------------------------------------------------------------------------------------
 
 ## From the machine that owns the attacker.
-func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3) -> void:
+## slot: the button of the move it comes from (see Intent.SLOTS), -1 for anything else.
+func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1) -> void:
 	var flat := Vector3(dir.x, 0, dir.z)
 	flat = flat.normalized() if flat.length() > 0.05 else -a.global_basis.z
 	var lift: float = o.get("lift", 0.38)
 	var knock: float = float(o.get("knock", 3.0)) * a.stat("knock")
 	var h := {
 		"a": a.seat, "v": v.seat, "d": float(o.get("dmg", 5.0)) * a.stat("damage"), "k": (flat * (1.0 - lift * 0.5) + Vector3.UP * lift).normalized() * knock,
-		"st": float(o.get("stun", 0.24)), "melee": o.get("melee", true),
+		"st": float(o.get("stun", 0.24)), "melee": o.get("melee", true), "n": slot,
+		"r": not o.get("melee", true) or a.global_position.distance_to(v.global_position) > 6.0,
 	}
-	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"]]:
+	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"], ["far", "far"], ["orbit", "o"], ["heal", "e"]]:
 		if o.has(pair[0]):
 			h[pair[1]] = o[pair[0]]
+	if o.get("fire", false) or (o.has("buff") and o.buff[0] == "burn"):
+		h.f = true
+	if o.get("quiet", false): # Only takes health: no flinch, no bang.
+		h.q = true
 	if host():
 		_judge(h)
 	else:
@@ -247,12 +257,19 @@ func _clean_hit(h: Dictionary) -> Dictionary:
 	if by_seat(h.a) == null or by_seat(h.v) == null or h.a == h.v or not (h.k as Vector3).is_finite():
 		return {}
 	var out := {"a": h.a, "v": h.v, "d": clampf(h.d, 0.0, 90.0), "k": (h.k as Vector3).limit_length(80.0), "st": clampf(h.st, 0.0, 3.0),
-		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true}
+		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true, "q": h.get("q", false) == true, "f": h.get("f", false) == true,
+		"n": clampi(h.n, -1, Intent.SLOTS.size() - 1) if h.get("n") is int else -1, "r": h.get("r", false) == true}
 	for key: String in ["t", "w", "snd"]:
 		if h.get(key) is String:
 			out[key] = (h[key] as String).left(60)
 	if _number(h.get("h")):
 		out.h = clampf(h.h, 0.0, 5.0)
+	if _number(h.get("far")):
+		out.far = clampf(h.far, 0.0, 60.0)
+	if _number(h.get("o")):
+		out.o = clampf(h.o, 0.0, 150.0)
+	if _number(h.get("e")):
+		out.e = clampf(h.e, 0.0, 40.0)
 	var b: Variant = h.get("b")
 	if b is Array and b.size() >= 2 and b[0] is String and _number(b[1]):
 		var fields: Dictionary = b[2] if b.size() > 2 and b[2] is Dictionary else {}
@@ -281,33 +298,57 @@ func _judge(h: Dictionary) -> void:
 	var v := by_seat(h.v)
 	if v == null or not v.alive() or v.safe > 0.0 or phase != Phase.FIGHT or not (h.k as Vector3).is_finite():
 		return
+	if h.get("f", false):
+		h.d *= v.stat("fire")
+	if v.flag("stopped"):
+		_keep(h)
+		return
+	if v.flag("parry") and h.a >= 0 and h.a != h.v and not (h.get("q", false) or h.has("kept") or h.get("t", "") == "parried" or h.get("how", "") == "map"):
+		_parry(h, v)
+		return
 	var d: float = h.d * v.stat("taken")
 	var knock: Vector3 = h.k
-	var launch := knock.length() >= 10.0
-	if h.get("fl", false) == false and h.a >= 0:
-		var c: Array = _chain.get(h.v, [0, -9.0])
-		c = [c[0] + 1 if clock - c[1] < 0.75 else 1, clock]
-		if c[0] >= 4 and not launch and h.get("h", 0.0) <= 0.0:
-			knock = knock.normalized() * 11.0 + Vector3.UP * 4.0
-			launch = true
-		if launch:
-			c = [0, -9.0]
-		_chain[h.v] = c
+	var weight := _weigh(h, v)
+	var launch := weight == Blow.LAUNCH
+	if v.ulting():
+		h.erase("h") # Nobody grabs somebody out of their ultimate.
 	var hp := maxf(v.health - d, 0.0)
+	if h.has("e") and hp > 0.0: # A hit that does them good.
+		hp = maxf(hp, minf(hp + float(h.e), v.def.max_health()))
+	if hp <= 0.0 and _denied(v, h.a): # Not dead yet, and nothing moves them.
+		hp = 1.0
+		knock = Vector3.ZERO
+		launch = false
 	var missing := 1.0 - hp / v.def.max_health()
+	if hp <= 0.0 and knock.length() >= 10.0: # The last blow: as far as it goes.
+		launch = true
 	if launch:
-		knock *= (1.0 + 1.2 * missing) / v.def.heft()
+		knock *= (1.0 + (1.2 if hp <= 0.0 else 0.8) * missing) / v.def.heft()
 		if hp <= 0.0:
 			knock = knock.normalized() * maxf(knock.length() * 1.35, 30.0)
-		knock = knock.limit_length(46.0)
+		knock = knock.limit_length(h.get("far", 46.0)) # "far": a move that may throw people harder than anything else.
 	elif hp <= 0.0:
 		knock = (knock.normalized() + Vector3.UP * 0.5).normalized() * 28.0
 		launch = true
+	if hp <= 0.0 and h.get("o", 0.0) > 0.0: # "orbit": whoever this kills is gone, up and away at this speed.
+		var away := Vector3(knock.x, 0, knock.z)
+		away = away.normalized() if away.length() > 0.5 else Vector3.ZERO
+		knock = (away + Vector3.UP * 1.1).normalized() * float(h.o)
+		launch = true
+	if weight == Blow.STAGGER and not launch:
+		if knock.length() >= 10.0:
+			h.g = true
+		if h.n != 3 and h.a >= 0:
+			_steady[h.v] = clock + h.st + STEADY
+		knock = knock.limit_length(SHOVE)
+	h.z = weight == Blow.LIGHT and not launch
 	h.d = d
 	h.hp = hp
 	h.k = knock
 	h.l = launch
 	h.s = clampf(0.035 + d * 0.0055, 0.03, 0.16) if h.get("melee", true) else 0.02
+	if h.get("q", false):
+		h.s = 0.0
 	if hp <= 0.0:
 		h.s = 0.2
 	if h.a >= 0:
@@ -315,6 +356,129 @@ func _judge(h: Dictionary) -> void:
 	apply_hit.rpc(h)
 	if hp <= 0.0:
 		_ko(h.v, h.a, knock, h.get("how", "hit"))
+
+
+enum Blow { LIGHT, STAGGER, LAUNCH }
+
+const LAUNCHES := 16.0 ## A special move with this much knock sends people flying. Ultimates, throws and the map need only 10.
+const SHOVE := 9.0 ## m/s: the most a stagger pushes.
+const STEADY := 0.8 ## Seconds after a stagger in which nothing staggers them again.
+
+
+## Host: how much a hit does to what somebody is doing. LIGHT: nothing, it only hurts. STAGGER: a short shove that ends light moves.
+## LAUNCH: off their feet. A blow that knocks somebody out always launches, whatever this says.
+func _weigh(h: Dictionary, v: Fighter) -> Blow:
+	var slot: int = h.get_or_add("n", -1)
+	var far: bool = h.get("r", not h.get("melee", true)) and h.get("how", "") != "map"
+	var knock := (h.k as Vector3).length()
+	if v.ulting():
+		return Blow.LIGHT
+	if v.state == Fighter.S.HELD: # Thrown.
+		return Blow.LAUNCH if knock >= 10.0 else Blow.STAGGER
+	if slot == 0: # Basic attacks never launch, and shots don't even make anybody flinch.
+		return Blow.LIGHT if far or knock < 10.0 or clock < _steady.get(h.v, 0.0) else Blow.STAGGER
+	if knock >= (LAUNCHES if slot > 0 and slot != 3 else 10.0):
+		return Blow.LAUNCH
+	if slot == 3:
+		return Blow.STAGGER
+	if knock < 10.0 and (far if slot < 0 else float(h.st) < 0.35): # Many small hits, unless a move is made to stun.
+		return Blow.LIGHT
+	return Blow.LIGHT if clock < _steady.get(h.v, 0.0) else Blow.STAGGER
+
+
+## Host: whether somebody refuses to be knocked out just now (see FighterDef.last_stand).
+func _denied(v: Fighter, by: int) -> bool:
+	if v.flag("deathless"):
+		return true
+	if phase != Phase.FIGHT or not v.def.last_stand(v):
+		return false
+	v.mem.killer = by
+	tell.rpc(v.seat, "last_stand", v.global_position, Vector3.ZERO)
+	return true
+
+
+## Host: the end of a last stand. It counts for whoever would have had the knockout in the first place.
+func expire(v: Fighter) -> void:
+	if host() and v.alive():
+		set_health.rpc(v.seat, 0.0)
+		_ko(v.seat, int(v.mem.get("killer", -1)), Vector3.UP * 4.0, "heart")
+
+
+## Host: a hit on somebody with "parry". It does nothing to them, and whoever sent it gets it back, harder than it came. What keeps
+## hitting (a beam, a puddle) is only answered now and then.
+func _parry(h: Dictionary, v: Fighter) -> void:
+	var a := by_seat(h.a)
+	var last: Dictionary = v.mem.get_or_add("parried", {})
+	if a == null or not a.alive() or clock - float(last.get(h.a, -9.0)) < 0.8:
+		return
+	last[h.a] = clock
+	var way := (a.global_position - v.global_position) * Vector3(1, 0, 1)
+	if way.length() < 0.2:
+		way = -(h.k as Vector3) * Vector3(1, 0, 1)
+	way = way.normalized() if way.length() > 0.05 else v.global_basis.z
+	_judge({"a": h.v, "v": h.a, "d": clampf(h.d * 1.2, 9.0, 60.0), "k": (way * 0.85 + Vector3.UP * 0.5).normalized() * maxf((h.k as Vector3).length() * 1.25, 21.0),
+		"st": 0.3, "melee": true, "fl": true, "t": "parried"})
+
+
+## Host: a hit on somebody time stands still for. Nothing happens to them yet; damage and knockback pile up.
+func _keep(h: Dictionary) -> void:
+	var k: Dictionary = _kept.get_or_add(h.v, {"d": 0.0, "way": Vector3.ZERO, "far": 0.0, "last": Vector3.UP, "st": 0.0, "by": {}, "a": -1})
+	var knock: Vector3 = h.k
+	k.d += h.d
+	k.way += knock
+	k.far += knock.length()
+	if knock.length() > 0.1:
+		k.last = knock.normalized()
+	k.st = maxf(k.st, h.st)
+	if h.a >= 0:
+		k.a = h.a
+		k.by[h.a] = float(k.by.get(h.a, 0.0)) + h.d
+	for key: String in ["b", "t", "w", "o"]: # Of these the last one counts.
+		if h.has(key):
+			k[key] = h[key]
+	show_kept.rpc(h.v, h.a, h.k, h.get("melee", true), h.get("fl", false))
+
+
+## Host: time goes on, and everything lands at once.
+func _let_go(seat: int) -> void:
+	var k: Dictionary = _kept[seat]
+	_kept.erase(seat)
+	# Blows from all sides don't cancel out: the strength adds up, and the sum of them gives the direction.
+	var way: Vector3 = k.way
+	var h := {"a": k.a, "v": seat, "d": k.d, "k": (way.normalized() if way.length() > 0.5 else k.last as Vector3) * float(k.far), "st": k.st, "melee": true, "fl": true, "kept": true}
+	for key: String in ["b", "t", "w", "o"]:
+		if k.has(key):
+			h[key] = k[key]
+	var before := dealt.duplicate()
+	_judge(h)
+	if k.a >= 0 and k.d > 0.0: # Everybody gets their own share of the damage.
+		var all: float = dealt[k.a] - before[k.a]
+		dealt[k.a] = before[k.a]
+		for a: int in k.by:
+			dealt[a] += all * float(k.by[a]) / float(k.d)
+
+
+## Host: hits that wait are dropped.
+func forget_kept() -> void:
+	_kept.clear()
+
+
+## A blow on somebody standing still in time: it is seen and heard, and that is all.
+@rpc("authority", "call_local", "reliable")
+func show_kept(seat: int, by: int, knock: Vector3, melee: bool, small: bool) -> void:
+	var v := by_seat(seat)
+	var a := by_seat(by)
+	if v == null:
+		return
+	var dir := knock.normalized() if knock.length() > 0.1 else Vector3.UP
+	var at := v.center() - dir * v.radius() * 0.8
+	fx.sparks(at, -dir, a.def.color if a else Color.WHITE, 5 if small else 12, 8.0)
+	v.body.flash(a.def.color if a else Color.WHITE, 0.7)
+	Sfx.at("punch", at, -8.0 if small else -4.0, 0.85)
+	if a and melee and a.cast:
+		a.freeze = maxf(a.freeze, 0.04)
+	for w: Variant in views:
+		w.shake_at(at, 0.03 if small else 0.12)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -366,7 +530,6 @@ func perfect(seat: int) -> void:
 	if v == null or v.mem.get("perfect_t", -9.0) > clock - 0.5:
 		return
 	v.mem.perfect_t = clock
-	v.gain_ult(12.0)
 	v.dodge_wait = 0.0
 	v.safe = maxf(v.safe, 0.35)
 	fx.perfect(v)
@@ -386,6 +549,8 @@ func _splat(seat: int, at: Vector3, n: Vector3, speed: float) -> void:
 	show_splat.rpc(seat, at, n, speed)
 	var by := v.last_hit_by if clock - v.last_hit_time < 6.0 else -1
 	var hp := maxf(v.health - 6.0, 0.0)
+	if hp <= 0.0 and _denied(v, by):
+		hp = 1.0
 	set_health.rpc(seat, hp)
 	if hp <= 0.0:
 		_ko(seat, by, n * 12.0 + Vector3.UP * 10.0, "wall")
@@ -419,7 +584,11 @@ func report_fall(f: Fighter) -> void:
 func _fell(seat: int) -> void:
 	var v := by_seat(seat)
 	if host() and _from(seat) and v.alive():
-		_ko(seat, v.last_hit_by if clock - v.last_hit_time < 6.0 else -1, Vector3.ZERO, "fall")
+		var by := v.last_hit_by if clock - v.last_hit_time < 6.0 else -1
+		if _denied(v, by): # Back up they come.
+			tell.rpc(seat, "back_up", _best_spawn(seat), Vector3.ZERO)
+			return
+		_ko(seat, by, Vector3.ZERO, "fall")
 
 
 func _ko(seat: int, by: int, vel: Vector3, how: String) -> void:
@@ -590,13 +759,13 @@ func states(all: PackedByteArray) -> void:
 
 ## A person left: from now on a bot on the host's machine plays that fighter. Called on every machine.
 func take_over(seat: int) -> void:
-	Game.seats[seat].merge({"kind": Game.Kind.BOT, "peer": 1, "level": 1}, true)
+	Game.seats[seat].merge({"kind": Game.Kind.BOT, "peer": 1, "level": Game.USUAL_LEVEL}, true)
 	var f := by_seat(seat)
 	if f == null or f.is_local or not host():
 		return
 	f.is_local = true
 	f.pad = null
-	f.bot = Bot.new(f, 1)
+	f.bot = Bot.new(f, Game.USUAL_LEVEL)
 
 
 func _owner_of(seat: int) -> int:
@@ -616,9 +785,16 @@ func sync_clock(clock_: float, left_: float) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func cast_move(seat: int, slot: int, step: int, pos: Vector3, yaw: float, pitch: float, target_seat: int, roll: int) -> void:
-	if not _from(seat) or slot < 0 or slot > 3 or step < 0 or not (pos.is_finite() and is_finite(yaw) and is_finite(pitch)):
+	if not _from(seat) or slot < 0 or slot >= Intent.SLOTS.size() or step < 0 or not (pos.is_finite() and is_finite(yaw) and is_finite(pitch)):
 		return
 	by_seat(seat).begin_cast(slot, step, pos, yaw, pitch, target_seat, roll, hash([seat, roll]))
+
+
+## From a fighter's owner to its script on every machine (FighterDef.told).
+@rpc("any_peer", "call_local", "reliable")
+func tell(seat: int, what: String, a: Vector3, b: Vector3) -> void:
+	if _from(seat) and a.is_finite() and b.is_finite():
+		by_seat(seat).def.told(by_seat(seat), what, a, b)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -642,6 +818,22 @@ func show_jump(seat: int, second: bool) -> void:
 	f.body.squash(0.28)
 	Sfx.at("jump", f.global_position, -9.0, 1.15 if second else 1.0)
 	fx.dust(f.global_position, 6)
+
+
+## Somebody stepped on a WarpPlate.
+@rpc("any_peer", "call_local", "reliable")
+func warp(seat: int, from: Vector3, to: Vector3) -> void:
+	if not _from(seat) or not from.is_finite() or not to.is_finite():
+		return
+	var f := by_seat(seat)
+	if not f.alive():
+		return
+	fx.ring(from + Vector3.UP * 0.1, 1.8, f.color())
+	fx.burst(from + Vector3.UP, {"count": 18, "speed": 5.0, "color": f.color(), "size": 0.14, "life": 0.5, "gravity": 0.0})
+	Sfx.at("dash", from, 0.0, 1.6)
+	f.warp(to)
+	fx.arrive(to, f.color())
+	Sfx.at("dash", to, 0.0, 1.3)
 
 
 @rpc("any_peer", "call_local", "unreliable")
@@ -668,9 +860,38 @@ func end_shot(key: String, at: Vector3, normal: Vector3) -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
+func stick_shot(key: String, what: String, at: Vector3, normal: Vector3) -> void:
+	if shots.has(key) and shots[key].o.has("fuse") and at.is_finite() and normal.is_finite() and _from(shots[key].owner_f.seat):
+		shots[key].cling(what, at, normal)
+
+
+## The loose prop or thing that a shot of radius r touches here, as a name that every machine understands. Empty if none.
+func touching(at: Vector3, r: float, by: Fighter) -> String:
+	for i in loose.size():
+		if loose[i].ready_to_fly() and loose[i].global_position.distance_to(at) < r + 0.55:
+			return "p%d" % i
+	for t: Thing in things.values():
+		if t.health > 0.0 and t.cast.f != by and t.global_position.distance_to(at) < r + 0.6:
+			return "t" + t.key
+	return ""
+
+
+func named(what: String) -> Node3D:
+	match what.left(1):
+		"f": return by_seat(what.substr(1).to_int())
+		"p":
+			var i := what.substr(1).to_int()
+			return loose[i] if i >= 0 and i < loose.size() else null
+		"t": return things.get(what.substr(1))
+	return null
+
+
+@rpc("any_peer", "call_local", "reliable")
 func bat_shot(key: String, seat: int, dir: Vector3) -> void:
-	if shots.has(key) and _from(seat) and dir.is_finite():
+	if shots.has(key) and by_seat(seat) and (_from(seat) or _from(shots[key].owner_f.seat)) and dir.is_finite():
 		shots[key].batted(by_seat(seat), dir)
+		if by_seat(seat).flag("parry"):
+			by_seat(seat).def.told(by_seat(seat), "bounced", shots[key].global_position, dir)
 		Sfx.at("metal_hit", shots[key].global_position)
 
 
@@ -710,8 +931,8 @@ func throw_prop(i: int, seat: int, dir: Vector3) -> void:
 var _nav: NavigationRegion3D
 
 
-func _bake_paths() -> void:
-	_nav = NavigationRegion3D.new()
+## Who the floor is worked out for: anybody, at any size.
+static func walking() -> NavigationMesh:
 	var m := NavigationMesh.new()
 	m.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	m.geometry_collision_mask = 1
@@ -722,14 +943,32 @@ func _bake_paths() -> void:
 	m.agent_max_slope = 48.0
 	m.cell_size = 0.25
 	m.cell_height = 0.25
+	return m
+
+
+func _bake_paths() -> void:
+	_nav = NavigationRegion3D.new()
+	var m := walking()
+	if map.paths != "":
+		m = load(map.paths)
 	_nav.navigation_mesh = m
 	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, 0.25)
 	NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map, 0.25)
 	add_child(_nav)
-	var src := NavigationMeshSourceGeometryData3D.new()
-	NavigationServer3D.parse_source_geometry_data(m, src, map)
-	NavigationServer3D.bake_from_source_geometry_data(m, src)
-	_nav.navigation_mesh = m
+	if map.paths == "":
+		var src := NavigationMeshSourceGeometryData3D.new()
+		NavigationServer3D.parse_source_geometry_data(m, src, map)
+		NavigationServer3D.bake_from_source_geometry_data(m, src)
+		_nav.navigation_mesh = m
+	if not map.ladders.is_empty():
+		NavigationServer3D.map_set_link_connection_radius(get_world_3d().navigation_map, 1.6)
+	for l in map.ladders:
+		if l.hang:
+			continue
+		var way := NavigationLink3D.new()
+		way.start_position = l.at
+		way.end_position = l.out
+		add_child(way)
 
 
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:

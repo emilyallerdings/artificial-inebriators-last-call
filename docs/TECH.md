@@ -36,11 +36,28 @@ Rules that keep online play right:
   Nodes made in `dress()` go in `f.set_meta()`.
 - `c.f.buff(id, secs, fields)` from a timeline runs on every machine, so it just works.
 - Moving other people only through hits (knock, `dir`, `hold`). Never set another fighter's position.
+- Guest fighters are themed on their source. They build on `src/roster/parts/guest.gd`: move shapes in `guest_arts.gd` (on top of `arts.gd`), objects made of shapes in `props.gd`. A shot can fly as any object: `{"made": Props.pizza}`.
+- Chains, cords and hooks with physics: `src/roster/parts/rope.gd` (looks only; each machine works out its own).
+- Demo: after a minute without input in the main menu (no other screen), `src/ui/menus.gd` starts four bots on a random map (`--demo=5` shortens the wait and also counts without focus). A key or button goes back; moving the mouse or a stick does not.
+- Only bots: "MAKE CPU" on a seat (`Net.make_cpu`), "PLAY" on a bot takes the seat back. `Split` then follows the bots; a click looks at the next one.
+- Attack showcase (title menu): `src/ui/showcase_screen.gd` (pickers), `showcase_stage.gd` (plays moves on `src/roster/sandbag.gd` in `src/maps/training_ring.gd`), `hit_splats.gd`. Neither the sandbag nor the ring is in the lists for matches. Check every attack: `-- --attacks --windowed --nosteam --out=folder [--only=id,id]`.
+- Two-handed guns: `LongGun.hold()` in `src/roster/parts/long_gun.gd`, with `stance = RIFLE`.
+- Buff flags anybody can use: `parry` (the host sends blows back, `Arena._parry`; shots turn round in `Shot._touch`), `limp` (with `parts/limp.gd`), `deathless`; numbers `wide` (fat), `nimble` (dodges, dashes), `fall` (top falling speed). A hit with `heal` gives health.
+- Last stand: `FighterDef.last_stand(f)` true on the host turns a knockout down and tells every machine "last_stand"; `Arena.expire(f)` ends it. See `epic_gamer.gd`.
+- The ground breaking: `parts/seismic.gd`, on floors and walls. Shaders `src/fx/shaders/quake*`, pictures from `tools/import/quake_textures.py`; it breaks into the
+  floor's own material (`_place()` leaves it on the collision shape as "looks"). Pictures of it: `tools/check/quake.tscn`.
+- Time standing still: `TimeStop.begin(fighter, seconds)` (`src/fx/time_stop.gd`), a compositor effect on the finished picture. Pictures: `tools/check/time_stop.tscn`.
+- `ready(f, slot)`: false while a move lacks something besides its cooldown (Yandere Dev's milk); `pool(f)`: what the fighter carries, shown as a bar above the health.
+- A buff called `ghosting` smears the picture of whoever has it (`src/fx/ghosting.gd`). Spilled milk (`parts/milk.gd`) feels out the floor with rays, so it lies on steps and ends at walls.
+- Stopped time: a buff with `stopped` (Jotaro's ult) holds a fighter, their shots and their things exactly where they are. The host keeps every hit on them
+  (`Arena._keep`) and lands the sum as one when the buff ends (`_let_go`). `frozen` only roots them and stops their pose; hits land as usual.
 - Check `is_instance_valid()` in anything that runs later than the cast.
 
-Budget and feel: see the table in DESIGN.md. Knock 10 and up launches; 13-15 is a normal finisher, 19-22 the biggest special, up to 26 for an
+Budget and feel: see the table in DESIGN.md. Knock 16 and up launches from a special, 10 and up from an ultimate or a throw, never from a basic attack; 10-15 staggers (`tools/check/flow.tscn` tests all of this); 19-22 the biggest special, up to 26 for an
 ultimate. Every attack needs: a wind-up pose you can read, a fast strike pose, a held follow-through, an effect in the fighter's
 colour, a sound. Different body language for everybody: own stance, own gait, own attack poses. No two fighters may share clips.
+
+- Low frame rate on purpose: `gait = {"fps": 12.0}`. Only the pose is held back; walking, hits, camera and strikes keep their timing. `Body.posed` fires with each new pose (see `parts/flowery_look.gd`).
 
 ### Poses
 `Clip.make(length, [[time, pose, ease], ...])`; joints and angles are explained in `clip.gd`. Fighters face forward; `arm_r: [90, 0]` points

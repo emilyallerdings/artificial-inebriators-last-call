@@ -11,7 +11,9 @@ func _ready() -> void:
 	menus.name = "Menus"
 	get_parent().add_child.call_deferred(menus)
 	await get_tree().create_timer(2.5).timeout
-	if Game.args.has("views"):
+	if Game.args.has("pauses"):
+		await _pauses()
+	elif Game.args.has("views"):
 		for n in str(Game.args.views).split(","):
 			await _views(int(n))
 	else:
@@ -72,12 +74,47 @@ func _screens() -> void:
 			await get_tree().process_frame
 		await _shot("countdown", 0.3)
 		await get_tree().create_timer(4.0).timeout
-		menus._pause()
+		menus._pause(Pad.KBM)
 		await _shot("pause", 0.3)
 		menus.resume()
 		menus.arena.scores.assign([5, 3, 2, 1])
 		menus.arena._finish()
 		await _shot("results", 4.2)
+
+
+## --pauses: three people on this PC; the second controller pauses, then the keyboard, then the first controller.
+func _pauses() -> void:
+	Net.clear_table()
+	for i in 3:
+		Net.sit(i - 1, ["epic_gamer", "foxtrot", "suika"][i])
+	Net.start_match()
+	while not Net.fighting:
+		await get_tree().process_frame
+	await get_tree().create_timer(5.0).timeout
+	var a := menus.arena.fighters
+	var s := a[2]
+	s.begin_dodge(Vector3.FORWARD)
+	a[0].begin_dodge(Vector3.FORWARD)
+	a[1].begin_dodge(Vector3.FORWARD)
+	await _shot("dash", 0.13)
+	for device: int in [1, Pad.KBM, 0]:
+		var e: InputEvent
+		if device == Pad.KBM:
+			e = InputEventKey.new()
+			e.keycode = KEY_ESCAPE
+			e.physical_keycode = KEY_ESCAPE
+		else:
+			e = InputEventJoypadButton.new()
+			e.device = device
+			e.button_index = JOY_BUTTON_START
+		e.pressed = true
+		Input.parse_input_event(e)
+		await get_tree().create_timer(0.3).timeout
+		var top := menus.top() as PauseScreen
+		print("PAUSED by %d: %s" % [device, top.who.def.name if top else "nothing"])
+		await _shot("pause_%d" % device, 0.3)
+		menus.resume()
+		await get_tree().create_timer(0.3).timeout
 
 
 func _views(n: int) -> void:

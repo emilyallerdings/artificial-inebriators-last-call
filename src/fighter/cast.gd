@@ -79,7 +79,8 @@ func flat() -> Vector3:
 # --- Hitting ---------------------------------------------------------------------------------------------------------
 # Fields every hit understands: dmg, knock (m/s; 10 and up launches), lift (0-1, how much of it goes up), stun (s),
 # buff ([id, seconds, {...}], see Fighter.buff), hold (s, grabbed by the attacker), tag (passed to FighterDef.on_hit),
-# word (comic word), key (hits each person once per key; default once per cast), flurry (true: doesn't count for the chain),
+# word (comic word), fire (true: counts as fire, see Fighter.stat), key (hits each person once per key; default once per cast), flurry (true: doesn't count for the chain),
+# orbit (m/s: if this hit kills, they are thrown out of the map this fast),
 # dir (Vector3; default away from the attacker), sound (event name).
 
 ## Everybody in a wedge in front. reach, arc (degrees), height. Returns who was hit (owner's machine only).
@@ -166,7 +167,7 @@ func hit(v: Fighter, o: Dictionary) -> bool:
 	_hit[key] = true
 	landed += 1
 	var dir: Vector3 = o.get("dir", v.global_position - f.global_position)
-	arena.report_hit(f, v, o, dir)
+	arena.report_hit(f, v, o, dir, slot)
 	return true
 
 
@@ -226,5 +227,5 @@ func sound(event: String, db := 0.0, pitch := 1.0) -> void:
 	Sfx.at(event, f.center(), db, pitch)
 
 
-func voice(event: String) -> void:
-	Sfx.voice(f, f.def.id, event)
+func voice(event: String) -> AudioStreamPlayer3D:
+	return Sfx.voice(f, f.def.id, event)

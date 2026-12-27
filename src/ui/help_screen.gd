@@ -3,14 +3,14 @@ extends MenuScreen
 
 const RULES := [
 	["Knock them out", "Empty their health, or throw them off the map. The more hurt they are, the further they fly."],
-	["Dodge", "Nothing touches you for a moment. Dodge at the very last moment and you get part of your ultimate."],
+	["Dodge", "Nothing touches you for a moment. Dodge at the very last moment and you can dodge again at once."],
 	["Throw things", "Hit a keg, crate or stool and it flies where you aim."],
 	["Grab the drink", "One appears every few seconds. Each does something different, and milk heals."],
 	["Watch the map", "Every map has one nasty trick. You always get a warning."],
 ]
 const CONTROLS := [
-	["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Attack", "Left click", "X or RT"], ["Special", "Right click", "LT"],
-	["Trick", "E", "RB"], ["Ultimate (when full)", "Q", "Y"], ["Jump, twice", "Space", "A"], ["Dodge", "Shift", "B or LB"], ["Taunt", "T", "D-pad up"], ["Pause", "Esc", "Start"],
+	["Move", "W A S D", "Left stick"], ["Aim", "Mouse", "Right stick"], ["Attack", "Left click", "RT"], ["Move 1", "Right click", "LT"],
+	["Move 2", "E", "RB"], ["Move 3", "F", "LB"], ["Move 4", "R", "X"], ["Ultimate (when full)", "Q", "Y"], ["Jump, twice", "Space", "A"], ["Dodge", "Shift", "B"], ["Taunt", "T", "D-pad up"], ["Pause", "Esc", "Start"],
 ]
 
 
@@ -30,9 +30,9 @@ func build() -> void:
 		var p := Panel.new()
 		p.add_theme_stylebox_override("panel", Look.slab(Look.GLASS, Look.PINK, 0.0))
 		p.mouse_filter = MOUSE_FILTER_IGNORE
-		put(p, 1010, y, 800, 58)
-		put(Look.label(c[0], 32, Look.CREAM, Type.bold()), 1036, y + 9, 290, 40)
-		put(Look.label(c[1], 32), 1330, y + 9, 280, 40)
-		put(Look.label(c[2], 32), 1630, y + 9, 180, 40)
-		y += 66.0
+		put(p, 1010, y, 800, 50)
+		put(Look.label(c[0], 32, Look.CREAM, Type.bold()), 1036, y + 5, 290, 40)
+		put(Look.label(c[1], 32), 1330, y + 5, 280, 40)
+		put(Look.label(c[2], 32), 1630, y + 5, 180, 40)
+		y += 57.0
 	first = put(Look.button("GOT IT", back, ""), 130, 940, 300, 70)

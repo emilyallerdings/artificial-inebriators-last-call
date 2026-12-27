@@ -13,6 +13,7 @@ func build() -> void:
 	put(NeonSign.make("LAST CALL", 226, Look.PINK, true), 106, 128, 1100, 270)
 	var y := 432.0
 	for e: Array in [["PLAY", menus.play_here], ["VERSUS CPU", menus.versus_cpu], ["ONLINE", func() -> void: menus.open(OnlineScreen.new())],
+			["ATTACK SHOWCASE", func() -> void: menus.open(ShowcaseScreen.new())],
 			["OPTIONS", func() -> void: menus.open(OptionsScreen.new())], ["HOW TO PLAY", func() -> void: menus.open(HelpScreen.new())], ["QUIT", func() -> void: get_tree().quit()]]:
 		var b := Look.button(e[0], e[1], "ui_confirm")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

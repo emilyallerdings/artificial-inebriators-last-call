@@ -8,9 +8,12 @@ enum S { FREE, HURT, LAUNCHED, HELD, DEAD }
 const GRAVITY := 28.0
 const JUMP := 11.2
 const DODGE_SPEED := 19.0
+const DODGE_CLOSE := 1.6 ## So much farther for those who have to get close to hit anybody.
 const DODGE_TIME := 0.24
 const DODGE_EVERY := 1.1
 const SPLAT_SPEED := 13.0
+const LADDER_SPEED := 6.0 ## Metres a second, up and down.
+const ULT_TIME := 45.0 ## Seconds until the ultimate is full, unless FighterDef.ult_time says otherwise. Only time fills it.
 const PACKED := 29 ## Bytes per fighter in Arena.states.
 
 var def: FighterDef
@@ -27,8 +30,8 @@ var state := S.FREE
 var health := 100.0
 var ult := 0.0
 var cast: Cast
-var cooldowns := [0.0, 0.0, 0.0, 0.0]
-var cooldown_full := [1.0, 1.0, 1.0, 1.0]
+var cooldowns := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] ## One for each of Intent.SLOTS.
+var cooldown_full := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 var mem := {} ## Free for the fighter's own script.
 var buffs := {} ## id -> {left, fields}
 var target: Fighter ## Nearest to the aim, for lunges, assist and the interface.
@@ -43,7 +46,13 @@ var dodge_wait := 0.0
 var dodge_dir := Vector3.ZERO
 var facing := 0.0
 var held_by: Fighter
+var noclip := false ## Flies through everything, for looking around (Pad.CODE). Never online.
+var ladder := {} ## The one they are on (see ArenaMap.ladder). Only on their own machine; the others know `climbing`.
+var climbing := false
 
+var _off_ladder := 0.0 ## Won't take hold of a ladder for this long.
+var _stepping_off := false
+var _ashore := Vector3.ZERO ## They came up holding this way, but stepped off another: it doesn't count until they let go of it, or they would walk back in.
 var _air_jumps := 1
 var _air_dodge := true
 var _coyote := 0.0
@@ -55,11 +64,14 @@ var _dash := Vector3.ZERO
 var _dash_left := 0.0
 var _dash_full := 1.0
 var _dash_ease := true
+var _streak := 0.0 ## Leaves pictures behind for this long.
+var _ghost_in := 0.0
 var _launch_t := 0.0
 var _splats := 0
 var _was_floor := true
 var _fall := 0.0
 var _step_phase := 0.0
+var _halt: Variant ## How they were moving when time stopped for them.
 var _net_pos := Vector3.ZERO
 var _net_vel := Vector3.ZERO
 var _told := 0 ## Hits, knockouts and respawns so far: news from before the last one is old and ignored.
@@ -78,6 +90,9 @@ func setup(arena_: Arena, seat_: int, def_: FighterDef) -> void:
 	var c := CapsuleShape3D.new()
 	c.radius = minf(def.radius, 0.6)
 	c.height = maxf(minf(def.height, 2.2), c.radius * 2.0 + 0.1)
+	if arena.map.slim:
+		c.radius = minf(c.radius, 0.43)
+		c.height = minf(c.height, 1.85)
 	_shape.shape = c
 	_shape.position.y = c.height * 0.5
 	add_child(_shape)
@@ -85,6 +100,7 @@ func setup(arena_: Arena, seat_: int, def_: FighterDef) -> void:
 	add_child(body)
 	body.setup(def)
 	def.dress(self, body)
+	body.wear(Game.alt_of(Game.seats, seat))
 	health = def.max_health()
 
 
@@ -106,6 +122,15 @@ func center() -> Vector3:
 	return global_position + Vector3.UP * def.height * 0.55 * size()
 
 
+## The middle of the head, wherever it is right now.
+func head_point() -> Vector3:
+	var b := body.poser._find("DEF-head") if body.poser else -1
+	if b < 0:
+		return global_position + Vector3.UP * def.height * 0.88 * size()
+	var g := body.poser.sk.global_transform * body.poser.sk.get_bone_global_pose(b)
+	return g.origin + g.basis.y.normalized() * def.height * 0.055 * size()
+
+
 func top() -> Vector3:
 	return global_position + Vector3.UP * (def.height * size() + 0.25)
 
@@ -114,6 +139,11 @@ func top() -> Vector3:
 func muzzle(ahead := 0.6, side := 0.25) -> Vector3:
 	var b := Basis(Vector3.UP, intent.yaw)
 	return global_position + (Vector3.UP * def.height * 0.72 + b * Vector3(side, 0, -ahead)) * size()
+
+
+## In the middle of their ultimate: nothing but a knockout stops them.
+func ulting() -> bool:
+	return cast != null and cast.slot == 3
 
 
 func dodging() -> bool:
@@ -132,11 +162,15 @@ func aim() -> Vector3:
 	return intent.aim()
 
 
-## The product of a number across everything affecting the fighter. Known: speed, damage, knock, taken, size, gravity, haste, jump.
+## The product of a number across everything affecting the fighter. Known: speed, damage, knock, taken, fire (taken from
+## fire), rage (how fast the ult fills), size, gravity, haste (how fast moves recharge), quick (how fast the basic attack goes), jump, grip (how fast walking turns and stops),
+## fall (the most they fall at), wide (how fat they are), nimble (how far dodges and dashes go).
 func stat(key: String) -> float:
 	var v := 1.0
 	for b: Dictionary in buffs.values():
 		v *= float(b.fields.get(key, 1.0))
+	if bot:
+		v *= float(bot.brain.get(key, 1.0))
 	return v
 
 
@@ -147,7 +181,8 @@ func has_buff(id: String) -> bool:
 # --- Effects over time -----------------------------------------------------------------------------------------------
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
-## fields: the numbers in stat(), plus root, frozen, unseen, tough (true/false), color (glow).
+## fields: the numbers in stat(), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), unseen, tough,
+## deathless (nothing knocks them out), parry (hits on them go back to whoever sent them, see Arena._parry), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
 	_apply_size()
@@ -167,7 +202,8 @@ func flag(key: String) -> bool:
 
 func _apply_size() -> void:
 	var s := size()
-	create_tween().tween_property(body, "scale", Vector3.ONE * s, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var fat := s * stat("wide")
+	create_tween().tween_property(body, "scale", Vector3(fat, s, fat), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_shape.scale = Vector3.ONE * minf(s, 1.6)
 	_shape.position.y = (_shape.shape as CapsuleShape3D).height * 0.5 * minf(s, 1.6)
 
@@ -185,6 +221,8 @@ func _physics_process(dt: float) -> void:
 			var near := 1.0 if is_instance_valid(target) and _on_reticle(target) else 0.0
 			pad.read(dt, near)
 			intent = pad.intent
+			if pad.code():
+				_switch_noclip()
 		elif bot:
 			bot.think(dt)
 	elif is_local:
@@ -194,6 +232,12 @@ func _physics_process(dt: float) -> void:
 			intent.pitch = pad.intent.pitch
 		intent.move = Vector3.ZERO
 		intent.set_buttons(0)
+	if flag("stopped"):
+		_stand_still(dt)
+		return
+	if _halt != null: # Goes on exactly where it was.
+		velocity = _halt
+		_halt = null
 	if freeze > 0.0:
 		freeze -= dt
 		if is_local:
@@ -208,17 +252,79 @@ func _physics_process(dt: float) -> void:
 		cast.tick(dt)
 	if is_local:
 		_remember_buttons(dt)
-		_own_tick(dt)
-		if global_position.y < arena.map.kill_y:
+		if noclip:
+			_fly(dt)
+		else:
+			_own_tick(dt)
+		if not noclip and global_position.y < arena.map.kill_y:
 			arena.report_fall(self)
 	else:
 		_follow(dt)
 	_show(dt)
 
 
+func _switch_noclip() -> void:
+	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	noclip = not noclip
+	leave_ladder()
+	stop_cast()
+	_buffer.clear()
+	_dash_left = 0.0
+	velocity = Vector3.ZERO
+	arena.fx.word("NOCLIP ON" if noclip else "NOCLIP OFF", center() + Vector3.UP * 1.4, Color("7dffb0"), 1.0, 1.4)
+	Sfx.ui("ui_confirm")
+
+
+## Where they look, as fast as they like: jump goes up, Pad.sinks() down, dodge makes it three times as fast. Nobody can hit them.
+func _fly(dt: float) -> void:
+	leave_ladder()
+	state = S.FREE
+	held_by = null
+	stun = 0.0
+	dodge_t = 0.0
+	_dash_left = 0.0
+	_fall = 0.0
+	safe = maxf(safe, 0.2)
+	_buffer.clear()
+	var ahead := Vector3(-sin(intent.yaw), 0, -cos(intent.yaw))
+	var go := intent.move + Vector3.UP * intent.move.dot(ahead) * tan(intent.pitch)
+	go = go.normalized() * intent.move.length()
+	go.y += float(intent.held & Intent.JUMP != 0) - float(pad != null and pad.sinks())
+	velocity = velocity.lerp(go * (66.0 if intent.held & Intent.DODGE else 22.0), 1.0 - exp(-dt * 12.0))
+	global_position += velocity * dt
+
+
+## Time stands still for them: in the air, in the middle of a step, whatever they were doing. Only the end of it comes closer.
+func _stand_still(dt: float) -> void:
+	if _halt == null:
+		_halt = velocity
+	velocity = Vector3.ZERO
+	_net_vel = Vector3.ZERO
+	freeze = 0.0
+	safe = maxf(safe - dt, 0.0)
+	dodge_t = maxf(dodge_t - dt, 0.0)
+	_buffer.clear()
+	for id: String in buffs.keys():
+		if buffs[id].fields.get("stopped", false):
+			buffs[id].left -= dt
+			if buffs[id].left <= 0.0:
+				unbuff(id)
+
+
+## Time goes on for them now, whatever their own clock says.
+func start_again() -> void:
+	for id: String in buffs.keys():
+		if buffs[id].fields.get("stopped", false):
+			unbuff(id)
+	if _halt != null:
+		velocity = _halt
+		_halt = null
+
+
 func _timers(dt: float) -> void:
 	var fast := stat("haste")
-	for i in 4:
+	for i in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i] - dt * (fast if i > 0 else 1.0), 0.0)
 	safe = maxf(safe - dt, 0.0)
 	dodge_t = maxf(dodge_t - dt, 0.0)
@@ -226,7 +332,7 @@ func _timers(dt: float) -> void:
 	_face_aim = maxf(_face_aim - dt, 0.0)
 	_step_left = maxf(_step_left - dt, 0.0)
 	if arena.running():
-		gain_ult(dt * 0.9)
+		gain_ult(dt * 100.0 / def.ult_time)
 	for id: String in buffs.keys():
 		buffs[id].left -= dt
 		if buffs[id].left <= 0.0:
@@ -241,7 +347,7 @@ func gain_ult(points: float) -> void:
 	if cast and cast.slot == 3:
 		return
 	var before := ult
-	ult = clampf(ult + points, 0.0, 100.0)
+	ult = clampf(ult + points * stat("rage"), 0.0, 100.0)
 	if before < 100.0 and ult >= 100.0 and pad:
 		Sfx.ui("ult_ready")
 
@@ -251,11 +357,11 @@ func _remember_buttons(dt: float) -> void:
 		_buffer[b] -= dt
 		if _buffer[b] <= 0.0:
 			_buffer.erase(b)
-	for b: int in [Intent.ATTACK, Intent.SPECIAL, Intent.TRICK, Intent.ULT, Intent.JUMP, Intent.DODGE]:
+	for b: int in Intent.SLOTS + [Intent.JUMP, Intent.DODGE]:
 		if intent.pressed & b:
 			_buffer[b] = 0.16
 	if cast and cast.move.hold > 0.0 and not cast.released:
-		var bit: int = [Intent.ATTACK, Intent.SPECIAL, Intent.TRICK, Intent.ULT][cast.slot]
+		var bit: int = Intent.SLOTS[cast.slot]
 		if not intent.held & bit:
 			arena.release.rpc(seat)
 
@@ -265,6 +371,9 @@ func _want(b: int) -> bool:
 
 
 func _own_tick(dt: float) -> void:
+	_off_ladder = maxf(_off_ladder - dt, 0.0)
+	if state in [S.HELD, S.LAUNCHED]:
+		leave_ladder()
 	if state == S.HELD:
 		if not is_instance_valid(held_by) or not held_by.alive() or stun <= 0.0:
 			state = S.FREE
@@ -289,27 +398,35 @@ func _own_tick(dt: float) -> void:
 		return
 	if state == S.FREE:
 		_choose()
+	if _on_ladder(dt):
+		return
 	if def.drive(self, dt):
 		move_and_slide()
 		return
+	_grab_ladder(floor_now)
 	var rooted := flag("root")
 	var walk := 1.0 if state == S.FREE else 0.0
 	if cast:
-		walk *= cast.move.walk
+		walk *= cast.move.pace(cast.slot)
 	var wish := intent.move * def.speed * stat("speed") * walk
 	if rooted:
 		wish = Vector3.ZERO
+	if _ashore != Vector3.ZERO:
+		if intent.move.dot(_ashore) < 0.3:
+			_ashore = Vector3.ZERO
+		else:
+			wish -= _ashore * wish.dot(_ashore)
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var grip := 70.0 if floor_now else 30.0
 	if state == S.HURT:
 		grip = 26.0
-	flat = flat.move_toward(wish, grip * dt)
+	flat = flat.move_toward(wish, grip * stat("grip") * dt)
 	if dodge_t > 0.0:
-		flat = dodge_dir * DODGE_SPEED * (0.55 + 0.45 * dodge_t / DODGE_TIME)
+		flat = dodge_dir * DODGE_SPEED * (DODGE_CLOSE if def.melee() else 1.0) * (0.55 + 0.45 * dodge_t / DODGE_TIME) * stat("nimble")
 		velocity.y = maxf(velocity.y, -1.0)
 	elif _dash_left > 0.0:
 		var k := (0.35 + 0.65 * _dash_left / _dash_full) if _dash_ease else 1.0
-		flat = Vector3(_dash.x, 0, _dash.z) * k
+		flat = Vector3(_dash.x, 0, _dash.z) * k * stat("nimble")
 		if absf(_dash.y) > 0.01:
 			velocity.y = _dash.y * k
 		_dash_left -= dt
@@ -320,11 +437,12 @@ func _own_tick(dt: float) -> void:
 	var g := GRAVITY * stat("gravity")
 	if cast and cast.move.hover:
 		g *= 0.12
-		velocity.y = maxf(velocity.y, -2.0)
+		if _dash_left <= 0.0 or _dash.y > -0.01: # Unless the move itself takes them down.
+			velocity.y = maxf(velocity.y, -2.0)
 	if velocity.y < 0.0:
 		g *= 1.25
-	velocity.y = maxf(velocity.y - g * dt, -38.0)
-	if _want(Intent.JUMP) and state == S.FREE and not rooted and (cast == null or cast.t >= cast.move.cancel or cast.landed > 0):
+	velocity.y = maxf(velocity.y - g * dt, -38.0 * stat("fall"))
+	if _want(Intent.JUMP) and state == S.FREE and not rooted and (cast == null or cast.t >= cast.move.cancel or not cast.move.heavy(cast.slot)):
 		if _coyote > 0.0 or _air_jumps > 0:
 			if _coyote <= 0.0:
 				_air_jumps -= 1
@@ -334,6 +452,115 @@ func _own_tick(dt: float) -> void:
 			arena.show_jump.rpc(seat, _air_jumps == 0)
 	_fall = velocity.y
 	move_and_slide()
+
+
+## Walking against a ladder takes hold of it, and so does stepping into the shaft from above.
+func _grab_ladder(floor_now: bool) -> void:
+	if arena.map.ladders.is_empty() or _off_ladder > 0.0 or state != S.FREE or cast or dodge_t > 0.0 or _dash_left > 0.0 or intent.held & Intent.JUMP or flag("root"):
+		return
+	var near := 0.62
+	for l: Dictionary in arena.map.ladders_near(global_position):
+		var d: Vector3 = global_position - l.at
+		if absf(d.x) > 1.0 or absf(d.z) > 1.0 or d.y < -1.2 or (bot and l.hang):
+			continue
+		var high: float = l.top - l.at.y
+		var edge := maxf(high, l.out.y - l.at.y)
+		if d.y > edge + 0.3:
+			continue
+		var ahead := d.dot(l.into)
+		var side: float = (d * Vector3(1, 0, 1) - l.into * ahead).length()
+		if ahead < -0.7 or ahead > 0.5 or side > near:
+			continue
+		var climbs := intent.move.dot(l.into) > 0.4 and d.y < high - 0.25
+		var drops: bool = not floor_now and velocity.y <= 0.0 and d.y > high - 1.3 and not (l.vine and (l.hang or velocity.y < -9.0)) # Off the edge.
+		if climbs or drops:
+			near = side
+			ladder = l
+	if ladder.is_empty():
+		return
+	climbing = true
+	_stepping_off = false
+	_ashore = Vector3.ZERO
+	_coyote = 0.0
+	_air_jumps = 1
+	_air_dodge = true
+
+
+## Up and down by walking toward the wall or away from it. Jumping, dodging and attacking let go. Nothing of the map is in the way: the shafts
+## are only as wide as people.
+func _on_ladder(dt: float) -> bool:
+	if ladder.is_empty():
+		return false
+	if cast or dodge_t > 0.0 or _dash_left > 0.0:
+		leave_ladder()
+		return false
+	var into: Vector3 = ladder.into
+	if state == S.FREE and _want(Intent.JUMP):
+		_buffer.erase(Intent.JUMP)
+		leave_ladder()
+		velocity = Vector3.UP * JUMP * 0.7 - into * 5.0
+		arena.show_jump.rpc(seat, false)
+		return false
+	var pull := 0.0 if state != S.FREE or flag("root") else clampf(intent.move.dot(into) * 2.0, -1.0, 1.0)
+	if absf(pull) < 0.3:
+		pull = 0.0
+	var out: Vector3 = ladder.out
+	var high := maxf(ladder.top, out.y)
+	var y := global_position.y
+	if _stepping_off and pull < 0.0:
+		_stepping_off = false
+	elif not _stepping_off and pull > 0.0 and y >= high - 0.03 and _fits(Vector3(out.x, high, out.z)):
+		_stepping_off = true
+	var goal: Vector3 = out if _stepping_off else ladder.at
+	var to := (goal - global_position) * Vector3(1, 0, 1)
+	if _stepping_off and to.length() < 0.1:
+		var way: Vector3 = ((out - ladder.at) * Vector3(1, 0, 1)).normalized()
+		leave_ladder()
+		_ashore = into if way.dot(into) < 0.5 else Vector3.ZERO
+		velocity = way * 3.0
+		return false
+	if y <= ladder.at.y + 0.03 and pull <= 0.0:
+		leave_ladder()
+		return false
+	var rise := clampf(pull * LADDER_SPEED * stat("speed"), minf((ladder.at.y - y) / dt, 9.0), (high - y) / dt)
+	velocity = (to * 14.0).limit_length(7.0) + Vector3.UP * (0.0 if _stepping_off else rise)
+	_fall = 0.0
+	var solid := collision_mask
+	collision_mask = 0
+	move_and_slide()
+	collision_mask = solid
+	return true
+
+
+## Whether there is room for them there. Somebody grown too big has to wait until it passes.
+func _fits(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _shape.shape
+	q.transform = Transform3D(_shape.global_basis.scaled(Vector3.ONE * 0.9), at + _shape.position + Vector3.UP * 0.1)
+	q.collision_mask = 1
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Suddenly somewhere else, on every machine (Arena.warp).
+func warp(to: Vector3) -> void:
+	leave_ladder()
+	_ashore = Vector3.ZERO
+	_net_pos = to
+	_net_vel = Vector3.ZERO
+	global_position = to
+	velocity = Vector3.ZERO
+	_fall = 0.0
+	safe = maxf(safe, 0.5) # Nobody waits there to hit who can't see yet.
+	reset_physics_interpolation()
+
+
+func leave_ladder() -> void:
+	if ladder.is_empty():
+		return
+	ladder = {}
+	climbing = false
+	_stepping_off = false
+	_off_ladder = 0.3
 
 
 func _launched(dt: float) -> void:
@@ -359,7 +586,7 @@ func _launched(dt: float) -> void:
 			return
 	if is_on_floor() and _launch_t > 0.18:
 		get_up()
-	elif _launch_t > 0.6 and (_want(Intent.JUMP) or _want(Intent.DODGE)):
+	elif _launch_t > 0.35 and (_want(Intent.JUMP) or _want(Intent.DODGE)):
 		_buffer.erase(Intent.JUMP)
 		state = S.FREE
 		safe = maxf(safe, 0.25)
@@ -387,10 +614,14 @@ func _choose() -> void:
 			return
 	if dodge_t > 0.05:
 		return
-	for slot: int in [3, 1, 2, 0]:
-		var bit: int = [Intent.ATTACK, Intent.SPECIAL, Intent.TRICK, Intent.ULT][slot]
-		if not (_want(bit) or (slot == 0 and intent.held & bit)):
-			continue
+	for slot: int in [3, 1, 2, 4, 5, 0]:
+		var bit: int = Intent.SLOTS[slot]
+		if not _want(bit):
+			if slot != 0 or not intent.held & bit:
+				continue
+			var m := def.pick(self, 0, _step if _step_left > 0.0 else 0)
+			if m and m.semi:
+				continue
 		if can_use(slot):
 			_buffer.erase(bit)
 			_use(slot)
@@ -398,17 +629,21 @@ func _choose() -> void:
 
 
 func can_use(slot: int) -> bool:
-	if state != S.FREE or cooldowns[slot] > 0.0 or (slot == 3 and ult < 100.0):
+	if state != S.FREE or cooldowns[slot] > 0.0 or (slot == 3 and ult < 100.0) or not def.ready(self, slot):
 		return false
 	var m := def.pick(self, slot, _step if _step_left > 0.0 else 0)
-	if m == null or (not m.air and not is_on_floor()):
+	if m == null or m.passive or (not m.air and not is_on_floor()):
 		return false
 	if cast == null:
 		return true
 	if cast.slot == 3:
 		return false
-	# A hit lets you go straight into a different move.
-	return cast.t >= cast.move.cancel or (slot != cast.slot and cast.landed > 0 and cast.slot == 0)
+	if cast.t >= cast.move.cancel:
+		return true
+	if slot == cast.slot or slot == 0 or cast.move.heavy(cast.slot):
+		return false
+	# Light moves flow into a different one: at once when they hit, otherwise when most of the swing is over.
+	return cast.landed > 0 or cast.t >= cast.move.cancel * 0.6
 
 
 func _use(slot: int) -> void:
@@ -422,7 +657,7 @@ func _use(slot: int) -> void:
 
 ## Every machine, when the owner starts a move.
 func begin_cast(slot: int, step: int, pos: Vector3, yaw: float, pitch: float, target_seat: int, roll: int, id: int) -> void:
-	if not alive():
+	if not alive() or flag("stopped"):
 		return
 	if cast:
 		cast.finish()
@@ -443,6 +678,8 @@ func begin_cast(slot: int, step: int, pos: Vector3, yaw: float, pitch: float, ta
 	c.id = id
 	c.rng.seed = roll
 	c.target = arena.by_seat(target_seat)
+	if slot == 0:
+		c.rate = stat("quick")
 	cast = c
 	cooldowns[slot] = m.cooldown
 	cooldown_full[slot] = maxf(m.cooldown, 0.01)
@@ -453,7 +690,7 @@ func begin_cast(slot: int, step: int, pos: Vector3, yaw: float, pitch: float, ta
 	_face_aim = m.duration + 0.25
 	_step_left = m.duration + 0.55
 	if m.anim:
-		body.play(m.anim)
+		body.play(m.anim, c.rate)
 	if m.lunge > 0.0 and is_local:
 		c.lunge(m.lunge)
 
@@ -474,20 +711,38 @@ func dash(vel: Vector3, secs: float, ease_out := true) -> void:
 	_dash = vel
 	_dash_left = secs
 	_dash_full = maxf(secs, 0.01)
+	if secs > 0.13 and secs < 1.0 and vel.length() > 14.0: # Not the half step of a blow, nor a flight off a jump pad.
+		_rush(vel.normalized(), minf(secs, 0.45))
 	_dash_ease = ease_out
 
 
 func begin_dodge(dir: Vector3) -> void:
-	if cast:
+	var goes_on := cast != null and cast.t < cast.move.cancel and not cast.move.heavy(cast.slot)
+	if cast and not goes_on:
 		stop_cast()
 	dodge_dir = dir
 	dodge_t = DODGE_TIME
 	_dash_left = 0.0
-	facing = atan2(-dir.x, -dir.z)
-	body.play(_ROLL)
+	if not goes_on: # Else they slide along and keep swinging.
+		facing = atan2(-dir.x, -dir.z)
+		body.play(_ROLL)
 	body.squash(-0.35)
-	Sfx.at("dash", center(), -5.0)
-	arena.fx.dust(global_position, 7, -dir)
+	_rush(dir, DODGE_TIME)
+
+
+## Every dash can be seen and heard: a gust, streaks of air and pictures of them left behind in their colour.
+func _rush(dir: Vector3, secs: float) -> void:
+	if flag("unseen"): # Not a sound.
+		return
+	if _streak <= 0.0:
+		var pitch: float = [1.18, 1.0, 0.82][def.weight]
+		Sfx.at("dash", center(), 0.0, pitch)
+		if def.melee():
+			Sfx.at("whoosh", center(), -4.0, pitch * 0.8)
+		arena.fx.dust(global_position, 9, -dir)
+		arena.fx.burst(center() - dir * 0.3, {"count": 14, "dir": -dir, "spread": 7.0, "speed": 9.0, "color": Color(def.color.lerp(Color.WHITE, 0.55), 0.7), "size": 0.06, "stretch": 9.0, "life": 0.26, "gravity": 0.0, "box": 0.7})
+		_ghost_in = 0.0
+	_streak = maxf(_streak, secs)
 
 
 static var _ROLL := Clip.make(0.34, [
@@ -506,24 +761,29 @@ static var _ROLL := Clip.make(0.34, [
 func take(h: Dictionary) -> void:
 	var by := arena.by_seat(h.a)
 	_told += 1
+	if h.has("kept"):
+		start_again()
 	health = h.hp
 	last_hit_by = h.a if h.a >= 0 else last_hit_by
 	last_hit_time = arena.clock
-	gain_ult(h.d * 0.6)
 	if by:
-		by.gain_ult(h.d)
 		by.def.on_hit(by, self, h.get("t", ""))
 		def.on_hurt(self, by, h.d)
-	body.flash(Color.WHITE if h.l else Color(1, 0.8, 0.7), 1.0)
-	body.squash(-0.22 if h.l else -0.1)
+	if h.l or not h.get("q", false):
+		body.flash(Color.WHITE if h.l else Color(1, 0.8, 0.7), 1.0)
+		body.squash(-0.22 if h.l else -0.1)
 	var stop: float = h.s
-	freeze = maxf(freeze, stop)
+	var light: bool = h.get("z", false) or (ulting() and h.hp > 0.0)
+	if not light:
+		freeze = maxf(freeze, stop)
 	if by and h.get("melee", true) and by.cast:
 		by.freeze = maxf(by.freeze, stop * 0.85)
 	if h.has("b"):
 		buff(h.b[0], h.b[1], h.b[2])
-	var firm: bool = (cast != null and cast.move.tough and not h.l) or (cast != null and cast.move.tough and (h.k as Vector3).length() < 16.0) or flag("tough")
-	if h.get("h", 0.0) > 0.0 and by:
+	var firm: bool = light or (cast != null and (cast.move.tough or cast.move.heavy(cast.slot)) and not h.l) or flag("tough") or (h.get("q", false) and not h.l)
+	if light and h.get("n", -1) > 0 and not h.get("r", true) and not h.get("q", false) and not ulting():
+		_drag()
+	if h.get("h", 0.0) > 0.0 and by and not ulting():
 		stop_cast()
 		state = S.HELD
 		held_by = by
@@ -549,37 +809,50 @@ func take(h: Dictionary) -> void:
 				facing = atan2(-to.x, -to.z)
 		elif state == S.LAUNCHED:
 			velocity += (h.k as Vector3) * 0.5 + Vector3.UP * 2.0
+	def.took(self, h)
 	_net_vel = velocity
 	if h.d > 4.0 and h.hp > 0.0 and randf() < 0.3:
 		Sfx.voice(self, def.id, "hurt")
 
 
+## Somebody's flurry has them: a little slower for a moment, but free to do whatever they like.
+func _drag() -> void:
+	if buffs.has("dragged"):
+		buffs.dragged.left = 0.3
+	else:
+		buff("dragged", 0.3, {"speed": 0.6})
+
+
 func die(vel: Vector3) -> void:
 	_told += 1
+	leave_ladder()
 	stop_cast()
 	state = S.DEAD
 	velocity = vel
+	_halt = null
 	held_by = null
 	buffs.clear()
 	collision_layer = 0
-	ult *= 0.5
 	Sfx.voice(self, def.id, "death")
 
 
 func spawn(at: Vector3, yaw: float) -> void:
 	stop_cast()
+	leave_ladder()
+	_ashore = Vector3.ZERO
 	_told += 1
 	global_position = at
 	_net_pos = at
 	_net_vel = Vector3.ZERO
 	velocity = Vector3.ZERO
+	_halt = null
 	state = S.FREE
 	health = def.max_health()
 	safe = 1.5
 	stun = 0.0
 	freeze = 0.0
 	held_by = null
-	cooldowns = [0.0, 0.0, 0.0, 0.0]
+	cooldowns.fill(0.0)
 	collision_layer = 2
 	visible = true
 	facing = yaw
@@ -609,7 +882,7 @@ func pack() -> PackedByteArray:
 	b.encode_half(20, wrapf(intent.yaw, -PI, PI))
 	b.encode_half(22, intent.pitch)
 	b.encode_half(24, wrapf(facing, -PI, PI))
-	b[26] = state | (8 if is_on_floor() else 0)
+	b[26] = state | (8 if is_on_floor() else 0) | (16 if climbing else 0)
 	b[27] = int(clampf(dodge_t, 0.0, 2.5) * 100.0)
 	b[28] = int(clampf(safe, 0.0, 2.5) * 100.0)
 	return b
@@ -639,6 +912,7 @@ func unpack(b: PackedByteArray, at: int) -> void:
 	dodge_t = b[at + 27] * 0.01
 	safe = b[at + 28] * 0.01
 	_was_floor = b[at + 26] & 8 != 0
+	climbing = b[at + 26] & 16 != 0
 
 
 func _follow(dt: float) -> void:
@@ -656,12 +930,18 @@ func _follow(dt: float) -> void:
 # --- Looks -----------------------------------------------------------------------------------------------------------
 
 func grounded() -> bool:
-	return is_on_floor() if is_local else _was_floor
+	return is_on_floor() and not noclip if is_local else _was_floor
 
 
 func _show(dt: float) -> void:
 	if state == S.HELD and is_instance_valid(held_by):
 		global_position = held_by.hold_point()
+	if _streak > 0.0:
+		_streak -= dt
+		_ghost_in -= dt
+		if _ghost_in <= 0.0 and not flag("unseen") and not (cast and has_meta("look") and get_meta("look").has_method("ghost")): # Flowery leaves his own.
+			_ghost_in = 0.055
+			body.ghost(arena.fx, def.color)
 	var floor_now := grounded()
 	if is_local:
 		if floor_now and not _was_floor and _fall < -9.0:
@@ -670,7 +950,9 @@ func _show(dt: float) -> void:
 			arena.fx.dust(global_position, 9)
 		_was_floor = floor_now
 	var flat := Vector2(velocity.x, velocity.z)
-	if state == S.FREE and dodge_t <= 0.0:
+	if not ladder.is_empty():
+		facing = lerp_angle(facing, atan2(-ladder.into.x, -ladder.into.z), 1.0 - exp(-dt * 16.0))
+	elif state == S.FREE and dodge_t <= 0.0:
 		if _face_aim > 0.0 or (cast and cast.move.turn):
 			if cast == null or cast.move.turn:
 				facing = lerp_angle(facing, intent.yaw, 1.0 - exp(-dt * 22.0))
@@ -682,12 +964,20 @@ func _show(dt: float) -> void:
 		S.HURT: how = "hurt"
 		S.LAUNCHED: how = "launched"
 		S.HELD: how = "held"
-	body.animate(dt * (0.0 if flag("frozen") else 1.0), velocity, how, intent.pitch if _face_aim > 0.0 else 0.0)
-	if floor_now and how == "ground" and flat.length() > 2.0:
+		_:
+			if climbing and state == S.FREE:
+				how = "climb"
+				_step_phase += absf(velocity.y) * dt
+				if _step_phase > 0.75:
+					_step_phase = 0.0
+					Sfx.at("step", global_position, -12.0, 1.5)
+			how = "limp" if flag("limp") else how
+	body.animate(dt * (0.0 if flag("frozen") else 1.0), velocity, how, intent.pitch if _face_aim > 0.0 and how != "climb" else 0.0)
+	if floor_now and how == "ground" and flat.length() > 2.0 and not (body.gait.get("kind") == "float" and body.gait.high > 0.2):
 		_step_phase += flat.length() * dt
-		if _step_phase > 1.75:
+		if _step_phase > float(body.gait.get("tread", 1.75)):
 			_step_phase = 0.0
-			Sfx.at("step", global_position, -14.0)
+			Sfx.at("step", global_position, -14.0 + float(body.gait.get("heavy", 0.0)), 1.0 - 0.04 * float(body.gait.get("heavy", 0.0)))
 	body.fade(0.88 if flag("unseen") else 0.0)
 
 

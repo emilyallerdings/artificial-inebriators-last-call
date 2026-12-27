@@ -5,17 +5,34 @@ extends RefCounted
 const KBM := -1
 const KEYS := {
 	Intent.JUMP: [KEY_SPACE], Intent.DODGE: [KEY_SHIFT], Intent.TRICK: [KEY_E], Intent.ULT: [KEY_Q], Intent.TAUNT: [KEY_T],
+	Intent.POWER: [KEY_F], Intent.GADGET: [KEY_R],
 }
 const MOUSE := {Intent.ATTACK: MOUSE_BUTTON_LEFT, Intent.SPECIAL: MOUSE_BUTTON_RIGHT}
 const BUTTONS := {
-	Intent.JUMP: [JOY_BUTTON_A], Intent.DODGE: [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER], Intent.ATTACK: [JOY_BUTTON_X],
+	Intent.JUMP: [JOY_BUTTON_A], Intent.DODGE: [JOY_BUTTON_B], Intent.POWER: [JOY_BUTTON_LEFT_SHOULDER], Intent.GADGET: [JOY_BUTTON_X],
 	Intent.TRICK: [JOY_BUTTON_RIGHT_SHOULDER], Intent.ULT: [JOY_BUTTON_Y], Intent.TAUNT: [JOY_BUTTON_DPAD_UP],
 }
 
+## What to press for each move slot (see Intent.SLOTS).
+const SLOT_KEYS := ["LMB", "RMB", "E", "Q", "F", "R"]
+const SLOT_BUTTONS := ["RT", "LT", "RB", "Y", "LB", "X"]
+
+## Up down left right left right B A switches flying through walls on and off (Fighter._fly). Arrow keys or the D-pad.
+const CODE := "UDLRLRBA"
+const CODE_KEYS := {"U": KEY_UP, "D": KEY_DOWN, "L": KEY_LEFT, "R": KEY_RIGHT, "B": KEY_B, "A": KEY_A}
+const CODE_BUTTONS := {"U": JOY_BUTTON_DPAD_UP, "D": JOY_BUTTON_DPAD_DOWN, "L": JOY_BUTTON_DPAD_LEFT, "R": JOY_BUTTON_DPAD_RIGHT, "B": JOY_BUTTON_B, "A": JOY_BUTTON_A}
+
 var device := KBM
+var _typed := "" ## The last of those pressed.
+var _typed_at := 0
+var _code_done := false
 var mouse := Vector2.ZERO ## Movement since the last read, fed by the view.
 var blocked := false
 var intent := Intent.new()
+
+
+static func label(device_: int, slot: int) -> String:
+	return SLOT_KEYS[slot] if device_ == KBM else SLOT_BUTTONS[slot]
 
 
 func _init(device_ := KBM) -> void:
@@ -67,7 +84,44 @@ func read(dt: float, near_target := 0.0) -> Intent:
 	return intent
 
 
+## Every press, from the view: read() could miss a quick one when frames are slow.
+func press(e: InputEvent) -> void:
+	if blocked or not e.is_pressed() or e.is_echo():
+		return
+	var c: Variant = null
+	if e is InputEventKey and device == KBM:
+		c = CODE_KEYS.find_key(e.physical_keycode)
+	elif e is InputEventJoypadButton and e.device == device:
+		c = CODE_BUTTONS.find_key(e.button_index)
+	if c == null:
+		return
+	var now := Time.get_ticks_msec()
+	if now - _typed_at > 1500:
+		_typed = ""
+	_typed_at = now
+	_typed = (_typed + str(c)).right(CODE.length())
+	if _typed == CODE:
+		_typed = ""
+		_code_done = true
+
+
+## True once after the code was entered.
+func code() -> bool:
+	var done := _code_done
+	_code_done = false
+	return done
+
+
+## Straight down while flying: Ctrl, or the left stick pressed.
+func sinks() -> bool:
+	return not blocked and (Input.is_physical_key_pressed(KEY_CTRL) if device == KBM else Input.is_joy_button_pressed(device, JOY_BUTTON_LEFT_STICK))
+
+
 func _stick(x: JoyAxis, y: JoyAxis) -> Vector2:
-	var v := Vector2(Input.get_joy_axis(device, x), Input.get_joy_axis(device, y))
+	return stick_of(device, x, y)
+
+
+static func stick_of(device_: int, x: JoyAxis, y: JoyAxis) -> Vector2:
+	var v := Vector2(Input.get_joy_axis(device_, x), Input.get_joy_axis(device_, y))
 	var l := v.length()
 	return Vector2.ZERO if l < 0.16 else v / l * minf((l - 0.16) / 0.8, 1.0)

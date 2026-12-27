@@ -10,9 +10,13 @@ var info := "" ## One sentence for the map list.
 var music := "match"
 var size := 24.0 ## Rough radius, for cameras and bots.
 var kill_y := -14.0 ## Below this you are out.
+var paths := "" ## A NavigationMesh made beforehand, for maps too large to work it out at the start.
 var spawns: Array[Vector3] = []
 var drink_spots: Array[Vector3] = []
 var king_spots: Array[Vector3] = []
+var ladders: Array[Dictionary] = [] ## See ladder().
+var _ladders_by := {} ## The same by where they are, see ladders_near().
+var slim := false ## Doors and shafts are a metre wide and two high: nobody's body bumps into walls wider than that.
 var orbit := Vector3(0, 9, 24) ## Where the menu camera looks from.
 var arena: Arena ## Set before start(). Null in previews.
 var rng := RandomNumberGenerator.new() ## The same on every machine.
@@ -236,6 +240,7 @@ func _place(mesh: Mesh, at: Vector3, turn: Vector3, m: Material, shape: Shape3D)
 	if shape:
 		var c := CollisionShape3D.new()
 		c.shape = shape
+		c.set_meta("looks", m) # For whatever breaks it (parts/seismic.gd).
 		body.add_child(c)
 	add_child(body)
 	body.position = at
@@ -407,6 +412,31 @@ func loose(look: String, at: Vector3, yaw := 0.0) -> void:
 	p.position = at
 	p.rotation_degrees.y = yaw
 	p.home = p.transform
+
+
+## Makes a ladder that is part of the model climbable. at: the middle of the metre in front of the wall, at the lowest point feet get to.
+## into: toward the wall. top: how high feet get. out: where they step off up there. Who climbs isn't stopped by walls (Fighter._on_ladder).
+## fields: "vine" if it is one (falling past it fast doesn't catch anyone), "hang" if it starts in the air or leads nowhere (not for bots).
+func ladder(at: Vector3, into: Vector3, top: float, out: Vector3, fields := {}) -> void:
+	var l := {"at": at, "into": into, "top": top, "out": out, "vine": false, "hang": false}.merged(fields, true)
+	ladders.append(l)
+	for x in range(floori((at.x - 3.0) / 4.0), floori((at.x + 3.0) / 4.0) + 1):
+		for z in range(floori((at.z - 3.0) / 4.0), floori((at.z + 3.0) / 4.0) + 1):
+			(_ladders_by.get_or_add(Vector2i(x, z), []) as Array).append(l)
+
+
+## Those less than three metres away, and some more. A map can have hundreds.
+func ladders_near(p: Vector3) -> Array:
+	return _ladders_by.get(Vector2i(floori(p.x / 4.0), floori(p.z / 4.0)), [])
+
+
+## A pressure plate that puts people somewhere else (see WarpPlate).
+func warp(at: Vector3, label: String, to: Array[Vector3]) -> void:
+	var p := WarpPlate.new()
+	p.label = label
+	p.to = to
+	add_child(p)
+	p.position = at
 
 
 ## Throws whoever steps on it to a point, in an arc that peaks `high` above the higher end.

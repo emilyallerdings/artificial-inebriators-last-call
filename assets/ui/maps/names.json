@@ -31,6 +31,18 @@
 		"The Last Call",
 		"The bar where it all started. When the bell rings, stay off the counter."
 	],
+	"meme2": [
+		"Meme Kit PvP 2",
+		"The sequel, and far too large. The fight starts inside a tree the size of a hill."
+	],
+	"meme_kit": [
+		"Meme Kit PvP",
+		"A whole world of halls and gardens. The fight starts in the middle. Don't get lost."
+	],
+	"meme_kit_blocks": [
+		"Meme Kit PvP Blocks",
+		"The same world of halls and gardens, one block at a time."
+	],
 	"midnight_slice": [
 		"Midnight Slice",
 		"The oven is hungry. When the lights go out, get away from it."
@@ -39,6 +51,10 @@
 		"Last Ride Pier",
 		"The funfair closes tonight. Listen for the coaster, and mind the sea."
 	],
+	"square_one": [
+		"Square One",
+		"One large flat square. Nowhere to hide, nothing to blame."
+	],
 	"sublevel_nine": [
 		"Sublevel Nine",
 		"Do not touch the reactor. When gravity fails, come down somewhere high."
@@ -46,5 +62,9 @@
 	"the_drop": [
 		"The Drop",
 		"A floor on chains over a furnace. Red plates are about to leave."
+	],
+	"valhalla": [
+		"Valhalla",
+		"A long green valley between two towers. Man cannons throw you up the hill."
 	]
 }

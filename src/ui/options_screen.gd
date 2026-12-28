@@ -38,7 +38,7 @@ func build() -> void:
 	y += 56.0
 	for r: PickRow in [PickRow.slider("Mouse speed", s.mouse_speed, func(v: float) -> void: _save("mouse_speed", v), 0.1, 3.0),
 			PickRow.slider("Stick speed", s.pad_speed, func(v: float) -> void: _save("pad_speed", v), 0.3, 2.5),
-			_toggle("Up is down", "invert_y")]:
+			_toggle("Up is down", "invert_y"), _toggle("Steam (next start)", "steam")]:
 		put(r, 1010, y, 780, 56)
 		y += 66.0
 	y += 14.0

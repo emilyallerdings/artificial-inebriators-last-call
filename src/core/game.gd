@@ -33,7 +33,7 @@ const SETTINGS_FILE := "user://settings.cfg"
 var settings := {
 	"mouse_speed": 1.0, "pad_speed": 1.0, "invert_y": false, "shake": 1.0, "fullscreen": true, "vsync": true,
 	"quality": 2, "volume_Master": 1.0, "volume_Music": 0.8, "volume_Sfx": 1.0, "volume_Voice": 1.0, "volume_Ui": 1.0,
-	"name": "",
+	"name": "", "steam": true,
 }
 ## Up to eight of {kind, peer, device, fighter, name, level, team}. "random" picks a fighter at the start.
 var seats: Array[Dictionary] = []

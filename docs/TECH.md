@@ -83,6 +83,10 @@ metres)`, `glow`, `paint`, `lamp`, `spot`, `sun`, `sky`, `bounce`, `dust`, `sign
 Each person's own machine runs their fighter (host runs the bots). Positions go out 30 times a second. Hits are reported to the host, which
 owns health, knockouts, scores, drinks and time (`arena.gd`). The Arena is always `/root/Main/.../Arena` at the same path on all machines.
 
+**Steam and controllers.** `src/net/steam_boot.gd` starts the game a second time when it wasn't started by Steam; without that, controllers go
+dead as soon as the game connects to Steam (why: top of the file). Not in checks, without a window, or from the editor's play button, so a
+controller may do nothing there: use `--nosteam`. `Options > Steam` turns all of it off. Check: `-- --steam` in a window, first line in the log.
+
 ## Checks
 ```bash
 tools/check/play.sh last_call jotaro,miku,sans,dedede 90,300 <outdir>                       # pictures of a bot match through a person's view

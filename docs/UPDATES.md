@@ -12,7 +12,7 @@ Push to `main` on GitHub, and a few minutes later everybody's copy of the game u
 
 **What happens on an update.** You don't have to do anything. The game looks for a new build when it starts, and now and then while it runs, and downloads only what changed. The main menu shows how far it is. When it is ready you can press the button in the menu to restart into it. If you don't, it installs itself the next time you start the game: a small window says so and the new version opens. It never interrupts a match. Without internet the game just starts as it is.
 
-**Playing together.** Everybody needs the same build (the number in the main menu). For playing through Steam, Steam must be running; it shows the game as "Spacewar".
+**Playing together.** Everybody needs the same build (the number in the main menu). For playing through Steam, Steam must be running; it shows the game as "Spacewar". If a controller does nothing, switch *Options > Steam* off and start the game again: then the game reads it directly, but can only be played online through the network.
 
 | The main menu says | Do this |
 |---|---|

@@ -8,8 +8,9 @@ const STATE_DIR := "user://update"
 const BACKUP_DIR := "previous"
 ## The helper makes this file once it runs.
 const READY_FILE := "helper_ready"
-## Steam sets these when it starts the game, and connecting to Steam changes them.
-const STEAM_ENV: Array[String] = ["SteamAppId", "SteamGameId", "SteamOverlayGameId"]
+## Steam sets these when it starts the game, and connecting to Steam changes them. The last one is ours (src/net/steam_boot.gd).
+const STEAM_ENV: Array[String] = ["SteamAppId", "SteamGameId", "SteamOverlayGameId", "SteamEnv", "EnableConfiguratorSupport", "SteamVirtualGamepadInfo",
+	"SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD", "SDL_GAMECONTROLLER_IGNORE_DEVICES", "SDL_JOYSTICK_HIDAPI_STEAMXBOX", "LAST_CALL_SECOND_START"]
 
 ## The variables above as they were when the game started (null = not set).
 var original_env: Dictionary[String, Variant] = {}
@@ -18,8 +19,9 @@ var quiet: bool = false
 
 
 func _init() -> void:
+	var ours := OS.has_environment("LAST_CALL_SECOND_START") # Then none of them were there at first.
 	for n: String in STEAM_ENV:
-		original_env[n] = OS.get_environment(n) if OS.has_environment(n) else null
+		original_env[n] = OS.get_environment(n) if OS.has_environment(n) and not ours else null
 
 
 static func state_path(file: String) -> String:

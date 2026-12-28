@@ -154,7 +154,10 @@ static func _throw(c: Cast) -> void:
 	"end": func(_t: Thing) -> void:
 		if is_instance_valid(c.f):
 			(c.f.get_meta("axe") as Node3D).visible = true
-			Sfx.at("grab", c.f.center(), -4.0, 1.4)})
+			Sfx.at("grab", c.f.center(), -4.0, 1.4),
+	"gone": func(_t: Thing) -> void:
+		if is_instance_valid(c.f):
+			(c.f.get_meta("axe") as Node3D).visible = true})
 
 
 ## Rings of air that travel along the floor. A wall sends a second, louder one back.

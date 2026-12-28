@@ -35,11 +35,10 @@ func setup() -> void:
 				if c.hit(v, {"dmg": 5.0 + n * 2.6, "knock": 9.0 + n * 2.0, "lift": 0.75, "tag": "snuffed", "melee": false, "word": "POP!" if n >= 4 else ""}):
 					pass)
 	dud = Move.new(special.name, special.info).with({"duration": special.duration, "cancel": special.cancel, "cooldown": 1.0, "reach": 0.0, "icon": special.icon, "walk": special.walk, "anim": special.anim, "events": special.events})
-	trick = Move.new("Blown Out", "Goes up in smoke, slips through everything, and lights again on the other side.").time(0.46, 0.36).with(
+	trick = Move.new("Blown Out", "Goes up in smoke, slips away, and lights again on the other side.").time(0.46, 0.36).with(
 		{"cooldown": 6.0, "reach": 7.0, "turn": false, "icon": "SMOKE", "anim": Clip.make(0.46, [[0.0, {}], [0.08, {"spine": 46, "chest": 20, "arm_l": [-60, 20], "arm_r": [-60, 20], "fore_l": 0, "fore_r": 0}], [0.26, {"spine": 50, "chest": 22, "arm_l": [-66, 20], "arm_r": [-66, 20], "fore_l": 0, "fore_r": 0}],
 			[0.32, {"spine": -20, "chest": -16, "arm_l": [60, 100], "arm_r": [60, 100], "fore_l": 10, "fore_r": 10, "head": -14}], [0.46, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
-			c.f.safe = 0.34
 			c.f.body.fade(1.0)
 			c.f.body.turner.visible = false
 			var to := c.f.intent.move if c.f.intent.move.length() > 0.3 else c.flat()

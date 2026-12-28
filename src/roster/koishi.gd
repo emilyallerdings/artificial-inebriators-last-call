@@ -2,6 +2,7 @@ extends "res://src/roster/parts/guest.gd"
 ## Touhou 11: the satori who closed her third eye. Nobody notices her until the phone rings.
 
 const Ring := preload("res://src/roster/parts/danmaku_ring.gd")
+const Look := preload("res://src/roster/parts/koishi_look.gd")
 const ROSE := Color("ff5fa8")
 ## Each ring of her ultimate: a blue one, then a red one, turning the other way. When, and how much of the ring blooms (degrees).
 const ROSES := [[0.7, 60.0], [1.25, 60.0], [1.8, 75.0], [2.35, 75.0], [2.9, 95.0], [3.45, 95.0], [4.0, 120.0]]
@@ -208,7 +209,8 @@ func _rose_ring(c: Cast, i: int) -> void:
 	c.fx().burst(c.data.at, {"count": 14, "dir": Vector3.UP, "spread": 80.0, "speed": 5.0, "color": fields.rose_color, "size": 0.09, "life": 0.9, "gravity": 3.0})
 
 
-func dress(_f: Fighter, body: Body) -> void:
+func dress(f: Fighter, body: Body) -> void:
+	Look.on(f, body)
 	body.attach("knife", "DEF-hand.R", "blade", Vector3.ZERO, Vector3(0, -72, 0)) # Pointing out along her arm, ready to stab.
 	for look: String in ["heart", "dot", "rose"]: # Made now, so the first ring doesn't have to wait for them.
 		Ring._mesh(look)

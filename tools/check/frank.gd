@@ -18,6 +18,11 @@ func ticks(n: int) -> void:
 		await get_tree().physics_frame
 
 
+func _hold(buttons: int) -> void:
+	a.intent.set_buttons(buttons)
+	a.intent.pressed = 0
+
+
 func start(slot: int) -> void:
 	arena.cast_move.rpc(0, slot, 0, a.global_position, a.intent.yaw, 0.0, 1, 5)
 
@@ -78,16 +83,38 @@ func _swaps() -> void:
 	say("can't turn into Frank", not a.def.ready(a, 2))
 	start(1)
 	await ticks(60)
-	var left: float = a.cooldowns[1]
-	say("Frank's right button recharges", left > 4.0, left)
-	for go: Array in [[5, 1, "Breakdance"], [4, 2, "Recorder Serenade"], [2, 0, "Spread Shot"], [4, 2, "Recorder Serenade"], [5, 1, "Breakdance"]]:
+	say("Frank's right button recharges", a.cooldowns[1] > 4.0, a.cooldowns[1])
+	for go: Array in [[5, 1, "Breakdance"], [4, 2, "NYYYESSSSS"], [2, 0, "Spread Shot"], [4, 2, "NYYYESSSSS"], [5, 1, "Breakdance"]]:
+		start(1)
+		await ticks(10)
+		var waits: float = a.cooldowns[1]
 		start(go[0])
 		await ticks(30)
+		say("both buttons are ready after a change", waits > 2.0 and a.cooldowns[0] == 0.0 and a.cooldowns[1] == 0.0, [waits, a.cooldowns[1]])
 		var seen := (a.get_meta("forms") as Array).filter(func(b: Body) -> bool: return b.visible)
 		say("slot %d turns him into %s" % [go[0], a.def.FORMS[go[1]]], shown.call() == go[1] and seen.size() == 1 and a.def.pick(a, 1, 0).name == go[2], a.cooldowns[1])
 	start(2)
 	await ticks(30)
-	say("his own right button went on recharging", a.cooldowns[1] < left - 2.0, a.cooldowns[1])
+	# What is on him goes along: effects, what drips off him, what sticks to him, the star over his head.
+	var marks := {}
+	arena.fighters[1].mem.marks = marks
+	preload("res://src/roster/parts/star_mark.gd").put(arena.fighters[1], a)
+	a.buff("oiled up", 20.0, {"grip": 0.5})
+	a.buff("drenched", 20.0, {"speed": 0.9})
+	arena.cast_move.rpc(1, 1, 0, arena.fighters[1].global_position, 0.0, 0.0, 0, 6)
+	var bomb: Shot = arena.add_shot(arena.fighters[1].cast, "test", {"fuse": 30.0, "speed": 1.0, "ghost": true})
+	bomb.cling("f0", a.body.turner.global_transform.affine_inverse() * a.center(), Vector3.UP)
+	await ticks(3)
+	for slot: int in [5, 4, 2]:
+		start(slot)
+		await ticks(30)
+		const Oil := preload("res://src/roster/parts/oil.gd")
+		const Milk := preload("res://src/roster/parts/milk.gd")
+		Oil.show_on(a)
+		Milk.show_on(a)
+		say("effects go along, slot %d" % slot, a.has_buff("oiled up") and a.has_buff("drenched") and a.body.materials[0].clearcoat_enabled and a.body.is_ancestor_of(a.get_meta("blobs")[0]), a.buffs.keys())
+		say("what sticks to him goes along, slot %d" % slot, is_instance_valid(bomb) and a.body.is_ancestor_of(bomb.host) and a.body.is_ancestor_of(bomb._look) and bomb._look.is_visible_in_tree(), bomb.host)
+	say("the others are clean again", not a.get_meta("forms")[1].materials[0].clearcoat_enabled and not a.get_meta("forms")[2].materials[0].clearcoat_enabled)
 	# Swapping in the middle of somebody else's basic attack.
 	start(5)
 	await ticks(12)
@@ -102,6 +129,7 @@ func _swaps() -> void:
 	arena.map_hit(a, 99.0, Vector3.UP * 5.0)
 	await get_tree().create_timer(5.0).timeout
 	say("comes back as Frank", a.alive() and shown.call() == 0, a.health)
+	say("and nothing is on him any more", a.buffs.is_empty() and not is_instance_valid(bomb) and a.body.visible, a.buffs.keys())
 	# The dance: whoever is near is held to the end, whoever isn't has nothing to fear.
 	var v := arena.fighters[1]
 	for far: float in [1.6, 7.0]:
@@ -131,20 +159,28 @@ func _swaps() -> void:
 	for far: float in [8.0, -8.0]:
 		await _face(v, 4, far)
 		v.buffs.clear()
-		start(1)
+		_hold(Intent.ATTACK)
+		start(0)
 		await ticks(120)
 		say("serenade from %.0f m" % far, v.has_buff("drowsy") == (far > 0.0) and (v.stat("speed") < 0.6) == (far > 0.0) and v.state == Fighter.S.FREE, [v.def.max_health() - v.health, v.stat("speed")])
+		a.intent.set_buttons(0)
 	await _face(v, 4, 8.0)
-	start(1)
-	await ticks(120)
+	_hold(Intent.ATTACK)
+	start(0)
+	await ticks(400)
+	say("he plays for as long as the button is held", a.cast != null and a.cast.slot == 0 and v.has_buff("drowsy"), v.def.max_health() - v.health)
 	var noise: Variant = a.cast.data.get("noise") if a.cast else null
 	say("the solo plays", is_instance_valid(noise) and noise.playing)
-	await ticks(430)
+	a.intent.set_buttons(0)
+	await ticks(20)
+	say("and stops when it is let go", a.cast == null and (not is_instance_valid(noise) or not noise.playing))
+	await ticks(200)
 	say("and wide awake again", not v.has_buff("drowsy"))
 	# The buff goes with him into the others.
 	await _face(v, 4, 5.0)
-	start(0)
+	start(1)
 	await ticks(100)
+	say("the right button has to recharge", a.cooldowns[1] > 5.0, a.cooldowns[1])
 	for go: Array in [[4, 2], [2, 0], [5, 1]]:
 		if a.def.who(a) != go[1]:
 			start(go[0])
@@ -227,17 +263,26 @@ func _close() -> void:
 	var v := arena.fighters[1]
 	await _face(v, 4, 7.0)
 	var at := a.global_position + Vector3.UP * 1.0
-	start(0)
+	start(1)
 	for i in 4:
 		c.look_at_from_position(at + [Vector3(0.5, 0.3, -2.3), Vector3(-2.2, 0.2, -0.6), Vector3(0.1, 0.1, -1.7), Vector3(1.4, 0.5, -1.7)][i], at + Vector3(0, 0.05, -0.1))
 		await get_tree().create_timer([0.35, 0.2, 0.25, 0.25][i]).timeout
 		await _picture("nyes%d" % i)
+	for slot: int in [4, 2, 5]: # Powered up, as all three.
+		if a.def.ready(a, slot):
+			start(slot)
+		await get_tree().create_timer(0.6).timeout
+		c.look_at_from_position(at + Vector3(1.6, 0.8, -3.6), at + Vector3(0, 0.0, 0))
+		await _picture("power%d" % slot)
+	start(4)
 	await ticks(60)
 	c.look_at_from_position(at + Vector3(4.5, 3.2, 5.5), at + Vector3(0, -0.4, -4.0))
-	start(1)
+	_hold(Intent.ATTACK)
+	start(0)
 	for i in 2:
 		await get_tree().create_timer(0.7).timeout
 		await _picture("song%d" % i)
+	a.intent.set_buttons(0)
 	c.queue_free()
 	var view := View.new()
 	var layer := CanvasLayer.new()

@@ -90,6 +90,7 @@ static func model(id: String) -> Node3D:
 ## A dark disc and a closing ring on the floor: something is about to land here.
 static func warn(c: Cast, at: Vector3, radius: float, secs: float, color: Color) -> void:
 	var n := disc(radius, 0.03, glow(color, 0.35, 0.16))
+	n.set_meta("warns_of", c.f)
 	c.arena.fx.add_child(n)
 	n.global_position = at + Vector3.UP * 0.05
 	n.scale = Vector3(1.25, 1, 1.25)

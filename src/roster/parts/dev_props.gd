@@ -281,9 +281,9 @@ static func aura(f: Fighter, strong: float) -> void:
 		f.arena.fx.beam(mid, mid + Vector3(randf_range(-0.35, 0.35), randf_range(-0.35, 0.35), randf_range(-0.35, 0.35)), Color("fff0a0"), 0.015, 0.1)
 
 
-static func flames() -> Node3D:
+static func flames(outer := Color(1.3, 0.72, 0.1, 0.085), inner := Color(1.9, 1.4, 0.5, 0.1), light := GOLD) -> Node3D:
 	var a := Node3D.new()
-	for k: Array in [[Color(1.3, 0.72, 0.1, 0.085), 0.34, 0.5, 150], [Color(1.9, 1.4, 0.5, 0.1), 0.13, 0.42, 90]]:
+	for k: Array in [[outer, 0.34, 0.5, 150], [inner, 0.13, 0.42, 90]]:
 		var p := GPUParticles3D.new()
 		var m := ParticleProcessMaterial.new()
 		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -310,7 +310,7 @@ static func flames() -> Node3D:
 		p.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 6, 4))
 		a.add_child(p)
 	var l := OmniLight3D.new()
-	l.light_color = GOLD
+	l.light_color = light
 	l.omni_range = 5.0
 	l.position.y = 1.2
 	a.add_child(l)

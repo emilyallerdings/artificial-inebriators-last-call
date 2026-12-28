@@ -160,9 +160,6 @@ func hit(v: Fighter, o: Dictionary) -> bool:
 	if _hit.has(key):
 		return false
 	if v.untouchable():
-		if v.dodging():
-			_hit[key] = true
-			arena.near_miss(v)
 		return false
 	_hit[key] = true
 	landed += 1

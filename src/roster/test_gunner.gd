@@ -47,7 +47,6 @@ func setup() -> void:
 			c.data.dir = d.normalized()
 			c.f.facing = atan2(-d.x, -d.z)
 			c.dash(c.data.dir * 19.0, 0.44)
-			c.f.safe = 0.38
 			c.f.mem.spent = 0
 			c.sound("dash", -3.0, 0.8)
 			c.sound("metal_hit", -8.0, 1.7)) \

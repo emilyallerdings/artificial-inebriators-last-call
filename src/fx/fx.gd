@@ -339,13 +339,6 @@ func splat(at: Vector3, n: Vector3, speed: float) -> void:
 	Sfx.at("wall_splat", at, 2.0)
 
 
-func perfect(v: Fighter) -> void:
-	ring(v.center(), 2.6, Color("9fe8ff"), 0.4)
-	word("PERFECT", v.top() + Vector3.UP * 0.3, Color("9fe8ff"), 1.0)
-	light(v.center(), Color("9fe8ff"), 5.0, 6.0, 0.3)
-	Sfx.at("perfect", v.center())
-
-
 func knockout(v: Fighter, how: String) -> void:
 	var c := v.color()
 	var at := v.center()

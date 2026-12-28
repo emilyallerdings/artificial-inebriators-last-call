@@ -13,6 +13,8 @@ const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "lantern_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
 	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme_kit_blocks", "meme2", "pharmacokinetics", "square_one",
 ]
+## Fighters with a second set of moves to try out: whose, the script with the moves, and what the two sets are called. See the "kit" of a seat.
+const KITS := {"koishi": ["koishi_heart", "ORIGINAL", "HEART (TEST)"]}
 const MODE_NAMES := ["Brawl", "Teams", "Last Call", "King of the Bar"]
 const MODE_INFO := [
 	"Most knockouts when the time is up wins.",
@@ -35,7 +37,7 @@ var settings := {
 	"quality": 2, "volume_Master": 1.0, "volume_Music": 0.8, "volume_Sfx": 1.0, "volume_Voice": 1.0, "volume_Ui": 1.0,
 	"name": "", "steam": true,
 }
-## Up to eight of {kind, peer, device, fighter, name, level, team}. "random" picks a fighter at the start.
+## Up to eight of {kind, peer, device, fighter, kit, name, level, team}. "random" picks a fighter at the start.
 var seats: Array[Dictionary] = []
 var rules := {"mode": Mode.BRAWL, "map": "last_call", "minutes": 4, "lives": 3, "drinks": true, "hazards": true}
 var args := {} ## Command line after "--": key=value or plain flags.
@@ -51,16 +53,18 @@ func _ready() -> void:
 	load_settings()
 
 
-func def(id: String) -> FighterDef:
-	if not _defs.has(id):
-		var path := "res://src/roster/%s.gd" % id
+## kit 1: with their second set of moves, if they have one. Everything else about them stays the same.
+func def(id: String, kit := 0) -> FighterDef:
+	var script: String = KITS[id][0] if kit == 1 and KITS.has(id) else id
+	if not _defs.has(script):
+		var path := "res://src/roster/%s.gd" % script
 		if not ResourceLoader.exists(path):
 			return null
 		var d: FighterDef = load(path).new()
 		d.id = id
 		d.setup()
-		_defs[id] = d
-	return _defs[id]
+		_defs[script] = d
+	return _defs[script]
 
 
 func fighters() -> Array[String]:
@@ -72,7 +76,7 @@ func maps() -> Array[String]:
 
 
 static func seat(kind: Kind, fighter := "random", extra := {}) -> Dictionary:
-	var s := {"kind": kind, "peer": 1, "device": Pad.KBM, "fighter": fighter, "name": "", "level": USUAL_LEVEL, "team": 0}
+	var s := {"kind": kind, "peer": 1, "device": Pad.KBM, "fighter": fighter, "kit": 0, "name": "", "level": USUAL_LEVEL, "team": 0}
 	s.merge(extra, true)
 	return s
 

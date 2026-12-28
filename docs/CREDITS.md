@@ -34,7 +34,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `fighters/jotaro` | JotaroPart3 | KonoDioDaD | CC Attribution | https://sketchfab.com/3d-models/jotaropart3-28ec2506857f48f2bfd3079fc0cad015 |
 | `fighters/kira_killer_queen` | killer_queen.glb | not known | not stated | supplied by the owner, 2026-11-08 |
 | `fighters/kira` | yoshikage_kira.glb | not known | not stated | supplied by the owner, 2026-11-08 |
-| `fighters/koishi` | Koishi Komeiji, a Garry's Mod player model | not known | not stated | supplied by the owner, 2026-10-18 |
+| `fighters/koishi` | "Miy式 古明地こいし Ver1.0", an MMD model, put on the game's bones by `tools/import/fit_koishi.py` | Miy (Twitter @miy_001) | its readme allows edits that stay Miy's Koishi, for MMD videos and pictures only; **no redistribution, also not modified**, no commercial use | supplied by the owner, 2026-12-27 |
 | `fighters/marisa_bot` | nekurodayo's Marisa T-Pose | ibuki123 | CC Attribution | https://sketchfab.com/3d-models/nekurodayos-marisa-t-pose-a9b32b9f056446f995a2f4fd2245da51 |
 | `fighters/master_chief`, `weapons/battle_rifle` | 1999 master chief re-texture (IK rigs) | unknown (supplied by the owner as a .glb, 2026-10-12) | A rip of a commercial game's character: private use only | supplied by the owner |
 | `fighters/miku` | Hatsune Miku (project Diva Mega Mix) | oscar3dmodel | CC Attribution | https://sketchfab.com/3d-models/hatsune-miku-project-diva-mega-mix-c5b3a5b136ed4185bd4cba3686af13e2 |

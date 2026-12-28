@@ -59,6 +59,7 @@ func _host() -> void:
 	var cast: PackedStringArray = str(a.get("fighters", "jotaro,harambe,holler,kernel")).split(",")
 	for s in Net.PLACES:
 		Net.seats[s].fighter = cast[s % cast.size()]
+		Net.seats[s].kit = int(a.get("kit", 0))
 	Net.set_rule("minutes", float(a.get("time", "30")) / 60.0)
 	Net.set_rule("map", a.get("map", "last_call"))
 	Net.set_rule("mode", int(a.get("mode", "0")))
@@ -119,7 +120,6 @@ func _be_rude(arena: Arena) -> void:
 	arena.cast_move.rpc_id(1, -4, 9, -1, Vector3(NAN, 0, 0), NAN, 0.0, 99, 5)
 	arena.show_dodge.rpc_id(1, 55, Vector3(INF, 0, 0))
 	arena.throw_prop.rpc_id(1, -1, 0, Vector3.UP)
-	arena.perfect.rpc_id(1, 1234)
 	arena.states.rpc_id(1, PackedByteArray([1, 2, 3]))
 	var fake := arena.fighters[0].pack()
 	fake.encode_float(2, 900.0)

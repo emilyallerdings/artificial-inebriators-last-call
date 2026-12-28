@@ -79,7 +79,7 @@ func setup() -> void:
 		lives.append(int(Game.rules.lives))
 		var f := Fighter.new()
 		add_child(f)
-		f.setup(self, i, Game.def(s.fighter))
+		f.setup(self, i, Game.def(s.fighter, s.get("kit", 0)))
 		f.team = s.team if Game.rules.mode == Game.Mode.TEAMS else -1
 		var me := multiplayer.get_unique_id()
 		f.is_local = (s.peer == me) if s.kind == Game.Kind.HUMAN else multiplayer.is_server()
@@ -520,21 +520,6 @@ func map_hit(v: Fighter, dmg: float, knock: Vector3, word := "") -> void:
 		_judge(h)
 
 
-func near_miss(v: Fighter) -> void:
-	perfect.rpc(v.seat)
-
-
-@rpc("any_peer", "call_local", "reliable")
-func perfect(seat: int) -> void:
-	var v := by_seat(seat)
-	if v == null or v.mem.get("perfect_t", -9.0) > clock - 0.5:
-		return
-	v.mem.perfect_t = clock
-	v.dodge_wait = 0.0
-	v.safe = maxf(v.safe, 0.35)
-	fx.perfect(v)
-
-
 func report_splat(f: Fighter, at: Vector3, n: Vector3, speed: float) -> void:
 	_splat.rpc_id(1, f.seat, at, n, speed)
 
@@ -624,6 +609,21 @@ func knocked(seat: int, by: int, vel: Vector3, how: String, scores_: Array, live
 	if a and a != v:
 		Sfx.voice(a, a.def.id, "kill")
 	knocked_out.emit(v, a, how)
+
+
+## Every machine: takes away whatever somebody has left in the world that could still hit people, and what sticks to them.
+func call_off(f: Fighter) -> void:
+	_kept.erase(f.seat)
+	_steady.erase(f.seat)
+	for t: Thing in things.values():
+		if t.cast.f == f:
+			t.call_off()
+	for s: Shot in shots.values():
+		if s.owner_f == f or (is_instance_valid(s.host) and f.is_ancestor_of(s.host)):
+			s.call_off()
+	for n in fx.get_children():
+		if n.has_meta("warns_of") and n.get_meta("warns_of") == f:
+			n.queue_free()
 
 
 @rpc("authority", "call_local", "reliable")

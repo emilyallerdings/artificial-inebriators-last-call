@@ -64,6 +64,11 @@ func pick(_f: Fighter, slot: int, step: int) -> Move:
 	return ult
 
 
+## What goes to every machine as the step of a move, and so to pick(): for moves that come in versions, which one it is. Only runs on the owner's machine.
+func version(_f: Fighter, _slot: int, step: int) -> int:
+	return step
+
+
 ## Every tick on every machine.
 func tick(_f: Fighter, _dt: float) -> void:
 	pass

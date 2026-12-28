@@ -38,7 +38,7 @@ music, any mix of people and bots, and friends-only online through Steam.
 3. **The room is a weapon.** Being launched into a wall hurts more, furniture smashes, kegs fly when hit, and most maps have an edge to be thrown off.
 4. **Four moves, one button each:** Attack, Special, Trick, Ultimate. Jump and Dodge are the same for all. Each move fits in one sentence.
 5. **12-18 seconds of real fighting per knockout.** A good combo takes a quarter of your health, never all of it.
-6. **Closing the distance is built in.** Attacks lunge to a target you aim at, a dodge goes through shots, and ranged hits deal little damage and never launch by themselves.
+6. **Closing the distance is built in.** Attacks lunge to a target you aim at, a dodge gets you out of the way of a shot, and ranged hits deal little damage and never launch by themselves.
 7. **You keep control.** No blackouts, no silences, no long stuns. The longest hold is 1 s, and chains of hits always end in a launch that sets you free.
 8. **Drinks, not upgrades.** One drink at a time appears in the middle of the map and everybody runs for it. Effects are short, loud and visible.
 9. **Small, open arenas with one big gimmick each** that everyone sees coming. No ceilings in the way of the camera, no dead ends, a fight within 5 s of spawning.

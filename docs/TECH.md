@@ -62,6 +62,8 @@ Budget and feel: see the table in DESIGN.md. Knock 16 and up launches from a spe
 ultimate. Every attack needs: a wind-up pose you can read, a fast strike pose, a held follow-through, an effect in the fighter's
 colour, a sound. Different body language for everybody: own stance, own gait, own attack poses. No two fighters may share clips.
 
+- Things that swing on a body are `SkeletonModifier3D`s in step with the physics: `parts/hair.gd` (Miku), `parts/koishi_look.gd` (ropes held at both ends, and spring bones). Only for show.
+- Another body in the middle of a match: `Fighter.change_body(next)`; statuses, stuck shots and the pose move over.
 - Low frame rate on purpose: `gait = {"fps": 12.0}`. Only the pose is held back; walking, hits, camera and strikes keep their timing. `Body.posed` fires with each new pose (see `parts/flowery_look.gd`).
 
 ### Poses

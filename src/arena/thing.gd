@@ -3,7 +3,7 @@ extends Node3D
 ## Something a move leaves in the world: a trap, a pet, a puddle, a wall. Every machine runs its own copy of its script;
 ## hits only count on the owner's machine (Cast takes care of that).
 ## Fields: at (Vector3), life (s), look (model name, or a ready Node3D), scale, tick (callable: thing, dt),
-##   end (callable: thing), health (attacks can break it), solid (Vector3 size of a wall it makes), sync (true: the owner's
+##   end (callable: thing), gone (callable: thing; tidies up when it is called off), health (attacks can break it), solid (Vector3 size of a wall it makes), sync (true: the owner's
 ##   position is sent to the others; for things that chase).
 
 var cast: Cast
@@ -62,6 +62,18 @@ func _physics_process(dt: float) -> void:
 			cast.arena.move_thing.rpc(key, global_position, velocity)
 	if life <= 0.0:
 		finish()
+
+
+## Gone without having done anything, because its owner was knocked out: `end` is left out, or a bomb would still go off.
+func call_off() -> void:
+	if _over:
+		return
+	_over = true
+	cast.arena.things.erase(key)
+	if o.has("gone"):
+		o.gone.call(self)
+	cast.arena.fx.smoke(global_position + Vector3.UP * 0.3, 0.6, Color(0.8, 0.8, 0.85, 0.35), 8, 0.5)
+	queue_free()
 
 
 func finish() -> void:

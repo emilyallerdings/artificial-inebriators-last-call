@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnxs06q1f2ilc"
-path="res://.godot/imported/koishi_morph.jpg-95be0378254a1f9ad5539ae0da77d9ba.ctex"
+uid="uid://b84q34hygyntn"
+path="res://.godot/imported/koishi_morph.png-cda5f6f3d3c722f45a654ce21240a075.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "2e6fff4de26d4bc645be8cd2d8c50550"
+"md5": "d6c2021b859224df22d5be7ad28a3c55"
 }
 
 [deps]
 
-source_file="res://assets/fighters/koishi_morph.jpg"
-dest_files=["res://.godot/imported/koishi_morph.jpg-95be0378254a1f9ad5539ae0da77d9ba.ctex"]
+source_file="res://assets/fighters/koishi_morph.png"
+dest_files=["res://.godot/imported/koishi_morph.png-cda5f6f3d3c722f45a654ce21240a075.ctex"]
 
 [params]
 

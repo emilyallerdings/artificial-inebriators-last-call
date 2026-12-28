@@ -94,19 +94,24 @@ static func _skull(c: Cast) -> void:
 
 
 
-## The maul's special: the same swing twice with no wait, and the pale green crescent behind it.
+## The maul's special: the same swing twice with no wait, and the pale green crescent behind it. Slow to reach anybody with, so it is worth it:
+## the first stops them where they are, the second sends them off.
 func _maul() -> Move:
 	var back := {"hips": [0, -14], "spine": [2, -14], "chest": [2, -26], "head": [-2, 44], "leg_l": [22, 8], "shin_l": 18, "leg_r": [-20, 10], "shin_r": 16, "foot_r": 12, "fist_l": 1.0, "fist_r": 1.0}
 	var front := {"hips": [0, 8], "spine": [4, 8], "chest": [6, 14], "head": [-8, -24], "leg_l": [28, 8], "shin_l": 26, "leg_r": [-24, 10], "shin_r": 8, "foot_r": 22, "fist_l": 1.0, "fist_r": 1.0}
 	var rest := {"chest": [-2, -8], "head": [0, 8], "leg_l": [18, 8], "shin_l": 14, "leg_r": [-16, 10], "shin_r": 12, "foot_r": 10, "fist_l": 1.0, "fist_r": 1.0}
-	var m := Move.new("Granite Maul", "Two instant smashes, faster than anybody can eat.").time(0.78, 0.6) \
+	var m := Move.new("Granite Maul", "Two smashes with a lump of granite. The first stops them dead, the second sends them flying.").time(0.78, 0.6) \
 		.with({"cooldown": 6.5, "reach": 2.8, "lunge": 3.4, "walk": 0.3, "tough": true, "icon": "MAUL",
 			"anim": Clip.make(0.78, [[0.0, {}], [0.09, back], [0.2, front, "in"], [0.27, front, "line"], [0.36, back], [0.47, front, "in"], [0.56, front, "line"], [0.66, rest], [0.78, {}]], {"aims": false})})
 	for i in 2:
 		m.at([0.2, 0.47][i], func(c: Cast) -> void:
-			c.melee({"dmg": [6.0, 7.0][i], "knock": [4.0, 15.0][i], "lift": 0.45, "reach": 2.8, "arc": 120.0, "key": "p%d" % i, "flurry": i == 0})
+			c.melee({"dmg": [11.0, 20.0][i], "knock": [4.0, 27.0][i], "stun": [0.5, 0.4][i], "lift": 0.45, "reach": 2.8, "arc": 120.0, "key": "p%d" % i, "sound": "punch_heavy"})
 			c.f.body.squash(-0.15)
-			c.sound("maul")
+			c.sound("maul", [0.0, 4.0][i], [1.0, 0.85][i])
+			var at := c.f.global_position + c.flat() * 1.7 * c.f.size()
+			c.fx().dust(at, [8, 18][i], c.flat())
+			for w: Variant in c.arena.views:
+				w.shake_at(at, [0.25, 0.6][i])
 			_crescent(c))
 	return m
 

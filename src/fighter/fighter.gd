@@ -56,7 +56,8 @@ var _ashore := Vector3.ZERO ## They came up holding this way, but stepped off an
 var _air_jumps := 1
 var _air_dodge := true
 var _coyote := 0.0
-var _buffer := {}
+var _buffer := {} ## Buttons pressed a moment ago, for how much longer they count.
+var _reborn := false
 var _step := 0
 var _step_left := 0.0
 var _face_aim := 0.0
@@ -146,12 +147,9 @@ func ulting() -> bool:
 	return cast != null and cast.slot == 3
 
 
-func dodging() -> bool:
-	return dodge_t > 0.0
-
-
+## Dodging and dashing protect from nothing: they only get people out of the way.
 func untouchable() -> bool:
-	return safe > 0.0 or dodge_t > 0.0 or state == S.DEAD
+	return safe > 0.0 or state == S.DEAD
 
 
 func color() -> Color:
@@ -208,6 +206,20 @@ func _apply_size() -> void:
 	_shape.position.y = (_shape.shape as CapsuleShape3D).height * 0.5 * minf(s, 1.6)
 
 
+## Goes on in another body (see frank.gd), and whatever is on them or happens to them goes along.
+func change_body(next: Body) -> void:
+	var old := body
+	if next == old:
+		return
+	next.take_over(old)
+	for s: Shot in arena.shots.values():
+		if s.host and old.is_ancestor_of(s.host):
+			s.move_to(next.like(old, s.host))
+	body = next
+	_apply_size()
+	next.reset_physics_interpolation()
+
+
 # --- Every tick ------------------------------------------------------------------------------------------------------
 
 func _physics_process(dt: float) -> void:
@@ -233,6 +245,9 @@ func _physics_process(dt: float) -> void:
 			intent.pitch = pad.intent.pitch
 		intent.move = Vector3.ZERO
 		intent.set_buttons(0)
+	if _reborn: # What was pressed on the way back doesn't count.
+		_reborn = false
+		intent.pressed = 0
 	if flag("stopped"):
 		_stand_still(dt)
 		return
@@ -653,7 +668,7 @@ func _use(slot: int) -> void:
 	var step := _step
 	_step = step + 1
 	var t := target.seat if is_instance_valid(target) else -1
-	arena.cast_move.rpc(seat, slot, step, global_position, intent.yaw, intent.pitch, t, randi())
+	arena.cast_move.rpc(seat, slot, def.version(self, slot, step), global_position, intent.yaw, intent.pitch, t, randi())
 
 
 ## Every machine, when the owner starts a move.
@@ -779,7 +794,7 @@ func take(h: Dictionary) -> void:
 		freeze = maxf(freeze, stop)
 	if by and h.get("melee", true) and by.cast:
 		by.freeze = maxf(by.freeze, stop * 0.85)
-	if h.has("b"):
+	if h.has("b") and alive():
 		buff(h.b[0], h.b[1], h.b[2])
 	var firm: bool = light or (cast != null and (cast.move.tough or cast.move.heavy(cast.slot)) and not h.l) or flag("tough") or (h.get("q", false) and not h.l)
 	if light and h.get("n", -1) > 0 and not h.get("r", true) and not h.get("q", false) and not ulting():
@@ -824,36 +839,49 @@ func _drag() -> void:
 		buff("dragged", 0.3, {"speed": 0.6})
 
 
-func die(vel: Vector3) -> void:
-	_told += 1
-	leave_ladder()
+## Nothing goes on past a knockout or into the next life: no effects, no attack that has begun or still waits, nothing they left behind.
+func _wipe() -> void:
 	stop_cast()
-	state = S.DEAD
-	velocity = vel
+	leave_ladder()
+	arena.call_off(self)
+	buffs.clear()
+	_apply_size()
 	_halt = null
 	held_by = null
-	buffs.clear()
+	stun = 0.0
+	freeze = 0.0
+	dodge_t = 0.0
+	dodge_wait = 0.0
+	_buffer.clear()
+	_step = 0
+	_step_left = 0.0
+	_face_aim = 0.0
+	_dash_left = 0.0
+	_streak = 0.0
+	_reborn = true
 	body.vanish(-1)
+
+
+func die(vel: Vector3) -> void:
+	_told += 1
+	_wipe()
+	state = S.DEAD
+	velocity = vel
 	collision_layer = 0
 	Sfx.voice(self, def.id, def.last_words(self))
 
 
 func spawn(at: Vector3, yaw: float) -> void:
-	stop_cast()
-	leave_ladder()
+	_wipe()
 	_ashore = Vector3.ZERO
 	_told += 1
 	global_position = at
 	_net_pos = at
 	_net_vel = Vector3.ZERO
 	velocity = Vector3.ZERO
-	_halt = null
 	state = S.FREE
 	health = def.max_health()
 	safe = 1.5
-	stun = 0.0
-	freeze = 0.0
-	held_by = null
 	cooldowns.fill(0.0)
 	collision_layer = 2
 	visible = true
@@ -864,9 +892,6 @@ func spawn(at: Vector3, yaw: float) -> void:
 		pad.intent.yaw = yaw
 		pad.intent.pitch = -0.12
 	mem.clear()
-	buffs.clear()
-	body.scale = Vector3.ONE
-	body.vanish(-1)
 	body.fade(0.0)
 	reset_physics_interpolation()
 	Sfx.voice(self, def.id, "spawn")

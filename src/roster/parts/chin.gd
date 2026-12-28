@@ -65,7 +65,7 @@ static func summon(c_: Cast) -> void:
 	at.y += clampf(up.position.y - at.y - TALL - 0.3, 0.4, 2.9) if not up.is_empty() else 2.9
 	n.top_level = true
 	c_.f.set_meta("chin", n)
-	n.thing = c_.thing({"at": at, "life": 60.0, "look": n, "tick": func(_t: Thing, dt: float) -> void: n.tick(dt), "end": func(_t: Thing) -> void: n.over()})
+	n.thing = c_.thing({"at": at, "life": 60.0, "look": n, "tick": func(_t: Thing, dt: float) -> void: n.tick(dt), "end": func(_t: Thing) -> void: n.over(), "gone": func(_t: Thing) -> void: n.over()})
 	n.global_position = at
 	n.rotation.y = c_.f.intent.yaw
 	n.reset_physics_interpolation()

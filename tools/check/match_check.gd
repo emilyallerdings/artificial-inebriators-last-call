@@ -1,6 +1,6 @@
 extends Node
 ## Plays a match with bots and writes what happened, with pictures if asked.
-##   --seats=a,b,c  --map=id  --views=1..4  --time=seconds  --shots=frame,frame  --out=folder  --speed=N  --level=0..7 (Game.LEVELS; or one for each seat: 4,4,3)  --look (posed camera)
+##   --seats=a,b,c  --map=id  --views=1..4  --time=seconds  --shots=frame,frame  --out=folder  --speed=N  --kit=1 (second sets of moves)  --level=0..7 (Game.LEVELS; or one for each seat: 4,4,3)  --look (posed camera)
 
 var arena: Arena
 var frame := 0
@@ -20,7 +20,7 @@ func _ready() -> void:
 			printerr("ERROR: there is no fighter called ", id)
 			get_tree().quit(1)
 			return
-		Game.seats.append(Game.seat(Game.Kind.BOT, id, {"level": int(levels[Game.seats.size() % levels.size()])}))
+		Game.seats.append(Game.seat(Game.Kind.BOT, id, {"level": int(levels[Game.seats.size() % levels.size()]), "kit": int(a.get("kit", 0))}))
 	for s in str(a.get("shots", "")).split(",", false):
 		shots.append(int(s))
 	Engine.time_scale = float(a.get("speed", "1"))

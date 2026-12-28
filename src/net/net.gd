@@ -379,6 +379,11 @@ func choose(i: int, fighter: String) -> void:
 	_to_host("fighter", i, fighter)
 
 
+## Which of a fighter's two sets of moves they use (see Game.KITS).
+func set_kit(i: int, kit: int) -> void:
+	_to_host("kit", i, kit)
+
+
 func set_team(i: int, team: int) -> void:
 	_to_host("team", i, team)
 
@@ -398,7 +403,7 @@ func add_bot(i: int, fighter := "random", level := Game.USUAL_LEVEL) -> void:
 ## Host: a computer player takes over somebody's seat at this machine, with the same fighter.
 func make_cpu(i: int) -> void:
 	if is_host() and not playing and mine(i):
-		seats[i] = Game.seat(Game.Kind.BOT, seats[i].fighter, {"level": Game.USUAL_LEVEL, "team": seats[i].team})
+		seats[i] = Game.seat(Game.Kind.BOT, seats[i].fighter, {"level": Game.USUAL_LEVEL, "kit": seats[i].kit, "team": seats[i].team})
 		watching = true
 		_send_table()
 
@@ -407,7 +412,7 @@ func make_cpu(i: int) -> void:
 func make_player(i: int, device: int) -> void:
 	if not is_host() or playing or seats[i].kind != Game.Kind.BOT or seat_of(device) >= 0 or _here(me()) >= PER_MACHINE:
 		return
-	seats[i] = Game.seat(Game.Kind.HUMAN, seats[i].fighter, {"peer": me(), "device": device, "name": _called(me(), my_name()), "team": seats[i].team})
+	seats[i] = Game.seat(Game.Kind.HUMAN, seats[i].fighter, {"peer": me(), "device": device, "kit": seats[i].kit, "name": _called(me(), my_name()), "team": seats[i].team})
 	watching = false
 	_send_table()
 
@@ -494,6 +499,10 @@ func _do(peer: int, what: String, a: Variant, b: Variant, who: String) -> void:
 				if not allowed or s.kind == Game.Kind.EMPTY:
 					return
 				s.fighter = _known(b)
+			"kit":
+				if not allowed or not b is int:
+					return
+				s.kit = clampi(b, 0, 1)
 			"team":
 				if not (allowed or peer == 1) or not b is int:
 					return

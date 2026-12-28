@@ -1,12 +1,12 @@
 extends Node3D
 ## Any fighter's moves as film strips: one sheet of pictures for each move, a few of every blow, against two others who stand still.
-##   godot --path . res://tools/check/strip.tscn -- --windowed --shy --nosteam --id=zangief --out=folder [--moves=0,1,5] [--map=square_one] [--back=6] [--step=3 for one blow of the basic attack only] [--who=1 as whom, for Frank] [--far=7 metres to the first of them]
+##   godot --path . res://tools/check/strip.tscn -- --windowed --shy --nosteam --id=zangief --out=folder [--moves=0,1,5] [--map=square_one] [--back=6] [--step=3 for one blow of the basic attack only] [--who=1 as whom, for Frank] [--far=7 metres to the first of them] [--secs=3.5 pictures over so many seconds, also after the move] [--eyes seen from behind them] [--kit=1 their second set of moves] [--version=2 of a move that comes in several]
 
 
 func _ready() -> void:
 	var a: Dictionary = Game.args
 	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": a.get("map", "square_one"), "minutes": 9999, "drinks": false, "hazards": false}, true)
-	Game.seats = [Game.seat(Game.Kind.BOT, a.get("id", "zangief")), Game.seat(Game.Kind.BOT, "miku"), Game.seat(Game.Kind.BOT, "yandere_dev")]
+	Game.seats = [Game.seat(Game.Kind.BOT, a.get("id", "zangief"), {"kit": int(a.get("kit", 0))}), Game.seat(Game.Kind.BOT, "miku"), Game.seat(Game.Kind.BOT, "yandere_dev")]
 	var arena := Arena.new()
 	add_child(arena)
 	arena.setup()
@@ -52,16 +52,21 @@ func _ready() -> void:
 			await get_tree().create_timer(0.35).timeout
 			me.intent.yaw = atan2(-way.x, -way.z)
 			me.facing = me.intent.yaw
-			arena.cast_move.rpc(0, slot, step, me.global_position, me.intent.yaw, 0.0, 1, 70 + slot * 5 + step)
+			arena.cast_move.rpc(0, slot, int(a.get("version", step)), me.global_position, me.intent.yaw, 0.0, 1, 70 + slot * 5 + step)
+			var before: float = arena.dealt[0]
 			var each: int = 12 if a.has("step") else {1: 12, 2: 6, 3: 4}.get(list.size(), 3)
 			for i in each:
 				var at := m.duration * (0.08 + 0.84 * i / maxf(each - 1, 1))
 				var t := 0.0
-				while me.cast and me.cast.t < at and t < 3.0:
+				if a.has("secs"):
+					await get_tree().create_timer(float(a.secs) / each).timeout
+				while not a.has("secs") and me.cast and me.cast.t < at and t < 3.0:
 					await get_tree().process_frame
 					t += get_process_delta_time()
 				var mid := me.global_position + way * 0.7
 				c.look_at_from_position(mid + side * back + way * 1.9 + Vector3.UP * 0.9, mid + Vector3.UP * 1.35)
+				if a.has("eyes"):
+					c.look_at_from_position(me.global_position - way * 3.4 + side * 0.7 + Vector3.UP * 2.2, me.global_position + way * 5.0 + Vector3.UP * 1.0)
 				await RenderingServer.frame_post_draw
 				var p := get_viewport().get_texture().get_image()
 				p.convert(Image.FORMAT_RGB8)
@@ -75,6 +80,7 @@ func _ready() -> void:
 			while me.cast:
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5 if slot == 0 else 1.5).timeout
+			print("DAMAGE %s, step %d: %.1f" % [m.name, step, arena.dealt[0] - before])
 		sheet.save_png("%s/%s%s_%d.png" % [a.get("out", "user://"), a.get("id", "zangief"), a.get("who", ""), slot])
 	Engine.time_scale = 1.0
 	get_tree().quit()

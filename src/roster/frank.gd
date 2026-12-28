@@ -9,6 +9,7 @@ const Breakdance := preload("res://src/roster/parts/breakdance.gd")
 const Rub := preload("res://src/roster/parts/rub.gd")
 const Serenade := preload("res://src/roster/parts/serenade.gd")
 const TwoGuns := preload("res://src/roster/parts/two_guns.gd")
+const PowerGlow := preload("res://src/roster/parts/power_glow.gd")
 const Pelvis := preload("res://src/roster/parts/pelvis.gd")
 const FORMS := ["frank", "frank_pink", "frank_salamander"]
 const SHIRT := Color("9cc4ff")
@@ -28,13 +29,13 @@ func setup() -> void:
 	kits = [
 		[[_thrust()], _spread_shot()],
 		[[_boing(1.0), _boing(-1.0), _dive()], _breakdance()],
-		[[_nyes()], _serenade()],
+		[[_serenade()], _nyes()],
 	]
 	attack.assign(kits[0][0])
 	special = kits[0][1]
 	trick = _turn_into(0, "Filthy Frank", "FRANK", "The ranger: left thrusts a laser out of his hips, right lies down and fires two pistols.")
 	gadget = _turn_into(1, "Pink Guy", "PINK", "For close up: left hops from knee to knee and dives in, right breakdances on them.")
-	power = _turn_into(2, "Salamander Man", "FROG", "The mage: left rubs himself stronger for all three, right plays everybody in front of him to sleep.")
+	power = _turn_into(2, "Salamander Man", "FROG", "The mage: hold left to play everybody in front of him to sleep, right powers him up, and he stays that way as the other two.")
 	ult = _call_chin()
 
 
@@ -63,13 +64,14 @@ func dress(f: Fighter, body: Body) -> void:
 		all.append(b)
 	f.set_meta("forms", all)
 	f.set_meta("dance", Breakdance.fit(f, all[1], func() -> float: return f.cast.t if f.cast and f.cast.slot == 1 and who(f) == 1 else -1.0))
-	Rub.fit(f, all[2], func() -> bool: return f.cast != null and f.cast.slot == 0 and who(f) == 2)
+	Rub.fit(f, all[2], func() -> bool: return f.cast != null and f.cast.slot == 1 and who(f) == 2)
 	Pelvis.fit(f, body, func() -> float: return _hips(f.cast.t) if f.cast and f.cast.slot == 0 and who(f) == 0 else 0.0)
 	f.set_meta("guns", TwoGuns.arm(f, body, "frank_pistol", Vector3(0, 0.0615, 0.14), {"fire": [1], "first": FIRST, "every": NEXT, "shots": ROUNDS, "size": 1.2, "knees": true, "only": func() -> bool: return who(f) == 0}))
 	f.set_meta("recorder", all[2].attach("recorder", "DEF-hand.R", "blade", Vector3(0, 0, 0.06)))
 	var played := all[2].attach("recorder", "DEF-head", "blade", Vector3(0, -0.094, 0.258), Vector3(228, 0, 0)) # The same one, up his nose.
 	played.visible = false
 	f.set_meta("played", played)
+	PowerGlow.on(f, "nyes", GREEN)
 	for i in range(1, all.size()):
 		all[i].wear(Game.alt_of(Game.seats, f.seat))
 
@@ -98,46 +100,29 @@ func ready(f: Fighter, slot: int) -> bool:
 	match slot:
 		2: return who(f) != 0
 		5: return who(f) != 1
-		0: return f.bot == null or who(f) != 2 or not f.has_buff("nyes") or f.buffs.nyes.left < 1.5
+		1: return f.bot == null or who(f) != 2 or not f.has_buff("nyes") or f.buffs.nyes.left < 1.5
 		4: return who(f) != 2
 	return true
 
 
+## Computer players play a song for a while.
+func bot_holds(f: Fighter) -> int:
+	return Intent.ATTACK if f.cast and f.cast.slot == 0 and who(f) == 2 and float(f.cast.data.get("played", 0.0)) < 2.2 else 0
+
+
 func tick(f: Fighter, dt: float) -> void:
 	_show_who(f) # After a knockout he is Frank again.
-	var waits: Array = f.mem.get_or_add("waits", [0.0, 0.0, 0.0])
-	for i in waits.size(): # The right button of the others recharges meanwhile.
-		waits[i] = maxf(waits[i] - dt * f.stat("haste"), 0.0)
 	if f.has_meta("played"):
-		var plays := f.cast != null and f.cast.slot == 1 and who(f) == 2
+		var plays := f.cast != null and f.cast.slot == 0 and who(f) == 2
 		f.get_meta("played").visible = plays
-		f.get_meta("recorder").visible = not plays and not (f.cast != null and f.cast.slot == 0) # He needs both hands.
+		f.get_meta("recorder").visible = not plays and not (f.cast != null and f.cast.slot == 1) # He needs both hands.
 	_show_moods(f, dt)
 
 
 func _show_who(f: Fighter) -> void:
 	if not f.has_meta("forms"):
 		return
-	var next: Body = f.get_meta("forms")[who(f)]
-	var old := f.body
-	if next == old:
-		return
-	next.scale = old.scale
-	next.rotation = old.rotation
-	next.phase = old.phase
-	next.now = old.now.duplicate()
-	next.clip = old.clip
-	next.clip_t = old.clip_t
-	next.clip_rate = old.clip_rate
-	next.turner.transform = old.turner.transform
-	next.visible = true
-	old.visible = false
-	old.vanish(-1)
-	old.hide_from(-1)
-	old.fade(0.0)
-	f.body = next
-	f._apply_size()
-	next.reset_physics_interpolation()
+	f.change_body(f.get_meta("forms")[who(f)])
 
 
 func _turn_into(k: int, label: String, icon: String, info: String) -> Move:
@@ -151,10 +136,9 @@ func _become(f: Fighter, k: int) -> void:
 	var was := who(f)
 	if was == k:
 		return
-	var waits: Array = f.mem.get_or_add("waits", [0.0, 0.0, 0.0])
-	waits[was] = f.cooldowns[1]
-	f.cooldowns[1] = waits[k]
-	f.cooldown_full[1] = maxf((kits[k][1] as Move).cooldown, 0.01)
+	for slot in 2: # Both buttons are ready at once.
+		f.cooldowns[slot] = 0.0
+		f.cooldown_full[slot] = maxf(pick(f, slot, 0).cooldown, 0.01)
 	f._step = 0
 	f.mem.who = k
 	f.mem.stay = f.arena.clock + (randf_range(4.0, 8.0) if k < 2 else randf_range(2.6, 4.0))
@@ -362,60 +346,77 @@ func _nyes() -> Move:
 		var side := float(i % 2) * 2.0 - 1.0
 		keys.append([0.36 + 0.22 * i, LOW.merged({"spine": [26 + 3 * side, 0, 6 * side], "chest": [20, 7 * side, 0], "head": [-48, -6 * side, -9 * side]}, true), "line"])
 	keys.append([NYES, {}])
-	return Move.new("NYYYESSSSS", "Rubs his chest and likes it. Stronger and faster for a while, and still so as Filthy Frank or Pink Guy.").time(NYES, 1.3) \
-		.with({"reach": 24.0, "walk": 0.6, "semi": true, "icon": "NYES", "anim": Clip.make(NYES, keys, {"aims": false})}) \
+	return Move.new("NYYYESSSSS", "Rubs his chest and likes it. For 8 seconds he burns green: stronger and faster, also as Filthy Frank or Pink Guy.").time(NYES, 1.3) \
+		.with({"reach": 24.0, "cooldown": 10.0, "walk": 0.6, "icon": "NYES", "anim": Clip.make(NYES, keys, {"aims": false})}) \
 		.at(0.03, func(c: Cast) -> void: c.voice("nyes")) \
 		.at(RUBBED, func(c: Cast) -> void:
 			c.f.buff("nyes", BETTER, {"damage": 1.3, "speed": 1.15, "quick": 1.15, "haste": 1.25})
 			c.fx().word("NYYYESSSSS", c.f.top() + Vector3.UP * 0.2, GREEN, 1.3, 0.9)
-			c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 1.7, GREEN, 0.4)
-			c.fx().light(c.f.center(), GREEN, 3.0, 5.0, 0.4))
+			for i in 3:
+				c.fx().ring(c.f.global_position + Vector3.UP * (0.1 + 0.7 * i), 2.6 - 0.4 * i, GREEN, 0.35 + 0.1 * i)
+			c.fx().burst(c.f.center(), {"count": 44, "dir": Vector3.UP, "spread": 70.0, "speed": 8.0, "color": GREEN, "size": 0.12, "life": 0.7, "gravity": 3.0})
+			c.fx().light(c.f.center(), GREEN, 8.0, 9.0, 0.5)
+			c.f.body.squash(0.3)
+			c.f.body.flash(GREEN, 1.0)
+			c.sound("star", 0.0, 0.8))
 
 
 const HEARD := 13.0
 const EARS := 80.0
-const SLEEPY := 5.0
+const SLEEPY := 2.5 ## After the last note they heard.
 const SOLO := 3.05
+const HELD := 0.15 ## From here on it lasts for as long as the button is held.
+const SWAY := 0.76 ## From side to side and back.
 const STARTS: Array[float] = [0.02, 1.07, 1.42, 1.65, 2.25] ## Where the notes begin in the recording (voice/frank/solo).
 
-## The owner's recorder solo, its first two phrases, through the nose. Whoever stands in front of him while he plays gets slow and drowsy (see src/fx/drowsy.gd for what they see).
+## The owner's recorder solo, its first two phrases, through the nose, over and over for as long as he likes. Whoever stands in front of him
+## while he plays gets slow and drowsy (see src/fx/drowsy.gd for what they see).
 func _serenade() -> Move:
 	var keys: Array = [[0.0, {}], [0.14, PLAYING]]
-	for i in 7:
+	for i in 5:
 		var side := float(i % 2) * 2.0 - 1.0
-		keys.append([0.5 + 0.38 * i, PLAYING.merged({"spine": [10, 0, 8 * side], "chest": [6, 5 * side], "head": [-20, 0, 7 * side]}, true), "line"])
-	keys.append([SOLO, {}])
-	var m := Move.new("Recorder Serenade", "A solo through the nose. Whoever hears it can hardly walk, jump or keep their eyes open.").time(SOLO, 2.75) \
-		.with({"cooldown": 9.0, "reach": 11.0, "walk": 0.55, "icon": "SONG", "anim": Clip.make(SOLO, keys)}) \
-		.at(0.1, func(c: Cast) -> void:
-			c.data.song = Serenade.play(c.f, HEARD, EARS, _note)
-			c.data.noise = c.voice("solo")) \
-		.during(0.1, 2.9, func(c: Cast, _dt: float) -> void:
-			if is_instance_valid(c.data.get("song")):
-				c.data.song.follow(c.f)) \
-		.every(0.35, 0.45, 6, func(c: Cast, i: int) -> void:
-			c.melee({"reach": HEARD, "arc": EARS, "height": 5.0, "dmg": 1.0, "knock": 0.0, "stun": 0.0, "melee": false, "flurry": true, "key": "s%d" % i, "tag": "song",
-				"buff": ["drowsy", SLEEPY, {"speed": 0.55, "jump": 0.72, "nimble": 0.6, "by": c.f.seat}]})) \
+		keys.append([0.5 + SWAY * 0.5 * i, PLAYING.merged({"spine": [10, 0, 8 * side], "chest": [6, 5 * side], "head": [-20, 0, 7 * side]}, true), "line"])
+	return Move.new("Recorder Serenade", "Hold it: a solo through the nose. Whoever hears it can hardly walk, jump or keep their eyes open.").time(0.36, 0.28) \
+		.with({"reach": 11.0, "walk": 0.6, "hold": HELD, "hold_max": 3600.0, "icon": "SONG", "anim": Clip.make(keys[-1][0] + 0.1, keys)}) \
+		.during(0.05, 0.28, _play_on) \
 		.after(func(c: Cast) -> void:
 			if is_instance_valid(c.data.get("song")):
 				c.data.song.hush()
-			if c.t < 2.75 and is_instance_valid(c.data.get("noise")): # Cut short.
-				c.data.noise.stop())
-	for t in STARTS:
-		m.at(0.1 + t, func(c: Cast) -> void:
-			c.fx().burst(_bell(c), {"count": 8, "dir": c.aim(), "spread": 50.0, "speed": 3.5, "color": GREEN, "size": 0.06, "life": 0.45, "gravity": -2.0}))
-	return m
+			if is_instance_valid(c.data.get("noise")):
+				c.data.noise.stop()
+			if c.f.body.clip == c.move.anim:
+				c.f.body.stop())
 
 
-## What can be seen of both on people: sparkles on him, sleep over their heads.
+func _play_on(c: Cast, dt: float) -> void:
+	var was: float = c.data.get("played", 0.0)
+	var t := was + dt
+	c.data.played = t
+	if floorf(t / SOLO) > floorf(was / SOLO) or was == 0.0: # From the beginning.
+		c.data.noise = c.voice("solo")
+	if was == 0.0:
+		c.data.song = Serenade.play(c.f, HEARD, EARS, _note)
+	if is_instance_valid(c.data.get("song")):
+		c.data.song.follow(c.f)
+	var b := c.f.body
+	if b.clip == c.move.anim and b.clip_t > 0.5 + SWAY * 1.5: # Goes on swaying.
+		b.clip_t -= SWAY
+	for x in STARTS:
+		if fposmod(was, SOLO) < x and fposmod(was, SOLO) + dt >= x:
+			c.fx().burst(_bell(c), {"count": 8, "dir": c.aim(), "spread": 50.0, "speed": 3.5, "color": GREEN, "size": 0.06, "life": 0.45, "gravity": -2.0})
+	var beat := int((t + 0.2) / 0.45)
+	if beat > int((was + 0.2) / 0.45):
+		c.melee({"reach": HEARD, "arc": EARS, "height": 5.0, "dmg": 2.0, "knock": 0.0, "stun": 0.0, "melee": false, "flurry": true, "key": "s%d" % beat, "tag": "song",
+			"buff": ["drowsy", SLEEPY, {"speed": 0.55, "jump": 0.72, "nimble": 0.6, "by": c.f.seat}]})
+
+
+## Sleep over the heads of those who heard it. What he looks like powered up is in parts/power_glow.gd.
 func _show_moods(f: Fighter, dt: float) -> void:
 	f.mem.mood = float(f.mem.get("mood", 0.0)) - dt
 	if f.mem.mood > 0.0:
 		return
 	f.mem.mood = 0.3
 	f.mem.moods = int(f.mem.get("moods", 0)) + 1
-	if f.has_buff("nyes") and f.alive():
-		f.arena.fx.burst(f.center(), {"count": 5, "dir": Vector3.UP, "spread": 60.0, "speed": 1.6, "color": GREEN, "size": 0.07, "life": 0.7, "gravity": -1.5, "box": 0.6})
 	if f.mem.moods % 3 == 0:
 		for v in f.arena.fighters:
 			if v.alive() and v.has_buff("drowsy") and int(v.buffs.drowsy.fields.get("by", -1)) == f.seat:

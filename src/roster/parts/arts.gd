@@ -214,7 +214,6 @@ static func blink(label: String, info: String, icon: String, cd: float, far: flo
 			if c.mine():
 				c.f.global_position += way * go
 				c.f.reset_physics_interpolation()
-				c.f.safe = maxf(c.f.safe, 0.2)
 			c.sound("dash", 0.0, 1.6)) \
 		.at(0.14, func(c: Cast) -> void:
 			c.fx().ring(c.f.center(), 1.8, c.f.def.color, 0.25)

@@ -122,7 +122,7 @@ class Writer:
               "NORMAL": self.acc(p["nor"].astype(np.float32), "VEC3", 34962),
               "TEXCOORD_0": self.acc(p["uv"].astype(np.float32), "VEC2", 34962)}
         if "joints" in p:
-            at["JOINTS_0"] = self.acc(p["joints"].astype(np.uint8), "VEC4", 34962)
+            at["JOINTS_0"] = self.acc(p["joints"].astype(np.uint8 if p["joints"].max() < 256 else np.uint16), "VEC4", 34962)
             w = np.round(p["weights"] / np.maximum(p["weights"].sum(1, keepdims=True), 1e-9) * 255).astype(int)
             w[np.arange(len(w)), w.argmax(1)] += 255 - w.sum(1)
             at["WEIGHTS_0"] = self.acc(w.astype(np.uint8), "VEC4", 34962)

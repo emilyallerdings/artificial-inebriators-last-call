@@ -229,6 +229,11 @@ const PLACES: Array = [["DEF-head", Vector3(0.05, 0.17, 0.06), 0.07], ["DEF-head
 ## Every tick, for one fighter: blobs on whoever is soaked, gone a moment after it is over.
 static func show_on(v: Fighter) -> void:
 	var on := v.alive() and v.has_buff("drenched")
+	if v.has_meta("blobs") and v.get_meta("blobs_of") != v.body: # They turned into somebody else: over to the new one.
+		for b: Variant in v.get_meta("blobs"):
+			if is_instance_valid(b):
+				b.queue_free()
+		v.remove_meta("blobs")
 	if on and not v.has_meta("blobs"):
 		var all: Array[Node3D] = []
 		if v.body.poser:
@@ -243,6 +248,7 @@ static func show_on(v: Fighter) -> void:
 				b.create_tween().tween_property(b, "scale", Vector3(1.0, 1.25, 0.75), 0.25)
 				all.append(b)
 		v.set_meta("blobs", all)
+		v.set_meta("blobs_of", v.body)
 		Sfx.at("splash", v.center(), -8.0, 1.3)
 	elif on and (Engine.get_physics_frames() + v.seat * 7) % 14 == 0:
 		v.arena.fx.burst(v.center(), {"count": 3, "dir": Vector3.DOWN, "spread": 60.0, "speed": 0.8, "color": Color(MILK, 0.95), "add": false, "size": 0.06, "stretch": 2.2, "life": 0.6, "gravity": 12.0, "box": v.radius() * 0.8})

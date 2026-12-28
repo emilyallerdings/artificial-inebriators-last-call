@@ -628,8 +628,6 @@ MODELS = {
                          "mat": {"^Body": SKIN, "Cloth": CLOTH, "Hair": HAIR, "Shoes": {"rough": 0.35}, "Crystal": {"rough": 0.15}}},
     "fighters/freddy_fazbear": {"src": C % "freddy", "drop": ["^Mic"],
                                 "mat": {"FHead|FTorso|FBody|FOther": {"rough": 0.85}, "FSkeleton": {"rough": 0.4, "metal": 0.8}}},
-    "fighters/koishi": {"src": C % "koishi", "drop_mat": ["^bra$"],
-                        "mat": {"skin": SKIN, "hair": HAIR, "eye|pupil|highlight|teeth": EYES, "clothes|hat|skirt|collar|ruffles|Thigh": CLOTH}},
     "fighters/marisa_bot": {"src": C % "robowitch", "drop": ["^Hakkero"], "mat": {}},
     "fighters/suika": {"src": C % "suika", "drop": ["^Gourd"], "scale": 1.5 / 1.55},
     "fighters/surfer": {"src": C % "surfer", "drop": ["^Gun"], "mat": {"^ct_urban$": {"metal": 1.0}, "glass": {"metal": 0.0, "rough": 0.1}}},

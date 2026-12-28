@@ -9,6 +9,7 @@ var who: Fighter
 var by: Fighter
 var left := SECS
 var _line: StandardMaterial3D
+var _on: Body ## Who wears the line.
 var _star: MeshInstance3D
 
 
@@ -49,8 +50,7 @@ func _ready() -> void:
 	_line.grow = true
 	_line.grow_amount = 0.03
 	_line.albedo_color = Color(1.5, 0.45, 3.0)
-	if who.body._overlay.next_pass == null: # Every part of them already ends with the overlay.
-		who.body._overlay.next_pass = _line
+	_draw_round(who.body)
 	_star = MeshInstance3D.new()
 	_star.mesh = Fists._quad(1.0)
 	_star.material_override = Fists._paint("star")
@@ -59,12 +59,23 @@ func _ready() -> void:
 	_star.position.y = who.def.height + 0.45
 
 
+## The line round them.
+func _draw_round(b: Body) -> void:
+	if is_instance_valid(_on) and _on._overlay.next_pass == _line:
+		_on._overlay.next_pass = null
+	_on = b
+	if b and b._overlay.next_pass == null: # Every part of them already ends with the overlay.
+		b._overlay.next_pass = _line
+
+
 func _process(dt: float) -> void:
 	left -= dt * (0.0 if who.flag("stopped") else 1.0)
 	if left <= 0.0 or not who.alive() or not is_instance_valid(by) or not by.alive():
 		queue_free()
 		return
 	if _star:
+		if _on != who.body: # They turned into somebody else.
+			_draw_round(who.body)
 		var blink := 1.0 if left > 2.0 else 0.5 + 0.5 * signf(sin(left * 22.0)) # About to go.
 		var beat := 1.0 + 0.12 * sin(left * 7.0)
 		_line.albedo_color = Color(1.5, 0.45, 3.0) * beat if blink > 0.0 else Color(0.35, 0.12, 0.6)
@@ -73,5 +84,5 @@ func _process(dt: float) -> void:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(who) and who.body._overlay.next_pass == _line:
-		who.body._overlay.next_pass = null
+	if _line:
+		_draw_round(null)

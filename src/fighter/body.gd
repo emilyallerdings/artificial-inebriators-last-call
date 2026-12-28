@@ -101,6 +101,42 @@ var limp_high := 0.9
 var limp_pose := {}
 
 
+## Shows instead of another body of the same fighter: goes on in its pose, with everything that can be seen on it.
+func take_over(old: Body) -> void:
+	scale = old.scale
+	rotation = old.rotation
+	position = old.position
+	turner.transform = old.turner.transform
+	phase = old.phase
+	now = old.now.duplicate()
+	clip = old.clip
+	clip_t = old.clip_t
+	clip_rate = old.clip_rate
+	limp_turn = old.limp_turn
+	limp_high = old.limp_high
+	limp_pose = old.limp_pose
+	_tumble = old._tumble
+	_flash = old._flash
+	_flash_color = old._flash_color
+	_overlay.albedo_color = old._overlay.albedo_color
+	fade(old._ghost)
+	visible = true
+	old.visible = false
+	old.vanish(-1)
+	old.hide_from(-1)
+	old.fade(0.0)
+
+
+## The same place on this body as a socket on another one.
+func like(old: Body, place: Node3D) -> Node3D:
+	for key: String in old.sockets:
+		if old.sockets[key] == place:
+			for hold: String in ["blade", "gun", "milk"]:
+				if key.ends_with(hold):
+					return socket(key.trim_suffix(hold), hold)
+	return turner
+
+
 ## Other colours, for the second and later ones of the same fighter. Call it once, when everything they carry is on them.
 func wear(number: int) -> void:
 	alt = number

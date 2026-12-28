@@ -247,7 +247,7 @@ static func fall(label: String, info: String, icon: String, cd: float, o: Dictio
 							o.after.call(c, place)}))
 
 
-## Marks one person; a moment later it goes off on them, wherever they are, if they can still be seen. A dodge beats it.
+## Marks one person; a moment later it goes off on them, wherever they are, if they can still be seen. A wall in between beats it.
 static func doom(label: String, info: String, icon: String, cd: float, far: float, wait: float, hit: Dictionary, made: Callable, noise := "explosion") -> Move:
 	return _move(label, info, icon, cd, wait + 0.2, far, Clip.make(wait + 0.2, [[0.0, {}], [0.12, _POINT.keys[1][1]], [wait - 0.06, _POINT.keys[2][1]], [wait, _POINT.keys[3][1], "in"], [wait + 0.2, {}]]), {"walk": 0.6, "reach_min": 1.0}) \
 		.at(0.1, func(c: Cast) -> void:
@@ -279,7 +279,7 @@ static func doom(label: String, info: String, icon: String, cd: float, far: floa
 				(c.data.eye as Thing).finish())
 
 
-## A ring of shots round the aimed place that closes in. Out by a dodge or a jump over it.
+## A ring of shots round the aimed place that closes in. Out by a jump over it.
 static func cage(label: String, info: String, icon: String, cd: float, count: int, wide: float, secs: float, hit: Dictionary, made: Callable) -> Move:
 	return _move(label, info, icon, cd, 0.55, 13.0, _RAISE, {"walk": 0.5, "reach_min": 1.5}) \
 		.at(0.16, func(c: Cast) -> void:

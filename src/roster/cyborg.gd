@@ -621,6 +621,8 @@ func _plasma_beam() -> Move:
 		var trail: Node3D = c.data.trail
 		c.thing({"at": c.f.global_position, "life": 20.0, "tick": _smoulder, "end": func(_t: Thing) -> void:
 			if is_instance_valid(trail):
+				trail.queue_free(), "gone": func(_t: Thing) -> void:
+			if is_instance_valid(trail):
 				trail.queue_free()})
 		c.f.body.squash(-0.15)
 		c.sound("beam_start", 3.0)

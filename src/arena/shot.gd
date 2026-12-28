@@ -127,8 +127,6 @@ func _touch(from: Vector3, to: Vector3) -> void:
 			continue
 		_hits[v.seat] = true
 		if v.untouchable():
-			if v.dodging():
-				cast.arena.near_miss(v)
 			continue
 		if v.flag("parry") and o.has("dmg") and not o.has("fuse"): # Back where it came from.
 			cast.arena.bat_shot.rpc(key, v.seat, owner_f.center() - v.center())
@@ -256,16 +254,29 @@ func end(at: Vector3, normal: Vector3) -> void:
 		b.melee = false
 		cast.arena.fx.explosion(b.at, b.get("radius", 3.0), o.get("color", owner_f.def.color))
 		Sfx.at(b.get("sound", "explosion"), at)
-		if stuck and owner_f.is_local and is_instance_valid(host): # Nobody rolls away from what sticks to them.
-			for v in cast.arena.enemies(owner_f):
-				if v.is_ancestor_of(host) and v.dodging():
-					v.dodge_t = 0.0
 		cast.blast(b)
 	else:
 		cast.arena.fx.sparks(at, normal, o.get("color", owner_f.def.color), 7)
 	if o.has("on_end"):
 		o.on_end.call(cast, at)
 	queue_free()
+
+
+## Gone without having done anything: whoever fired it, or whoever it sticks to, was knocked out.
+func call_off() -> void:
+	if _over:
+		return
+	_over = true
+	cast.arena.shots.erase(key)
+	cast.arena.fx.sparks(global_position, Vector3.UP, o.get("color", owner_f.def.color), 5, 3.0)
+	queue_free()
+
+
+## Sticks to something else from now on.
+func move_to(place: Node3D) -> void:
+	host = place
+	if is_instance_valid(_look) and _look.get_parent() != self:
+		_look.reparent(place, false)
 
 
 ## Hit back by somebody: now it is theirs.

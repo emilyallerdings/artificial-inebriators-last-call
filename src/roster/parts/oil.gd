@@ -369,11 +369,24 @@ static func oil_up(arena: Arena, v: Fighter) -> void:
 	_keep(v, "oiled up", OILED_FOR, OILED)
 
 
+static func _dry(v: Fighter) -> void:
+	var was: Array = v.get_meta("shine")
+	var b: Body = v.get_meta("shine_of")
+	for i in mini(was.size(), b.materials.size()):
+		b.materials[i].roughness = was[i][0]
+		b.materials[i].metallic_specular = was[i][1]
+		b.materials[i].clearcoat_enabled = was[i][2]
+	v.remove_meta("shine")
+
+
 ## How it shows on people: they shine and drip, and burn with more than one flame. Called every tick for one fighter.
 static func show_on(v: Fighter) -> void:
 	var on := v.alive() and v.has_buff("oiled up")
+	if v.has_meta("shine") and on and v.get_meta("shine_of") != v.body: # They turned into somebody else: over to the new one.
+		_dry(v)
 	if on != v.has_meta("shine"):
 		if on:
+			v.set_meta("shine_of", v.body)
 			v.set_meta("shine", v.body.materials.map(func(m: BaseMaterial3D) -> Array: return [m.roughness, m.metallic_specular, m.clearcoat_enabled]))
 			for m in v.body.materials:
 				m.roughness = minf(m.roughness, 0.22)
@@ -382,13 +395,7 @@ static func show_on(v: Fighter) -> void:
 				m.clearcoat = 1.0
 				m.clearcoat_roughness = 0.08
 		else:
-			var was: Array = v.get_meta("shine")
-			for i in mini(was.size(), v.body.materials.size()):
-				var m := v.body.materials[i]
-				m.roughness = was[i][0]
-				m.metallic_specular = was[i][1]
-				m.clearcoat_enabled = was[i][2]
-			v.remove_meta("shine")
+			_dry(v)
 	if not v.alive():
 		return
 	var k := Engine.get_physics_frames() + v.seat * 5

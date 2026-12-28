@@ -44,7 +44,6 @@ func setup() -> void:
 		.at(0.07, func(c: Cast) -> void:
 			var d := c.f.intent.move * Vector3(1, 0, 1)
 			d = d.normalized() if d.length() > 0.2 else c.flat().cross(Vector3.UP) * (1.0 if c.rng.randf() < 0.5 else -1.0)
-			c.f.safe = maxf(c.f.safe, 0.2)
 			c.f.buff("sleep", 0.8, {"unseen": true})
 			c.dash(d * 20.0, 0.26)
 			c.sound("dash", -4.0, 1.4)

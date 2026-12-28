@@ -62,6 +62,27 @@ func _screens() -> void:
 		Net.set_rule("mode", Game.Mode.TEAMS)
 		await _shot("lobby_full", 1.4)
 		menus.leave_table()
+	if _want("kit"): # The switch between a fighter's two sets of moves.
+		menus.versus_cpu()
+		var l := menus.top() as LobbyScreen
+		l._choose("koishi")
+		l.look_at_fighter("koishi")
+		await _shot("kit_0", 1.4)
+		l._kit.pressed.emit()
+		print("KIT ", Net.seats[l.picked].kit, "  ", l._moves.map(func(m: Label) -> String: return m.text))
+		await _shot("kit_1", 0.5)
+		var from: Control = l._tiles[0]
+		print("KIT left of the first fighter: ", from.find_valid_focus_neighbor(SIDE_LEFT) == l._kit)
+		l._choose("miku")
+		print("KIT switch shown for somebody with one set: ", l._kit.visible)
+		l._choose("koishi")
+		Net.start_match()
+		while not Net.fighting:
+			await get_tree().process_frame
+		var who := menus.arena.fighters.filter(func(f: Fighter) -> bool: return f.pad != null)[0] as Fighter
+		print("KIT in the match: ", who.def.id, ", ", who.def.special.name)
+		await _shot("kit_match", 1.0)
+		menus.leave_table()
 	if _want("ask"):
 		menus.ask("NO CONNECTION", "The host has left, so the table is closed.", [["OK", menus.back]])
 		await _shot("ask")

@@ -3,7 +3,7 @@ extends MenuScreen
 
 const RULES := [
 	["Knock them out", "Empty their health, or throw them off the map. The more hurt they are, the further they fly."],
-	["Dodge", "Nothing touches you for a moment. Dodge at the very last moment and you can dodge again at once."],
+	["Dodge", "A quick dash out of the way. It protects you from nothing: get off the spot before the hit lands."],
 	["Throw things", "Hit a keg, crate or stool and it flies where you aim."],
 	["Grab the drink", "One appears every few seconds. Each does something different, and milk heals."],
 	["Watch the map", "Every map has one nasty trick. You always get a warning."],

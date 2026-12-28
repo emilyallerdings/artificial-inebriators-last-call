@@ -10,6 +10,7 @@ var title := "PLAY"
 var leader := Pad.KBM
 var picked := 0 ## The seat the next click on a fighter is for.
 var looking := "random" ## The fighter in the big picture.
+var _looker := -1
 
 var _columns := 8
 var _tiles: Array[FighterTile] = []
@@ -19,6 +20,7 @@ var _question: NeonSign
 var _name: NeonSign
 var _tag: Label
 var _moves: Array[Label] = []
+var _kit: Button ## Switches to the fighter's other set of moves, for those who have one.
 var _rows := {}
 var _map: MapCard
 var _mode_info: Label
@@ -97,6 +99,19 @@ func _fighter_side() -> void:
 		var l := put(Look.label("", 25, Color(Look.CREAM, 0.85)), 52 + (i % 2) * 302, 690 + (i / 2) * 27, 296, 32) as Label
 		l.clip_text = true
 		_moves.append(l)
+	_kit = put(Look.button("", func() -> void: switch_kit(picked), ""), 48, 108, 330, 46) as Button
+	_kit.add_theme_font_size_override("font_size", 25)
+
+
+## Between the two sets of moves of whoever sits there (see Game.KITS). Nothing happens for a fighter with only one.
+func switch_kit(seat: int) -> void:
+	var s := Net.seats[seat]
+	if s.kind == Game.Kind.EMPTY or not Game.KITS.has(s.fighter) or not Net.may(seat) or locked(seat):
+		return
+	Sfx.ui("ui_click")
+	Net.set_kit(seat, 1 - int(s.kit))
+	look_at_fighter(s.fighter, seat)
+	_cards[seat].pop()
 
 
 ## The colours the seat being filled gets if it takes this fighter.
@@ -106,10 +121,12 @@ func _alt(id: String) -> int:
 	return Game.alt_of(list, picked) if id != "random" else 0
 
 
-func look_at_fighter(id: String) -> void:
+## seat: whose set of moves to list, if the fighter has two; otherwise the one being filled.
+func look_at_fighter(id: String, seat := -1) -> void:
 	looking = id
+	_looker = seat
 	_stage.browse(id, _alt(id))
-	var d := Game.def(id) if id != "random" else null
+	var d := Game.def(id, Net.seats[seat if seat >= 0 else picked].kit) if id != "random" else null
 	_question.visible = d == null
 	_name.color = d.color if d else Look.TEAL
 	var n := d.name if d else "RANDOM"
@@ -237,6 +254,12 @@ func refresh() -> void:
 		c.refresh()
 	for t in _tiles:
 		t.queue_redraw()
+	var chosen: Dictionary = Net.seats[picked]
+	_kit.visible = chosen.kind != Game.Kind.EMPTY and Game.KITS.has(chosen.fighter) and Net.may(picked)
+	if _kit.visible:
+		_kit.text = "MOVES:  %s" % Game.KITS[chosen.fighter][1 + int(chosen.kit)]
+	if Game.KITS.has(looking): # The host's answer can take a moment.
+		look_at_fighter(looking, _looker)
 	var host := Net.is_host()
 	for k: String in _rows:
 		var r: PickRow = _rows[k]
@@ -312,6 +335,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_Y:
 				if not locked(seat):
 					Net.choose(seat, "random")
+			JOY_BUTTON_X: switch_kit(seat)
 			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER: Net.set_team(seat, 1 - int(Net.seats[seat].team))
 			JOY_BUTTON_DPAD_LEFT: _walk(seat, Vector2i(-1, 0))
 			JOY_BUTTON_DPAD_RIGHT: _walk(seat, Vector2i(1, 0))
@@ -340,6 +364,8 @@ func _key(k: int) -> void:
 			_lock(seat)
 	elif seat >= 0 and k == KEY_BACKSPACE:
 		_undo(seat)
+	elif seat >= 0 and k == KEY_E:
+		switch_kit(seat)
 	elif seat >= 0 and ways.has(k):
 		_walk(seat, ways[k])
 	else:
@@ -374,7 +400,7 @@ func _lock(seat: int) -> void:
 		return
 	_locked[Net.seats[seat].device] = true
 	Sfx.ui("ui_confirm")
-	look_at_fighter(Net.seats[seat].fighter)
+	look_at_fighter(Net.seats[seat].fighter, seat)
 	_stage.dolls[0].pose()
 	refresh()
 	_cards[seat].pop()
@@ -401,7 +427,7 @@ func _walk(seat: int, way: Vector2i) -> void:
 	to = posmod(to, _tiles.size()) if way.y == 0 else (to if to >= 0 and to < _tiles.size() else at)
 	Net.choose(seat, _tiles[to].id)
 	Sfx.ui("ui_move", -4.0)
-	look_at_fighter(_tiles[to].id)
+	look_at_fighter(_tiles[to].id, seat)
 	_cards[seat].pop()
 
 
@@ -572,6 +598,8 @@ class SeatCard:
 		if human:
 			how = ("KEYS" if s.device == Pad.KBM else "PAD %d" % (s.device + 1)) if s.peer == Net.me() else "ONLINE"
 			main.draw_string(Type.bold(), Vector2(9, 62), how, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, c.lightened(0.5))
+		if s.kit == 1 and Game.KITS.has(s.fighter):
+			main.draw_string(Type.bold(), Vector2(9, 112), "SET 2", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Look.AMBER)
 		main.draw_rect(Rect2(0, 114, r.size.x, 32), Color(0, 0, 0, 0.55))
 		Look.write(main, Type.bold(), Vector2(8, 138), d.name if d else "Random", 26, Look.CREAM, 168)
 		if lobby.chooses(i):

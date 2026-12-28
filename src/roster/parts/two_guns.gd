@@ -29,7 +29,7 @@ static func arm(f_: Fighter, body_: Body, model: String, tip_: Vector3, o := {})
 	for j: String in ["upper_arm", "forearm", "hand"]:
 		for s: String in ["L", "R"]:
 			g._bones[j + s] = body_.poser._find("DEF-%s.%s" % [j, s])
-	var scene: PackedScene = load("res://assets/weapons/%s.glb" % model)
+	var scene: PackedScene = Keep.file("res://assets/weapons/%s.glb" % model)
 	g.piece = scene.instantiate()
 	g.other = scene.instantiate()
 	for p: Node3D in [g.piece, g.other]:

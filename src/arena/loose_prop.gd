@@ -37,7 +37,7 @@ func _ready() -> void:
 					_part(ArenaMap.bevel_box(Vector3(0.1, 0.84, 0.1), 0.02), Vector3(x, 0.42, z), ArenaMap.mat("Planks040", Color("8f6a45"), 0.9))
 			size = Vector3(0.84, 0.84, 0.84)
 		_:
-			add_child((load(look) as PackedScene).instantiate())
+			add_child((Keep.file(look) as PackedScene).instantiate())
 	_shape = StaticBody3D.new()
 	_shape.collision_layer = 4
 	_shape.collision_mask = 0

@@ -300,6 +300,24 @@ static func trail(color: Color, width: float) -> GPUParticles3D:
 	return p
 
 
+## Behind the curtain: one of everything a fight always has, so that the first dash or hit is not the moment its shader gets built.
+## Keep holds on to them afterwards.
+func warm(f: Fighter) -> void:
+	var at := f.center()
+	for o: Dictionary in [{}, {"box": 0.5}, {"add": false}, {"add": false, "box": 0.5}, {"stretch": 6.0}, {"stretch": 6.0, "box": 0.5}]:
+		o.merge({"count": 1, "life": 0.1})
+		burst(at, o)
+	ring(at, 0.5, Color.WHITE, 0.1)
+	slash(f, Color.WHITE, 0.5, -70.0, 70.0, 12.0, 0.1)
+	beam(at, at + Vector3.UP * 0.3, Color.WHITE, 0.05, 0.1)
+	light(at, Color.WHITE, 0.1, 1.0, 0.1)
+	word(".", at, Color.WHITE, 0.1, 0.1)
+	var t := trail(Color.WHITE, 0.05)
+	add_child(t)
+	t.global_position = at
+	_later(0.3, t)
+
+
 static func _hot(c: Color, k: float) -> Color:
 	return Color(c.r * k, c.g * k, c.b * k, c.a)
 

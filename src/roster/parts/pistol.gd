@@ -18,7 +18,7 @@ static func arm(f_: Fighter, body_: Body, model: String, tip_: Vector3, o := {})
 	for j: String in ["upper_arm", "forearm", "hand"]:
 		for s: String in ["L", "R"]:
 			g._bones[j + s] = body_.poser._find("DEF-%s.%s" % [j, s])
-	g.piece = (load("res://assets/weapons/%s.glb" % model) as PackedScene).instantiate()
+	g.piece = (Keep.file("res://assets/weapons/%s.glb" % model) as PackedScene).instantiate()
 	body_.dress(g.piece)
 	body_.poser.sk.add_child(g.piece)
 	body_.poser.sk.add_child(g)

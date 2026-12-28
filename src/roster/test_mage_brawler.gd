@@ -202,7 +202,7 @@ func dress(f: Fighter, body: Body) -> void:
 
 static func _shaker() -> Node3D:
 	if ResourceLoader.exists("res://assets/weapons/shaker.glb"):
-		var real: Node3D = (load("res://assets/weapons/shaker.glb") as PackedScene).instantiate()
+		var real: Node3D = (Keep.file("res://assets/weapons/shaker.glb") as PackedScene).instantiate()
 		real.scale = Vector3.ONE * 1.5
 		return Kit.group([real])
 	var steel := ArenaMap.paint(Color("c3c8cf"), 0.35, 0.6)

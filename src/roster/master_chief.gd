@@ -197,7 +197,7 @@ func dress(f: Fighter, body: Body) -> void:
 	tuck_away(f, "laser", laser.piece)
 	tuck_away(f, "sword", body.attach(Props.energy_sword()))
 	var head := Node3D.new() # Hands on the shaft at the origin, blunt face toward the floor when it comes down.
-	var hammer := (load("res://assets/weapons/gravity_hammer.glb") as PackedScene).instantiate() as Node3D
+	var hammer := (Keep.file("res://assets/weapons/gravity_hammer.glb") as PackedScene).instantiate() as Node3D
 	head.add_child(hammer)
 	hammer.scale = Vector3.ONE * 0.092
 	hammer.rotation_degrees = Vector3(90, 0, 0)

@@ -266,7 +266,7 @@ func _place(mesh: Mesh, at: Vector3, turn: Vector3, m: Material, shape: Shape3D)
 func prop(path: String, at: Vector3, yaw := 0.0, s := 1.0) -> Node3D:
 	if not ResourceLoader.exists(path):
 		return Node3D.new()
-	var n: Node3D = (load(path) as PackedScene).instantiate()
+	var n: Node3D = (Keep.file(path) as PackedScene).instantiate()
 	add_child(n)
 	n.position = at
 	n.rotation_degrees.y = yaw

@@ -12,7 +12,7 @@ static func _cone(r: float, tall: float, sides := 8) -> CylinderMesh:
 ## A model file, turned to fly nose first (shots face -Z, models +Z).
 static func file(path: String, size := 1.0) -> Node3D:
 	var n := Node3D.new()
-	var m: Node3D = (load("res://assets/%s.glb" % path) as PackedScene).instantiate()
+	var m: Node3D = (Keep.file("res://assets/%s.glb" % path) as PackedScene).instantiate()
 	m.rotation.y = PI
 	m.scale = Vector3.ONE * size
 	n.add_child(m)

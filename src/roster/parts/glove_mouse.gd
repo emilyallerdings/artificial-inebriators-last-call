@@ -21,7 +21,7 @@ var _time := 0.0
 
 
 func _init() -> void:
-	var m := (load(LOOK) as PackedScene).instantiate() as Node3D
+	var m := (Keep.file(LOOK) as PackedScene).instantiate() as Node3D
 	add_child(m)
 	m.rotation.y = PI
 	for id: String in ["Body", "Head", "Tail", "Foot_L", "Foot_R", "Arm_L", "Glove"]:

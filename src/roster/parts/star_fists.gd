@@ -218,7 +218,7 @@ static func prepare() -> void:
 
 
 static func _cut(curl: float) -> ArrayMesh:
-	var model := (load("res://assets/fighters/jotaro_star_platinum.glb") as PackedScene).instantiate()
+	var model := (Keep.file("res://assets/fighters/jotaro_star_platinum.glb") as PackedScene).instantiate()
 	var sk := Body._skeleton(model)
 	var poser := Poser.new(sk)
 	for joint: String in Poser.BONES:

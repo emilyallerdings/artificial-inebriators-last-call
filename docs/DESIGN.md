@@ -148,7 +148,7 @@ ways out of every place, one landmark, **one gimmick with a loud 2 s warning**, 
 | midnight_slice | Midnight Slice | Pizza parlour with an oven as big as a house. Gimmick: lights out, the oven breathes in, then blows |
 | lantern_shrine | Lantern Shrine | Floating islands with a mountain shrine at dawn. Gimmick: the great bell sends out rings of light to jump over. Edges |
 | glass_ceiling | Glass Ceiling | Rainy rooftop offices at night. Gimmick: glass floor panes crack, fall and come back. Edges |
-| concrete_disco | Concrete Disco | Illegal party in an abandoned cooling tower. Gimmick: lit floor tiles launch people on the drop |
+| concrete_disco | Concrete Disco | Illegal party in an abandoned cooling tower. Gimmick: on the song's drop, lit floor tiles launch people and the speakers send two cone-shaped sonic booms through the whole room (their way is lit up beforehand, and changes every time) |
 | sublevel_nine | Sublevel Nine | Gallery round an underground reactor. Gimmick: gravity fails, then the core shocks the lower floor |
 | bathtime | Bathtime | Toy-sized on the rim of a full bathtub. Gimmick: the plug is pulled and a whirlpool drags everybody in. Edges |
 | broken_wing | Broken Wing | A crashed cargo plane bridging two icy cliffs. Gimmick: the wing tilts under weight. Edges |

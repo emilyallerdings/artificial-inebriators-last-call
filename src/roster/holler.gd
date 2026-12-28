@@ -114,7 +114,7 @@ static func _throw(c: Cast) -> void:
 	var side := dir.cross(Vector3.UP).normalized()
 	var axe: Node3D = _axe()
 	if ResourceLoader.exists("res://assets/weapons/throwing_axe.glb"):
-		axe = (load("res://assets/weapons/throwing_axe.glb") as PackedScene).instantiate()
+		axe = (Keep.file("res://assets/weapons/throwing_axe.glb") as PackedScene).instantiate()
 	axe.position = Vector3(0, 0, -0.3)
 	var spin := Kit.group([axe])
 	spin.scale = Vector3.ONE * 1.5

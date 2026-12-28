@@ -23,11 +23,18 @@ func build() -> void:
 		if first == null:
 			first = b
 		y += 84.0
+	put(Look.label("Renderer: " + renderer(), 26, Look.DIM), 124, 1020, 600, 40)
 	_updates()
 
 
 func back() -> void:
 	pass
+
+
+## What the picture is really drawn with. Godot falls back to another one when the wanted one doesn't work on this computer.
+static func renderer() -> String:
+	var driver := RenderingServer.get_current_rendering_driver_name()
+	return {"d3d12": "DirectX 12", "vulkan": "Vulkan", "metal": "Metal", "opengl3": "OpenGL", "opengl3_angle": "OpenGL (ANGLE)", "opengl3_es": "OpenGL ES"}.get(driver, driver)
 
 
 ## The updater, if this build has one: one line in the corner, and a button once something is ready.

@@ -84,7 +84,7 @@ static func bar(size: Vector3, m: Material) -> MeshInstance3D:
 
 static func model(id: String) -> Node3D:
 	var path := "res://assets/weapons/%s.glb" % id
-	return (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else Node3D.new()
+	return (Keep.file(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else Node3D.new()
 
 
 ## A dark disc and a closing ring on the floor: something is about to land here.

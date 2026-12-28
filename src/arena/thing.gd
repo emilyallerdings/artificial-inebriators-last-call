@@ -30,9 +30,9 @@ func setup(c: Cast, key_: String, o_: Dictionary) -> void:
 	if l is Node3D:
 		look = l
 	elif l != "" and ResourceLoader.exists("res://assets/weapons/%s.glb" % l):
-		look = (load("res://assets/weapons/%s.glb" % l) as PackedScene).instantiate()
+		look = (Keep.file("res://assets/weapons/%s.glb" % l) as PackedScene).instantiate()
 	elif l != "" and ResourceLoader.exists("res://assets/npc/%s.glb" % l):
-		look = (load("res://assets/npc/%s.glb" % l) as PackedScene).instantiate()
+		look = (Keep.file("res://assets/npc/%s.glb" % l) as PackedScene).instantiate()
 	else:
 		look = Node3D.new()
 	look.scale = Vector3.ONE * float(o.get("scale", 1.0))

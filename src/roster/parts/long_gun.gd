@@ -30,7 +30,7 @@ static func hold(f_: Fighter, body_: Body, what: Variant, o := {}, big := 1.0) -
 	for j: String in ["upper_arm", "forearm", "hand"]:
 		for s: String in ["L", "R"]:
 			g._bones[j + s] = body_.poser._find("DEF-%s.%s" % [j, s])
-	g.piece = what if what is Node3D else (load("res://assets/weapons/%s.glb" % what) as PackedScene).instantiate() # A ready node, or a model name.
+	g.piece = what if what is Node3D else (Keep.file("res://assets/weapons/%s.glb" % what) as PackedScene).instantiate() # A ready node, or a model name.
 	body_.dress(g.piece)
 	g.size = big
 	sk.add_child(g.piece)

@@ -8,6 +8,7 @@ var _last := {}
 var _music: AudioStreamPlayer
 var _music_event := ""
 var _voices := {}
+var _sought := -9999 ## When keep_time last had to jump.
 var _over := 0 ## How many songs of somebody's own are playing over the music.
 
 
@@ -42,7 +43,7 @@ func clip(event: String) -> AudioStream:
 	var path: String = f.file if f is Dictionary else f
 	if not path.begins_with("res://"):
 		path = "res://assets/audio/" + path
-	return load(path) if ResourceLoader.exists(path) else null
+	return Keep.file(path) if ResourceLoader.exists(path) else null
 
 
 ## In the world. Names without a folder are shared sounds: "punch" is "common/punch".
@@ -108,6 +109,22 @@ func step_back(on: bool) -> void:
 ## Whether a fighter is in the middle of a line.
 func talking(who: Node3D) -> bool:
 	return is_instance_valid(_voices.get(who))
+
+
+## Keeps a song at the place where a map wants it, for one that drops when the map does. Small slips are caught up unheard.
+func keep_time(event: String, at: float) -> void:
+	if event != _music_event or not _music.playing or Engine.time_scale != 1.0:
+		return
+	var secs := _music.stream.get_length()
+	var heard := _music.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+	var off := fposmod(at - heard + secs * 0.5, secs) - secs * 0.5
+	var now := Time.get_ticks_msec()
+	if absf(off) > 0.3 and now > _sought + 4000: # Not over and over on a machine that cannot keep up.
+		_sought = now
+		_music.pitch_scale = 1.0
+		_music.seek(fposmod(at + AudioServer.get_output_latency(), secs))
+	else:
+		_music.pitch_scale = 1.0 + (clampf(off * 0.1, -0.008, 0.008) if absf(off) > 0.025 else 0.0)
 
 
 func music(event: String, fade := 0.6) -> void:

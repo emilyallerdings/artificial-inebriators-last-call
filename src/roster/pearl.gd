@@ -179,7 +179,7 @@ static func _bowl(c: Cast) -> void:
 
 static func _ball(r: float) -> Node3D:
 	if ResourceLoader.exists("res://assets/weapons/bowling_ball.glb"):
-		var b: Node3D = (load("res://assets/weapons/bowling_ball.glb") as PackedScene).instantiate()
+		var b: Node3D = (Keep.file("res://assets/weapons/bowling_ball.glb") as PackedScene).instantiate()
 		var box := AABB()
 		for m: MeshInstance3D in Body._meshes(b):
 			box = box.merge(m.get_aabb()) if box.has_volume() else m.get_aabb()

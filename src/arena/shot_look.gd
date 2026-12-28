@@ -7,7 +7,7 @@ static func make(look: String, color: Color, size: float, trail: bool) -> Node3D
 	var n := Node3D.new()
 	var path := "res://assets/weapons/%s.glb" % look
 	if ResourceLoader.exists(path):
-		var m: Node3D = (load(path) as PackedScene).instantiate()
+		var m: Node3D = (Keep.file(path) as PackedScene).instantiate()
 		m.rotation.y = PI
 		n.add_child(m)
 	else:

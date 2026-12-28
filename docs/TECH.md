@@ -4,7 +4,7 @@ Godot 4.7.2, GDScript. Small on purpose: a fighter is one script, a map is one s
 
 | Path | What |
 |---|---|
-| `src/core/` | `game.gd` (autoload Game: seats, rules, settings, roster and map lists), `sfx.gd` (autoload Sfx: all sound by event name), `pad.gd` (one person's controls), `intent.gd` (what a brain wants), `type.gd` (fonts) |
+| `src/core/` | `game.gd` (autoload Game: seats, rules, settings, roster and map lists), `sfx.gd` (autoload Sfx: all sound by event name), `keep.gd` (autoload Keep: holds one material of every kind, or Godot rebuilds the shaders of every effect each time it is used; `Keep.file()` instead of `load()` for models that come and go in a match), `pad.gd` (one person's controls), `intent.gd` (what a brain wants), `type.gd` (fonts) |
 | `src/fighter/` | `fighter_def.gd` (base of a fighter script), `fighter.gd` (movement, states, being hit), `move.gd` + `cast.gd` (attacks), `body.gd` + `poser.gd` + `clip.gd` (looks and posed animation) |
 | `src/arena/` | `arena.gd` (match rules, hits, knockouts, drinks, messages between machines), `arena_map.gd` (map base and building kit), `shot.gd`, `thing.gd`, `loose_prop.gd`, `jump_pad.gd` |
 | `src/view/` | `view.gd` (camera per person), `hud.gd` |

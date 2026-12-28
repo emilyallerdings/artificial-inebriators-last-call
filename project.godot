@@ -19,6 +19,7 @@ buses/default_bus_layout="res://src/core/buses.tres"
 
 SteamBoot="*res://src/net/steam_boot.gd"
 Game="*res://src/core/game.gd"
+Keep="*res://src/core/keep.gd"
 Sfx="*res://src/core/sfx.gd"
 Net="*res://src/net/net.gd"
 

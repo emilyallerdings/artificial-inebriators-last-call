@@ -40,6 +40,7 @@ var _cast: Cast ## While they gather.
 var _t := 0.0
 var _in := 0 ## Souls inside.
 var _age := 0.0
+static var _shader: Shader
 var _glow := ShaderMaterial.new()
 var _worn := true
 var _light := OmniLight3D.new()
@@ -51,9 +52,10 @@ static func on(who: Fighter, b: Body) -> Node3D:
 	n.f = who
 	n.body = b
 	n.top_level = true
-	var sh := Shader.new()
-	sh.code = SHINE
-	n._glow.shader = sh
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHINE
+	n._glow.shader = _shader
 	n._glow.set_shader_parameter("colors", PackedColorArray(COLORS))
 	for m in b.materials: # Worn for the first second, so that it is ready when he needs it.
 		n._glow.next_pass = m.next_pass

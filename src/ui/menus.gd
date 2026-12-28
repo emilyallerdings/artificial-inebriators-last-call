@@ -305,6 +305,7 @@ func _quit_demo() -> void:
 func _load_match() -> void:
 	_stop_match()
 	_run += 1
+	Keep.forget_files()
 	var run := _run
 	_close_all()
 	var wait := LoadingScreen.new()
@@ -340,6 +341,8 @@ func _load_match() -> void:
 	_under.add_child(split)
 	split.setup(arena)
 	# A few frames behind the curtain, so shaders are ready before the bell.
+	if not arena.fighters.is_empty():
+		arena.fx.warm(arena.fighters[0])
 	for i in 8:
 		await get_tree().process_frame
 	if run != _run or not Net.playing:

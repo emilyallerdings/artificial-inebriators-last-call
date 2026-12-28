@@ -74,7 +74,7 @@ func _slam() -> Move:
 
 
 func dress(f: Fighter, body: Body) -> void:
-	var hammer := (load("res://assets/weapons/dedede_hammer.glb") as PackedScene).instantiate() as Node3D
+	var hammer := (Keep.file("res://assets/weapons/dedede_hammer.glb") as PackedScene).instantiate() as Node3D
 	hammer.position.z = 0.24
 	hammer.scale = Vector3.ONE * 0.81
 	var held := Node3D.new()

@@ -403,6 +403,6 @@ func shake_at(at: Vector3, amount: float) -> void:
 
 
 func on_hit(h: Dictionary) -> void:
-	if h.v == 1 and h.d > 0.0:
+	if h.v == 1 and h.d > 0.0 and not h.has("held"): # Those come again, added up, when time goes on.
 		struck.emit(h.d, bag.center() + Vector3.UP * 0.25)
 	_shake = minf(_shake + clampf(float(h.d) * 0.018 + (0.12 if h.l else 0.0), 0.04, 0.45) * float(Game.settings.shake), 1.0)

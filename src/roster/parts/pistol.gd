@@ -6,6 +6,7 @@ extends "res://src/roster/parts/long_gun.gd"
 var tip := Vector3(0, 0.05, 0.3)
 var fires_at := 0.04 ## When the shot leaves, for the kick.
 var jump := 1.0 ## How hard it kicks.
+var loose: Array = [] ## Clips that need the left hand, also once the move itself is over.
 
 
 static func arm(f_: Fighter, body_: Body, model: String, tip_: Vector3, o := {}) -> SkeletonModifier3D:
@@ -27,13 +28,16 @@ static func arm(f_: Fighter, body_: Body, model: String, tip_: Vector3, o := {})
 
 func _process_modification_with_delta(dt: float) -> void:
 	var sk := get_skeleton()
-	if sk == null or not is_instance_valid(piece) or not piece.visible:
+	if sk == null or not is_instance_valid(piece):
+		return
+	_hold = move_toward(_hold, 1.0 if piece.visible else 0.0, dt * 12.0) # The hands come to it and leave it again, instead of being there at once.
+	if _hold <= 0.0:
 		return
 	var cast: Cast = f.cast if is_instance_valid(f) else null
 	var slot := cast.slot if cast else -1
 	_aim_left = 0.9 if slot in fire else maxf(_aim_left - dt, 0.0)
 	_up = move_toward(_up, 1.0 if _aim_left > 0.0 else 0.0, dt * (32.0 if _aim_left > 0.0 else 7.0))
-	_left = move_toward(_left, 0.0 if slot in free_left else 1.0, dt * 9.0)
+	_left = move_toward(_left, 0.0 if slot in free_left or (body.clip and body.clip in loose) else 1.0, dt * 9.0)
 	var since := cast.t - fires_at - 0.03 if slot in fire else -1.0
 	var kick := since / 0.035 * exp(1.0 - since / 0.035) if since > 0.0 else 0.0 # The bullet is gone before the barrel jumps.
 	var at := _place(sk, _up, kick)
@@ -41,11 +45,11 @@ func _process_modification_with_delta(dt: float) -> void:
 	var g := at.basis.orthonormalized()
 	var s := body.height / 1.8
 	var lean := g * Basis(Vector3.RIGHT, 0.3)
-	_reach(sk, "R", at.origin, Basis(lean.z, lean.x, lean.y), Vector3(-0.7, -1.0, -0.1), 1.0)
+	_reach(sk, "R", at.origin, Basis(lean.z, lean.x, lean.y), Vector3(-0.7, -1.0, -0.1), _hold)
 	# The left hand closes round the right one from the other side.
 	var fingers := (g.z * 0.75 - g.x * 0.65).normalized()
 	var palm := (-g.x * 0.75 - g.z * 0.65).normalized()
-	_reach(sk, "L", at.origin + g * Vector3(0.035, -0.035, 0.03) * s, Basis(fingers, palm, -fingers.cross(palm)), Vector3(0.8, -1.0, -0.1), _left)
+	_reach(sk, "L", at.origin + g * Vector3(0.035, -0.035, 0.03) * s, Basis(fingers, palm, -fingers.cross(palm)), Vector3(0.8, -1.0, -0.1), _hold * _left)
 
 
 func _place(sk: Skeleton3D, up: float, kick: float) -> Transform3D:

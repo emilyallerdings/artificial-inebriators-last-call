@@ -23,12 +23,24 @@ const SPAGHETTI := ["spaghetti", 1.2, {"speed": 0.88}]
 const RAISED := {"spine": [-14, 0], "chest": [-16, 0], "head": [-16, 0], "arm_l": [184, 6], "arm_r": [180, 8], "fore_l": 18, "fore_r": 26, "leg_l": [34, 8], "leg_r": [16, 8], "shin_l": 70, "shin_r": 56}
 const SMASHED := {"hips": [16, 0], "spine": [34, 0], "chest": [24, 0], "head": [-34, 0], "hips_at": [0, -0.34, 0], "arm_l": [58, 4], "arm_r": [58, 4], "fore_l": 4, "fore_r": 4, "leg_l": [62, 14], "leg_r": [18, 14], "shin_l": 86, "shin_r": 92}
 
+const DRINKING := {"spine": [-8, 0], "chest": [-12, 6], "head": [-22, 0], "arm_l": [45, -39], "fore_l": 87, "arm_r": [-14, 26], "fore_r": 40}
+
+## [wind-up, throw] of every line in the chain, all from the right hand: the left one holds the milk.
+const FLICKS := [
+	[{"chest": [-2, -20], "arm_r": [96, 34], "fore_r": 96, "head": [0, 14], "fist_r": 0}, {"chest": [8, 20], "arm_r": [92, -2], "fore_r": 6, "head": [-4, -14], "fist_r": 0}],
+	[{"chest": [4, 24], "arm_r": [84, -44], "fore_r": 88, "head": [0, -18], "fist_r": 0}, {"chest": [4, -16], "arm_r": [90, 26], "fore_r": 6, "head": [0, 12], "fist_r": 0}],
+	[{"chest": [10, -18], "spine": 6, "arm_r": [-14, 16], "fore_r": 64, "head": [-12, 12], "fist_r": 0}, {"chest": [-6, 18], "arm_r": [108, 0], "fore_r": 10, "head": [2, -12], "fist_r": 0}],
+	[{"chest": [-10, -14], "arm_r": [164, 16], "fore_r": 84, "head": [6, 10], "fist_r": 0}, {"chest": [16, 14], "spine": 4, "arm_r": [84, 0], "fore_r": 4, "head": [-14, -10], "fist_r": 0}],
+	[{"spine": -8, "chest": [-14, -34], "arm_r": [176, 26], "fore_r": 96, "head": [10, 24], "fist_r": 1}, {"spine": 14, "chest": [20, 30], "arm_r": [72, -4], "fore_r": 4, "head": [-24, -20], "fist_r": 1}], # Enter.
+]
+
 var both: Array[Move] = [] ## The chain while both his hands are free.
 
 
 func setup() -> void:
 	guest("YANDERE DEV", "The next build is nearly ready.", "Trickster", Weight.MEDIUM, PINK, 1.8, 0.42)
 	stance = {"arm_l": Vector3(26, 20, 0), "fore_l": Vector3(74, 0, 0), "chest": Vector3(3, -6, 0), "head": Vector3(-6, 6, 0), "arm_r": Vector3(14, 16, 0), "fore_r": Vector3(64, 0, 0), "fist_r": Vector3(0.35, 0, 0)}
+	sounds = {"punch": "sfx/yandere_dev/splat", "punch_heavy": "sfx/yandere_dev/splat_big", "launch": "", "dash": "sfx/yandere_dev/slosh", "whoosh": "sfx/yandere_dev/swish", "ult_start": ""} # His ultimate has music from the first moment.
 	attack = []
 	both = []
 	for i in Dev.LINES.size():
@@ -44,6 +56,9 @@ func setup() -> void:
 func dress(f: Fighter, body: Body) -> void:
 	f.set_meta("chalice", Chalice.give(f, body))
 	Dev.get_ready(body)
+	var brush := body.attach(Dev.toothbrush(), "DEF-hand.R", "blade", Vector3(0, 0, 0.34), Vector3.ZERO, 0.8) # Only seen just before he throws it.
+	brush.visible = false
+	f.set_meta("brush", brush)
 
 
 # --- The chalice -----------------------------------------------------------------------------------------------------
@@ -75,7 +90,52 @@ func pick(f: Fighter, slot: int, step: int) -> Move:
 
 
 func bot_holds(f: Fighter) -> int:
-	return Intent.GADGET if f.cast and f.cast.slot == 5 else 0
+	return Intent.GADGET if f.cast and f.cast.slot == 5 and not (f.bot.near < 4.0 and f.cast._held > 0.6) else 0 # Rather half a cup than a fist in the face.
+
+
+## Thirsty he stays out of it: writes his code from far off, waits for the cup to fill, and drinks where nobody is. Only then does he go in.
+func habits(f: Fighter, b: Bot) -> void:
+	var free := f.has_buff("free")
+	var full := milk(f)
+	b.want = {2: 0.0, 4: 1.5, 1: 0.0, 5: 0.0}
+	if f.has_buff("milk") or free:
+		b.keep = Vector2(3.5, 8.0)
+		b.want[4] = 2.0
+		b.want[1] = 1.0
+		b.want[3] = 3.0
+		return
+	var bait := full < 60.0 and _safer(f, b) # Close enough for them to try something.
+	b.keep = Vector2(6.5, 11.0) if bait else Vector2(9.0, 14.0)
+	if b.near < (5.5 if bait else 8.0) or b.doing(5):
+		b.go = b.away()
+	b.want[1] = 0.8 if b.near < 7.0 and full < 45.0 else 0.0 # A puddle between him and them.
+	b.want[3] = 1.0 if full > 55.0 else 0.15 # The fuller, the bigger the flood.
+	if (full >= 80.0 or (full >= 60.0 and b.near > 10.0)) and b.near < 22.0:
+		b.want[5] = 20.0 if b.near > 7.0 else 0.0
+		b.anywhere = [5]
+	# Somebody caught up with him: back to where they aren't.
+	if b.near < 4.5 and b.chance(6.0 if b.nearest.cast and b.faces(b.nearest) else 1.0):
+		b.memo.back_till = f.arena.clock + 0.25
+	if f.arena.clock < float(b.memo.get("back_till", 0.0)) and _safer(f, b):
+		b.want[2] = 20.0
+		b.anywhere.append(2)
+
+
+## Whether where he stood three seconds ago is a better place than this one.
+func _safer(f: Fighter, b: Bot) -> bool:
+	var past: Array = f.mem.get("past", [])
+	if not b.can(2) or past.is_empty():
+		return false
+	var there: Vector3 = past[0][0]
+	for v in f.arena.enemies(f):
+		if v.global_position.distance_to(there) < minf(4.0, b.near + 1.5):
+			return false
+	return there.distance_to(f.global_position) > 3.0
+
+
+## Lets them swing at the broken build.
+func answer(f: Fighter, b: Bot, v: Fighter, _slot: int) -> int:
+	return Intent.TRICK if _safer(f, b) and v.global_position.distance_to(f.global_position) < 9.0 else 0
 
 
 func tick(f: Fighter, dt: float) -> void:
@@ -85,10 +145,12 @@ func tick(f: Fighter, dt: float) -> void:
 	if not free and f.arena.running():
 		pour(f, FILLS * dt)
 	cup.visible = f.alive() and not free and not f.mem.get("broken", false)
-	cup.tip = move_toward(cup.tip, 1.0 if f.cast and f.cast.slot == 5 and not f.cast.released else 0.0, dt * 7.0)
+	cup.tip = move_toward(cup.tip, 1.0 if f.cast and f.cast.slot == 5 and f.cast.t < 0.2 else 0.0, dt * 6.0) # The timeline waits below 0.2 while he holds the button.
 	if f.mem.get("broken", false) and not free and (f.cast == null or f.cast.slot != 3): # There is always another one.
 		f.mem.erase("broken")
 		f.arena.fx.burst(f.center() + Vector3.UP * 0.2, {"count": 14, "speed": 2.5, "color": Color(1.6, 1.2, 0.4), "size": 0.07, "life": 0.5, "gravity": 0.0})
+		Sfx.at("sfx/yandere_dev/clink", f.center(), -3.0)
+		Sfx.at("sfx/yandere_dev/school_bell", f.center(), -10.0) # The break is over.
 	Dev.aura(f, 0.55 if free else (float(f.mem.get("stacks", 0)) / 5.0 if f.has_buff("milk") else 0.0))
 	if f.arena.fighters.is_empty() or f == _first(f.arena):
 		for v in f.arena.fighters:
@@ -110,7 +172,9 @@ func _first(a: Arena) -> Fighter:
 	return null
 
 
-func on_hit(f: Fighter, _victim: Fighter, tag: String) -> void:
+func on_hit(f: Fighter, victim: Fighter, tag: String) -> void:
+	if tag == "brush":
+		Sfx.at("sfx/yandere_dev/lag", victim.center(), -7.0)
 	if tag == "code" and not f.has_buff("free"):
 		pour(f, 1.5)
 
@@ -124,6 +188,7 @@ func took(f: Fighter, h: Dictionary) -> void:
 	cup.jolt(4.0 + lost)
 	if lost > 1.5:
 		Milk.burst(f.arena.fx, cup.rim(), clampf(lost / 14.0, 0.25, 1.0))
+		Sfx.at("sfx/yandere_dev/spill", cup.rim(), clampf(lost * 0.5 - 10.0, -9.0, -3.0))
 
 
 func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
@@ -139,26 +204,37 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 func _line(i: int, two: bool) -> Move:
 	const SECS := 0.17
 	var last := i == Dev.LINES.size() - 1
-	var up := {"chest": [-2, -20], "arm_r": [96, 34], "fore_r": 96, "head": [0, 14], "fist_r": 0}
-	var out := {"chest": [8, 20], "arm_r": [92, -2], "fore_r": 6, "head": [-4, -14], "fist_r": 0}
-	if two:
-		up = {"spine": -6, "chest": [-6, 0], "arm_r": [110, 40], "fore_r": 90, "arm_l": [110, 40], "fore_l": 90, "head": 2, "fist_l": 0, "fist_r": 0}
-		out = {"spine": 8, "chest": [10, 0], "arm_r": [94, 2], "fore_r": 6, "arm_l": [94, 2], "fore_l": 6, "head": -14, "fist_l": 0, "fist_r": 0}
-	var clip := Clip.make(0.42, [[0.0, up], [0.05, up], [0.09, out, "in"], [0.24, out], [0.42, {}]])
+	var clip: Clip
+	if two: # Right, then left, each thrown when its line leaves.
+		var low := i % 2 == 1 # Every other time from the hips.
+		var cock := [20, 24] if low else [120, 40]
+		var up := {"spine": -6, "chest": [-6, 0], "arm_r": cock, "fore_r": 96, "arm_l": cock, "fore_l": 96, "head": 2, "fist_l": 0, "fist_r": 0}
+		var one := {"spine": 4, "chest": [8, 22], "arm_r": [94, 0], "fore_r": 4, "arm_l": cock, "fore_l": 100, "head": [-6, -16], "fist_l": 0, "fist_r": 0}
+		var other := {"spine": 8, "chest": [10, -22], "arm_r": [70, 20], "fore_r": 50, "arm_l": [88, 0], "fore_l": 4, "head": [-8, 16], "fist_l": 0, "fist_r": 0}
+		clip = Clip.make(0.42, [[0.0, up], [0.03, up], [0.075, one, "in"], [0.1, one], [0.145, other, "in"], [0.27, other], [0.42, {}]])
+	else:
+		clip = Clip.make(0.42, [[0.0, FLICKS[i][0]], [0.04, FLICKS[i][0]], [0.075, FLICKS[i][1], "in"], [0.24, FLICKS[i][1]], [0.42, {}]])
 	var secs := SECS * (1.6 if last else 1.0)
+	var grow := func(s: Shot, _dt: float) -> void: # Out of his hand: full size at once, it would begin behind his back.
+		s._look.scale = Vector3.ONE * clampf(0.25 + s._flown / 3.5, 0.25, 1.0)
 	var toss := func(c: Cast, side: float) -> void:
 		var from := c.f.muzzle(0.7, side) + Vector3.DOWN * (0.0 if side > 0.0 else 0.25)
-		c.shoot({"from": from, "dir": c.arena.aim_point(c.f) + Vector3.DOWN * (0.0 if side > 0.0 else 0.45) - from, "made": Dev.code.bind(i + (2 if side < 0.0 else 0), (1.6 if two else 1.2) * (1.3 if last else 1.0), two), "color": GOLD if two else Dev.NAME, "speed": 40.0, "life": 0.75,
-			"spread": 1.0, "radius": 0.5 if two else 0.36, "dmg": (3.0 if last else 1.4) * (0.85 if two else 1.0), "knock": 9.0 if last else 1.2, "stun": 0.18, "lift": 0.3, "buff": SPAGHETTI, "tag": "code", "flurry": not last, "trail": two})
+		var line := c.shoot({"from": from, "dir": c.arena.aim_point(c.f) + Vector3.DOWN * (0.0 if side > 0.0 else 0.45) - from, "made": Dev.code.bind(i + (2 if side < 0.0 else 0), (1.6 if two else 1.2) * (1.3 if last else 1.0), two), "color": GOLD if two else Dev.NAME, "speed": 40.0, "life": 0.75,
+			"spread": 1.0, "radius": 0.5 if two else 0.36, "dmg": (3.0 if last else 1.4) * (0.85 if two else 1.0), "knock": 9.0 if last else 1.2, "stun": 0.18, "lift": 0.3, "buff": SPAGHETTI, "tag": "code", "sound": "sfx/yandere_dev/ding" if last else "sfx/yandere_dev/code_hit", "flurry": not last, "trail": two,
+			"on_tick": grow})
+		grow.call(line, 0.0)
 	var m := Move.new("If-Else Chain" if not two else "Both Hands", "Lines of his code, thrown one after another. They tangle people up; the last one closes the chain and hits hardest.").time(secs, secs) \
 		.with({"reach": 17.0, "walk": 0.8, "icon": "IF" if not last else "ELSE", "anim": clip}) \
 		.at(0.07, func(c: Cast) -> void:
 			toss.call(c, 0.34)
-			if i == 0:
-				c.sound("typing", -6.0)
-			c.sound("whoosh", -9.0, 1.5 if not last else 1.0))
+			if last:
+				c.sound("enter", -2.0, 0.85)
+			else:
+				c.sound("keys", -5.0))
 	if two: # The left hand comes after the right, a little lower, so that both can be read.
-		m.at(0.14, func(c: Cast) -> void: toss.call(c, -0.34))
+		m.at(0.14, func(c: Cast) -> void:
+			toss.call(c, -0.34)
+			c.sound("keys", -6.0, 1.12))
 	return m
 
 
@@ -179,25 +255,43 @@ func _toss() -> Move:
 			var way := goal - from
 			var secs := clampf(way.length() / 19.0, 0.28, 0.9)
 			var vel := way / secs + Vector3.UP * 0.5 * 20.0 * secs
-			c.shoot({"from": from, "dir": vel, "speed": vel.length(), "gravity": 20.0, "life": 2.5, "made": Milk.splash, "color": Milk.MILK, "trail": false, "radius": 0.6, "dmg": 6.0, "knock": 5.0, "stun": 0.3, "buff": Milk.SOAKED, "tag": "toss",
+			c.shoot({"from": from, "dir": vel, "speed": vel.length(), "gravity": 20.0, "life": 2.5, "made": Milk.splash, "color": Milk.MILK, "trail": false, "radius": 0.6, "dmg": 6.0, "knock": 5.0, "stun": 0.3, "buff": Milk.SOAKED, "tag": "toss", "sound": "sfx/yandere_dev/splat",
 				"on_tick": func(s: Shot, _dt: float) -> void:
 					if Engine.get_physics_frames() % 3 == 0:
 						c.arena.fx.burst(s.global_position, {"count": 3, "speed": 1.2, "color": Color(Milk.MILK, 0.95), "add": false, "size": 0.1, "life": 0.5, "gravity": 12.0, "grow": 0.4}),
 				"on_end": func(by: Cast, at: Vector3) -> void:
 					Milk.burst(by.arena.fx, at + Vector3.UP * 0.1, 1.0)
-					Sfx.at("sfx/yandere_dev/splash_small", at, 2.0)
+					Sfx.at("sfx/yandere_dev/splash_small", at, 0.0)
 					Milk.spill(by, at, 2.7, 10.0)})
 			Milk.burst(c.fx(), from, 0.35, c.aim(), 25.0)
-			c.sound("whoosh", -2.0, 0.9))
+			c.sound("toss", -2.0))
 
 
 # --- 5,000-Polygon Toothbrush ----------------------------------------------------------------------------------------
 
+## Brushes once, and throws it end over end like an axe. Toothpaste flies off it.
 func _brush() -> Move:
-	var hit := {"made": Dev.toothbrush, "color": Color("4c9dff"), "speed": 36.0, "life": 0.9, "radius": 0.55, "spin": -1150.0, "scale": 1.15, "dmg": 9.0, "knock": 3.0, "stun": 1.0, "buff": ["ghosting", 3.0, {"grip": 0.6, "color": Color("4c9dff")}], "tag": "brush", "shot_sound": "whoosh", "pitch": 0.7,
-		"on_end": func(by: Cast, at: Vector3) -> void: Dev.polygons(by.arena.fx, at)}
-	var m := Arts.shots("5,000-Polygon Toothbrush", "The most detailed thing in his whole game. It stuns, and then their screen can't keep up.", "BRUSH", 9.0, hit)
-	return Arts.hear(m, "toothbrush" if Sfx.has("sfx/yandere_dev/toothbrush") else "zap", 0.05, -4.0)
+	var clip := Clip.make(0.5, [[0.0, {}], [0.06, {"chest": [2, 10], "head": [-4, 8], "arm_r": [66, -6], "fore_r": 118}],
+		[0.12, {"spine": -8, "chest": [-12, -26], "head": [4, 20], "arm_r": [168, 18], "fore_r": 92, "fist_r": 1}],
+		[0.17, {"spine": 10, "chest": [16, 24], "head": [-14, -18], "arm_r": [88, -4], "fore_r": 4, "fist_r": 0.2}, "in"],
+		[0.34, {"spine": 12, "chest": [18, 30], "head": [-16, -22], "arm_r": [62, -14], "fore_r": 10, "fist_r": 0.2}], [0.5, {}]])
+	var hold_it := func(c: Cast, on: bool) -> void: (c.f.get_meta("brush") as Node3D).visible = on
+	return Move.new("5,000-Polygon Toothbrush", "The most detailed thing in his whole game. It stuns, and then their screen can't keep up.").time(0.5, 0.4) \
+		.with({"cooldown": 9.0, "reach": 24.0, "reach_min": 2.0, "walk": 0.6, "icon": "BRUSH", "anim": clip}) \
+		.at(0.0, func(c: Cast) -> void: hold_it.call(c, true)) \
+		.at(0.05, func(c: Cast) -> void: c.sound("toothbrush", -4.0)) \
+		.at(0.17, func(c: Cast) -> void:
+			hold_it.call(c, false)
+			c.shoot({"from": c.f.muzzle(), "made": Dev.toothbrush, "color": Color("4c9dff"), "speed": 36.0, "life": 0.9, "radius": 0.55, "spin": -1150.0, "scale": 1.15, "trail": false,
+				"dmg": 9.0, "knock": 3.0, "stun": 1.0, "buff": ["ghosting", 3.0, {"grip": 0.6, "color": Color("4c9dff")}], "tag": "brush", "sound": "sfx/yandere_dev/brush_hit",
+				"on_tick": func(s: Shot, _dt: float) -> void:
+					if Engine.get_physics_frames() % 2 == 0:
+						c.arena.fx.burst(s.global_position, {"count": 2, "speed": 1.4, "color": Color(0.8, 0.97, 1.0, 0.9), "add": false, "size": 0.09, "life": 0.35, "gravity": 7.0, "grow": 0.3}),
+				"on_end": func(by: Cast, at: Vector3) -> void:
+					Dev.polygons(by.arena.fx, at)
+					Sfx.at("sfx/yandere_dev/polygons", at, -2.0)})
+			c.sound("swish", -3.0)) \
+		.after(func(c: Cast) -> void: hold_it.call(c, false))
 
 
 # --- Revert to Last Build --------------------------------------------------------------------------------------------
@@ -210,12 +304,13 @@ func _revert() -> Move:
 			if not c.mine():
 				return
 			var to: Array = past[0] if not past.is_empty() else [c.f.global_position, milk(c.f), 0.0]
-			c.blast({"radius": 2.8, "dmg": 8.0, "knock": 12.0, "key": "crash"})
+			c.blast({"radius": 2.8, "dmg": 8.0, "knock": 12.0, "sound": "sfx/yandere_dev/crash", "key": "crash"})
 			c.arena.tell.rpc(c.f.seat, "reverted", to[0], Vector3(to[1], 0, 0)))
 
 
 func _reverted(f: Fighter, to: Vector3, b: Vector3) -> void:
 	var fx := f.arena.fx
+	var was := f.center()
 	Dev.error(fx, f.center() + Vector3.UP * 0.25)
 	Dev.glitch(fx, f.center(), 26)
 	# Back along the way he came.
@@ -235,17 +330,17 @@ func _reverted(f: Fighter, to: Vector3, b: Vector3) -> void:
 		f.velocity = Vector3.ZERO
 		f.reset_physics_interpolation()
 	f.safe = maxf(f.safe, 0.35)
+	Sfx.at("sfx/yandere_dev/error", was, 0.0)
 	fx.word("REVERTED", to + Vector3.UP * (f.def.height + 0.4), PINK, 1.0, 0.8)
 	Dev.glitch(fx, to + high, 26)
-	Sfx.at("sfx/yandere_dev/error", to, 0.0)
+	Sfx.at("sfx/yandere_dev/restored", to, -3.0)
 
 
 # --- Drink -----------------------------------------------------------------------------------------------------------
 
 func _drink() -> Move:
-	const UP := {"spine": [-8, 0], "chest": [-12, 6], "head": [-22, 0], "arm_l": [98, -14], "fore_l": 112, "arm_r": [-14, 26], "fore_r": 40}
 	return Move.new("Drink", "Hold: drinks from the chalice. Every fifth of a cup is one more Milk Power: bigger, faster, stronger, and very golden.").time(0.4, 0.16) \
-		.with({"cooldown": 10.0, "reach": 30.0, "reach_min": 5.0, "walk": 0.55, "hold": 0.15, "hold_max": 2.5, "icon": "GULP", "anim": Clip.make(3.0, [[0.0, {}], [0.16, UP], [2.8, UP], [3.0, {}]], {"aims": false})}) \
+		.with({"cooldown": 10.0, "reach": 30.0, "reach_min": 5.0, "walk": 0.55, "hold": 0.15, "hold_max": 2.5, "icon": "GULP", "anim": Clip.make(3.0, [[0.0, {}], [0.16, DRINKING], [3.0, DRINKING]], {"aims": false})}) \
 		.at(0.1, func(c: Cast) -> void: # Heard for as long as he drinks.
 			var p := AudioStreamPlayer3D.new()
 			p.stream = Sfx.clip("sfx/yandere_dev/gulp")
@@ -264,8 +359,11 @@ func _drink() -> Move:
 				c.f.body.squash(0.06)
 			if milk(c.f) <= 0.01 and c.mine():
 				c.arena.release.rpc(c.f.seat)) \
+		.at(0.2, func(c: Cast) -> void: # Only after he lets go: puts the cup down again.
+			c.f.body.play(Clip.make(0.32, [[0.0, DRINKING], [0.05, DRINKING], [0.32, {}, "line"]], {"aims": false}))
+			if is_instance_valid(c.data.get("gulp")):
+				c.data.gulp.stop()) \
 		.after(func(c: Cast) -> void:
-			c.f.body.stop()
 			if is_instance_valid(c.data.get("gulp")):
 				c.data.gulp.queue_free()
 			var drunk: float = c.data.get("drunk", 0.0)
@@ -286,7 +384,8 @@ func _powered(f: Fighter, n: int) -> void:
 	fx.word("MILK POWER x%d" % n, f.top() + Vector3.UP * 0.4, GOLD, 0.9 + 0.12 * n, 0.9)
 	fx.explosion(f.center(), 0.7 + 0.25 * n, GOLD)
 	f.body.squash(0.25)
-	Sfx.at("sfx/yandere_dev/aura", f.center(), -3.0 + n)
+	Sfx.at("sfx/yandere_dev/aura", f.center(), -5.0 + n)
+	Sfx.at("sfx/yandere_dev/aah", f.center(), -1.0)
 
 
 # --- Chalice Slam ----------------------------------------------------------------------------------------------------
@@ -302,7 +401,7 @@ func _slam() -> Move:
 			c.hop(11.0)
 			c.f.body.squash(0.3)
 			c.fx().dust(c.f.global_position, 14)
-			c.sound("launch", -4.0, 0.9)) \
+			c.sound("slosh", 0.0, 0.85)) \
 		.during(0.42, DOWN, func(c: Cast, dt: float) -> void:
 			if c.mine():
 				c.f.velocity.y = minf(c.f.velocity.y, 0.0) - 90.0 * dt) \
@@ -312,7 +411,7 @@ func _slam() -> Move:
 			var wide := lerpf(5.0, 11.0, milk(c.f) / 100.0)
 			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * 0.6)
 			c.arena.tell.rpc(c.f.seat, "slam", at, Vector3(wide, 0, 0))
-			c.blast({"at": at + Vector3.UP * 0.8, "radius": 3.6, "dmg": 18.0, "knock": 18.0, "lift": 0.7, "sound": "punch_heavy", "key": "slam", "buff": Milk.SOAKED}))
+			c.blast({"at": at + Vector3.UP * 0.8, "radius": 3.6, "dmg": 18.0, "knock": 18.0, "lift": 0.7, "key": "slam", "buff": Milk.SOAKED}))
 
 
 func _broken(f: Fighter, at: Vector3, wide: float) -> void:
@@ -328,9 +427,9 @@ func _broken(f: Fighter, at: Vector3, wide: float) -> void:
 	fx.sparks(at + Vector3.UP * 0.2, Vector3.UP, GOLD, 26, 13.0)
 	for w: Variant in f.arena.views:
 		w.shake_at(at, 0.9)
-	Sfx.at("glass", at, 4.0)
-	Sfx.at("sfx/yandere_dev/splash", at, 5.0)
-	Sfx.at("slam", at, 2.0, 0.8)
+	Sfx.at("sfx/yandere_dev/shatter", at, 4.0)
+	Sfx.at("sfx/yandere_dev/splash", at, 3.0)
+	Sfx.at("sfx/yandere_dev/typing", at, 6.0) # And straight back to work.
 	var c: Cast = f.mem.get("flood")
 	if c:
 		Milk.spill(c, at + Vector3.UP * 0.3, wide, 9.0, {"wave": 7.0, "runs": 0.35 + wide * 0.045})

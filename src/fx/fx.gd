@@ -104,9 +104,11 @@ func burst(at: Vector3, o: Dictionary) -> GPUParticles3D:
 
 
 func _later(secs: float, n: Node) -> void:
+	var id := n.get_instance_id() # Not the node itself: it may be gone with the arena by then.
 	get_tree().create_timer(secs).timeout.connect(func() -> void:
-		if is_instance_valid(n):
-			n.queue_free())
+		var left := instance_from_id(id) as Node
+		if left:
+			left.queue_free())
 
 
 func light(at: Vector3, color: Color, energy: float, reach: float, secs: float) -> void:
@@ -343,9 +345,10 @@ func hit(v: Fighter, a: Fighter, h: Dictionary) -> void:
 		if h.get("t", "") != "quake": # The ground did it, not a flash of light.
 			ring(at, 2.4, color, 0.28, dir)
 		dust(v.global_position, 12)
-	Sfx.at(h.snd if h.has("snd") else ("punch_heavy" if big else "punch"), at, 0.0 if big else -4.0)
+	var blow := "punch_heavy" if big else "punch"
+	Sfx.at(h.snd if h.has("snd") else (a.def.noise(blow) if a else blow), at, 0.0 if big else -4.0)
 	if big:
-		Sfx.at("launch", at, -5.0)
+		Sfx.at(a.def.noise("launch") if a else "launch", at, -5.0)
 	if h.has("w") and h.w != "":
 		word(h.w, v.top() + Vector3.UP * 0.4, color, 1.25)
 
@@ -431,7 +434,7 @@ func ult_burst(f: Fighter) -> void:
 	for w: Variant in _views():
 		w.shake_at(f.center(), 0.4)
 	Sfx.voice(f, f.def.id, "ult")
-	Sfx.at("ult_start", f.center())
+	Sfx.at(f.def.noise("ult_start"), f.center())
 
 
 func drink(at: Vector3, color: Color) -> Node3D:

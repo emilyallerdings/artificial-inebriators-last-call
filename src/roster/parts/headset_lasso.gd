@@ -86,10 +86,10 @@ func _process(dt: float) -> void:
 	if done:
 		return
 	_age += dt
-	var hand: Vector3 = _hand.call()
 	if not is_instance_valid(f) or not f.alive() or (_back < 0.0 and shot == null and _age > 1.0):
 		end()
 		return
+	var hand: Vector3 = _hand.call()
 	if _back >= 0.0:
 		_back += dt
 		if not here and is_instance_valid(who) and who.state == Fighter.S.HELD and who.held_by == f:

@@ -17,6 +17,9 @@ var speed := 8.5
 var ult_time := Fighter.ULT_TIME ## Seconds until the ultimate is full.
 var stance := {} ## Changes to Body.STANCE
 var gait := {} ## Changes to Body.GAIT
+## Their own sound in place of a shared one, by its short name: {"punch": "sfx/suika/fist", "launch": ""}; "" is silence. Theirs to replace are the
+## hits they land (punch, punch_heavy, launch), dash, whoosh, jump, land, step, ult_start, and every shared name their moves play with Cast.sound().
+var sounds := {}
 var orbit_fire := true ## Whoever they knock out of the map (see "orbit" in Cast) burns on the way. Otherwise only smoke.
 var ult_ring := true ## The coloured ring on the floor when the ultimate starts. Off: it brings a look of its own.
 var changes := false ## E, R and F turn them into somebody with other attacks. Who they are stands in Fighter.mem.who.
@@ -27,6 +30,11 @@ var trick: Move
 var power: Move
 var gadget: Move
 var ult: Move
+
+
+## The shared sound of this name, or their own in its place (see sounds).
+func noise(event: String) -> String:
+	return sounds.get(event, event)
 
 
 ## Whether they have to get close to hit anybody with the basic attack.
@@ -84,6 +92,11 @@ func on_hit(_f: Fighter, _victim: Fighter, _tag: String) -> void:
 	pass
 
 
+## Every machine: a hit on somebody time stands still for, which only counts later (on_hit comes then, once for all of them). Only looks.
+func struck(_f: Fighter, _victim: Fighter, _tag: String) -> void:
+	pass
+
+
 ## Every machine, when the fighter's owner says so with Arena.tell: something that has to be in the same place for everybody.
 func told(_f: Fighter, _what: String, _a: Vector3, _b: Vector3) -> void:
 	pass
@@ -137,6 +150,22 @@ func pool(_f: Fighter) -> Array:
 
 ## Buttons a computer player should hold down as well right now (Intent bits).
 func bot_holds(_f: Fighter) -> int:
+	return 0
+
+
+## How a computer player should play them: every tick, as long as it has a goal. Fills in keep, want, from, anywhere, go, look, hold and tilt of
+## the bot (see bot.gd), which also knows a few things worth asking: far, near, sight, life(), around(), busy(), away().
+func habits(_f: Fighter, _b: Bot) -> void:
+	pass
+
+
+## How much rather than others a computer player goes for this one, in metres.
+func fancies(_f: Fighter, _v: Fighter) -> float:
+	return 0.0
+
+
+## A computer player has seen an attack of v's coming (slot: which one, -1: something flying at it). The buttons it answers with; 0: it dodges.
+func answer(_f: Fighter, _b: Bot, _v: Fighter, _slot: int) -> int:
 	return 0
 
 

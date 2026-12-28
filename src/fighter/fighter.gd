@@ -188,7 +188,7 @@ func has_buff(id: String) -> bool:
 # --- Effects over time -----------------------------------------------------------------------------------------------
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
-## fields: the numbers in stat(), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
+## fields: the numbers in stat() ("push": how far blows throw them), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
 ## only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), parry (hits on them go back to whoever sent them, see Arena._parry), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
@@ -761,9 +761,9 @@ func _rush(dir: Vector3, secs: float, attack := true) -> void:
 		return
 	if _streak <= 0.0:
 		var pitch: float = [1.18, 1.0, 0.82][def.weight]
-		Sfx.at("dash", center(), 0.0, pitch)
+		Sfx.at(def.noise("dash"), center(), 0.0, pitch)
 		if attack and def.melee(): # The plain dodge has no swing in it.
-			Sfx.at("whoosh", center(), -4.0, pitch * 0.8)
+			Sfx.at(def.noise("whoosh"), center(), -4.0, pitch * 0.8)
 		arena.fx.dust(global_position, 9, -dir)
 		arena.fx.burst(center() - dir * 0.3, {"count": 14, "dir": -dir, "spread": 7.0, "speed": 9.0, "color": Color(def.color.lerp(Color.WHITE, 0.55), 0.7), "size": 0.06, "stretch": 9.0, "life": 0.26, "gravity": 0.0, "box": 0.7})
 		_ghost_in = 0.0
@@ -986,7 +986,7 @@ func _show(dt: float) -> void:
 	if is_local:
 		if floor_now and not _was_floor and _fall < -9.0:
 			body.squash(-0.3)
-			Sfx.at("land", global_position, -4.0)
+			Sfx.at(def.noise("land"), global_position, -4.0)
 			arena.fx.dust(global_position, 9)
 		_was_floor = floor_now
 	var flat := Vector2(velocity.x, velocity.z)
@@ -1010,14 +1010,14 @@ func _show(dt: float) -> void:
 				_step_phase += absf(velocity.y) * dt
 				if _step_phase > 0.75:
 					_step_phase = 0.0
-					Sfx.at("step", global_position, -12.0, 1.5)
+					Sfx.at(def.noise("step"), global_position, -12.0, 1.5)
 			how = "limp" if flag("limp") else how
 	body.animate(dt * (0.0 if flag("frozen") else 1.0), velocity, how, intent.pitch if _face_aim > 0.0 and how != "climb" else 0.0)
 	if floor_now and how == "ground" and flat.length() > 2.0 and not (body.gait.get("kind") == "float" and body.gait.high > 0.2):
 		_step_phase += flat.length() * dt
 		if _step_phase > float(body.gait.get("tread", 1.75)):
 			_step_phase = 0.0
-			Sfx.at("step", global_position, -14.0 + float(body.gait.get("heavy", 0.0)), 1.0 - 0.04 * float(body.gait.get("heavy", 0.0)))
+			Sfx.at(def.noise("step"), global_position, -14.0 + float(body.gait.get("heavy", 0.0)), 1.0 - 0.04 * float(body.gait.get("heavy", 0.0)))
 	var gone := flag("vanish")
 	if seen_by > 0 and not gone:
 		body.show_only(seen_by)

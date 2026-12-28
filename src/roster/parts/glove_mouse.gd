@@ -40,15 +40,15 @@ func _physics_process(dt: float) -> void:
 	var s := sin(_time * 21.0) * clampf(run / 5.0, 0.0, 1.0)
 	var up := absf(sin(_time * 11.0)) * 0.22 if cheer else absf(s) * 0.07
 	_p.Body.position = _rest.Body + Vector3(0, up, 0)
-	_p.Body.rotation = Vector3(0.25 * clampf(run / 6.0, 0.0, 1.0) + draw * 0.35, -draw * 0.6 if draw < 0.0 else draw * 0.4, 0)
+	_p.Body.rotation = Vector3(0.25 * clampf(run / 6.0, 0.0, 1.0) + draw * (0.35 if draw < 0.0 else 0.1), -draw * 0.6 if draw < 0.0 else draw * 0.4, 0)
 	_p.Foot_L.position = _rest.Foot_L + Vector3(0, up + maxf(s, 0.0) * 0.08, s * 0.14)
 	_p.Foot_R.position = _rest.Foot_R + Vector3(0, up + maxf(-s, 0.0) * 0.08, -s * 0.14)
 	_p.Head.rotation = Vector3(-_p.Body.rotation.x * 0.8, -_p.Body.rotation.y * 0.8, sin(_time * 5.0) * 0.08)
 	_p.Tail.rotation.y = sin(_time * 8.0) * 0.4
 	_p.Arm_L.rotation.x = -2.4 if cheer else s * 0.7
-	_p.Glove.rotation = Vector3(-1.9 if cheer else 0.15 - 0.15 * absf(draw), 0, 0)
-	_p.Glove.position = _rest.Glove + Vector3(0, 0, draw * (0.5 if draw < 0.0 else 0.35))
-	_p.Glove.scale = Vector3.ONE * (1.0 + (0.18 if draw < 0.0 else 0.4) * absf(draw))
+	_p.Glove.rotation = Vector3(-1.9 if cheer else 0.15 - (0.15 if draw < 0.0 else 0.4) * absf(draw), 0, 0)
+	_p.Glove.position = _rest.Glove + Vector3(0, 0.2 * maxf(draw, 0.0), draw * (0.5 if draw < 0.0 else 0.6))
+	_p.Glove.scale = Vector3.ONE * (1.0 + (0.18 if draw < 0.0 else 0.4) * absf(draw)) * Vector3(1, 1, 1.0 + 0.25 * maxf(draw, 0.0))
 
 
 ## angle: 90 or -90, which side of the line from `who` to Flowery he comes from (the other one if there is no room). who may be null:
@@ -67,7 +67,7 @@ static func call_in(c: Cast, who: Fighter, spot: Vector3, angle: float, strike: 
 	var m: Node3D = new()
 	var o := {"at": at, "look": m, "life": strike + 0.95, "sync": true, "health": 5.0, "end": func(th: Thing) -> void:
 		th.cast.arena.fx.smoke(th.global_position + Vector3.UP * 0.5, 0.6, Color(1.0, 0.75, 0.45, 0.4), 9, 0.5)
-		Sfx.at("jump", th.global_position, -6.0, 1.7)}
+		Sfx.at("sfx/flowery/bye", th.global_position, -5.0)}
 	o.tick = func(th: Thing, dt: float) -> void: _live(th, dt, m, who, strike, hit)
 	var th := c.thing(o)
 	th.mem.goal = mid
@@ -85,7 +85,8 @@ static func _face(th: Thing, way: Vector3) -> void:
 static func _live(th: Thing, dt: float, m: Node3D, who: Fighter, strike: float, hit: Dictionary) -> void:
 	var c := th.cast
 	var fx := c.arena.fx
-	m.scale = Vector3.ONE * clampf(minf(th.age / 0.14, th.life / 0.12), 0.05, 1.0)
+	m.scale = Vector3.ONE * clampf(minf(th.age / 0.1, th.life / 0.12), 0.05, 1.0)
+	m.position.y = 1.5 * (1.0 - pow(minf(th.age / 0.16, 1.0), 2.0)) # Comes down from above, both feet first.
 	if is_instance_valid(who) and who.alive() and not who.flag("unseen"):
 		th.mem.goal = who.global_position
 	m.run = 0.0
@@ -100,9 +101,10 @@ static func _live(th: Thing, dt: float, m: Node3D, who: Fighter, strike: float, 
 			fx.ring(th.global_position + Vector3.UP * 0.1, 1.2, ORANGE, strike)
 		m.draw = -1.0
 	elif th.age < strike + LUNGE:
-		var way: Vector3 = th.mem.get("way", c.flat())
+		var way: Vector3 = th.mem.get("way", Vector3.FORWARD)
 		if not th.mem.has("out"):
 			th.mem.out = true
+			m._since = 1.0 # A new picture right now, or the blow lands before he has moved.
 			Sfx.at("sfx/flowery/glove_go", th.global_position, 2.0)
 			fx.dust(th.global_position, 8, -way)
 		m.draw = 1.0

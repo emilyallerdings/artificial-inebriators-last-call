@@ -7,10 +7,10 @@ const Kit2 := preload("res://src/roster/parts/roster2_kit.gd")
 
 ## What each kind moves: [bones that stay but point there, the bone that goes there, how thick, how thick the end is]
 const KINDS := {
-	"finger": [["DEF-f_index.01.R", "DEF-f_index.02.R"], "DEF-f_index.03.R", 1.9, 2.3],
+	"finger": [["DEF-f_index.01.R", "DEF-f_index.02.R"], "DEF-f_index.03.R", 3.0, 3.6],
 	"arm": [["DEF-forearm.R"], "DEF-hand.R", 1.15, 1.75],
 }
-const GLOW := {"finger": [0.05, 0.6], "arm": [0.15, 0.16]}
+const GLOW := {"finger": [0.1, 0.6], "arm": [0.15, 0.16]}
 
 var kind := ""
 var stand: Body
@@ -40,6 +40,12 @@ func to(kind_: String, at: Vector3, how_far: float) -> void:
 	kind = kind_
 	target = at
 	out = how_far
+
+
+## Where his forefinger begins, in the world.
+func knuckle() -> Vector3:
+	var sk := stand.poser.sk
+	return sk.global_transform * sk.get_bone_global_pose(stand.poser._find("DEF-f_index.01.R")).origin
 
 
 func home() -> void:

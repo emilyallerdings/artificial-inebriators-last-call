@@ -58,7 +58,7 @@ func _voices() -> void:
 		var p: Variant = Sfx._voices.get(a)
 		var got: String = p.stream.resource_path.get_file() if is_instance_valid(p) and not p.is_queued_for_deletion() else ""
 		say(what, got == file, got)
-	for go: Array in [[5, "to_pink_1.ogg"], [4, "to_salamander_1.ogg"], [2, "ult_1.ogg"], [5, "to_pink_1.ogg"]]:
+	for go: Array in [[5, "to_pink_1.ogg"], [4, "to_salamander_1.ogg"], [2, "to_frank_1.ogg"], [5, "to_pink_1.ogg"]]:
 		start(go[0])
 		await ticks(25)
 		says.call("turning, slot %d" % go[0], go[1])
@@ -246,7 +246,7 @@ func _chin() -> void:
 			break
 	var hurt := foes.filter(func(v: Fighter) -> bool: return ever.has(v.seat)) # Some fall off the edge and come back whole.
 	var most := mini(3, foes.size())
-	say("foes %d: hurt %d, held %s" % [foes.size(), hurt.size(), held], hurt.size() == most or args.has("ends"), hurt.map(func(v: Fighter) -> float: return snappedf(full[v.seat] - v.health, 0.1)))
+	say("foes %d: hurt %d, held %s" % [foes.size(), hurt.size(), held], hurt.size() == most or args.has("ends") or args.has("dies"), hurt.map(func(v: Fighter) -> float: return snappedf(full[v.seat] - v.health, 0.1)))
 	say("it got dark and he left", dark and gone > 0.0, gone)
 	await ticks(75)
 	say("the dark is gone", not is_instance_valid(Darkness._now))

@@ -7,6 +7,7 @@ const Wrap := preload("res://src/roster/parts/tortilla_wrap.gd")
 const FIRE := Color("ff8a2a")
 const DOUGH := Color("ecd9a6")
 
+const FLAMBE := {"reach": 7.0, "arc": 36.0} ## Long and narrow.
 const RAT_SPEED := 46.0
 const RAT_LEAD := 0.5 ## Between letting go of the button and the rat.
 
@@ -24,6 +25,7 @@ func setup() -> void:
 	gadget = _olive_oil()
 	ult = _giant_rat()
 	orbit_fire = false
+	sounds = {"punch": "sfx/rat_chef/ding", "punch_heavy": "sfx/rat_chef/pan", "launch": "sfx/rat_chef/flung", "dash": "sfx/rat_chef/dash", "whoosh": "", "ult_start": "sfx/rat_chef/rumble"}
 
 
 func dress(f: Fighter, body: Body) -> void:
@@ -38,6 +40,11 @@ func dress(f: Fighter, body: Body) -> void:
 	body.socket("DEF-hand.R", "blade").add_child(dough)
 	dough.position = Vector3(-0.3, -0.02, 0.05)
 	tuck_away(f, "dough", dough)
+	var rat := Props.file("npc/rat", 1.0) # Held by the tail before he lets them go.
+	body.dress(rat)
+	body.socket("DEF-hand.L", "blade").add_child(rat)
+	rat.position = Vector3(0, 0, 0.35)
+	tuck_away(f, "catch", rat)
 
 
 ## The middle of the pan, in the world.
@@ -51,7 +58,8 @@ func _dinner_bell() -> Move:
 	var down := {"spine": [8, 2], "chest": [10, 6], "arm_r": [92, 2], "fore_r": [6, -80], "hand_r": [0, 0, 62], "head": [-14, -6, -4]}
 	var keys := [[0.0, {}], [0.07, up]]
 	for i in 4:
-		keys.append([0.115 + i * 0.11, down, "in"])
+		keys.append([0.11 + i * 0.11, down, "in"])
+		keys.append([0.135 + i * 0.11, down]) # Stays on the head for a moment.
 		if i < 3:
 			keys.append([0.17 + i * 0.11, up.merged({"arm_r": [122, 14 - 10 * (i % 2)], "chest": [-1, -8 + 10 * (i % 2)]}, true)])
 	keys.append_array([[0.52, down], [0.66, {}]])
@@ -59,7 +67,7 @@ func _dinner_bell() -> Move:
 		.every(0.11, 0.11, 4, func(c: Cast, i: int) -> void:
 			c.melee({"dmg": 2.2, "knock": 1.0, "lift": 0.0, "reach": 2.6, "arc": 90.0, "key": "d%d" % i, "flurry": i < 3, "sound": "sfx/rat_chef/ding"})
 			c.fx().slash(c.f, color, 2.3, -46.0, 36.0, 82.0, 0.12)
-			c.sound("whoosh", -9.0, 1.4 + 0.08 * i)
+			c.sound("swing", -8.0, 1.2 + 0.08 * i)
 			c.f.body.squash(-0.05))
 
 
@@ -82,17 +90,23 @@ func _flambe() -> Move:
 	var hold := {"spine": 4, "chest": [4, 8], "head": [-8, -8]}
 	hold.merge(LEVEL)
 	var out := {"spine": 8, "chest": [8, 14], "head": [-12, -14], "arm_r": [104, 2], "fore_r": [14, -78], "hand_r": [0, 0, 62]}
-	var clip := Clip.make(1.15, [[0.0, {}], [0.1, hold], [0.17, out, "in"], [0.95, out, "line"], [1.15, {}]])
-	return Arts.hear(Arts.cone("Flambé", "The pan catches fire, and so does any olive oil it can reach.", "FLAMBE", 5.5, 5.5, 50.0, 8,
-		{"dmg": 1.5, "knock": 13.0, "fire": true, "buff": ["ablaze", 1.0, {"speed": 0.8, "color": FIRE}]}, func(c: Cast, _i: int) -> void:
+	var toss := {"spine": 6, "chest": [5, 11], "head": [-10, -12], "arm_r": [98, 4], "fore_r": [34, -78], "hand_r": [0, 0, 40]}
+	var keys := [[0.0, {}], [0.06, hold], [0.14, out, "in"]] # Out in front before the first flame.
+	for i in 3: # Keeps it moving over the fire, as one does.
+		keys.append_array([[0.27 + i * 0.24, toss], [0.38 + i * 0.24, out, "in"]])
+	keys.append_array([[0.97, out], [1.15, {}]])
+	var clip := Clip.make(1.15, keys)
+	return Arts.hear(Arts.cone("Flambé", "A long, narrow flame. If it reaches any of his olive oil, all of it burns.", "FLAMBE", 5.5, FLAMBE.reach, FLAMBE.arc, 8,
+		{"dmg": 1.5, "knock": 13.0, "fire": true, "sound": "sfx/rat_chef/singe", "buff": ["ablaze", 1.0, {"speed": 0.8, "color": FIRE}]}, func(c: Cast, _i: int) -> void:
 			var at := _pan(c.f)
-			Kit2.flame(c.fx(), at, c.aim(), 5.0, 18.0)
+			for k: Array in [[10, 11.0, 22.0, Color(2.2, 0.62, 0.1, 0.7), 0.34, 0.42, 1.7], [6, 6.0, 19.0, Color(2.8, 1.9, 0.6, 0.8), 0.2, 0.28, 0.7]]: # Tongues of fire, and a yellow heart.
+				c.fx().burst(at, {"count": k[0], "dir": c.aim(), "spread": k[1], "speed": k[2], "color": k[3], "size": k[4], "stretch": 2.4, "life": k[5], "gravity": -5.0, "drag": 5.0, "grow": k[6]})
 			c.fx().burst(at, {"count": 5, "dir": Vector3.UP, "spread": 25.0, "speed": 2.5, "color": Color(2.4, 0.9, 0.2, 0.8), "size": 0.26, "life": 0.3, "gravity": -3.0, "box": 0.14})
 			if c.mine():
 				for o: Node3D in Oil.of(c.f):
-					var where: Vector3 = o.reached(c.f.global_position, c.flat(), 5.5, deg_to_rad(28.0))
+					var where: Vector3 = o.reached(c.f.global_position, c.flat(), FLAMBE.reach, deg_to_rad(FLAMBE.arc * 0.5 + 3.0))
 					if where != Vector3.INF:
-						c.arena.tell.rpc(c.f.seat, "fire", where, Vector3.ZERO), clip), "flames")
+						c.arena.tell.rpc(c.f.seat, "fire", where, Vector3.ZERO), clip), "flambe", 0.1)
 
 
 # --- Olive oil -------------------------------------------------------------------------------------------------------
@@ -101,17 +115,17 @@ func _olive_oil() -> Move:
 	var low := {"spine": [16, -6], "chest": [12, -10], "head": [-16, 8], "arm_r": [30, 10], "fore_r": [38, -78], "hand_r": [0, 0, 60], "hips_at": [0, -0.12, 0], "leg_l": [34, 9], "leg_r": [4, 12], "shin_l": 48, "shin_r": 40}
 	var high := {"spine": [-8, 4], "chest": [-10, 10], "head": [-6, -8], "arm_r": [122, 8], "fore_r": [26, -78], "hand_r": [0, 0, 10]}
 	var clip := Clip.make(0.75, [[0.0, {}], [0.17, low], [0.27, high, "in"], [0.5, high], [0.75, {}]])
-	return Move.new("Olive Oil", "Flicks a blob of it out of the pan. Nobody keeps their feet in it, and it burns.") \
-		.time(0.75, 0.55).with({"cooldown": 8.0, "reach": 14.0, "reach_min": 2.0, "icon": "OIL", "walk": 0.4, "anim": clip}) \
+	return Move.new("Olive Oil", "Flicks a blob of it out of the pan. Nobody keeps their feet in it, and it burns: fire jumps to oil nearby, and oily people carry it along.") \
+		.time(0.75, 0.55).with({"cooldown": 8.0, "reach": 24.0, "reach_min": 2.0, "icon": "OIL", "walk": 0.4, "anim": clip}) \
 		.at(0.0, func(c: Cast) -> void:
 			(c.f.get_meta("full") as Node3D).visible = true
 			c.voice("trick")) \
 		.at(0.25, func(c: Cast) -> void:
 			(c.f.get_meta("full") as Node3D).visible = false
 			var from := c.f.muzzle(0.55, 0.3) + Vector3.UP * 0.35 * c.f.size()
-			var to := Kit.aim_floor(c, 15.0)
+			var to := Kit.aim_floor(c, 26.0)
 			var g := 17.0
-			var t := clampf(from.distance_to(to) / 10.5, 0.62, 1.35)
+			var t := clampf(from.distance_to(to) / 19.0, 0.45, 1.4)
 			var way := (to - from) / t + Vector3.UP * 0.5 * g * t
 			var oil := Oil.spill(c)
 			c.shoot({"from": from, "dir": way, "speed": way.length(), "gravity": g, "life": 3.5, "radius": 0.45, "made": _blob, "trail": false, "color": Oil.GOLD, "on_tick": _drip.bind(oil),
@@ -119,11 +133,10 @@ func _olive_oil() -> Move:
 					if not is_instance_valid(oil):
 						return
 					oil.pop(at)
-					cast.blast({"at": at, "radius": 2.4, "dmg": 4.0, "knock": 4.0, "melee": false, "key": "pop", "tag": "oil", "sound": "splash"})})
+					cast.blast({"at": at, "radius": 3.4, "dmg": 4.0, "knock": 4.0, "melee": false, "key": "pop", "tag": "oil", "sound": ""})}) # The blob makes the noise itself, whoever it hits.
 			c.fx().burst(from, {"count": 14, "dir": way.normalized(), "spread": 30.0, "speed": 7.0, "color": Color(0.8, 0.52, 0.03, 0.9), "add": false, "size": 0.12, "life": 0.5, "gravity": 14.0, "grow": 0.5})
 			c.f.body.squash(0.18)
-			c.sound("splash", -3.0, 1.3)
-			c.sound("whoosh", -3.0, 0.8)) \
+			c.sound("glug")) \
 		.after(func(c: Cast) -> void: (c.f.get_meta("full") as Node3D).visible = false)
 
 
@@ -151,11 +164,11 @@ static func _drip(s: Shot, dt: float, oil: Variant) -> void:
 	var grown := clampf(0.3 + age * 6.0, 0.0, 1.0) # Pan-sized at first.
 	s._look.scale = Vector3(1.0 - 0.08 * sin(age * 19.0), 1.0 + 0.08 * sin(age * 19.0), 1.1 + 0.1 * sin(age * 14.0)) * grown
 	var gone: float = s.get_meta("gone", 0.6) + s.velocity.length() * dt
-	if gone > 1.25 and is_instance_valid(oil):
+	if gone > 1.7 and is_instance_valid(oil):
 		gone = 0.0
 		var n: int = s.get_meta("n", 0)
 		s.set_meta("n", n + 1)
-		oil.drop(s.global_position + Vector3.DOWN * 0.35, Vector3(s.velocity.x * 0.12, -0.5, s.velocity.z * 0.12), 0.38 + 0.14 * absf(sin(n * 2.4 + 1.0)), 0.09)
+		oil.drop(s.global_position + Vector3.DOWN * 0.35, Vector3(s.velocity.x * 0.12, -0.5, s.velocity.z * 0.12), 0.62 + 0.24 * absf(sin(n * 2.4 + 1.0)), 0.17)
 	s.set_meta("gone", gone)
 
 
@@ -166,11 +179,29 @@ func _rat_pack() -> Move:
 		[0.36, {"spine": 14, "chest": [12, -14], "arm_l": [68, 0], "fore_l": 6, "fist_l": 0, "head": [-16, 10]}], [0.55, {}]])
 	return Move.new("Rat Pack", "Three rats scurry about, find somebody each, and burst.") \
 		.time(0.55, 0.42).with({"cooldown": 7.0, "reach": 20.0, "reach_min": 2.0, "icon": "RATS", "walk": 0.6, "anim": clip}) \
+		.at(0.0, func(c: Cast) -> void:
+			(c.f.get_meta("catch") as Node3D).visible = true
+			c.sound("squeak", -2.0)) \
 		.at(0.17, func(c: Cast) -> void:
+			(c.f.get_meta("catch") as Node3D).visible = false
 			for i in 3:
-				c.shoot({"made": Props.file.bind("npc/rat", 1.3), "color": Color("b9b4b0"), "trail": false, "dmg": 3.0, "knock": 3.0, "speed": 11.0, "life": 5.0, "bounces": 30, "bounce": 1.0,
-					"dir": c.flat().rotated(Vector3.UP, deg_to_rad(65.0 * (1 - i))), "on_tick": _scurry.bind(i), "blast": {"radius": 1.9, "dmg": 4.0, "knock": 9.0, "lift": 0.6}})
-			c.sound("whoosh", -4.0))
+				var way := c.flat().rotated(Vector3.UP, deg_to_rad(65.0 * (1 - i)))
+				c.shoot({"made": Props.file.bind("npc/rat", 1.3), "color": Color("b9b4b0"), "trail": false, "dmg": 3.0, "knock": 3.0, "sound": "sfx/rat_chef/squeak", "speed": 11.0, "life": 5.0, "bounces": 30, "bounce": 1.0,
+					"from": c.f.muzzle() + way * 0.3, "dir": way, "on_tick": _scurry.bind(i), "on_end": _burst.bind(i)})
+			c.sound("swing", -6.0, 0.9)) \
+		.after(func(c: Cast) -> void: (c.f.get_meta("catch") as Node3D).visible = false)
+
+
+## A rat bursts: fur and what was in it.
+static func _burst(c: Cast, at: Vector3, i: int) -> void:
+	at += Vector3.UP * 0.2
+	var fx := c.arena.fx
+	fx.smoke(at, 0.9, Color(0.72, 0.7, 0.7, 0.6), 12, 0.6)
+	fx.burst(at, {"count": 22, "speed": 8.0, "color": Color(0.85, 0.83, 0.83, 0.95), "add": false, "size": 0.1, "life": 0.6, "gravity": 12.0, "grow": 0.5})
+	fx.burst(at, {"count": 14, "speed": 7.0, "color": Color(0.8, 0.12, 0.16, 0.95), "add": false, "size": 0.11, "life": 0.5, "gravity": 15.0, "grow": 0.4})
+	fx.ring(at, 1.9, Color("d8a0a4"), 0.25)
+	Sfx.at("sfx/rat_chef/burst", at)
+	c.blast({"at": at, "radius": 1.9, "dmg": 4.0, "knock": 9.0, "lift": 0.6, "melee": false, "key": "burst%d" % i, "sound": ""})
 
 
 ## This way and that, never quite straight, but always closer to somebody; each rat to somebody else if there are enough people.
@@ -185,9 +216,17 @@ static func _scurry(s: Shot, dt: float, i: int) -> void:
 		m.off = 0.0
 		m.fast = 1.0
 		m.prey = null
+		m.feet = 0.12 * i
+		m.turns = i
 		s.set_meta("m", m)
 	m.t += dt
+	if m.t >= m.feet: # What it sounds like.
+		m.feet = m.t + 0.42
+		Sfx.at("sfx/rat_chef/scurry", s.global_position, -3.0, m.fast)
 	if m.t >= m.next: # Changes its mind.
+		m.turns += 1
+		if m.turns % 4 == 0:
+			Sfx.at("sfx/rat_chef/squeak", s.global_position, -5.0, 1.1)
 		m.next = m.t + m.rng.randf_range(0.18, 0.5)
 		m.off = m.rng.randf_range(-1.8, 1.8)
 		m.fast = m.rng.randf_range(0.65, 1.35)
@@ -231,8 +270,8 @@ func _tortilla() -> Move:
 		.time(0.7, 0.52).with({"cooldown": 7.0, "reach": 20.0, "reach_min": 2.0, "icon": "WRAP", "walk": 0.6, "anim": clip}) \
 		.at(0.25, func(c: Cast) -> void:
 			(c.f.get_meta("dough") as Node3D).visible = false
-			c.shoot({"made": Props.tortilla, "color": DOUGH, "trail": false, "dmg": 6.0, "knock": 2.0, "speed": 25.0, "life": 1.1, "radius": 0.5, "word": "WRAPPED", "tag": "wrap", "on_tick": _float})
-			c.sound("whoosh", -2.0, 1.25)), "dough", "pan")
+			c.shoot({"made": Props.tortilla, "color": DOUGH, "trail": false, "dmg": 6.0, "knock": 2.0, "speed": 25.0, "life": 1.1, "radius": 0.5, "word": "WRAPPED", "tag": "wrap", "sound": "sfx/rat_chef/slap", "on_tick": _float})
+			c.sound("flap")), "dough", "pan")
 
 
 ## Flat, spinning, leaning a little into the air.
@@ -269,8 +308,7 @@ func _giant_rat() -> Move:
 	return Move.new("The Giant Rat", "Hold to see its way across the room. Let go, and it comes.") \
 		.time(1.0, 0.85).with({"reach": 26.0, "reach_min": 3.0, "icon": "RAT KING", "walk": 0.55, "tough": true, "hold": 0.15, "hold_max": 6.0, "anim": aiming}) \
 		.at(0.0, func(c: Cast) -> void:
-			c.f.set_meta("rat", c)
-			c.sound("ult_start", -2.0)) \
+			c.f.set_meta("rat", c)) \
 		.during(0.02, 0.2, func(c: Cast, _dt: float) -> void:
 			if not c.mine() or c.data.has("sent"):
 				return
@@ -322,6 +360,11 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 	if what == "fire":
 		for o: Node3D in Oil.of(f):
 			o.ignite(a)
+	elif what == "spark":
+		for o: Node3D in Oil.of(f):
+			o.spark(a)
+	elif what == "catch":
+		Oil.catch_fire(f.arena, f.arena.by_seat(int(a.x)))
 	elif what == "rat" and f.has_meta("rat") and b.length() > 0.1:
 		_send_rat(f.get_meta("rat"), Lane.path(f.arena, a, b))
 
@@ -335,7 +378,7 @@ static func _send_rat(c: Cast, way: PackedVector3Array) -> void:
 	lane.lay(way)
 	lane.fade(RAT_LEAD + length / RAT_SPEED)
 	a.fx.dust(way[0], 26, dir)
-	Sfx.at("slam", way[0], 0.0, 0.5)
+	Sfx.at("sfx/rat_chef/giant_behind", way[0], 2.0)
 	var rat := Kit2.group([Props.file("npc/giant_rat", 1.9)])
 	rat.visible = false
 	var th := a.add_thing(c, "%d:rat" % c.id, {"at": way[0], "look": rat, "life": RAT_LEAD + length / RAT_SPEED + 0.05, "tick": func(t: Thing, dt: float) -> void:
@@ -352,7 +395,7 @@ static func _send_rat(c: Cast, way: PackedVector3Array) -> void:
 				rat.visible = true
 				a.fx.explosion(way[0] + Vector3.UP, 1.8, Color("ffb35a"))
 				a.fx.debris(way[0] + Vector3.UP)
-				Sfx.at("explosion", way[0], 2.0, 0.7)
+				Sfx.at("sfx/rat_chef/giant_out", way[0], 4.0)
 			var at := _along(way, now / length)
 			t.global_transform = Transform3D(Basis.looking_at(dir), at)
 			rat.position.y = absf(sin(now * 0.55)) * 0.25
@@ -360,7 +403,8 @@ static func _send_rat(c: Cast, way: PackedVector3Array) -> void:
 			a.fx.dust(at - dir, 7, -dir + Vector3.UP * 0.3)
 			a.fx.burst(at + Vector3.UP * 1.1, {"count": 5, "dir": -dir, "spread": 6.0, "speed": 5.0, "color": Color(1.5, 1.2, 0.8, 0.5), "size": 0.06, "stretch": 22.0, "life": 0.22, "gravity": 0.0, "box": 1.4})
 			if beat % 5 == 0:
-				Sfx.at("slam", at, 1.0, 0.7)
+				if beat % 10 == 0: # Its feet. Any faster is only a drone.
+					Sfx.at("sfx/rat_chef/giant_step", at, 3.0)
 				for w: Variant in a.views:
 					w.shake_at(at, 0.35)
 			if not c.mine():
@@ -372,14 +416,14 @@ static func _send_rat(c: Cast, way: PackedVector3Array) -> void:
 				var gap := v.center() - near
 				if Vector2(gap.x, gap.z).length() < Lane.HALF + v.radius() and absf(gap.y) < 2.6:
 					var side := gap - dir * gap.dot(dir)
-					c.hit(v, {"dmg": 65.0, "knock": 12.0, "orbit": 130.0, "lift": 0.5, "melee": false, "dir": dir + side * Vector3(0.25, 0, 0.25), "word": "RAT!", "sound": "punch_heavy", "key": "rat"})
+					c.hit(v, {"dmg": 65.0, "knock": 12.0, "orbit": 130.0, "lift": 0.5, "melee": false, "dir": dir + side * Vector3(0.25, 0, 0.25), "word": "RAT!", "sound": "sfx/rat_chef/giant_hit", "key": "rat"})
 			if beat % 3 == 0:
 				a.whack(c.f, at + Vector3.UP * 0.6, 1.8, {"dmg": 40.0, "dir": dir + Vector3.UP * 0.3, "from_shot": true}),
 		"end": func(t: Thing) -> void:
 			if t.age > RAT_LEAD + 0.1:
 				a.fx.dust(t.global_position, 30, dir)
 				a.fx.smoke(t.global_position + Vector3.UP, 2.0, Color(0.6, 0.55, 0.5, 0.5), 16, 0.9)
-				Sfx.at("slam", t.global_position, 2.0, 0.6)})
+				Sfx.at("sfx/rat_chef/giant_out", t.global_position, 0.0, 0.85)})
 	th.reset_physics_interpolation()
 
 
@@ -387,3 +431,26 @@ static func _along(way: PackedVector3Array, x: float) -> Vector3:
 	var k := clampf(x, 0.0, 1.0) * (way.size() - 1)
 	var i := mini(int(k), way.size() - 2)
 	return way[i].lerp(way[i + 1], k - i)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Oil first, then the match. From a few steps away: that is how long the flame is.
+func habits(f: Fighter, b: Bot) -> void:
+	var oily := b.goal.has_buff("oiled up")
+	for o: Node3D in Oil.of(f):
+		for p: Dictionary in o.patches:
+			oily = oily or (p.at as Vector3).distance_to(b.goal.global_position) < float(p.r) + 1.2
+	var fire := b.wait_for(1) < 0.5
+	b.want = {5: 3.0 if b.wait_for(1) < 2.0 and not oily else 0.4, 1: 0.5, 2: 1.0 if b.far > 4.0 else 0.4, 4: 1.2 if b.far > 4.0 else 0.0}
+	b.from[5] = Vector2(3.0, 18.0)
+	if oily and fire:
+		b.want[1] = 20.0
+		b.want[5] = 0.0
+		b.keep = Vector2(3.0, 5.8)
+	b.want[3] = 0.0 if b.far < 5.0 else (3.0 if b.busy(b.goal) else 0.6)
+
+
+## Oily people burn best.
+func fancies(_f: Fighter, v: Fighter) -> float:
+	return 5.0 if v.has_buff("oiled up") else 0.0

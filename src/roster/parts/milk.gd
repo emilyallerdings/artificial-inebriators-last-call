@@ -249,7 +249,7 @@ static func show_on(v: Fighter) -> void:
 				all.append(b)
 		v.set_meta("blobs", all)
 		v.set_meta("blobs_of", v.body)
-		Sfx.at("splash", v.center(), -8.0, 1.3)
+		Sfx.at("sfx/yandere_dev/spill", v.center(), -8.0)
 	elif on and (Engine.get_physics_frames() + v.seat * 7) % 14 == 0:
 		v.arena.fx.burst(v.center(), {"count": 3, "dir": Vector3.DOWN, "spread": 60.0, "speed": 0.8, "color": Color(MILK, 0.95), "add": false, "size": 0.06, "stretch": 2.2, "life": 0.6, "gravity": 12.0, "box": v.radius() * 0.8})
 	elif not on and v.has_meta("blobs"):

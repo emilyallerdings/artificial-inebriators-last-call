@@ -8,6 +8,7 @@ const SECS := 1.0
 var _who: Fighter
 var _t := 0.0
 var _next := 0.0
+var _bites := 0
 
 
 ## Blown up like a pillow, with a pressed seam at the top and the bottom.
@@ -94,8 +95,15 @@ static func feed(v: Fighter) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
-	if not is_instance_valid(_who) or not _who.alive() or _t > SECS:
+	if not is_instance_valid(_who) or not _who.alive() or _t > SECS + 0.45:
+		if _t > SECS + 0.45 and is_instance_valid(_who) and _who.alive():
+			Sfx.at("sfx/epic_gamer/burp", _who.head_point(), -2.0)
 		queue_free()
+		return
+	if _t > SECS: # All gone. It has to go down, and then something comes up.
+		if visible:
+			visible = false
+			Sfx.at("sfx/epic_gamer/gulp", _who.head_point(), 1.0)
 		return
 	var ahead := Basis(Vector3.UP, _who.facing) * Vector3.FORWARD
 	var mouth := _who.head_point() - Vector3.UP * 0.05 * _who.size() + ahead * 0.16 * _who.size()
@@ -107,4 +115,6 @@ func _process(dt: float) -> void:
 		_next = 0.11
 		_who.arena.fx.burst(mouth + ahead * 0.08, {"count": 7, "dir": ahead + Vector3.UP * 0.5, "spread": 65.0, "speed": 3.2, "color": CHIP, "add": false, "size": 0.07, "life": 0.6, "gravity": 12.0, "grow": 0.7})
 		_who.body.squash(0.07)
-		Sfx.at("sfx/cruelty/eat", mouth, 2.0, randf_range(0.8, 1.15))
+		if _bites % 2 == 0: # A mouthful lasts two bites.
+			Sfx.at("sfx/epic_gamer/crunch", mouth, 1.0)
+		_bites += 1

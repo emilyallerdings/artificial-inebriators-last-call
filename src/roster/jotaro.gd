@@ -19,11 +19,16 @@ const RUSH_STEP := 0.05
 const RUSH_HITS := 39
 const RUSH_END := LOCK + 2.36 ## The last blow. The shout (voice/jotaro/rush) stops where he pulls back for it.
 const STOP := 7.5
+const SWELL := 1.1 ## The sound of time going on again starts this long before it does, and is loudest when it does.
 const ORA := 0.27 ## When the big punch lands.
 const FINGER := 16.0
-const ARM := 21.0 ## Metres of vine.
-const YANK := 1.2 ## When it comes back, with everybody it has touched.
-const PULL := 0.32
+const FINGER_WIDE := 1.0 ## Metres to either side of it, besides how wide they are themselves.
+const ARM := 13.0 ## Metres of vine...
+const ARM_SPEED := 55.0 ## ...and how many of them a second.
+const THROWN := 0.08 ## When it starts to grow.
+const YANK := 0.42 ## When it comes back, with everybody it has touched.
+const PULL := 0.16 ## Seconds until they are in front of him.
+const GRAB_END := YANK + 0.42
 const POCKETS := {"arm_l": Vector3(-14, 20, 0), "arm_r": Vector3(-14, 20, 0), "fore_l": Vector3(42, 0, 0), "fore_r": Vector3(42, 0, 0)}
 
 
@@ -41,13 +46,16 @@ func setup() -> void:
 		"arm_l": POCKETS.arm_l, "arm_r": POCKETS.arm_r, "fore_l": POCKETS.fore_l, "fore_r": POCKETS.fore_r,
 		"leg_l": Vector3(8, 7, 10), "leg_r": Vector3(-6, 9, 16), "shin_l": Vector3(8, 0, 0), "shin_r": Vector3(10, 0, 0),
 	}
+	# His own blows end by themselves: no second bang on top. The gust of a fist (swing) is played where it belongs.
+	sounds = {"punch": "sfx/jotaro/punch", "punch_heavy": "sfx/jotaro/impact", "launch": "", "whoosh": "", "dash": "sfx/jotaro/dash", "jump": "sfx/jotaro/jump", "ult_start": "sfx/jotaro/stand"}
 	gait = {"kind": "swagger", "stride": 3.5, "leg": 47.0, "knee": 62.0, "lift": 0.036, "lean": -2.0, "puff": 9.0, "twist": 11.0, "sway": 7.5, "arm": 6.0, "spread": 7.0, "tread": 1.9, "heavy": 3.0}
 	attack = [_ora(1.0), _ora(-1.0)]
 	special = _ora_rush()
 	trick = _star_finger()
 	ult = Move.new("ZA WARUDO", "Time stops for everyone else for seven and a half seconds. Every hit waits, and all of them land at once when it starts again.").time(0.5, 0.4).with(
-		{"reach": 14.0, "icon": "WORLD", "walk": 0.0, "tough": true, "anim": Clip.make(0.5, [[0.0, {}], [0.1, {"arm_l": [70, 80], "arm_r": [70, 80], "fore_l": 90, "fore_r": 90, "chest": 14, "hips_at": [0, -0.12, 0]}],
-			[0.24, {"arm_l": [0, 110], "arm_r": [0, 110], "fore_l": 10, "fore_r": 10, "chest": -20, "head": -16}], [0.42, {"arm_l": [0, 110], "arm_r": [0, 110], "fore_l": 10, "fore_r": 10, "chest": -20, "head": -16}], [0.5, {}]])}) \
+		{"reach": 14.0, "icon": "WORLD", "walk": 0.0, "tough": true, "anim": _calm(0.5, [[0.0, {}], [0.1, {"chest": [9, 6], "spine": 4, "head": [16, -4, 3]}],
+			[0.24, {"chest": [-11, 14], "spine": -6, "head": [-4, -14, 5]}, "in"], [0.42, {"chest": [-10, 13], "spine": -5, "head": [-3, -13, 5]}], [0.5, {}]])}) \
+		.at(0.0, func(c: Cast) -> void: _stand(c, "world", 1.0, Vector3(0.0, 0.15, 0.3), Vector3(0.1, 0.55, 0.62), 0.06, 0.18)) \
 		.at(0.24, func(c: Cast) -> void:
 			c.sound("time_stop")
 			c.f.mem.stop = c.arena.clock + STOP
@@ -66,14 +74,13 @@ static func _calm(secs: float, keys: Array) -> Clip:
 
 ## One fist with everything behind it: Star Platinum draws back beside him, and then both of them go forward into it.
 func _ora(side: float) -> Move:
-	return Move.new("ORA!", "One big punch that carries him a step or two forward.").time(1.05, 0.95).with({"reach": 3.2, "icon": "✊", "walk": 0.6, "anim": _calm(1.05, [
+	return Move.new("ORA!", "One huge punch that carries him a step or two forward.").time(1.05, 0.95).with({"reach": 4.7, "icon": "✊", "walk": 0.6, "anim": _calm(1.05, [
 			[0.0, {}], [0.17, {"chest": [-7, -10 * side], "head": [12, 8 * side, 3]}], [ORA, {"chest": [5, 13 * side], "head": [2, -10 * side, 4], "spine": 6}, "in"], [0.5, {"chest": [4, 11 * side], "head": [3, -9 * side, 4], "spine": 4}], [0.85, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
-			_stand(c, "big" if side > 0.0 else "big_left", 0.72, Vector3(0.8, 0.2, 0.12), Vector3(0.5, 0.2, -0.4), 0.15, 0.1)
-			c.sound("stand", -12.0, 1.5)) \
-		.at(0.1, func(c: Cast) -> void: c.sound("ora_big", 2.0)) \
+			_stand(c, "big" if side > 0.0 else "big_left", 0.72, Vector3(0.8, 0.2, 0.12), Vector3(0.5, 0.2, -0.4), 0.15, 0.1)) \
+		.at(0.1, func(c: Cast) -> void: c.sound("ora_big", 1.0)) \
 		.during(0.0, 0.76, func(c: Cast, _dt: float) -> void:
-			c.f.get_meta("reach").swell = side * smoothstep(0.12, 0.25, c.t) * (1.0 - smoothstep(0.42, 0.66, c.t))) \
+			c.f.get_meta("reach").swell = side * 1.7 * smoothstep(0.12, 0.25, c.t) * (1.0 - smoothstep(0.42, 0.66, c.t))) \
 		.at(0.13, func(c: Cast) -> void: # Into it: a dash that ends in front of whoever is there.
 			var way := c.flat()
 			var far := 3.6
@@ -85,14 +92,15 @@ func _ora(side: float) -> Move:
 					far = clampf(to.length() - c.f.radius() - v.radius() - 0.5, 0.0, far)
 			c.dash(way * far / 0.12, 0.14, true)
 			c.fx().dust(c.f.global_position, 7, -way)) \
-		.at(0.2, func(c: Cast) -> void: _after_image(c)) \
-		.at(ORA, func(c: Cast) -> void:
-			c.melee({"dmg": 8.0, "knock": 15.0, "reach": 3.3, "arc": 100.0, "lift": 0.36, "stun": 0.3, "tag": "ora", "word": "ORA!", "sound": "sfx/jotaro/impact"})
+		.at(0.2, func(c: Cast) -> void:
 			_after_image(c)
-			Fists.giant(c.arena, c.f.get_meta("stand"), c.f.muzzle(1.2, 0.3), c.aim(), 1.9, 1.9, side)
-			Fists.blow(c.arena, c.f.muzzle(2.5, 0.25), c.aim(), -1.0, PURPLE)
-			c.f.body.squash(0.08)
-			c.sound("whoosh", 0.0, 0.7)) \
+			c.sound("swing", -2.0)) \
+		.at(ORA, func(c: Cast) -> void:
+			c.melee({"dmg": 8.0, "knock": 15.0, "reach": 4.8, "arc": 115.0, "lift": 0.36, "stun": 0.3, "tag": "big", "word": "ORA!", "sound": "sfx/jotaro/impact"})
+			_after_image(c)
+			Fists.giant(c.arena, c.f.get_meta("stand"), c.f.muzzle(1.3, 0.3), c.aim(), 2.5, 5.6, side, 0.55)
+			Fists.blow(c.arena, c.f.muzzle(3.4, 0.25), c.aim(), -0.55, PURPLE)
+			c.f.body.squash(0.08)) \
 		.after(func(c: Cast) -> void: _put_away(c, 0.7))
 
 
@@ -115,22 +123,21 @@ func _ora_rush() -> Move:
 			c.dash(c.data.way * DASH_SPEED, c.data.far / DASH_SPEED, false)
 			_stand(c, "charge", 0.6, Vector3(0.8, 0.2, 0.25), Vector3(0.45, 0.2, -0.6), 0.0, 0.07)
 			_after_image(c)
-			c.sound("ora", 2.0, 0.9)
-			c.sound("dash", 1.0, 0.8)
+			c.sound("ora", 1.0, 0.95)
 			c.fx().dust(c.f.global_position, 14, -c.data.way)
 			if is_instance_valid(c.data.lane):
 				c.data.lane.go()) \
 		.during(WINDUP, LOCK, _run_in) \
-		.at(LOCK + 0.08, func(c: Cast) -> void: c.data.wall = Fists.start(c.f, c.f.get_meta("stand"), 2.25)) \
+		.at(LOCK + 0.08, func(c: Cast) -> void: c.data.wall = Fists.start(c.f, c.f.get_meta("stand"), 1.9)) \
 		.during(LOCK, RUSH, func(c: Cast, _dt: float) -> void: # Being hit holds him up for a moment; he catches up with the shout.
 			c.rate = 1.0 + clampf((c.arena.clock - float(c.data.get("began", c.arena.clock - c.t)) - c.t) * 6.0, 0.0, 1.0)
 			if c.mine() and c.f.is_on_floor():
 				c.f.velocity = Vector3.ZERO
 			c.f.get_meta("reach").swell = smoothstep(LOCK + 2.14, RUSH_END, c.t) * (1.0 - smoothstep(RUSH - 0.25, RUSH - 0.05, c.t)) * 1.3) \
 		.every(LOCK + 0.14, RUSH_STEP, RUSH_HITS, func(c: Cast, i: int) -> void:
-			c.melee({"dmg": 0.45, "knock": 0.6, "reach": 3.4, "arc": 80.0, "stun": 0.22, "flurry": true, "melee": false, "key": i, "sound": "sfx/jotaro/punch" if i % 4 == 0 else "punch"})
-			if i % 2 == 0:
-				c.sound("whoosh", -9.0, 1.3)
+			c.melee({"dmg": 0.45, "knock": 0.6, "reach": 3.4, "arc": 80.0, "stun": 0.22, "flurry": true, "melee": false, "key": i, "sound": ""})
+			if i % 10 == 0: # Half a second of them in one recording: a sound for each blow was mush.
+				c.sound("barrage", -1.0)
 			if i % 6 == 0:
 				c.fx().light(c.f.muzzle(2.4), PURPLE, 3.0, 5.0, 0.1)
 				_shake(c, 0.07)) \
@@ -140,10 +147,10 @@ func _ora_rush() -> Move:
 			c.fx().ring(c.f.muzzle(0.3, 0.5), 1.6, PURPLE, 0.2, c.aim())) \
 		.at(RUSH_END - 0.09, func(c: Cast) -> void:
 			c.f.mem.slide = [Vector3(0.8, 0.2, 0.2), Vector3(0.5, 0.2, -0.55), 0.0, 0.09]
-			c.sound("rush_end", 2.0)) \
+			c.sound("rush_end", 1.0)) \
 		.at(RUSH_END - 0.03, func(c: Cast) -> void: _after_image(c)) \
 		.at(RUSH_END, func(c: Cast) -> void:
-			c.melee({"dmg": 12.0, "knock": 32.0, "far": 56.0, "lift": 0.42, "reach": 4.2, "arc": 95.0, "key": "end", "word": "ORAAA!", "tag": "last", "sound": "sfx/jotaro/impact"})
+			c.melee({"dmg": 12.0, "knock": 32.0, "far": 56.0, "lift": 0.42, "reach": 4.2, "arc": 95.0, "key": "end", "word": "ORAAA!", "tag": "last", "sound": "sfx/jotaro/rush_blow"})
 			_after_image(c)
 			Fists.giant(c.arena, c.f.get_meta("stand"), c.f.muzzle(1.4, 0.2), c.aim(), 3.4, 3.4)
 			Fists.blow(c.arena, c.f.muzzle(2.6, 0.2), c.aim(), -0.4, PURPLE)
@@ -190,7 +197,7 @@ func _run_in(c: Cast, _dt: float) -> void:
 			if absf(d.y) < 1.9 and far < near and (far < 0.3 or c.data.way.angle_to(Vector3(d.x, 0, d.z)) < 0.9) and not c.arena.wall_between(c.f.center(), v.center()):
 				best = v
 				near = far
-		if best and c.hit(best, {"dmg": 2.0, "knock": 0.0, "hold": RUSH_END - LOCK + 0.5, "melee": false, "flurry": true, "key": "lock", "tag": "lock", "sound": "grab"}):
+		if best and c.hit(best, {"dmg": 2.0, "knock": 0.0, "hold": RUSH_END - LOCK + 0.5, "melee": false, "flurry": true, "key": "lock", "tag": "lock", "sound": "sfx/jotaro/punch"}):
 			c.dash(Vector3.ZERO, 0.02, false)
 			if best.flag("stopped"): # Nothing is told about hits on them until time goes on.
 				c.arena.tell.rpc(c.f.seat, "lock", Vector3.ZERO, Vector3.ZERO)
@@ -214,7 +221,7 @@ func _locked(f: Fighter) -> void:
 	c.dash(Vector3.ZERO, 0.02, false)
 	if is_instance_valid(c.data.get("lane")):
 		c.data.lane.go(0.1)
-	_stand(c, "rush", RUSH - LOCK - 0.05, Vector3(0.55, 0.2, -0.2), Vector3(0.55, 0.2, -0.45), 0.0, 0.1)
+	_stand(c, "rush", RUSH - LOCK - 0.05, Vector3(0.55, 0.2, -0.45), Vector3(0.5, 0.2, -0.35), 0.0, 0.1)
 	f.body.play(_calm(2.8, [[0.0, {"spine": 14, "chest": [14, 10]}], [0.16, {"chest": [-4, 8], "head": [10, -8, 4]}], [2.1, {"chest": [-4, 8], "head": [10, -8, 4]}],
 		[2.3, {"chest": [-9, -14], "head": [14, 10, 4]}], [2.36, {"chest": [8, 16], "spine": 5, "head": [0, -12, 4]}, "in"], [2.65, {"chest": [6, 13], "spine": 4, "head": [2, -10, 4]}], [2.8, {}]]))
 	c.fx().ring(f.hold_point() + Vector3.UP * 0.1, 2.2, PURPLE, 0.25)
@@ -234,24 +241,28 @@ static func _shake(c: Cast, much: float) -> void:
 
 ## His own finger, out and back in a blink. Whoever it touches can be found by Time Skip.
 func _star_finger() -> Move:
-	return Move.new("Star Finger", "A quick poke from sixteen metres away. It hardly hurts, but it marks them purple, and Time Skip goes behind whoever is marked.").time(0.4, 0.26).with(
-		{"cooldown": 3.0, "reach": FINGER, "walk": 0.9, "icon": "☛", "anim": _calm(0.4, [[0.0, {}], [0.07, {"chest": [-5, 8], "head": [10, -8, 5]}], [0.24, {"chest": [-5, 8], "head": [10, -8, 5]}], [0.4, {}]])}) \
+	return Move.new("Star Finger", "A quick poke from sixteen metres away. It hardly hurts, but it marks them purple, and Time Skip goes behind whoever is marked.").time(0.3, 0.2).with(
+		{"cooldown": 3.0, "reach": FINGER, "walk": 0.9, "icon": "☛", "anim": _calm(0.3, [[0.0, {}], [0.04, {"chest": [-5, 8], "head": [10, -8, 5]}], [0.17, {"chest": [-5, 8], "head": [10, -8, 5]}], [0.3, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.voice("trick")
-			_stand(c, "point", 0.36, Vector3(0.6, 0.2, -0.2), Vector3(0.55, 0.2, -0.65), 0.0, 0.05)) \
-		.at(0.07, func(c: Cast) -> void:
-			c.sound("stretch", 0.0, 1.6)
+			_stand(c, "point", 0.27, Vector3(0.6, 0.2, -0.2), Vector3(0.55, 0.2, -0.65), 0.0, 0.03)) \
+		.at(0.03, func(c: Cast) -> void:
+			c.sound("finger", -2.0)
 			var from := c.f.muzzle(0.9, 0.5)
 			var way := (c.arena.aim_point(c.f) - from).normalized()
-			for v in c.line({"from": from, "dir_line": way, "length": FINGER, "width": 0.45, "dmg": 3.0, "knock": 2.0, "stun": 0.1, "sound": "sfx/jotaro/punch"}):
+			for v in c.line({"from": from, "dir_line": way, "length": FINGER, "width": FINGER_WIDE, "dmg": 3.0, "knock": 2.0, "stun": 0.1, "sound": "sfx/jotaro/punch"}):
 				c.arena.tell.rpc(c.f.seat, "mark", Vector3(v.seat, 0, 0), Vector3.ZERO)
 			c.data.end = c.data.line_end
-			c.fx().ring(c.f.muzzle(1.7, 0.5), 0.7, PURPLE, 0.16, way)
+			c.fx().ring(c.f.muzzle(1.7, 0.5), 1.1, PURPLE, 0.16, way)
 			c.fx().sparks(c.data.end, -way, PURPLE, 6, 6.0)) \
-		.during(0.07, 0.4, func(c: Cast, _dt: float) -> void:
-			var far := minf(clampf((c.t - 0.05) / 0.06, 0.0, 1.0), 1.0 - clampf((c.t - 0.2) / 0.14, 0.0, 1.0))
-			c.f.get_meta("reach").to("finger", c.f.muzzle(1.1, 0.5).lerp(c.data.end, far), 1.0)) \
-		.after(func(c: Cast) -> void: _put_away(c, 0.35))
+		.during(0.03, 0.3, func(c: Cast, _dt: float) -> void:
+			var far := minf(clampf((c.t - 0.02) / 0.03, 0.0, 1.0), 1.0 - clampf((c.t - 0.14) / 0.08, 0.0, 1.0))
+			if far <= 0.02:
+				c.f.get_meta("reach").home()
+				return
+			var root: Vector3 = c.f.get_meta("reach").knuckle() # From there, or it hangs down when it is nearly back.
+			c.f.get_meta("reach").to("finger", root.lerp(c.data.end, maxf(far, 0.02)), 1.0)) \
+		.after(func(c: Cast) -> void: _put_away(c, 0.26))
 
 
 ## Every machine, when his owner says so.
@@ -268,45 +279,45 @@ func told(f: Fighter, what: String, a: Vector3, _b: Vector3) -> void:
 
 ## His arm goes wherever he looks, and stays where it has been. At the end it comes back with everybody it has touched.
 func _star_grab() -> Move:
-	return Move.new("Star Grab", "Star Platinum's arm grows across the room like a vine. Steer it by looking around. Everybody it touches gets tangled up, and at the end it drags all of them right in front of you.").time(1.75, 1.6).with(
-		{"cooldown": 9.0, "reach": 15.0, "reach_min": 2.0, "walk": 0.25, "turn": false, "icon": "GRAB", "anim": _calm(1.75, [[0.0, {}], [0.12, {"chest": [-7, -9], "head": [12, 8, 4]}], [0.2, {"chest": [3, 11], "head": [4, -9, 5]}], [YANK, {"chest": [3, 9], "head": [6, -8, 5]}], [YANK + 0.1, {"chest": [-12, -6], "head": [14, 4, 5]}], [1.5, {"chest": [-8, -4], "head": [12, 2, 5]}], [1.75, {}]])}) \
+	return Move.new("Star Grab", "Star Platinum's arm shoots out like a vine, thirteen metres in a blink. Steer it by looking around. Everybody it touches gets tangled up, and at the end it drags all of them right in front of you.").time(GRAB_END, GRAB_END - 0.12).with(
+		{"cooldown": 9.0, "reach": 12.0, "reach_min": 2.0, "walk": 0.25, "turn": false, "icon": "GRAB", "anim": _calm(GRAB_END, [[0.0, {}], [0.06, {"chest": [-7, -9], "head": [12, 8, 4]}], [0.11, {"chest": [3, 11], "head": [4, -9, 5]}], [YANK, {"chest": [3, 9], "head": [6, -8, 5]}], [YANK + 0.06, {"chest": [-12, -6], "head": [14, 4, 5]}], [YANK + 0.22, {"chest": [-8, -4], "head": [12, 2, 5]}], [GRAB_END, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.f.facing = c.f.intent.yaw
 			c.data.pulled = {}
-			_stand(c, "vine", 1.68, Vector3(0.75, 0.2, 0.1), Vector3(0.6, 0.2, -0.6), 0.08, 0.08)
+			_stand(c, "vine", GRAB_END - 0.07, Vector3(0.75, 0.2, 0.1), Vector3(0.6, 0.2, -0.6), 0.03, 0.05)
 			c.sound("stand", -8.0, 1.3)) \
-		.at(0.14, func(c: Cast) -> void:
-			c.sound("stretch", 2.0)
-			c.sound("ora", -2.0, 0.95)
+		.at(THROWN, func(c: Cast) -> void:
+			c.sound("vine", 1.0)
+			c.sound("ora", -1.0, 0.95)
 			c.data.vine = Vine.start(c.f, c.f.get_meta("stand"), c.f.muzzle(1.5, 0.5), c.aim())
+			c.data.vine.speed = ARM_SPEED
+			c.data.vine.bend = 13.0 # As tight a curve as ever.
 			c.f.get_meta("reach").gone = true
 			c.fx().ring(c.f.muzzle(1.7, 0.5), 1.2, PURPLE, 0.22, c.aim())) \
-		.every(0.4, 0.27, 3, func(c: Cast, i: int) -> void: c.sound("stretch", -5.0, 1.15 + 0.12 * i)) \
-		.during(0.14, YANK, _creep) \
+		.during(THROWN, YANK, _creep) \
 		.at(YANK, func(c: Cast) -> void:
-			c.sound("stretch", 2.0, 0.75)
-			c.sound("whoosh", 1.0, 0.7)
+			c.sound("haul", 1.0)
 			c.data.vine.closed = true
 			for v: Fighter in c.data.get("touched", []): # Only filled where he is played.
 				if is_instance_valid(v) and v.alive() and c.data.vine.nearest(v.center())[0] < 4.5:
-					c.hit(v, {"dmg": 4.0, "knock": 1.0, "stun": PULL + 0.12, "lift": 0.0, "melee": false, "flurry": true, "key": "yank", "tag": "yank", "word": "YARE YARE", "sound": "grab"})) \
-		.during(YANK, 1.75, _haul) \
+					c.hit(v, {"dmg": 4.0, "knock": 1.0, "stun": PULL + 0.12, "lift": 0.0, "melee": false, "flurry": true, "key": "yank", "tag": "yank", "word": "YARE YARE", "sound": ""})) \
+		.during(YANK, GRAB_END, _haul) \
 		.after(func(c: Cast) -> void:
 			if is_instance_valid(c.data.get("vine")):
 				c.data.vine.queue_free()
-			_put_away(c, 1.6))
+			_put_away(c, GRAB_END - 0.12))
 
 
 ## It grows, and whoever is in its way can hardly walk any more.
 func _creep(c: Cast, dt: float) -> void:
 	var vine: Node3D = c.data.vine
 	if vine.length() < ARM:
-		vine.grow(dt, c.aim())
+		vine.grow(minf(dt, (ARM - vine.length()) / ARM_SPEED), c.aim())
 	if not c.mine():
 		return
 	var touched: Array = c.data.get_or_add("touched", [])
 	for v in c.arena.enemies(c.f):
-		if v not in touched and vine.nearest(v.center())[0] < 0.75 + v.radius() and c.hit(v, {"dmg": 2.0, "knock": 0.4, "melee": false, "flurry": true, "key": "touch", "tag": "touch", "sound": "grab",
+		if v not in touched and vine.nearest(v.center())[0] < 0.75 + v.radius() and c.hit(v, {"dmg": 2.0, "knock": 0.4, "melee": false, "flurry": true, "key": "touch", "tag": "touch", "sound": "sfx/jotaro/snare",
 				"buff": ["tangled", YANK - c.t + 0.15, {"speed": 0.35, "jump": 0.5, "color": PURPLE}]}):
 			touched.append(v)
 
@@ -315,7 +326,7 @@ func _creep(c: Cast, dt: float) -> void:
 func _haul(c: Cast, dt: float) -> void:
 	var vine: Node3D = c.data.vine
 	c.f.facing = lerp_angle(c.f.facing, c.f.intent.yaw, 1.0 - exp(-dt * 14.0))
-	var k := clampf((c.t - YANK) / (PULL + 0.06), 0.0, 1.0)
+	var k := clampf((c.t - YANK) / (PULL + 0.03), 0.0, 1.0)
 	vine.shown = maxf(vine.length() * (1.0 - k * k), 0.05)
 	if k >= 1.0 and vine.visible:
 		vine.visible = false
@@ -352,10 +363,8 @@ func _haul(c: Cast, dt: float) -> void:
 
 ## Every machine, when one of his hits really landed.
 func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
-	var way := f.aim()
+	struck(f, v, tag)
 	match tag:
-		"ora": Fists.blow(f.arena, v.center() + Vector3.UP * 0.35 - way * 0.25, way, 0.2, PURPLE)
-		"last": Fists.blow(f.arena, v.center() + Vector3.UP * 0.35 - way * 0.25, way, 1.0, PURPLE)
 		"lock": _locked(f)
 		"yank":
 			var c := f.cast
@@ -364,13 +373,22 @@ func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
 				c.data.pulled[v] = {"t": 0.0, "s": near[1], "off": v.global_position - c.data.vine.at(near[1])}
 
 
+## What his blows look like where they land.
+func struck(f: Fighter, v: Fighter, tag: String) -> void:
+	var way := f.aim()
+	match tag:
+		"big": Fists.blow(f.arena, v.center() + Vector3.UP * 0.35 - way * 0.25, way, 0.5, PURPLE)
+		"ora": Fists.blow(f.arena, v.center() + Vector3.UP * 0.35 - way * 0.25, way, 0.2, PURPLE)
+		"last": Fists.blow(f.arena, v.center() + Vector3.UP * 0.35 - way * 0.25, way, 1.0, PURPLE)
+
+
 ## Time stops for less than a blink. Nobody saw him walk, but he is behind them.
 func _time_skip() -> Move:
 	return Move.new("Time Skip", "Stops time for less than a blink. If Star Finger has marked somebody he stands behind them when it goes on, wherever they are. Otherwise he is six metres further on.").time(0.72, 0.58).with(
 		{"cooldown": 8.0, "reach": 8.0, "reach_min": 2.5, "walk": 0.0, "icon": "SKIP", "anim": Clip.make(0.72, [
 			[0.0, {}], [0.08, {"chest": [-4, 0], "head": [14, 0, 0]}], [0.3, {"chest": [-4, -10], "head": [12, 6, 6]}], [0.36, {"chest": [6, 16], "head": [4, -14, 4]}, "in"], [0.55, {"chest": [6, 14], "head": [4, -12, 4]}], [0.72, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
-			c.sound("time_stop", -4.0, 1.9)
+			c.sound("time_skip", 1.0)
 			c.fx().ring(c.f.center(), 3.0, PURPLE, 0.16)) \
 		.at(0.12, func(c: Cast) -> void:
 			var from := c.f.global_position
@@ -389,12 +407,16 @@ func _time_skip() -> Move:
 				c.f.safe = maxf(c.f.safe, 0.15)
 				c.f.reset_physics_interpolation()) \
 		.at(0.16, func(c: Cast) -> void:
-			_stand(c, "smash", 0.5)
+			_stand(c, "smash", 0.5, Vector3(0.5, 0.0, -0.1), Vector3(0.4, 0.3, -0.75), 0.1, 0.08)
 			c.sound("ora")) \
+		.at(0.29, func(c: Cast) -> void: c.sound("swing", -2.0, 1.1)) \
 		.at(0.33, func(c: Cast) -> void:
-			c.melee({"dmg": 10.0, "knock": 14.0, "reach": 3.1, "arc": 120.0, "lift": 0.42, "word": "ORA!"})
-			c.fx().slash(c.f, PURPLE, 3.0, -60.0, 60.0, 10.0)
-			c.sound("whoosh", -3.0))
+			c.melee({"dmg": 10.0, "knock": 14.0, "reach": 3.1, "arc": 120.0, "lift": 0.42, "tag": "ora", "word": "ORA!", "sound": "sfx/jotaro/impact"})
+			var up := (c.flat() + Vector3.UP * 1.6).normalized()
+			_after_image(c)
+			Fists.giant(c.arena, c.f.get_meta("stand"), c.f.muzzle(1.3, 0.2) + Vector3.DOWN * 0.3, up, 1.7, 1.6)
+			Fists.blow(c.arena, c.f.muzzle(1.5, 0.2), up, -1.0, PURPLE)) \
+		.after(func(c: Cast) -> void: _put_away(c, 0.6))
 
 
 ## A place to stand behind the marked one nearest to where he looks, or beside them if there is a wall or no floor; else a few steps ahead.
@@ -419,6 +441,20 @@ func _behind(c: Cast) -> Vector3:
 	var wall := c.arena.ray(eye, eye + c.flat() * 6.8)
 	return from + c.flat() * (6.0 if wall.is_empty() else maxf(eye.distance_to(wall.position) - 0.9, 0.0))
 
+
+## Whoever is in the rush hangs where the fists land, and not inside Star Platinum.
+func holds(f: Fighter, v: Fighter) -> Variant:
+	if not f.alive():
+		return null
+	var way := Basis(Vector3.UP, f.facing) * Vector3.FORWARD
+	var eye := f.center()
+	var far := f.radius() + v.radius() + 0.7
+	var wall := f.arena.ray(eye, eye + way * (far + v.radius()))
+	if not wall.is_empty():
+		far = maxf(eye.distance_to(wall.position) - v.radius(), f.radius() + 0.55)
+	return f.global_position + way * far + Vector3.UP * 0.35
+
+
 func dress(f: Fighter, body: Body) -> void:
 	var d := FighterDef.new()
 	d.id = "jotaro_star_platinum"
@@ -436,25 +472,31 @@ func dress(f: Fighter, body: Body) -> void:
 	f.set_meta("reach", Reach.grow(s, PURPLE))
 	body.hang = POCKETS # Also in the air.
 	f.set_meta("pockets", Pockets.fill(body, func() -> bool:
-		return f.arena != null and (f.climbing or f.state != Fighter.S.FREE or (f.cast != null and f.cast.slot == 3))))
+		return f.arena != null and (f.climbing or f.state != Fighter.S.FREE)))
 
 
 static var _POSES := {
 	"big": _big(),
 	"big_left": _big().mirrored(),
-	"smash": Clip.make(0.5, [[0.0, {}], [0.11, {"chest": [-16, -44], "spine": -10, "arm_r": [-30, 50], "fore_r": 120, "arm_l": [80, 10], "fore_l": 30}],
-		[0.17, {"chest": [26, 46], "spine": 18, "arm_r": [108, 0], "fore_r": 0, "arm_l": [-20, 40], "fore_l": 100}, "in"], [0.5, {"chest": [20, 36], "arm_r": [96, 4], "fore_r": 12}]]),
+	"smash": Clip.make(0.5, [[0.0, {}], # From down low, straight up under the chin.
+		[0.11, {"chest": [24, -46], "spine": 14, "head": [-12, 34], "arm_r": [-40, 26], "fore_r": 96, "arm_l": [76, 6], "fore_l": 40, "leg_l": [58, 8], "shin_l": 74, "leg_r": [-14, 10], "shin_r": 58, "hips_at": [0, -0.3, 0]}],
+		[0.17, {"chest": [-16, 44], "spine": -12, "head": [-14, -30], "arm_r": [168, 6], "fore_r": 18, "arm_l": [-34, 30], "fore_l": 96, "leg_l": [24, 6], "shin_l": 18, "leg_r": [-30, 8], "shin_r": 10, "hips_at": [0, 0.08, 0.12]}, "in"],
+		[0.5, {"chest": [-13, 38], "spine": -9, "head": [-12, -26], "arm_r": [160, 6], "fore_r": 26, "arm_l": [-28, 30], "fore_l": 90, "leg_l": [22, 6], "shin_l": 18, "leg_r": [-26, 8], "shin_r": 12, "hips_at": [0, 0.05, 0.1]}]]),
+	"world": Clip.make(1.0, [[0.0, {}], # Rises behind him, arms gathered, and throws them open as time stops.
+		[0.12, {"chest": [20, 0], "spine": 10, "head": [14, 0], "arm_r": [64, -14], "fore_r": 118, "arm_l": [64, -14], "fore_l": 118, "leg_l": [30, 10], "shin_l": 44, "leg_r": [6, 10], "shin_r": 48, "hips_at": [0, -0.12, 0]}],
+		[0.24, {"chest": [-20, 0], "spine": -10, "head": [-10, 0], "arm_r": [24, 66], "fore_r": 74, "arm_l": [24, 66], "fore_l": 74, "leg_l": [16, 20], "shin_l": 20, "leg_r": [-16, 20], "shin_r": 26}, "in"],
+		[1.0, {"chest": [-17, 0], "spine": -8, "head": [-8, 0], "arm_r": [22, 62], "fore_r": 80, "arm_l": [22, 62], "fore_l": 80, "leg_l": [14, 19], "shin_l": 22, "leg_r": [-14, 19], "shin_r": 28}]]),
 	"rush": Clip.make(RUSH - LOCK - 0.05, _rush_keys()),
 	"wind": Clip.make(LOCK + 0.1, [_blow_keys(0.0, 0.2, 0.3, 0.4)[0], _blow_keys(0.0, 0.2, 0.3, 0.4)[1], [LOCK + 0.1, _blow_keys(0.0, 0.2, 0.3, 0.4)[1][1]]]),
 	"charge": Clip.make(0.6, [_blow_keys(0.0, 0.0, 0.07, 0.6)[1], _blow_keys(0.0, 0.0, 0.07, 0.6)[2], _blow_keys(0.0, 0.0, 0.07, 0.6)[3]]),
 	"last": Clip.make(0.65, _blow_keys(0.0, 0.14, 0.24, 0.65)),
-	"point": Clip.make(1.3, [[0.0, {}], [0.09, {"chest": [6, 34], "head": [-4, -30], "arm_r": [104, 32], "fore_r": 0, "arm_l": [-24, 26], "fore_l": 70, "leg_l": [26, 8], "shin_l": 24, "leg_r": [-22, 10], "shin_r": 8}],
+	"point": Clip.make(1.3, [[0.0, {}], [0.045, {"chest": [6, 34], "head": [-4, -30], "arm_r": [104, 32], "fore_r": 0, "arm_l": [-24, 26], "fore_l": 70, "leg_l": [26, 8], "shin_l": 24, "leg_r": [-22, 10], "shin_r": 8}],
 		[1.3, {"chest": [6, 34], "head": [-4, -30], "arm_r": [104, 32], "fore_r": 0, "arm_l": [-24, 26], "fore_l": 70, "leg_l": [26, 8], "shin_l": 24, "leg_r": [-22, 10], "shin_r": 8}]]),
-	"vine": Clip.make(1.7, [[0.0, {}], [0.12, {"chest": [-10, -46], "spine": -8, "head": [2, 36], "arm_r": [-44, 40], "fore_r": 100, "fist_r": 0.3, "arm_l": [70, 10], "fore_l": 30, "leg_l": [28, 8], "shin_l": 26, "leg_r": [-24, 10], "shin_r": 14}],
-		[0.18, {"chest": [16, 44], "spine": 12, "head": [-10, -38], "arm_r": [116, 40], "fore_r": 0, "fist_r": 0.15, "arm_l": [-30, 36], "fore_l": 90, "leg_l": [42, 6], "shin_l": 40, "leg_r": [-36, 8], "shin_r": 8}, "in"],
+	"vine": Clip.make(GRAB_END, [[0.0, {}], [0.055, {"chest": [-10, -46], "spine": -8, "head": [2, 36], "arm_r": [-44, 40], "fore_r": 100, "fist_r": 0.3, "arm_l": [70, 10], "fore_l": 30, "leg_l": [28, 8], "shin_l": 26, "leg_r": [-24, 10], "shin_r": 14}],
+		[0.09, {"chest": [16, 44], "spine": 12, "head": [-10, -38], "arm_r": [116, 40], "fore_r": 0, "fist_r": 0.15, "arm_l": [-30, 36], "fore_l": 90, "leg_l": [42, 6], "shin_l": 40, "leg_r": [-36, 8], "shin_r": 8}, "in"],
 		[YANK, {"chest": [8, 34], "spine": 6, "head": [-6, -30], "arm_r": [104, 32], "fore_r": 0, "fist_r": 0.75, "arm_l": [-24, 34], "fore_l": 90, "leg_l": [40, 6], "shin_l": 38, "leg_r": [-34, 8], "shin_r": 8}],
-		[YANK + 0.12, {"chest": [-14, -40], "spine": -10, "head": [2, 32], "arm_r": [10, 40], "fore_r": 112, "fist_r": 1, "arm_l": [60, 20], "fore_l": 50, "leg_l": [30, 8], "shin_l": 26, "leg_r": [-26, 10], "shin_r": 16}],
-		[1.7, {"chest": [-8, -30], "spine": -6, "head": [2, 26], "arm_r": [10, 40], "fore_r": 100, "fist_r": 1}]]),
+		[YANK + 0.07, {"chest": [-14, -40], "spine": -10, "head": [2, 32], "arm_r": [10, 40], "fore_r": 112, "fist_r": 1, "arm_l": [60, 20], "fore_l": 50, "leg_l": [30, 8], "shin_l": 26, "leg_r": [-26, 10], "shin_r": 16}],
+		[GRAB_END, {"chest": [-8, -30], "spine": -6, "head": [2, 26], "arm_r": [10, 40], "fore_r": 100, "fist_r": 1}]]),
 }
 
 
@@ -524,6 +566,83 @@ func tick(f: Fighter, dt: float) -> void:
 		if left < STOP - 1.5 and tick_no != f.mem.get("tock", 0):
 			f.mem.tock = tick_no
 			Sfx.at("sfx/jotaro/clock", f.center(), 2.0)
+		if left < SWELL and not f.mem.has("swell"): # Grows until everything goes on.
+			f.mem.swell = true
+			Sfx.at("sfx/jotaro/time_resume", f.center())
 	if f.mem.has("stop") and f.arena.clock >= f.mem.stop:
 		f.mem.erase("stop")
-		Sfx.at("sfx/jotaro/time_resume", f.center())
+		f.mem.erase("swell")
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Guerilla warfare: he keeps the length of his own punch away, pokes and pulls from there, goes in with the rush, and is gone again.
+func habits(f: Fighter, b: Bot) -> void:
+	if f.mem.has("stop"):
+		_while_it_stands(f, b)
+		return
+	var now := f.arena.clock
+	if b.doing(1):
+		b.memo.out_till = now + 1.8
+	var out := now < float(b.memo.get("out_till", 0.0))
+	b.keep = Vector2(6.5, 9.0) if out else Vector2(4.2, 5.8)
+	b.from[0] = Vector2(0.0, 6.6) # The step he takes with it is part of its reach.
+	b.from[1] = Vector2(1.5, 7.5)
+	b.want[1] = 0.0 if out or b.goal.untouchable() else (6.0 if b.busy(b.goal) else 1.5) # Best on somebody he has just pulled in.
+	b.from[4] = Vector2(4.5, 12.5)
+	b.want[4] = 3.0
+	var marked := Mark.of(f)
+	b.want[2] = 0.3 if b.goal in marked else 1.5
+	b.from[2] = Vector2(3.0, 16.0)
+	# Without a mark it only takes him six metres further on.
+	b.want[5] = 0.0
+	for v in marked:
+		if v.global_position.distance_to(f.global_position) > 4.0 and not b.doing(1):
+			b.want[5] = 2.0
+			b.anywhere = [5]
+	b.want[3] = 1.0 if b.around(12.0) > 0 else 0.0
+	b.from[3] = Vector2(0.0, 14.0)
+
+
+## The World: only fists. Whoever has had enough to be finished when time goes on is done, and the next one is due.
+func _while_it_stands(f: Fighter, b: Bot) -> void:
+	b.keep = Vector2(0.0, 3.4)
+	b.want = {1: 1.5, 2: 0.0, 4: 0.0, 5: 0.0}
+	b.from[0] = Vector2(0.0, 6.6)
+	b.from[1] = Vector2(0.0, 10.0)
+	var left: float = f.mem.stop - f.arena.clock
+	if left < 1.5: # Too late to start one of those.
+		b.want[1] = 0.0
+	if f.cast and f.cast.t < f.cast.move.cancel: # First what he is doing.
+		return
+	if b.memo.get("stood", 0.0) == f.mem.stop and not _had_enough(f, b.goal):
+		return
+	var next: Fighter = null
+	var score := INF
+	for v in f.arena.enemies(f):
+		var far := v.global_position.distance_to(f.global_position)
+		if v.untouchable() or _had_enough(f, v) or far > speed * left:
+			continue
+		var s := far + (v.health - _waiting(f, v)) * 0.25
+		if s < score:
+			score = s
+			next = v
+	b.memo.stood = f.mem.stop
+	b.turn_to(next)
+	b.stick()
+
+
+## The damage that lands on them when time goes on.
+static func _waiting(f: Fighter, v: Fighter) -> float:
+	return float(f.arena._kept.get(v.seat, {}).get("d", 0.0)) * v.stat("taken")
+
+
+static func _had_enough(f: Fighter, v: Fighter) -> bool:
+	var got := _waiting(f, v)
+	return got >= v.health + 2.0 or got >= 45.0
+
+
+func fancies(f: Fighter, v: Fighter) -> float:
+	if f.mem.has("stop"): # Those he can finish.
+		return -30.0 if _had_enough(f, v) else (1.0 - Bot.life(v)) * 14.0
+	return 4.0 if v in Mark.of(f) else 0.0

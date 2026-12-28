@@ -186,7 +186,7 @@ static func _flash(fx: Fx, at: Vector3, size: float, secs: float) -> void:
 
 
 ## A fist far bigger than his own that carries on where his stops, and is gone.
-static func giant(arena: Arena, stand: Body, from: Vector3, way: Vector3, far: float, size: float, side := 1.0) -> void:
+static func giant(arena: Arena, stand: Body, from: Vector3, way: Vector3, far: float, size: float, side := 1.0, secs := 0.3) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	prepare()
@@ -204,7 +204,7 @@ static func giant(arena: Arena, stand: Body, from: Vector3, way: Vector3, far: f
 		n.global_transform = Transform3D(b.scaled_local(Vector3(size * side, size, size * (1.0 + 0.9 * (1.0 - go)))), from + way * far * go)
 		mat.set_shader_parameter("lone", Vector2(0.75 * (1.0 - smoothstep(0.35, 1.0, x)), 1.0 - go * 0.6))
 	move.call(0.0)
-	tw.tween_method(move, 0.0, 1.0, 0.3)
+	tw.tween_method(move, 0.0, 1.0, secs)
 	tw.tween_callback(n.queue_free)
 
 

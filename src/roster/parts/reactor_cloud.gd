@@ -32,12 +32,14 @@ void fragment() {
 }"
 
 static var _shader: Shader
+static var _ticks: AudioStream
 
 var on := false
 var _level := 0.0
 var _t := 0.0
 var _paint: Array[ShaderMaterial] = []
 var _puffs := GPUParticles3D.new()
+var _geiger := AudioStreamPlayer3D.new() ## Ticks for as long as it leaks.
 
 
 static func round(f: Fighter) -> Node3D:
@@ -94,14 +96,32 @@ func _build() -> void:
 	_puffs.position.y = 0.3
 	_puffs.visibility_aabb = AABB(Vector3.ONE * -8.0, Vector3.ONE * 16.0)
 	add_child(_puffs)
+	if _ticks == null:
+		var clip := Sfx.clip("sfx/cyborg/geiger_loop")
+		if clip:
+			_ticks = clip.duplicate()
+			_ticks.loop = true
+	_geiger.stream = _ticks
+	_geiger.bus = &"Sfx"
+	_geiger.unit_size = 7.0
+	_geiger.max_distance = 30.0
+	_geiger.volume_db = -60.0
+	add_child(_geiger)
 	visible = false
 
 
 func _process(dt: float) -> void:
 	_t += dt
+	if not (get_parent() as Fighter).alive(): # Knocked out, nobody else says so: cyborg.gd's tick() has stopped.
+		on = false
 	_level = move_toward(_level, 1.0 if on else 0.0, dt * 2.2)
 	visible = _level > 0.0 or on
 	_puffs.emitting = on
+	if visible and not _geiger.playing:
+		_geiger.play(randf() * 4.0)
+	elif not visible and _geiger.playing:
+		_geiger.stop()
+	_geiger.volume_db = linear_to_db(maxf(_level, 0.01)) - 4.0
 	for p in _paint:
 		p.set_shader_parameter("t", _t)
 		p.set_shader_parameter("level", _level)

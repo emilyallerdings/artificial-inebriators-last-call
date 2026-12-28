@@ -1,8 +1,9 @@
 extends "res://src/roster/parts/long_gun.gd"
 ## Miku's right hand. During `shout` it holds a microphone to her mouth; during `polka` it twirls the leek; during `beam` both hands
-## hold a ball of light and push it out. Goes by the clip the
+## hold a ball of light and push it out; during `drink` it holds a carton of vegetable juice with a straw to her mouth. Goes by the clip the
 ## body plays, so she has her leek back however a move ends.
 
+const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const LIPS := Vector3(0, 1.405, 0.085) ## Of the model at rest.
 const TURNS := 2.6 ## Of the leek, a second.
 const MIC := 0.42
@@ -15,7 +16,9 @@ const FAR := 40.0
 var shout: Clip
 var polka: Clip
 var beam: Clip
+var drink: Clip
 var ball: Node3D
+var juice: Node3D
 var leek: Node3D ## The one she always carries.
 var twirled: Node3D
 var mic: Node3D
@@ -23,7 +26,7 @@ var mic: Node3D
 var _head := -1
 
 
-static func give(f_: Fighter, body_: Body, shout_: Clip, polka_: Clip, leek_: Node3D, twirled_: Node3D, mic_: Node3D, beam_: Clip) -> SkeletonModifier3D:
+static func give(f_: Fighter, body_: Body, shout_: Clip, polka_: Clip, leek_: Node3D, twirled_: Node3D, mic_: Node3D, beam_: Clip, drink_: Clip) -> SkeletonModifier3D:
 	var g: SkeletonModifier3D = new()
 	g.f = f_
 	g.body = body_
@@ -33,6 +36,8 @@ static func give(f_: Fighter, body_: Body, shout_: Clip, polka_: Clip, leek_: No
 	g.twirled = twirled_
 	g.mic = mic_
 	g.beam = beam_
+	g.drink = drink_
+	g.juice = _carton()
 	g.ball = _light_ball()
 	g.ball.visible = false
 	body_.poser.sk.add_child(g.ball)
@@ -41,7 +46,7 @@ static func give(f_: Fighter, body_: Body, shout_: Clip, polka_: Clip, leek_: No
 		for s: String in ["L", "R"]:
 			g._bones[j + s] = body_.poser._find("DEF-%s.%s" % [j, s])
 	g._head = body_.poser._find("DEF-head")
-	for n: Node3D in [twirled_, mic_]:
+	for n: Node3D in [twirled_, mic_, g.juice]:
 		n.visible = false
 		body_.dress(n)
 		sk.add_child(n)
@@ -55,14 +60,16 @@ func _process_modification_with_delta(_dt: float) -> void:
 		return
 	mic.visible = body.clip == shout
 	twirled.visible = body.clip == polka
+	juice.visible = body.clip == drink
 	ball.visible = body.clip == beam and body.clip_t > 0.2 and body.clip_t < FIRES + BEAM
-	leek.visible = not (mic.visible or twirled.visible or body.clip == beam)
+	leek.visible = not (mic.visible or twirled.visible or juice.visible or body.clip == beam)
 	if leek.visible:
 		return
 	var t := body.clip_t
 	if t < 0.05 or t > body.clip.length - 0.09: # The hand is still on its way: nothing hangs in the air.
 		mic.visible = false
 		twirled.visible = false
+		juice.visible = false
 		leek.visible = true
 	var on := clampf(minf(t / 0.11, (body.clip.length - 0.01 - t) / 0.13), 0.0, 1.0)
 	if body.clip == beam:
@@ -70,6 +77,8 @@ func _process_modification_with_delta(_dt: float) -> void:
 		return
 	if body.clip == shout:
 		_sing(sk, on)
+	elif body.clip == drink:
+		_drink(sk, t, on)
 	else:
 		_twirl(sk, t, on)
 
@@ -83,6 +92,34 @@ func _sing(sk: Skeleton3D, on: float) -> void:
 	var foot := top - stem * 0.32 * MIC
 	_reach(sk, "R", foot + stem * 0.05 + palm * 0.012 + palm.cross(stem) * 0.022, Basis(palm.cross(stem), palm, stem), Vector3(-0.9, -0.7, 0.1), on)
 	mic.transform = Transform3D(Basis.looking_at(-stem, palm).scaled(Vector3.ONE * MIC), foot)
+
+
+## The straw stays between her lips while her head goes back; then the empty carton comes down in front of her.
+func _drink(sk: Skeleton3D, t: float, on: float) -> void:
+	var head := sk.get_bone_global_pose(_head) * sk.get_bone_global_rest(_head).affine_inverse()
+	var up := (head.basis * Vector3(0.12, 0.93, -0.3)).normalized()
+	var ahead := head.basis.z
+	ahead = (ahead - up * ahead.dot(up)).normalized()
+	var down := smoothstep(0.44, 0.58, t)
+	var at := head * (LIPS + Vector3(0, -0.004, 0.012)) - up * 0.17 + ahead * 0.02
+	at += Vector3(-0.1, -0.12, 0.1) * down
+	var side := up.cross(ahead)
+	# Fingers round the front, palm at its right side.
+	_reach(sk, "R", at - side * 0.045, Basis(ahead, side, up), Vector3(-0.9, -0.8, 0.0), on)
+	juice.transform = Transform3D(Basis(side, up, ahead), at)
+
+
+## Vegetable juice: a green carton with a white top and a straw, its middle at the origin.
+static func _carton() -> Node3D:
+	var n := Node3D.new()
+	for b: Array in [[Vector3(0.068, 0.115, 0.05), Vector3.ZERO, Color("4fae3c")], [Vector3(0.07, 0.03, 0.052), Vector3(0, -0.012, 0), Color("f3f5e4")], [Vector3(0.068, 0.014, 0.05), Vector3(0, 0.0645, 0), Color("f3f5e4")]]:
+		var i := Kit.bar(b[0], Kit.matte(b[2], 0.6))
+		i.position = b[1]
+		n.add_child(i)
+	var straw := Kit.bar(Vector3(0.007, 0.115, 0.007), Kit.matte(Color("ff4fa0"), 0.5))
+	straw.position = Vector3(0, 0.115, -0.016)
+	n.add_child(straw)
+	return n
 
 
 ## Round and round in the fingers of a raised hand, beside her, where it can be seen from behind too.

@@ -20,7 +20,17 @@ var _tube: MeshInstance3D
 var _hearts: Array[MeshInstance3D] = []
 
 
-## Where they come out of her.
+## Where they are seen to come out of her: the third eye, wherever that is right now.
+func _eye() -> Vector3:
+	var now := f.get_global_transform_interpolated()
+	var b := f.body.poser._find("third_eye") if f.body.poser else -1
+	if b < 0:
+		return root(f, now.origin) + Basis(Vector3.UP, f.facing) * Vector3(0, 0, -0.18)
+	var sk := f.body.poser.sk
+	return now * (f.global_transform.affine_inverse() * (sk.global_transform * sk.get_bone_global_pose(b).origin))
+
+
+## Where they start, for whom they reach.
 static func root(f_: Fighter, at: Vector3) -> Vector3:
 	return at + Vector3.UP * f_.def.height * 0.68 * f_.size()
 
@@ -56,7 +66,7 @@ func _process(dt: float) -> void:
 	var to := tip if _was == Vector3.INF else _was.lerp(tip, Engine.get_physics_interpolation_fraction())
 	if is_instance_valid(who):
 		to = who.get_global_transform_interpolated().origin + who.center() - who.global_position
-	var from := root(f, f.get_global_transform_interpolated().origin) + Basis(Vector3.UP, f.facing) * Vector3(0, 0, -0.18)
+	var from := _eye()
 	var d := to - from
 	visible = d.length() > 0.12
 	if not visible:
@@ -68,11 +78,12 @@ func _process(dt: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var first := 0
+	var near := clampf(long / 1.4, 0.2, 1.0) # Small again by the time they are home.
 	for i in 2:
 		var s := i * 2.0 - 1.0
 		var points := PackedVector3Array()
 		var end := to - way * 0.55 * minf(wrap * 4.0, 1.0) + side * s * 0.15
-		var n := clampi(int(long * 4.0), 6, 44)
+		var n := clampi(int(long * 4.0), 18, 44)
 		for k in n + 1:
 			var x := float(k) / n
 			var a := x * long * 1.5 - _t * 7.0 + i * PI
@@ -88,7 +99,7 @@ func _process(dt: float) -> void:
 		var e := points[-1]
 		var on := (e - points[points.size() - 2]).normalized()
 		var flat := on.cross(up).normalized() if absf(on.dot(up)) < 0.97 else side
-		_hearts[i].global_transform = Transform3D(Basis(flat, on, flat.cross(on)), e + on * 0.12)
+		_hearts[i].global_transform = Transform3D(Basis(flat, on, flat.cross(on)).scaled(Vector3.ONE * near), e + on * 0.12)
 	_tube.mesh = st.commit()
 
 

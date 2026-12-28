@@ -52,6 +52,8 @@ var _beam_air: Clip
 
 func setup() -> void:
 	guest("THE DROYD", "Half man. Fully upgraded.", "Heavy", Weight.HEAVY, Color("ff4530"), 1.98, 0.47)
+	sounds = {"punch": "sfx/cyborg/press", "punch_heavy": "sfx/cyborg/hit", "launch": "", "dash": "sfx/cyborg/burst", "whoosh": "sfx/cyborg/servo", "jump": "sfx/cyborg/jump", "land": "sfx/cyborg/land",
+		"step": "sfx/cyborg/step", "ult_start": ""} # Nobody but him sounds like steel, pistons and jets. His ultimate has the turbine for a fanfare.
 	gait = {"stride": 2.5, "lean": 9.0, "twist": 7.0, "lift": 0.06, "arm": 40.0}
 	attack = [_piston(0), _piston(1)]
 	special = _reactor_bomb()
@@ -186,9 +188,11 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 		if f.mem.jet:
 			for i in 2:
 				f.arena.fx.burst(pack.nozzle(i), {"count": 8, "dir": Vector3.DOWN, "spread": 22.0, "speed": 7.0, "color": Color(0.4, 1.4, 3.0) if _blue(f) else Color(2.6, 1.1, 0.3), "size": 0.2, "life": 0.2, "gravity": 0.0})
-			Sfx.at("dash", f.center(), -6.0, 0.7)
+			Sfx.at("sfx/cyborg/jet_start", f.center(), -4.0)
+		else:
+			Sfx.at("sfx/cyborg/jet_stop", f.center(), -9.0)
 	elif what == "caught":
-		Sfx.at("sfx/cyborg/ult_grab", a, 4.0)
+		Sfx.at("sfx/cyborg/ult_grab", a, 3.0)
 		f.arena.fx.sparks(a, Vector3.UP, JET, 22, 14.0)
 		Reentry.shock(f.arena.fx, a, Vector3.UP, 3.0, 0.25, _blue(f))
 	elif what == "crash" and f.cast and f.cast.slot == 3:
@@ -207,8 +211,7 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 			f.arena.fx.smoke(pack.nozzle(i), 0.55, Color(0.16, 0.15, 0.15, 0.5), 10, 1.3)
 			f.arena.fx.sparks(pack.nozzle(i), Vector3.DOWN, JET, 10, 6.0)
 		f.arena.fx.word("OVERHEATED", f.top() + Vector3.UP * 0.3, JET, 0.8, 0.8)
-		Sfx.at("sfx/steve/piston", f.center(), 0.0, 0.6)
-		Sfx.at("explosion", f.center(), -12.0, 1.8)
+		Sfx.at("sfx/cyborg/overheat", f.center(), 1.0)
 
 
 func gauge(f: Fighter, slot: int) -> float:
@@ -223,13 +226,72 @@ func bot_holds(f: Fighter) -> int:
 	var over := f.arena.ray(f.global_position + Vector3.UP * 0.3, f.global_position + Vector3.DOWN * 14.0).is_empty()
 	if over:
 		return Intent.JUMP if f.velocity.y < 1.0 or f.global_position.y < float(f.mem.get("ground", 0.0)) + 2.0 else 0
-	var now := f.arena.clock
-	if now > float(f.mem.get("hop_next", 0.0)):
-		f.mem.hop_next = now + randf_range(2.5, 6.0)
-		f.mem.hop_till = now + randf_range(0.5, 1.3)
-		if f.is_on_floor():
-			f._buffer[Intent.JUMP] = 0.1
-	return Intent.JUMP if now < float(f.mem.get("hop_till", 0.0)) and heat < 0.65 else 0
+	var up := float(f.bot.memo.get("up", 0.0))
+	return Intent.JUMP if up > 0.0 and f.global_position.y < float(f.mem.get("ground", f.global_position.y)) + up and heat < 0.92 else 0
+
+
+## Up in the air as long as the jets allow, burning whoever is below. The reactor goes in before he does, and the big one waits until somebody
+## stands right in its way.
+func habits(f: Fighter, b: Bot) -> void:
+	var heat: float = f.mem.get("heat", 0.0)
+	var jets: bool = f.cooldowns[2] <= 0.0
+	var fent := f.has_buff("fent")
+	var beam := b.doing(5)
+	var ready_beam := b.wait_for(5) < 0.6
+	b.tilt = 1.35
+	b.want = {3: 0.0, 1: 2.0}
+	# Up: to burn them from there, and now and then only to come down somewhere else.
+	if float(b.memo.get("up", 0.0)) > 0.0:
+		if not beam and (heat > 0.85 or f.arena.clock > float(b.memo.get("up_till", 0.0))) or not jets or (beam and heat > 0.92):
+			b.memo.up = 0.0
+	elif jets and heat < 0.25 and f.cast == null and f.is_on_floor() and b.sight and b.far < 18.0 and (ready_beam or b.chance(0.12)):
+		b.memo.up = randf_range(4.5, 6.5)
+		b.memo.up_till = f.arena.clock + (1.7 if ready_beam else randf_range(0.8, 1.5))
+		f._buffer[Intent.JUMP] = 0.1
+	var above := f.global_position.y - b.goal.global_position.y
+	if float(b.memo.get("up", 0.0)) > 0.0 or beam:
+		b.keep = Vector2(4.5, 9.0)
+		b.want[5] = 30.0 if above > 2.6 else 0.0
+		b.from[5] = Vector2(2.5, 22.0)
+		b.want[1] = 0.0
+		b.want[4] = 0.0
+	else:
+		b.want[5] = 0.0 if jets else 0.6
+		b.want[4] = 6.0 if b.far > 4.0 and b.far < 15.0 else 0.4 # And then in.
+	if fent:
+		b.want[1] = 6.0
+	# The ultimate.
+	if b.doing(3) and f.cast.t < OFF:
+		b.stick()
+		b.look = _meets(f, b.goal, OFF - f.cast.t)
+		return
+	if f.ult < 100.0:
+		b.memo.erase("full")
+		return
+	b.memo.full = float(b.memo.get("full", 0.0)) + b.dt
+	if _lined_up(f, b):
+		b.want[3] = 20.0
+	elif b.memo.full > 2.0 and not beam and float(b.memo.get("up", 0.0)) <= 0.0:
+		b.keep = Vector2(5.0, 12.0) # Looks for the line.
+
+
+## Where they are going to be when his fist gets there.
+static func _meets(f: Fighter, v: Fighter, wait: float) -> Vector3:
+	var secs := wait + v.global_position.distance_to(f.global_position) / FAST
+	return v.center() + v.velocity * Vector3(1, 0, 1) * minf(secs, 1.0) * 0.8
+
+
+## He flies flat and straight: they have to be as high as he is, not too close, with nothing in between, and not running across. The longer he
+## has had to wait for that, the less he asks.
+func _lined_up(f: Fighter, b: Bot) -> bool:
+	if not b.sight or b.far < 3.5 or b.far > 17.0 or absf(b.to.y) > 1.6 or not f.grounded() or b.goal.untouchable():
+		return false
+	var there := _meets(f, b.goal, OFF)
+	var way := (there - f.center()) * Vector3(1, 0, 1)
+	if f.arena.wall_between(f.center(), f.center() + way):
+		return false
+	var across := absf(b.goal.velocity.dot(way.normalized().cross(Vector3.UP)))
+	return b.busy(b.goal) or float(b.memo.get("full", 0.0)) > 7.0 or across < 2.0 + float(b.memo.get("full", 0.0)) * 0.7
 
 
 ## The reactor isn't tight. Everybody in the cloud loses a little, again and again.
@@ -270,6 +332,27 @@ static func _soles(c: Cast, size := 1.0) -> void:
 		_jet(c, _bone(c.f, s), Vector3.DOWN, size)
 
 
+## A sound that belongs to a move and ends with it, whatever ends it.
+static func _hum(c: Cast, event: String, db := 0.0) -> void:
+	_hush(c)
+	var p := AudioStreamPlayer3D.new()
+	p.stream = Sfx.clip("sfx/cyborg/" + event)
+	p.bus = &"Sfx"
+	p.volume_db = db
+	p.unit_size = 14.0
+	p.max_distance = 90.0
+	c.f.add_child(p)
+	p.position.y = 1.3
+	p.play()
+	c.data.hum = p
+
+
+static func _hush(c: Cast) -> void:
+	if is_instance_valid(c.data.get("hum")):
+		c.data.hum.queue_free()
+	c.data.erase("hum")
+
+
 # --- Moves -----------------------------------------------------------------------------------------------------------
 
 const FIRES := 0.27 ## When the piston goes off.
@@ -278,25 +361,26 @@ const FIRES := 0.27 ## When the piston goes off.
 ## The fist lands and stays there, and then the piston behind it goes off. Every punch hits twice.
 func _piston(i: int) -> Move:
 	var cocked := {"hips": [0, -10], "spine": [2, -10], "chest": [-2, -30], "head": [0, 38], "arm_r": [-44, 22], "fore_r": 128, "arm_l": [70, 14], "fore_l": 90}
-	var lands := {"hips": [2, 8], "spine": [8, 8], "chest": [6, 14], "head": [-10, -22], "arm_r": [70, 4], "fore_r": 40, "arm_l": [10, 30], "fore_l": 110}
-	var fires := {"hips": [4, 18], "spine": [12, 16], "chest": [10, 36], "head": [-14, -50], "arm_r": [88, -4], "fore_r": 0, "arm_l": [-34, 34], "fore_l": 118}
-	var kicks := fires.merged({"chest": [2, 20], "spine": [4, 10], "arm_r": [100, 2], "fore_r": 34, "head": [-6, -28]}, true) # Its own recoil.
+	var lands := {"hips": [2, 8], "spine": [8, 8], "chest": [6, 14], "head": [-10, -22], "arm_r": [72, 30], "fore_r": 36, "arm_l": [10, 30], "fore_l": 110}
+	# The arm swings out by as much as the shoulders turn in, or the fist would end up beside them instead of on them.
+	var fires := {"hips": [4, 16], "spine": [10, 14], "chest": [8, 30], "head": [-12, -44], "arm_r": [102, 58], "fore_r": 0, "arm_l": [-34, 34], "fore_l": 118}
+	var kicks := fires.merged({"chest": [2, 20], "spine": [4, 10], "arm_r": [108, 40], "fore_r": 34, "head": [-6, -28]}, true) # Its own recoil.
 	var clip := Clip.make(0.62, [[0.0, {}], [0.09, cocked], [0.14, lands, "in"], [FIRES - 0.02, lands, "line"], [FIRES + 0.02, fires, "in"], [FIRES + 0.1, fires, "line"], [FIRES + 0.17, kicks], [0.62, {}]])
 	var side := "L" if i == 1 else "R"
 	return blow("Piston Fists", "Puts a fist on somebody. Then the piston behind it goes off.", "PISTON", 0.62, 0.46, 2.5, clip.mirrored() if i == 1 else clip) \
 		.at(0.13, func(c: Cast) -> void:
 			c.melee({"dmg": 2.6, "knock": 0.5, "lift": 0.0, "reach": 2.6, "arc": 90.0, "key": "press", "sound": "sfx/cyborg/press"})
-			c.sound("whoosh", -6.0, 0.9)) \
+			c.sound("servo", -8.0)) \
 		.during(FIRES - 0.05, FIRES + 0.1, func(c: Cast, _dt: float) -> void:
 			var elbow := _bone(c.f, "DEF-forearm." + side)
 			_jet(c, elbow, (elbow - _bone(c.f, "DEF-hand." + side)).normalized(), 0.9)) \
 		.at(FIRES, func(c: Cast) -> void:
-			c.melee({"dmg": 6.4, "knock": 11.0 if i == 1 else 6.0, "lift": 0.35, "reach": 2.9, "arc": 90.0, "key": "fire", "sound": "punch_heavy"})
+			c.melee({"dmg": 6.4, "knock": 11.0 if i == 1 else 6.0, "lift": 0.35, "reach": 2.9, "arc": 90.0, "key": "fire", "sound": "sfx/cyborg/hit"})
 			var fist := _bone(c.f, "DEF-hand." + side)
 			c.fx().burst(fist + c.flat() * 0.4, {"count": 12, "dir": c.flat(), "spread": 24.0, "speed": 13.0, "color": Color(2.4, 1.1, 0.4, 0.9), "size": 0.09, "stretch": 4.0, "life": 0.2, "gravity": 0.0})
 			for way: float in [-1.0, 1.0]: # Steam out of both sides of the arm.
 				c.fx().burst(_bone(c.f, "DEF-forearm." + side), {"count": 5, "dir": c.flat().rotated(Vector3.UP, way * 1.5) + Vector3.UP * 0.4, "spread": 14.0, "speed": 5.0, "color": Color(0.92, 0.94, 0.97, 0.5), "add": false, "size": 0.24, "life": 0.5, "gravity": -1.0, "grow": 2.4, "drag": 6.0})
-			c.sound("fire", -2.0)
+			c.sound("fire", -1.0)
 			c.f.body.squash(-0.12))
 
 
@@ -339,13 +423,11 @@ func _reactor_bomb() -> Move:
 				c.fx().burst(_bone(c.f, s), {"count": 3, "speed": 1.2, "color": Color(0.3, 1.0, 2.8) if _blue(c.f) else Color(2.6, 0.5, 0.15), "size": 0.16, "life": 0.2, "gravity": -2.0}))
 	m.at(0.0, func(c: Cast) -> void:
 		c.data.pin = _pin()
-		c.sound("sfx/steve/piston", 0.0, 0.8)
-		c.sound("sfx/master_chief/armed", 1.0, 0.7)
+		c.sound("hydraulic", 1.0, 0.85)
+		c.sound("alarm", -2.0, 0.8)
 		c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 2.4, _tint(c.f), 0.45))
 	m.at(GRAB, func(c: Cast) -> void:
 		c.dash(c.data.way * 19.0, 0.24, false)
-		c.sound("whoosh", 1.0, 0.7)
-		c.sound("dash", -2.0, 0.8)
 		for i in 2:
 			_jet(c, (c.f.get_meta("jet_pack") as Node3D).nozzle(i), -c.data.way, 1.5)
 		c.fx().dust(c.f.global_position, 12, -c.data.way))
@@ -360,7 +442,7 @@ func _reactor_bomb() -> Move:
 			if absf(d.y) < 1.7 and far < near and (far < 0.2 or c.data.way.angle_to(Vector3(d.x, 0, d.z)) < 0.95) and v.state != Fighter.S.HELD and not c.arena.wall_between(c.f.center(), v.center()):
 				best = v
 				near = far
-		if best and c.hit(best, {"dmg": 2.0, "knock": 0.0, "hold": BLOW - c.t + 0.4, "flurry": true, "key": "grab", "sound": "grab"}):
+		if best and c.hit(best, {"dmg": 2.0, "knock": 0.0, "hold": BLOW - c.t + 0.4, "flurry": true, "key": "grab", "sound": "sfx/cyborg/clamp"}):
 			c.dash(Vector3.ZERO, 0.02, false))
 	m.during(GRAB, BLOW, func(c: Cast, dt: float) -> void:
 		if c.t >= BLOW:
@@ -374,7 +456,7 @@ func _reactor_bomb() -> Move:
 			c.data.got = c.t
 			c.f.body.play(got)
 			c.f.body.clip_t = c.t
-			c.sound("sfx/steve/piston", -2.0, 1.2)
+			c.sound("hydraulic", 0.0, 1.15)
 		_face(c)
 		if c.mine():
 			c.f.velocity = Vector3(0, minf(c.f.velocity.y, 0.0) if c.t < DOWN - 0.1 else -20.0, 0)
@@ -387,28 +469,30 @@ func _reactor_bomb() -> Move:
 			return
 		var at: Vector3 = c.f.global_position + c.data.way * 1.1
 		for v in Kit2.held(c):
-			c.hit(v, {"dmg": 6.0, "knock": 0.0, "flurry": true, "key": "slam", "sound": "punch_heavy", "word": "SLAM!"})
+			c.hit(v, {"dmg": 6.0, "knock": 0.0, "flurry": true, "key": "slam", "sound": "", "word": "SLAM!"})
 		c.fx().dust(at, 22)
 		c.fx().ring(at + Vector3.UP * 0.1, 3.0, Color("fff1da"), 0.3)
 		c.f.body.squash(-0.3)
-		c.sound("slam", 3.0, 0.8)
+		c.sound("slam", 3.0)
+		_hum(c, "overload", 1.0)
 		for w: Variant in c.arena.views:
 			w.shake_at(at, 0.4))
 	for i in 7: # Warnings, quicker and quicker.
 		var x := i / 7.0
 		m.at(lerpf(DOWN + 0.08, BLOW, 1.0 - (1.0 - x) * (1.0 - x)), func(c: Cast) -> void:
 			if c.data.has("got"):
-				c.sound("sfx/master_chief/armed", 1.0, 0.9 + 0.13 * i)
+				c.sound("alarm", -3.0, 0.9 + 0.08 * i)
 				c.fx().ring(c.f.global_position + c.data.way * 0.8 + Vector3.UP * 0.12, 1.2 + 0.5 * i, _tint(c.f), 0.25))
 	m.at(BLOW, func(c: Cast) -> void:
 		if not c.data.has("got"):
 			return
 		_core(c, false)
+		_hush(c)
 		var way: Vector3 = c.data.way
 		var at: Vector3 = c.f.global_position + way * 0.9 + Vector3.UP * 0.6
 		for v in Kit2.held(c):
-			c.hit(v, {"dmg": 20.0, "knock": 27.0, "lift": 0.6, "dir": way, "key": "boom", "word": "KABOOM!", "sound": "punch_heavy"})
-		c.blast({"at": at, "radius": 4.2, "dmg": 10.0, "knock": 16.0, "lift": 0.55, "key": "boom"})
+			c.hit(v, {"dmg": 20.0, "knock": 27.0, "lift": 0.6, "dir": way, "key": "boom", "word": "KABOOM!", "sound": ""})
+		c.blast({"at": at, "radius": 4.2, "dmg": 10.0, "knock": 16.0, "lift": 0.55, "key": "boom", "sound": ""})
 		var tint := _tint(c.f)
 		c.fx().explosion(at, 4.6, JET if not _blue(c.f) else tint)
 		c.fx().explosion(at + Vector3.UP * 1.2, 2.6, tint)
@@ -416,8 +500,7 @@ func _reactor_bomb() -> Move:
 		c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 5.5, tint, 0.5)
 		c.fx().smoke(at, 1.9, Color(0.16, 0.14, 0.14, 0.5), 18, 1.7)
 		c.fx().burst(at, {"count": 26, "speed": 15.0, "color": Color(0.5, 1.6, 3.2) if _blue(c.f) else Color(3.0, 1.0, 0.2), "size": 0.16, "life": 0.9, "gravity": 20.0, "stretch": 2.0})
-		c.sound("explosion", 5.0, 0.65)
-		c.sound("launch", 2.0, 0.8)
+		c.sound("boom", 5.0)
 		_shine(c.f, 1.0)
 		c.dash(-way * 19.0, 0.75, true) # And off he goes himself.
 		c.hop(14.0))
@@ -429,6 +512,7 @@ func _reactor_bomb() -> Move:
 			c.fx().smoke(c.f.center(), 0.4, Color(0.2, 0.18, 0.18, 0.4), 3, 0.8))
 	m.after(func(c: Cast) -> void:
 		_shine(c.f, 1.0)
+		_hush(c)
 		_core(c, false)
 		if c.data.has("got"):
 			_flip(c.f, 0.0)
@@ -532,18 +616,17 @@ func _fent_reactor() -> Move:
 		.with({"cooldown": 16.0, "reach": 14.0, "walk": 0.4, "tough": true, "icon": "REACTOR", "anim": anim}) \
 		.at(0.16, func(c: Cast) -> void:
 			c.f.get_meta("reactor").take()
-			c.sound("whoosh", -8.0, 1.5)) \
+			c.sound("take", -4.0)) \
 		.at(PLUGS, func(c: Cast) -> void:
 			c.f.get_meta("reactor").plug()
 			c.f.body.squash(-0.16)
-			c.sound("sfx/cruelty/implant", 2.0, 0.9)
-			c.sound("metal_hit", -2.0, 0.8)
+			c.sound("plug", 2.0)
 			c.fx().sparks(_port(c.f), Vector3.UP, Reactor.BLUE, 12, 6.0)) \
 		.during(PLUGS + 0.06, 1.02, func(c: Cast, _dt: float) -> void: # It runs into him.
 			c.f.get_meta("reactor").filling = clampf((c.t - PLUGS - 0.06) / 0.36, 0.0, 1.0)
 			if Engine.get_physics_frames() % 5 == 0:
 				c.fx().burst(_port(c.f), {"count": 4, "dir": Vector3.UP, "spread": 60.0, "speed": 2.4, "color": Color(0.4, 1.3, 3.0), "size": 0.07, "life": 0.3, "gravity": 4.0})) \
-		.at(PLUGS + 0.08, func(c: Cast) -> void: c.sound("sfx/cruelty/boost", -2.0, 1.1)) \
+		.at(PLUGS + 0.08, func(c: Cast) -> void: c.sound("fill", -2.0)) \
 		.at(FUSED, func(c: Cast) -> void:
 			c.f.buff("fent", FENT_FOR, {"damage": 1.3, "speed": 1.35, "jump": 1.3, "quick": 1.4, "color": Reactor.BLUE})
 			c.fx().word("REACTOR ONLINE", c.f.top() + Vector3.UP * 0.35, Reactor.BLUE, 1.1, 0.9)
@@ -552,17 +635,17 @@ func _fent_reactor() -> Move:
 			c.fx().ring(c.f.center(), 2.0, Reactor.BLUE, 0.3)
 			c.fx().dust(c.f.global_position, 14)
 			c.f.body.squash(0.2)
-			c.sound("beam", 0.0, 0.7)
+			c.sound("online", 2.0)
 			for w: Variant in c.arena.views:
 				w.shake_at(c.f.global_position, 0.25)) \
 		.at(1.2, func(c: Cast) -> void:
 			c.f.get_meta("reactor").pull()
 			c.fx().smoke(_port(c.f), 0.25, Color(0.7, 0.85, 1.0, 0.4), 8, 0.6)
-			c.sound("sfx/steve/piston", -4.0, 1.5)) \
+			c.sound("pull", -3.0)) \
 		.at(1.44, func(c: Cast) -> void:
 			var side := c.flat().cross(Vector3.UP)
 			c.f.get_meta("reactor").toss(side * 4.0 - c.flat() * 0.8 + Vector3.UP * 3.0)
-			c.sound("whoosh", -6.0, 1.3)) \
+			c.sound("servo", -8.0, 1.1)) \
 		.after(func(c: Cast) -> void: c.f.get_meta("reactor").away())
 
 
@@ -601,8 +684,7 @@ func _plasma_beam() -> Move:
 	var m := Move.new("Plasma Beam", "A needle of white heat out of his eye. Jets work meanwhile. The burns it leaves all blow up at once when it is over.").time(DARK + 0.5, DARK + 0.15) \
 		.with({"cooldown": 12.0, "reach": 20.0, "reach_min": 2.5, "walk": 0.3, "turn": false, "tough": true, "icon": "BEAM", "anim": stand})
 	m.at(0.0, func(c: Cast) -> void:
-		c.sound("sfx/master_chief/armed", 0.0, 0.8)
-		c.sound("sfx/cruelty/boost", -5.0, 1.4))
+		_hum(c, "beam_charge", 1.0))
 	m.during(0.0, LIT, func(c: Cast, _dt: float) -> void:
 		var eye: Vector3 = (c.f.get_meta("eye") as Node3D).global_position
 		c.data.way = (c.arena.aim_point(c.f) - eye).normalized()
@@ -616,6 +698,7 @@ func _plasma_beam() -> Move:
 	m.at(LIT, func(c: Cast) -> void:
 		var blue := _blue(c.f)
 		c.data.beam = Plasma.make(c.fx(), blue)
+		c.data.beam.who = c.f
 		c.data.trail = Trail.make(c.fx(), blue)
 		c.data.burnt = {}
 		var trail: Node3D = c.data.trail
@@ -640,7 +723,7 @@ func _plasma_beam() -> Move:
 			if _off_path(c.data.path, v.center()) > 0.32 + v.radius():
 				continue
 			# It shoves them a little now and then; the rest only burns.
-			c.hit(v, {"dmg": 1.4, "knock": 12.0 if last else (2.0 if i % 4 == 0 else 0.0), "stun": 0.1, "melee": false, "fire": true, "flurry": not last, "quiet": not last and i % 4 != 0, "dir": c.data.way, "key": "e%d" % i}))
+			c.hit(v, {"dmg": 1.4, "knock": 12.0 if last else (2.0 if i % 4 == 0 else 0.0), "stun": 0.1, "melee": false, "fire": true, "flurry": not last, "quiet": not last and i % 4 != 0, "sound": "sfx/cyborg/burn", "dir": c.data.way, "key": "e%d" % i}))
 	m.at(DARK, _cut_beam)
 	m.during(DARK, DARK + 0.45, func(c: Cast, _dt: float) -> void: # The eye cools down and smokes.
 		var x := (c.t - DARK) / 0.45
@@ -650,6 +733,7 @@ func _plasma_beam() -> Move:
 			c.fx().smoke((c.f.get_meta("eye") as Node3D).global_position + Vector3.UP * 0.05, 0.13, Color(0.5, 0.47, 0.46, 0.4), 2, 0.9))
 	m.after(func(c: Cast) -> void:
 		_shine(c.f, 1.0)
+		_hush(c)
 		_cut_beam(c))
 	return m
 
@@ -726,7 +810,8 @@ static func _smoulder(th: Thing, dt: float) -> void:
 		return
 	if not th.mem.has("lit"):
 		th.mem.lit = 0.0
-		Sfx.at("sfx/cruelty/boost", th.global_position, -1.0, 1.2)
+		var spot: Vector3 = trail.spots[trail.spots.size() / 2] if not trail.spots.is_empty() else th.global_position # Out there, not where he stood.
+		Sfx.at("sfx/cyborg/fuse", spot, 0.0)
 	th.mem.lit += dt
 	var x := clampf(th.mem.lit / FUSE, 0.0, 1.0)
 	trail.burn(dt, x * x)
@@ -751,10 +836,11 @@ static func _smoulder(th: Thing, dt: float) -> void:
 			fx.burst(at, {"count": 16, "speed": 9.0, "color": Color(3.0, 1.2, 0.3), "size": 0.6, "life": 0.3, "gravity": 0.0, "drag": 12.0})
 			fx.smoke(at, 1.2)
 		if i < 4:
-			Sfx.at("explosion", at, 1.0 if i == 0 else -7.0, randf_range(0.85, 1.2))
+			Sfx.at("sfx/cyborg/blast", at, 1.0 if i == 0 else -7.0, randf_range(0.85, 1.2))
 	for v: Fighter in who:
 		fx.explosion(v.center(), 1.9, tint)
-		Sfx.at("explosion", v.center(), 0.0, 0.95)
+		if places.is_empty():
+			Sfx.at("sfx/cyborg/blast", v.center(), 1.0)
 	if c.mine():
 		for v in c.arena.enemies(c.f):
 			var near := INF
@@ -764,7 +850,7 @@ static func _smoulder(th: Thing, dt: float) -> void:
 					near = s.distance_to(v.center())
 					from = s
 			if near < 1.9 + v.radius() or v in who:
-				c.hit(v, {"dmg": 9.0, "knock": 14.0, "lift": 0.65, "melee": false, "fire": true, "key": "after", "word": "BOOM!", "dir": v.center() - from if near < 1.9 + v.radius() else c.data.way})
+				c.hit(v, {"dmg": 9.0, "knock": 14.0, "lift": 0.65, "melee": false, "fire": true, "key": "after", "word": "BOOM!", "sound": "sfx/cyborg/hit", "dir": v.center() - from if near < 1.9 + v.radius() else c.data.way})
 	th.finish()
 
 
@@ -776,9 +862,9 @@ func _terminal_velocity() -> Move:
 	var tight := load_.duplicate()
 	tight.merge({"spine": [20, -18], "chest": [18, -32], "head": [-36, 56], "hips_at": [0, -0.38, -0.2]}, true)
 	var flying := {"hips": [58, 0], "spine": [8, 6], "chest": [4, 16], "head": [-52, -14], "arm_r": [164, 0], "fore_r": 0, "arm_l": [-14, 16], "fore_l": 14, "leg_l": [-6, 4], "shin_l": 8, "leg_r": [4, 4], "shin_r": 26, "foot_l": 40, "foot_r": 40, "hips_at": [0, 0.22, 0.1]}
-	var done := {"spine": [16, 8], "chest": [14, 20], "head": [-22, -20], "arm_r": [84, -4], "fore_r": 6, "arm_l": [-30, 34], "fore_l": 40, "leg_l": [56, 8], "shin_l": 66, "leg_r": [-32, 10], "shin_r": 34, "foot_r": 30, "hips_at": [0, -0.22, 0.1]}
+	var done := {"spine": [16, 8], "chest": [14, 20], "head": [-22, -20], "arm_r": [106, 30], "fore_r": 6, "arm_l": [-30, 34], "fore_l": 40, "leg_l": [56, 8], "shin_l": 66, "leg_r": [-32, 10], "shin_r": 34, "foot_r": 30, "hips_at": [0, -0.22, 0.1]}
 	var bears := done.duplicate()
-	bears.merge({"spine": [24, 14], "chest": [20, 30], "arm_r": [90, -8], "fore_r": 0, "arm_l": [-44, 40], "hips_at": [0, -0.28, 0.24]}, true)
+	bears.merge({"spine": [24, 14], "chest": [20, 30], "arm_r": [114, 46], "fore_r": 0, "arm_l": [-44, 40], "hips_at": [0, -0.28, 0.24]}, true)
 	for p: Dictionary in [load_, tight, flying, done, bears]:
 		p.merge(fist)
 	var all := BOOM + 0.75
@@ -802,9 +888,10 @@ func _terminal_velocity() -> Move:
 			for w: Variant in c.arena.views:
 				w.shake_at(c.f.center(), 0.05 + 0.12 * x))
 	for i in 5: # Warnings, quicker and quicker.
-		m.at([0.05, 0.32, 0.54, 0.7, 0.82][i], func(c: Cast) -> void: c.sound("sfx/master_chief/armed", 1.0, 1.0 + 0.12 * i))
-	m.at(0.0, func(c: Cast) -> void: c.sound("ult_spool", 1.0))
+		m.at([0.05, 0.32, 0.54, 0.7, 0.82][i], func(c: Cast) -> void: c.sound("alarm", -4.0, 0.9 + 0.1 * i))
+	m.at(0.0, func(c: Cast) -> void: _hum(c, "ult_spool", 3.0))
 	m.at(OFF, func(c: Cast) -> void:
+		_hush(c)
 		var way: Vector3 = c.data.way
 		var from := c.f.center()
 		c.dash(way * FAST, FLIES, false)
@@ -843,6 +930,7 @@ func _terminal_velocity() -> Move:
 	m.after(func(c: Cast) -> void:
 		if is_instance_valid(c.data.get("shell")):
 			c.data.shell.stop()
+		_hush(c)
 		_shine(c.f, 1.0))
 	return m
 
@@ -862,7 +950,7 @@ static func _fly(c: Cast) -> void:
 		Reentry.shock(c.fx(), f.center() - way * 0.5, way, 3.4, 0.35, _blue(f))
 	if not c.mine() or c.t > SLAM - 0.03:
 		return
-	for v in c.blast({"at": f.center() + way * 1.0, "radius": GRASP, "dmg": 5.0, "knock": 0.0, "hold": BOOM - c.t + 0.4, "flurry": true, "key": "grab"}):
+	for v in c.blast({"at": f.center() + way * 1.0, "radius": GRASP, "dmg": 5.0, "knock": 0.0, "hold": BOOM - c.t + 0.4, "flurry": true, "key": "grab", "sound": ""}): # "caught" sounds.
 		f.arena.tell.rpc(f.seat, "caught", v.center(), Vector3.ZERO)
 	var room := 1.0 if Kit2.held(c).is_empty() else 1.9 # Between him and the wall, for whoever he brings.
 	var step := FAST / Engine.physics_ticks_per_second
@@ -905,7 +993,7 @@ static func _into_wall(c: Cast) -> void:
 		v.freeze = maxf(v.freeze, 0.17)
 		v.body.squash(-0.6)
 		if c.mine():
-			c.hit(v, {"dmg": 24.0, "knock": 1.0, "hold": BOOM - SLAM + 0.5, "dir": out, "key": "wall", "word": "CRUNCH!"})
+			c.hit(v, {"dmg": 24.0, "knock": 1.0, "hold": BOOM - SLAM + 0.5, "dir": out, "key": "wall", "word": "CRUNCH!", "sound": ""})
 
 
 static func _blow_up(c: Cast) -> void:
@@ -919,8 +1007,8 @@ static func _blow_up(c: Cast) -> void:
 	if c.mine():
 		var away := (out - out * Vector3.UP * out.y).normalized() if walled else way
 		for v in Kit2.held(c):
-			c.hit(v, {"dmg": 30.0 if walled else 42.0, "knock": 36.0 if walled else 32.0, "lift": 0.45, "dir": away, "key": "boom", "word": "BOOM!"})
-	c.blast({"at": at + out * 0.6, "radius": 4.6, "dmg": 20.0, "knock": 20.0, "lift": 0.55, "key": "boom"})
+			c.hit(v, {"dmg": 30.0 if walled else 42.0, "knock": 36.0 if walled else 32.0, "lift": 0.45, "dir": away, "key": "boom", "word": "BOOM!", "sound": ""})
+	c.blast({"at": at + out * 0.6, "radius": 4.6, "dmg": 20.0, "knock": 20.0, "lift": 0.55, "key": "boom", "sound": ""})
 	Reentry.blow(c.arena, at, out, _blue(c.f), 1.0 if walled else 0.85)
 	if c.f.grounded():
 		Reentry.shock(c.fx(), c.f.global_position + Vector3.UP * 0.12, Vector3.UP, 8.0, 0.55, _blue(c.f))

@@ -23,6 +23,8 @@ var _wait := 0.0
 var _flick := 0.0
 var _skin: Array[BaseMaterial3D] = []
 var _scream := AudioStreamPlayer3D.new()
+var _line := AudioStreamPlayer3D.new() ## The flat one, at the very end.
+var _beat := 0.25
 
 
 static func on(who: Fighter, secs_: float) -> Node3D:
@@ -70,6 +72,11 @@ func _ready() -> void:
 	_scream.max_distance = 120.0
 	add_child(_scream)
 	_scream.play()
+	_line.stream = Sfx.clip("sfx/epic_gamer/flatline")
+	_line.bus = &"Sfx"
+	_line.unit_size = 14.0
+	_line.max_distance = 90.0
+	add_child(_line)
 
 
 func _exit_tree() -> void:
@@ -119,6 +126,7 @@ func _physics_process(dt: float) -> void:
 		return
 	t += dt
 	_wait -= dt
+	_heart(dt)
 	if _wait > 0.0 or not f.arena.running():
 		return
 	_wait = EVERY
@@ -135,9 +143,23 @@ func _physics_process(dt: float) -> void:
 		for v in f.arena.enemies(f):
 			var near := Geometry3D.get_closest_point_to_segment(v.center(), from, end)
 			if near.distance_to(v.center()) < v.radius() + 0.45 and not v.untouchable():
-				f.arena.report_hit(f, v, {"dmg": DAMAGE, "knock": 4.0, "lift": 0.2, "stun": 0.12, "melee": false, "flurry": true, "sound": "zap", "tag": "eyes"}, way)
+				f.arena.report_hit(f, v, {"dmg": DAMAGE, "knock": 4.0, "lift": 0.2, "stun": 0.12, "melee": false, "flurry": true, "sound": "sfx/epic_gamer/zap", "tag": "eyes"}, way)
 	if int(t / EVERY) % 4 == 0:
-		Sfx.at("zap", f.head_point(), -7.0, randf_range(0.7, 1.2))
+		Sfx.at("sfx/epic_gamer/zap", f.head_point(), -7.0, randf_range(0.7, 1.2))
+
+
+## Beats faster and faster, and in the last second not at all.
+func _heart(dt: float) -> void:
+	if t > secs - 1.0:
+		if not _line.playing:
+			_line.play()
+		_line.global_position = f.center()
+		return
+	_beat -= dt
+	if _beat <= 0.0:
+		var late := t / secs
+		_beat = lerpf(0.62, 0.3, late)
+		Sfx.at("sfx/epic_gamer/heart", f.center(), 5.0, lerpf(1.0, 1.5, late))
 
 
 func _process(dt: float) -> void:
@@ -174,6 +196,7 @@ func _process(dt: float) -> void:
 			_bolt(im, f.head_point() + side * 0.4, f.global_position + side * randf_range(1.2, 3.0), 0.2, 0.01, 11)
 		im.surface_end()
 		_lamp.light_energy = randf_range(0.8, 2.2) * (1.0 + late)
+	_scream.global_position = f.head_point() # This node stays at the middle of the map.
 	_lamp.global_position = f.head_point() + _way(0) * 0.6
 	for m in _skin:
 		m.albedo_color = Color.WHITE.lerp(Color(1.0, 0.36, 0.3), (0.5 + 0.3 * late) * (0.75 + 0.25 * sin(t * (7.0 + 14.0 * late))))

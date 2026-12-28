@@ -1,12 +1,12 @@
 extends Node3D
-## Packs the pieces from fit_wilderness.py into scenes the game loads in one go: world.scn (what is seen) and solid.scn (what is bumped into).
-##   godot --headless --path . res://tools/import/wilderness_bake.tscn -- --nosteam --from=<folder with pieces> --pictures=<folder with textures>
+## Packs the pieces from fit_osrs.py into scenes the game loads in one go: world.scn (what is seen) and solid.scn (what is bumped into).
+##   godot --headless --path . res://tools/import/osrs_bake.tscn -- --nosteam --from=<folder with pieces> [--area=lumbridge] --pictures=<folder with textures>
 
-const FOLDER := "res://assets/maps/wilderness/"
 ## How far away things are drawn, by size: pebbles and grass, stones and stumps, trees, and the ground with all that is large.
 const FAR := [55.0, 110.0, 210.0, 0.0]
 
 var bytes: PackedByteArray
+var folder := "res://assets/maps/wilderness/"
 
 
 func part(r: Array) -> PackedByteArray:
@@ -28,6 +28,63 @@ func mesh_of(list: Array, looks: Dictionary) -> ArrayMesh:
 	return m
 
 
+## See gielinor_moving.gdshaderinc.
+func moving(d: Dictionary, pictures: Texture2DArray) -> GeometryInstance3D:
+	var places := Image.create_from_data(int(d.corners), int(d.frames), false, Image.FORMAT_RGBAF, part(d.m))
+	places.convert(Image.FORMAT_RGBAH)
+	var moves := ImageTexture.create_from_image(places)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	a[Mesh.ARRAY_VERTEX].resize(int(d.corners))
+	a[Mesh.ARRAY_COLOR] = part(d.c).to_color_array()
+	if d.has("uv"):
+		a[Mesh.ARRAY_TEX_UV] = part(d.uv).to_vector2_array()
+		a[Mesh.ARRAY_TEX_UV2] = part(d.has).to_vector2_array()
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var lo := Vector3(d.lo[0], d.lo[1], d.lo[2])
+	var box := AABB(lo, Vector3(d.hi[0], d.hi[1], d.hi[2]) - lo)
+	m.custom_aabb = box
+	var looks: Array[ShaderMaterial] = []
+	for file: String in ["gielinor_moving", "gielinor_moving_clear"]:
+		var s := ShaderMaterial.new()
+		s.shader = load("res://src/maps/shaders/%s.gdshader" % file)
+		s.set_shader_parameter("moves", moves)
+		s.set_shader_parameter("frame_time", float(d.time))
+		s.set_shader_parameter("together", d.together)
+		if d.has("uv") and looks.is_empty():
+			s.set_shader_parameter("pictures", pictures)
+		looks.append(s)
+	looks[0].next_pass = looks[1]
+	m.surface_set_material(0, looks[0])
+	var n: GeometryInstance3D
+	if d.at.is_empty(): # The map puts it where it belongs.
+		n = MeshInstance3D.new()
+		n.mesh = m
+		n.visible = false
+	else:
+		n = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = m
+		mm.instance_count = d.at.size()
+		var all := AABB()
+		for k in d.at.size():
+			var p := Vector3(d.at[k][0], d.at[k][1], d.at[k][2])
+			mm.set_instance_transform(k, Transform3D(Basis.IDENTITY, p))
+			var b := AABB(box.position + p, box.size)
+			all = b if k == 0 else all.merge(b)
+		mm.custom_aabb = all
+		n.multimesh = mm
+		if not d.together: # Sails and wheels are seen from anywhere.
+			n.visibility_range_end = 210.0 + Vector2(all.size.x, all.size.z).length() * 0.5
+	n.name = "Moving_" + str(d.name)
+	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if d.together else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+
 func far(n: GeometryInstance3D, box: AABB, cls: int) -> void:
 	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if FAR[cls] > 0.0: # Measured from the middle of the piece.
@@ -37,6 +94,8 @@ func far(n: GeometryInstance3D, box: AABB, cls: int) -> void:
 
 
 func _ready() -> void:
+	folder = "res://assets/maps/%s/" % Game.args.get("area", "wilderness")
+	DirAccess.make_dir_recursive_absolute(folder)
 	var from := str(Game.args.from) + "/"
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from + "pieces.json"))
 	bytes = FileAccess.get_file_as_bytes(from + "pieces.bin")
@@ -47,7 +106,7 @@ func _ready() -> void:
 	var pictures: Array[Image] = []
 	for i in 120:
 		var file := "%s/%d.png" % [Game.args.pictures, i]
-		var p := Image.load_from_file(file) if FileAccess.file_exists(file) and i in [1, 2, 8, 9, 11, 12, 15, 16, 19, 22, 23, 25, 26, 28, 44, 48, 60, 119] else Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		var p := Image.load_from_file(file) if FileAccess.file_exists(file) and (j.textures as Array).has(float(i)) else Image.create(128, 128, false, Image.FORMAT_RGBA8)
 		p.convert(Image.FORMAT_RGBA8)
 		if p.get_width() != 128:
 			p.resize(128, 128)
@@ -55,7 +114,7 @@ func _ready() -> void:
 		pictures.append(p)
 	var book := Texture2DArray.new()
 	book.create_from_images(pictures)
-	var ground := ImageTexture.create_from_image(Image.create_from_data(449, 449, false, Image.FORMAT_RF, part(j.high)))
+	var ground := ImageTexture.create_from_image(Image.create_from_data(int(j.n) + 1, int(j.n) + 1, false, Image.FORMAT_RF, part(j.high)))
 	var looks := {}
 	for bend: bool in [false, true]:
 		var set_ := {}
@@ -64,6 +123,7 @@ func _ready() -> void:
 			m.shader = load("res://src/maps/shaders/gielinor%s.gdshader" % ("_clear" if kind == "clear" else ""))
 			m.set_shader_parameter("corner", corner)
 			m.set_shader_parameter("tile", j.tile)
+			m.set_shader_parameter("last", float(j.n) - 0.001)
 			if bend:
 				m.set_shader_parameter("bend", true)
 				m.set_shader_parameter("high", ground)
@@ -95,12 +155,17 @@ func _ready() -> void:
 		n.multimesh = mm
 		far(n, box, int(g.cls))
 		root.add_child(n)
+	for d: Dictionary in j.moving:
+		root.add_child(moving(d, book), true)
 	for n in root.get_children():
 		n.owner = root
 	root.set_meta("high", high)
 	root.set_meta("hot", part(j.hot))
+	root.set_meta("closed", part(j.closed))
+	root.set_meta("fence", part(j.fence).to_float32_array())
 	root.set_meta("corner", corner)
 	root.set_meta("tile", float(j.tile))
+	root.set_meta("tiles", int(j.n))
 	root.set_meta("sea", float(j.sea))
 	root.set_meta("pictures", book)
 	save(root, "world.scn")
@@ -125,5 +190,5 @@ func _ready() -> void:
 func save(root: Node3D, file: String) -> void:
 	var p := PackedScene.new()
 	p.pack(root)
-	print(file, " ", error_string(ResourceSaver.save(p, FOLDER + file, ResourceSaver.FLAG_COMPRESS)), " %.1f MB, %d nodes" % [FileAccess.get_file_as_bytes(FOLDER + file).size() / 1e6, root.get_child_count()])
+	print(file, " ", error_string(ResourceSaver.save(p, folder + file, ResourceSaver.FLAG_COMPRESS)), " %.1f MB, %d nodes" % [FileAccess.get_file_as_bytes(folder + file).size() / 1e6, root.get_child_count()])
 	root.free()

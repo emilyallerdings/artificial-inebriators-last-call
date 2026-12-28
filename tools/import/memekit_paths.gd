@@ -1,6 +1,6 @@
 extends Node3D
 ## Works out where bots can walk in Meme Kit PvP, once, because the map is far too large to do it at the start of every match.
-##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2 | --pharma | --rift | --wild]
+##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2 | --pharma | --rift | --wild | --lum]
 
 
 func _ready() -> void:
@@ -15,21 +15,21 @@ func _ready() -> void:
 		folder = "res://assets/maps/pharmacokinetics/"
 	var root := Node3D.new()
 	add_child(root)
-	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else ""
+	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else ""
 	if built != "": # As the map puts itself together, because of what it adds to the model.
 		folder = "res://assets/maps/%s/" % built
 		var map: ArenaMap = (load("res://src/maps/%s.gd" % built) as GDScript).new()
 		root.add_child(map)
 		map.build()
-		for n in map.find_children("lava*", "", true, false):
+		for n in map.find_children("lava*", "", true, false) + map.find_children("lid*", "", true, false):
 			n.free()
 	for part: String in ([] if built != "" else ["world_a", "world_b"] if Game.args.has("meme2") else ["world"] if blocks else ["walls", "things_west", "things_east"]):
 		root.add_child((load(folder + part + ".glb") as PackedScene).instantiate())
 	var m := Arena.walking()
-	if Game.args.has("pharma") or Game.args.has("wild"):
+	if Game.args.has("pharma") or Game.args.has("wild") or Game.args.has("lum"):
 		m.agent_radius = 0.25 # Or their doors, a metre wide, are closed to bots.
-	if Game.args.has("wild"): # So large that it only just fits: more than 65535 corners come out as nothing at all.
-		m.region_min_size = 16.0
+	if Game.args.has("wild") or Game.args.has("lum"): # So large that it only just fits: more than 65535 corners come out as nothing at all.
+		m.region_min_size = 16.0 if Game.args.has("wild") else 11.0 # Lower, and the space behind a counter becomes an island.
 		m.region_merge_size = 40.0
 		m.edge_max_error = 2.0
 		m.agent_max_slope = 54.0 # The bridge into the fortress. Bots hop up it.

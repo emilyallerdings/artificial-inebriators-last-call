@@ -1,5 +1,5 @@
-"""Turns the dump of the RuneScape Wilderness (tools/import/osrs, see its README) into pieces for wilderness_bake.gd.
-  blender -b --factory-startup -P tools/import/fit_wilderness.py -- <dump folder> <folder for the pieces>
+"""Turns a dump of a part of RuneScape (tools/import/osrs, see its README) into pieces for osrs_bake.gd.
+  blender -b --factory-startup -P tools/import/fit_osrs.py -- <dump folder> <folder for the pieces> [wilderness | lumbridge]
 Nothing is redrawn or left out: every tile and object keeps its shape, its colours and the light painted on it. What repeats is stored once,
 with the bend that the game gives plants and stones to follow the ground taken out again; the shader (gielinor.gdshader) puts it back.
 Only what people bump into is simplified: hulls for things, trunks for trees, and doors stand open."""
@@ -7,11 +7,35 @@ import sys, json, collections, zlib
 import numpy as np
 import bmesh
 
-SRC, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
+SRC, OUT, AREA = (sys.argv[sys.argv.index("--") + 1:] + ["wilderness"])[:3]
 U = 1.2                         # Metres to a tile.
-AT = np.array([208.0, 0.0, -150.0])   # The tile that lies in the middle: the crossroads by the Graveyard of Shadows.
-N = 448
+WILD = AREA == "wilderness"
+# at: the tile that lies in the middle. n: tiles along a side of the dump. play: where people can be, x and y from and to; what lies round it is
+# only seen.
+SET = {
+    "wilderness": {"at": (272.0, 214.0), "n": 576, "play": (64, 67, 512, 512)},  # The crossroads by the Graveyard of Shadows.
+    # Before the castle's gate. The outline is the line the owner drew on a picture of the world map, corner by corner.
+    "lumbridge": {"at": (164.0, 147.0), "n": 320, "play": (58, 115, 197, 246), "outline": [(194.2, 182.0), (194.0, 201.2), (196.8, 209.5),
+        (196.9, 216.9), (195.1, 222.1), (190.3, 227.1), (172.2, 227.2), (169.5, 229.2), (167.0, 234.1), (161.3, 235.9), (137.7, 236.9), (126.5, 235.0),
+        (105.4, 242.9), (64.7, 245.3), (61.4, 243.2), (58.0, 230.3), (58.1, 212.7), (64.4, 182.0), (71.2, 147.1), (72.5, 142.4), (74.6, 140.3),
+        (109.7, 127.3), (152.6, 121.8), (171.3, 115.1), (184.3, 118.4), (194.6, 131.1), (194.0, 139.3), (196.0, 154.1), (194.0, 170.2)]},
+}[AREA]
+AT = np.array([SET["at"][0], 0.0, -SET["at"][1]])
+N, PLAY = SET["n"], SET["play"]
+LID = 60.0 if WILD else 45.0
+WADE = 0.45 / U * 128  # How deep people stand in water where it isn't the sea.
+
+
+def inside(x, y, more=0):
+    return PLAY[0] - more <= x < PLAY[2] + more and PLAY[1] - more <= y < PLAY[3] + more and (more > 5 or NEAR[more][x, y])
+
+
+NEAR = {}  # Where people get to, and so many tiles more, see below.
 LAVA = set(range(14416, 14436))
+# What moves; needs moves_<object>.tsv from osrs/Moves.java in the dump. The runes of the Fountain of Rune and smoke over lava; the windmill's sails, their
+# axle, the shaft and the millstones, and the four parts of the watermill's wheel.
+MOVING = {26783, 11852} if WILD else {1779, 5626, 1784, 1778, 5589, 5590, 5591, 5594}
+AIRY = {26783, 11852, 1779}  # Those of them that nobody bumps into.
 TREES = ("Tree", "Dead tree", "Evergreen tree", "Oak tree", "Yew tree", "Magic tree", "Young tree", "Hollow tree")
 F = np.dtype([("p", "<i4", (3, 3)), ("c", "<u2", 3), ("t", "<i2"), ("a", "<i4"), ("uv", "<f4", (3, 2)), ("z", "<i4")])
 f = np.memmap(SRC + "/faces.bin", F, mode="r")
@@ -86,8 +110,9 @@ for e in E:
     if e[0] == "o" and int(e[5]) in (14427, 14432):
         lava_tile[int(e[2]), int(e[3])] = True
 sea = np.zeros_like(water)
-sea[:, -1] = water[:, -1]
-sea[-1] = water[-1]
+if WILD:
+    sea[:, 511] = water[:, 511]  # Not the lakes and rivers in the south.
+    sea[511:, 200:] = water[511:, 200:]
 while True:
     g = sea.copy()
     g[1:] |= sea[:-1]; g[:-1] |= sea[1:]; g[:, 1:] |= sea[:, :-1]; g[:, :-1] |= sea[:, 1:]
@@ -95,7 +120,94 @@ while True:
     if (g == sea).all():
         break
     sea = g
-print("water", water.sum(), "sea", sea.sum(), "lava", lava_tile.sum(), "sea level", (-H[0][:-1, :-1][sea] * U / 128).mean())
+# Where lava is, in half tiles, from the pools themselves and what glows of their rims.
+hot = np.zeros((N * 2, N * 2), np.uint8)
+for e in E:
+    if e[0] != "o" or int(e[5]) not in LAVA:
+        continue
+    a, n = int(e[10]), int(e[11])
+    m = RGB[COL[a:a + n]].mean(1)
+    for t in P[a:a + n][(m[:, 0] > 0.7) & (m[:, 1] > 0.35) & (m[:, 2] < 0.45)] / 64.0:
+        x0, z0 = np.floor(t[:, [0, 2]].min(0)).astype(int)
+        x1, z1 = np.ceil(t[:, [0, 2]].max(0)).astype(int)
+        A, B, C = t[:, [0, 2]]
+        d = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])
+        if abs(d) < 1e-6:
+            continue
+        for x in range(max(x0, 0), min(x1, N * 2)):
+            for y in range(max(z0, 0), min(z1, N * 2)):
+                u = ((x + .5 - A[0]) * (C[1] - A[1]) - (y + .5 - A[1]) * (C[0] - A[0])) / d
+                v = ((y + .5 - A[1]) * (B[0] - A[0]) - (x + .5 - A[0]) * (B[1] - A[1])) / d
+                if u > -0.02 and v > -0.02 and u + v < 1.02:
+                    hot[x, y] = 1
+lava_tile |= hot.reshape(N, 2, N, 2).sum((1, 3)) == 4
+if WILD:
+    # Where people get to: all land that hangs together with the middle, but for the back of Ice Mountain, which reaches past the ditch. Its
+    # cliffs are closed in the original too, and where they have a gap there is a piece of ditch.
+    shut = np.zeros((N, N), bool)
+    m = (T[:, 0] == 0) & (T[:, 4] & 1 == 1)
+    shut[T[m, 1], T[m, 2]] = True
+    shut[116:120, 72:79] = True
+
+    def flood(start, free):
+        g = np.zeros((N, N), bool)
+        g[start] = True
+        while True:
+            h = g.copy()
+            h[1:] |= g[:-1]; h[:-1] |= g[1:]; h[:, 1:] |= g[:, :-1]; h[:, :-1] |= g[:, 1:]
+            h &= free
+            if (h == g).all():
+                return g
+            g = h
+
+    part = np.zeros((N, N), bool)
+    part[108:170, 64:96] = True
+    ice = flood((139, 74), part & ~shut)
+    ice |= flood((112, 68), part & (shut | (np.arange(N)[None] < 67)))
+    ice |= flood((163, 68), part & (shut | (np.arange(N)[None] < 67)))
+    ice[112:166, :67] = True
+    ship = np.zeros((N, N), bool)
+    for e in E:
+        if e[0] == "t" and e[1] == "1" and sea[int(e[2]), int(e[3])]:
+            ship[int(e[2]), int(e[3])] = True
+    box = np.zeros((N, N), bool)
+    box[PLAY[0]:PLAY[2], PLAY[1]:PLAY[3]] = True
+    OPEN = flood((272, 214), box & ~ice & (~sea | ship))
+    PLAY = (PLAY[0], PLAY[1], PLAY[2] + 1, PLAY[3] + 1)
+    print("open tiles", OPEN.sum(), "of Ice Mountain", ice.sum(), "ships", (ship & OPEN).sum(), "of", ship.sum())
+else:  # The tiles whose middles lie within the outline.
+    OPEN = np.zeros((N, N), bool)
+    mx, my = np.mgrid[0:N, 0:N] + 0.5
+    for a, b in zip(SET["outline"], SET["outline"][1:] + SET["outline"][:1]):
+        if a[1] != b[1]:
+            OPEN ^= ((a[1] > my) != (b[1] > my)) & (mx < (b[0] - a[0]) * (my - a[1]) / (b[1] - a[1]) + a[0])
+    print("open tiles", OPEN.sum())
+for k in range(6):
+    NEAR[k] = OPEN.copy()
+    for _ in range(k):
+        g = NEAR[k].copy()
+        g[1:] |= NEAR[k][:-1]; g[:-1] |= NEAR[k][1:]; g[:, 1:] |= g[:, :-1].copy(); g[:, :-1] |= g[:, 1:].copy()
+        NEAR[k] = g
+print("water", water.sum(), "sea", sea.sum(), "lava", lava_tile.sum())
+# Elsewhere water carries people a little below what is seen, and slopes up to the shore.
+dry = set()
+if not WILD:
+    for e in E:
+        if e[0] == "t" and e[1] == "0":
+            a, n = int(e[10]), int(e[11])
+            dry.update(map(tuple, P[a:a + n][TEX[a:a + n] != 1].reshape(-1, 3).tolist()))
+
+
+def wade(ids):
+    q = P[ids].astype(np.float64)
+    if not WILD:
+        for i in np.nonzero(TEX[ids] == 1)[0]:
+            for k in range(3):
+                if tuple(int(v) for v in q[i, k]) not in dry:
+                    q[i, k, 1] += WADE
+    return q
+
+
 
 doors = {}
 for e in E:
@@ -211,11 +323,13 @@ for e in E:
             baked[(key, 3, "tex")].append(ids[t])
         if (~t).any():
             baked[(key, 3, "plain")].append(ids[~t])
-        keep = ids[~((TEX[ids] == 1) & bool(sea[tx, ty]))]
-        if len(keep):
-            solid[("lava" if z == 0 and lava_tile[tx, ty] else "ground",) + key].append(P[keep].astype(np.float64))
+        keep = ids[~((TEX[ids] == 1) & bool(sea[tx, ty]) & (not inside(tx, ty, 1)))]
+        if len(keep) and inside(tx, ty, 1):
+            solid[("lava" if z == 0 and lava_tile[tx, ty] else "ground",) + key].append(wade(keep) if z == 0 else P[keep].astype(np.float64))
         continue
     i, kind = int(e[5]), int(e[6])
+    if i in MOVING and i in AIRY:
+        continue
     d = D[i]
     ox, h, oz = int(e[7]), int(e[8]), int(e[9])
     q = P[a:a + n].copy()
@@ -228,12 +342,16 @@ for e in E:
     cls = 0 if size < 0.65 else 1 if size < 1.6 else 2 if size < 4 else 3
     if i in LAVA:  # Seen from afar; its rims from nearly as far.
         cls = 3 if i in (14427, 14432) else 2
+    if cls == 0 and not inside(tx, ty, 45):  # Too small to be seen from where people get to.
+        continue
     cx, cz = int(np.clip(ox >> 7, 0, N - 1)), int(np.clip(oz >> 7, 0, N - 1))
     # What it looks like. Textured faces go into the big pieces, and so does whatever stands on an upper floor.
     t = TEX[ids] >= 0
+    rest = ~t
+    if i in MOVING:  # Drawn further below.
+        t, rest = t & False, rest & False
     if t.any():
         baked[(chunk(cx, cz), cls, "tex")].append(ids[t])
-    rest = ~t
     if rest.any():
         if z and bend:
             for see, name in ((ALP[ids] > 0, "clear"), (ALP[ids] == 0, "plain")):
@@ -245,6 +363,8 @@ for e in E:
                 shapes[k] = (q[rest], ids[rest])
             groups[(k, cx >> (5 if cls < 2 else 6), cz >> (5 if cls < 2 else 6))].append((ox, 0 if bend else h, oz, ids[rest]))
     # What people bump into.
+    if not inside(tx, ty, 2):
+        continue
     if i in LAVA:
         if n and (d[2] != "0" or i in (14427, 14432)):
             solid[("lava",) + chunk(cx, cz)].append(P[ids].astype(np.float64))
@@ -305,13 +425,15 @@ for e in E:
     if e[0] == "t" and e[1] == "0":
         drawn[int(e[2]), int(e[3])] = True
 for x, y in zip(*np.nonzero(~drawn)):
+    if not inside(x, y, 1):
+        continue
     c = np.array([[x + u, H[0][x + u, y + v] / 128, y + v] for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))], np.float64) * 128
     solid[("lava" if lava_tile[x, y] else "ground",) + chunk(x, y)].append(np.array([[c[0], c[1], c[2]], [c[0], c[2], c[3]]]))
 
 # The cut edges get a side.
 skirt = []
 for k in range(N):
-    for a, b in (((k, 0), (k + 1, 0)), ((0, k + 1), (0, k))):
+    for a, b in (((k, 0), (k + 1, 0)), ((0, k + 1), (0, k))) + (((k + 1, N), (k, N)), ((N, k), (N, k + 1))):
         t0, t1 = [a[0] * 128, H[0][a], a[1] * 128], [b[0] * 128, H[0][b], b[1] * 128]
         l0, l1 = [t0[0], 700, t0[2]], [t1[0], 700, t1[2]]
         skirt += [[t0, l0, t1], [t1, l0, l1]]
@@ -322,7 +444,7 @@ index["baked"].append({"cls": 3, "kind": "plain", "mesh": mesh(np.concatenate([w
 
 once = 0
 for (k, cx, cz), l in groups.items():
-    if len(l) == 1 or shapes[k][0].shape[0] * len(l) < 40:
+    if len(l) == 1 or shapes[k][0].shape[0] * len(l) < (40 if WILD else 900):  # Fewer things to draw against a larger file.
         for ox, h, oz, ids in l:
             for see, name in ((ALP[ids] > 0, "clear"), (ALP[ids] == 0, "plain")):
                 if see.any():
@@ -356,30 +478,50 @@ index.pop("at", None)
 for (key, cls, kind), l in baked.items():
     ids = np.concatenate(l)
     index["baked"].append({"cls": cls, "kind": kind, "mesh": mesh(world(P[ids].astype(np.float64)), paint(ids), UV[ids] if kind == "tex" else None)})
+if PLAY:  # Nobody gets past an invisible fence, nor over it.
+    x0, y0, x1, y1 = (v * 128 for v in PLAY)
+    lid, low = -int(LID / U * 128), 600
+    if not WILD:
+        c = [(round(x * 128), round(y * 128)) for x, y in SET["outline"]]
+        box = list(zip(c, c[1:] + c[:1]))
+    if WILD:  # Round the open tiles, with the corners cut, so that people slide along it.
+        box, w = [], np.zeros((N + 2, N + 2), bool)
+        w[1:-1, 1:-1] = OPEN
+        for x, y in zip(*np.nonzero(w[:-1, :-1] | w[1:, :-1] | w[:-1, 1:] | w[1:, 1:])):
+            c = [w[x, y], w[x + 1, y], w[x + 1, y + 1], w[x, y + 1]]
+            m = [(x * 128, y * 128 - 64), (x * 128 + 64, y * 128), (x * 128, y * 128 + 64), (x * 128 - 64, y * 128)]  # Between the middles.
+            cut = [k for k in range(4) if c[k] != c[(k + 1) % 4]]
+            if len(cut) == 2:
+                box.append((m[cut[0]], m[cut[1]]))
+            elif cut:  # Two open ones across from each other: a wall round each closed one leaves them joined.
+                k = 0 if not c[0] else 1
+                box += [(m[(k + 3) % 4], m[k]), (m[(k + 1) % 4], m[(k + 2) % 4])]
+        print("pieces of fence", len(box))
+    # For the wall that people see when they come near: the pieces in a row, with how far along they are.
+    ends, left, row = collections.defaultdict(list), set(range(len(box))), []
+    for k, s in enumerate(box):
+        ends[s[0]].append(k)
+        ends[s[1]].append(k)
+    for first in range(len(box)):
+        k, at, far = first, box[first][0], 0.0
+        while k in left:
+            left.remove(k)
+            to = box[k][1] if box[k][0] == at else box[k][0]
+            n = float(np.hypot(to[0] - at[0], to[1] - at[1])) / 128 * U
+            a, b = world(np.array([[at[0], 0, at[1]], [to[0], 0, to[1]]], np.float64))
+            row.append([a[0], a[2], b[0], b[2], far])
+            far, at = far + n, to
+            k = next((i for i in ends[at] if i in left), -1)
+    index["fence"] = put(np.array(row, np.float32))
+    t = [[[a[0], low, a[1]], [b[0], low, b[1]], [b[0], lid, b[1]]] for a, b in box] + [[[a[0], low, a[1]], [b[0], lid, b[1]], [a[0], lid, a[1]]] for a, b in box]
+    lid_ = [[[x0, lid, y0], [x1, lid, y0], [x1, lid, y1]], [[x0, lid, y0], [x1, lid, y1], [x0, lid, y1]]]
+    solid[("fence", 0, 0)].append(np.array(t, np.float64))
+    solid[("lid", 0, 0)].append(np.array(lid_, np.float64))
+    print("highest thing in there", max(-P[int(e[10]):int(e[10]) + int(e[11]), :, 1].min() * U / 128 for e in E if int(e[11]) and inside(int(e[2]), int(e[3]))), "lid", LID)
 for key, l in solid.items():
     v = world(np.concatenate(l))[:, ::-1]
     index["solid"].append({"name": "%s_%d_%d" % key, "v": put(v.reshape(-1, 3).astype(np.float32)), "n": len(v)})
 
-# Where lava is, in half tiles, from the pools themselves.
-hot = np.zeros((N * 2, N * 2), np.uint8)
-for e in E:
-    if e[0] != "o" or int(e[5]) not in LAVA:
-        continue
-    a, n = int(e[10]), int(e[11])
-    m = RGB[COL[a:a + n]].mean(1)
-    for t in P[a:a + n][(m[:, 0] > 0.75) & (m[:, 2] < 0.25)] / 64.0:
-        x0, z0 = np.floor(t[:, [0, 2]].min(0)).astype(int)
-        x1, z1 = np.ceil(t[:, [0, 2]].max(0)).astype(int)
-        A, B, C = t[:, [0, 2]]
-        d = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])
-        if abs(d) < 1e-6:
-            continue
-        for x in range(max(x0, 0), min(x1, N * 2)):
-            for y in range(max(z0, 0), min(z1, N * 2)):
-                u = ((x + .5 - A[0]) * (C[1] - A[1]) - (y + .5 - A[1]) * (C[0] - A[0])) / d
-                v = ((y + .5 - A[1]) * (B[0] - A[0]) - (x + .5 - A[0]) * (B[1] - A[1])) / d
-                if u > -0.02 and v > -0.02 and u + v < 1.02:
-                    hot[x, y] = 1
 index["hot"] = put(hot.T.copy())
 index["high"] = put((-H[0] / 128 * U).T.astype(np.float32).copy())
 index["corner"] = [float(-AT[0] * U), float(-AT[2] * U)]  # South-west; z goes down northward.
@@ -387,7 +529,60 @@ index["tile"] = U
 index["obelisks"] = [[(int(e[7]) / 128 - AT[0]) * U, (-int(e[9]) / 128 - AT[2]) * U, int(e[5])] for e in E if e[0] == "o" and D[int(e[5])][1] == "Obelisk"]
 index["ladders"] = [[int(e[1]), int(e[2]), int(e[3]), D[int(e[5])][1], D[int(e[5])][10]] + (np.array([(P[int(e[10]):int(e[10]) + int(e[11])].reshape(-1, 3).min(0) + P[int(e[10]):int(e[10]) + int(e[11])].reshape(-1, 3).max(0)) / 2])[0] - [int(e[7]), int(e[8]), int(e[9])]).tolist()
     for e in E if e[0] == "o" and "adder" in D[int(e[5])][1]]
-index["sea"] = float((-H[0][:-1, :-1][sea] * U / 128).mean())
+index["sea"] = float((-H[0][:-1, :-1][sea] * U / 128).mean()) if WILD else 0.0
+index["n"] = N
+index["moving"] = []
+
+
+def moves(name):
+    """What Moves.java wrote: corners, colours, the model at rest, and a row of places and opacities for every step, all steps equally long."""
+    L = [np.array(l.split("\t"), np.int64) for l in open(SRC + "/moves_%s.tsv" % name)]
+    corners, step = L[1].reshape(-1, 3), int(np.gcd.reduce(L[0]))
+    rows = []
+    for k in range(len(L[0])):
+        q = L[5 + 2 * k].reshape(-1, 3)[corners][:, ::-1]
+        rows += [np.concatenate([q, np.repeat(1 - L[6 + 2 * k][:, None, None] / 255.0, 3, 1)], 2).reshape(-1, 4)] * (int(L[0][k]) // step)
+    return corners, L[2], L[3].reshape(-1, 3)[corners], np.array(rows), step
+
+
+def turned(q, k):
+    for _ in range(k):
+        q = np.stack([q[..., 2], q[..., 1], -q[..., 0]] + ([q[..., 3]] if q.shape[-1] == 4 else []), -1)
+    return q
+
+
+def add_moving(name, rows, colours, step, at, uv=None):
+    rows = (rows * np.array([1, -1, -1, 1]) / np.array([128 / U, 128 / U, 128 / U, 1])).astype(np.float32)
+    lo, hi = rows[:, :, :3].min((0, 1)), rows[:, :, :3].max((0, 1))
+    index["moving"].append({"name": name, "at": world(np.array(at, np.float64)).tolist() if len(at) else [], "c": put(colours), "m": put(rows), "corners": rows.shape[1],
+        "frames": len(rows), "time": step * 0.02, "lo": lo.tolist(), "hi": hi.tolist(), "together": not WILD})
+    if uv is not None:  # The second number of the second pair says whether a face has a texture.
+        index["moving"][-1].update(uv=put(uv[0].astype(np.float32)), has=put(uv[1].astype(np.float32)))
+
+
+for i in sorted(MOVING):
+    corners, _, rest, rows, step = moves(i)
+    alike = collections.defaultdict(list)
+    for e in E:
+        if e[0] == "o" and int(e[5]) == i:
+            a, n, at = int(e[10]), int(e[11]), np.array([int(e[7]), int(e[8]), int(e[9])])
+            k = [k for k in range(4) if (np.abs(turned(rest, k) + at - P[a:a + n]) <= 1).all()]
+            assert k, ("another model", e)
+            alike[(k[0], int(e[2]) >> 6, int(e[3]) >> 6)].append((a, n, at))
+    for (k, _, _), l in alike.items():
+        a, n, _ = l[0]
+        ids = np.arange(a, a + n)
+        t = TEX[ids] >= 0
+        add_moving(str(i), turned(rows, k), paint(ids)[:, ::-1].reshape(-1, 4).copy(), step, [at for _, _, at in l],
+            (UV[ids][:, ::-1].reshape(-1, 2).copy(), np.repeat(t, 6).reshape(-1, 2)) if t.any() else None)
+if WILD:  # The fireballs of the volcano (effect 660) and where they come down (659). The map lets them fly.
+    for name in ("s660", "s659"):
+        corners, colours, _, rows, step = moves(name)
+        c = np.ones((len(colours), 3, 4), np.float32)
+        c[:, :, :3] = RGB[colours][:, None]
+        add_moving(name, rows, c.reshape(-1, 4), step, [])
+index["closed"] = put((~OPEN).T.astype(np.uint8).copy())
+index["textures"] = sorted(int(t) for t in np.unique(TEX) if t >= 0)
 json.dump(index, open(OUT + "/pieces.json", "w"))
 print("shapes", len(index["shapes"]), "of", len(shapes), "many", len(index["many"]), "baked", len(index["baked"]), "once", once, "solid tris", sum(s["n"] for s in index["solid"]), "hot", hot.sum(), "MB", spot / 1e6)
 print("obelisks", index["obelisks"])

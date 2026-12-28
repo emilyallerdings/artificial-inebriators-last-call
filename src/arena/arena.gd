@@ -513,10 +513,11 @@ func whack(f: Fighter, at: Vector3, reach: float, o: Dictionary) -> bool:
 	return any
 
 
-## Hurt by the map: from the host only.
-func map_hit(v: Fighter, dmg: float, knock: Vector3, word := "") -> void:
+## Hurt by the map: from the host only. more: other fields of a hit, see _clean_hit.
+func map_hit(v: Fighter, dmg: float, knock: Vector3, word := "", more := {}) -> void:
 	if host() and v.alive() and not v.untouchable():
 		var h := {"a": v.last_hit_by if clock - v.last_hit_time < 6.0 else -1, "v": v.seat, "d": dmg, "k": knock, "st": 0.3, "melee": false, "how": "map", "fl": true}
+		h.merge(more, true)
 		if word != "":
 			h.w = word
 		_judge(h)

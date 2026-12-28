@@ -281,7 +281,7 @@ func _speed_dash() -> Move:
 		.at(0.02, func(c: Cast) -> void:
 			var way := c.flat()
 			if c.mine():
-				if c.f.pad and c.f.intent.move.length() > 0.3:
+				if (c.f.pad or c.f.bot) and c.f.intent.move.length() > 0.3:
 					way = (c.f.intent.move * Vector3(1, 0, 1)).normalized()
 				c.dash(way * DASH, DASH_FOR, false)
 				c.f.facing = atan2(-way.x, -way.z)
@@ -425,3 +425,42 @@ static func _powered(c: Cast) -> void:
 	c.f.buff("flower_power", POWERED, {"speed": 1.2, "gravity": 0.75, "push": PUSH})
 	c.f.cooldowns[1] = 0.0
 	c.f.cooldowns[4] = 0.0
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Two kicks from a few steps away are his whole trade, so that is where he stays: in with the dash when he is too far for them, out with it when
+## both are gone. With the souls in him he forgets about that and kicks and kicks.
+func habits(f: Fighter, b: Bot) -> void:
+	var strong := f.has_buff("flower_power")
+	var kick := b.wait_for(1) <= 0.3
+	var mouse := b.wait_for(4) <= 0.3
+	var slow := b.busy(b.goal) or b.goal.velocity.length() < 3.5
+	b.from[1] = Vector2(1.0, 14.0 if strong else 11.0)
+	b.from[4] = Vector2(1.0, 14.0)
+	b.from[2] = Vector2(0.0, 99.0)
+	b.want = {1: 12.0 if strong else 4.0, 4: 14.0 if slow else (6.0 if strong else 0.35), # The mouse needs a moment, and so do the roots: for people who aren't going anywhere.
+		2: 0.0, 5: (3.0 if slow else 0.3) if b.far > 3.0 else 0.0}
+	if (b.doing(1) or b.doing(4)) and b.far > 5.5: # Wound up further, he flies further.
+		b.hold = Intent.SPECIAL if b.doing(1) else Intent.POWER
+	b.want[3] = 4.0 if Bot.life(f) < 0.5 else 0.35 # It heals him up to half.
+	if strong:
+		b.keep = Vector2(1.0, 4.5)
+		b.want[2] = 8.0 if b.far > 8.0 else 0.0
+		b.anywhere = [2]
+	elif kick or mouse:
+		b.keep = Vector2(4.5, 8.0)
+		b.want[2] = 3.0 if b.far > 11.0 and b.far < 24.0 else 0.0
+	else:
+		b.keep = Vector2(5.5, 9.0)
+		b.want[2] = 6.0 if b.near < 4.0 else 0.0
+		if b.near < 5.0:
+			b.go = b.away()
+
+
+## His dash is a dodge that goes twelve metres.
+func answer(f: Fighter, b: Bot, v: Fighter, slot: int) -> int:
+	if slot > 0 and b.can(2) and f.dodge_wait > 0.0 and v.global_position.distance_to(f.global_position) < 6.0 and b.away() != Vector3.ZERO:
+		b.go = b.away()
+		return Intent.TRICK
+	return 0

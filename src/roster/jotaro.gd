@@ -572,3 +572,77 @@ func tick(f: Fighter, dt: float) -> void:
 	if f.mem.has("stop") and f.arena.clock >= f.mem.stop:
 		f.mem.erase("stop")
 		f.mem.erase("swell")
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Guerilla warfare: he keeps the length of his own punch away, pokes and pulls from there, goes in with the rush, and is gone again.
+func habits(f: Fighter, b: Bot) -> void:
+	if f.mem.has("stop"):
+		_while_it_stands(f, b)
+		return
+	var now := f.arena.clock
+	if b.doing(1):
+		b.memo.out_till = now + 1.8
+	var out := now < float(b.memo.get("out_till", 0.0))
+	b.keep = Vector2(6.5, 9.0) if out else Vector2(4.2, 5.8)
+	b.from[0] = Vector2(0.0, 6.6) # The step he takes with it is part of its reach.
+	b.from[1] = Vector2(1.5, 7.5)
+	b.want[1] = 0.0 if out or b.goal.untouchable() else (6.0 if b.busy(b.goal) else 1.5) # Best on somebody he has just pulled in.
+	b.from[4] = Vector2(4.5, 12.5)
+	b.want[4] = 3.0
+	var marked := Mark.of(f)
+	b.want[2] = 0.3 if b.goal in marked else 1.5
+	b.from[2] = Vector2(3.0, 16.0)
+	# Without a mark it only takes him six metres further on.
+	b.want[5] = 0.0
+	for v in marked:
+		if v.global_position.distance_to(f.global_position) > 4.0 and not b.doing(1):
+			b.want[5] = 2.0
+			b.anywhere = [5]
+	b.want[3] = 1.0 if b.around(12.0) > 0 else 0.0
+	b.from[3] = Vector2(0.0, 14.0)
+
+
+## The World: only fists. Whoever has had enough to be finished when time goes on is done, and the next one is due.
+func _while_it_stands(f: Fighter, b: Bot) -> void:
+	b.keep = Vector2(0.0, 3.4)
+	b.want = {1: 1.5, 2: 0.0, 4: 0.0, 5: 0.0}
+	b.from[0] = Vector2(0.0, 6.6)
+	b.from[1] = Vector2(0.0, 10.0)
+	var left: float = f.mem.stop - f.arena.clock
+	if left < 1.5: # Too late to start one of those.
+		b.want[1] = 0.0
+	if f.cast and f.cast.t < f.cast.move.cancel: # First what he is doing.
+		return
+	if b.memo.get("stood", 0.0) == f.mem.stop and not _had_enough(f, b.goal):
+		return
+	var next: Fighter = null
+	var score := INF
+	for v in f.arena.enemies(f):
+		var far := v.global_position.distance_to(f.global_position)
+		if v.untouchable() or _had_enough(f, v) or far > speed * left:
+			continue
+		var s := far + (v.health - _waiting(f, v)) * 0.25
+		if s < score:
+			score = s
+			next = v
+	b.memo.stood = f.mem.stop
+	b.turn_to(next)
+	b.stick()
+
+
+## The damage that lands on them when time goes on.
+static func _waiting(f: Fighter, v: Fighter) -> float:
+	return float(f.arena._kept.get(v.seat, {}).get("d", 0.0)) * v.stat("taken")
+
+
+static func _had_enough(f: Fighter, v: Fighter) -> bool:
+	var got := _waiting(f, v)
+	return got >= v.health + 2.0 or got >= 45.0
+
+
+func fancies(f: Fighter, v: Fighter) -> float:
+	if f.mem.has("stop"): # Those he can finish.
+		return -30.0 if _had_enough(f, v) else (1.0 - Bot.life(v)) * 14.0
+	return 4.0 if v in Mark.of(f) else 0.0

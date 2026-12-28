@@ -267,6 +267,17 @@ func bot_holds(f: Fighter) -> int:
 	return Intent.JUMP if f.has_buff("Mist") and f.global_position.y < float(f.mem.get("ground", f.global_position.y)) + 1.5 else 0
 
 
+## Mountains from afar, fire and chains up close. Mist takes her across the room, or away when it gets too much.
+func habits(f: Fighter, b: Bot) -> void:
+	var hurt := Bot.life(f) < 0.3
+	var giant := f.has_buff("Missing Power")
+	b.want = {1: 1.8 if b.far > 6.0 else 0.2, 2: 0.0 if giant else (3.0 if hurt and b.near < 5.0 else (1.2 if b.far > 7.0 else 0.0)), 4: 1.6, 5: 1.5}
+	b.from[2] = Vector2(0.0, 20.0)
+	b.from[3] = Vector2(0.0, 7.0)
+	if hurt and f.has_buff("Mist"):
+		b.go = b.away()
+
+
 ## Her outline in the skirt, [height, radius]: chains lie on it instead of hanging through it.
 const SHELL: PackedVector2Array = [Vector2(0.26, 0.36), Vector2(0.55, 0.27), Vector2(0.72, 0.19), Vector2(0.84, 0.105), Vector2(1.05, 0.1)]
 

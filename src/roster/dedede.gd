@@ -156,3 +156,14 @@ func dress(f: Fighter, body: Body) -> void:
 		slit.position = Vector3((i - 2) * 0.11, 0.02, 0.05)
 		mask.add_child(slit)
 	tuck_away(f, "mask", body.attach(mask, "DEF-head", "blade", Vector3(0, 0.22, 0.52)))
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Slow, so he throws while they are far and breathes them in when they are close enough; the jet hammer swings when it is hot.
+func habits(f: Fighter, b: Bot) -> void:
+	b.want = {1: 1.8 if b.far > 6.0 else 0.3, 2: 1.5, 4: 1.5 if b.busy(b.goal) or b.around(5.0) > 1 else 0.7, 5: 1.2}
+	b.from[2] = Vector2(2.0, 6.5)
+	b.from[3] = Vector2(0.0, 3.6)
+	if b.doing(5) and b.sight and f.cast.charge < (0.45 if b.far < 3.0 else 0.95):
+		b.hold = Intent.GADGET

@@ -153,6 +153,22 @@ func bot_holds(_f: Fighter) -> int:
 	return 0
 
 
+## How a computer player should play them: every tick, as long as it has a goal. Fills in keep, want, from, anywhere, go, look, hold and tilt of
+## the bot (see bot.gd), which also knows a few things worth asking: far, near, sight, life(), around(), busy(), away().
+func habits(_f: Fighter, _b: Bot) -> void:
+	pass
+
+
+## How much rather than others a computer player goes for this one, in metres.
+func fancies(_f: Fighter, _v: Fighter) -> float:
+	return 0.0
+
+
+## A computer player has seen an attack of v's coming (slot: which one, -1: something flying at it). The buttons it answers with; 0: it dodges.
+func answer(_f: Fighter, _b: Bot, _v: Fighter, _slot: int) -> int:
+	return 0
+
+
 func max_health() -> float:
 	return [85.0, 100.0, 125.0][weight]
 

@@ -46,6 +46,27 @@ var _way := Vector3.ZERO ## Where to dodge to.
 var _shaft := false ## Its way leads up or down a ladder right here.
 var _down := false
 
+# What the fighter it plays likes right now. FighterDef.habits() fills these in anew every tick; left alone, the bot plays as it always did.
+var keep := Vector2.ZERO ## Metres it wants to be from its goal, least and most. Zero: as close as the basic attack needs.
+var want := {} ## slot -> how much rather than usual: 0 not now, 1 as usual, more: sooner, and before the others.
+var from := {} ## slot -> Vector2(least, most) metres to use it from, in place of the move's own reach.
+var anywhere: Array[int] = [] ## Slots that need nobody in sight or in reach.
+var go := Vector3.ZERO ## Walks this way, whatever it was going to do.
+var look := Vector3.INF ## Aims at this point in place of its goal.
+var hold := 0 ## Buttons to hold down as well (Intent bits).
+var tilt := 0.55 ## How far up and down it looks, in radians.
+var guard := false ## It has something better than a dodge ready (see FighterDef.answer).
+# What it knows, for habits to go by.
+var memo := {} ## Free for habits. Empty again after a knockout.
+var dt := 0.0
+var to := Vector3.ZERO ## To the goal.
+var far := 99.0 ## How far that is over the floor.
+var sight := false ## No wall between them.
+var near := 99.0 ## How far away the closest enemy is.
+var nearest: Fighter
+var _flee := Vector3.ZERO
+var _flee_t := 0.0
+
 
 func _init(f_: Fighter, level_: int) -> void:
 	f = f_
@@ -53,7 +74,8 @@ func _init(f_: Fighter, level_: int) -> void:
 	brain = BRAINS[level]
 
 
-func think(dt: float) -> void:
+func think(dt_: float) -> void:
+	dt = dt_
 	var it := f.intent
 	if level == Game.VEGETABLE:
 		it.move = Vector3.ZERO
@@ -71,14 +93,17 @@ func think(dt: float) -> void:
 		_side = -1.0 if randf() < 0.5 else 1.0
 		goal = _choose_goal()
 		_off = Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * float(brain.off)
-	var to := Vector3.ZERO
+	to = Vector3.ZERO
 	var dest := f.global_position
 	var walk := float(brain.get("walk", 1.0))
 	var now := 0
-	var sight := false
+	sight = false
 	if goal:
 		to = goal.center() - f.center()
 		sight = not a.wall_between(f.center(), goal.center())
+		dest = goal.global_position
+	_consider()
+	if goal: # It may have changed its mind (see turn_to).
 		dest = goal.global_position
 	_sated -= dt
 	if a.drink.is_empty():
@@ -95,31 +120,45 @@ func think(dt: float) -> void:
 		if _thirst > 0.0:
 			dest = there
 			sight = sight and to.length() < 5.0
+	var at_spot := false
 	if Game.rules.mode == Game.Mode.KING and not a.map.king_spots.is_empty() and to.length() > 6.0:
 		dest = a.map.king_spots[a.king_spot]
+		at_spot = true
 	var move := _walk_to(dest, dt)
 	if goal and sight and dest == goal.global_position:
 		var m := f.def.pick(f, 0, 0)
 		var likes: float = clampf(m.reach * 0.75, 1.4, 13.0) if m else 2.0
-		var far := Vector2(to.x, to.z).length()
 		var ahead := Vector3(to.x, 0, to.z).normalized()
-		if far < likes * 1.1 and absf(to.y) < 2.5:
+		if keep != Vector2.ZERO:
+			if far < keep.x:
+				move = away()
+			elif far < keep.y and absf(to.y) < 6.0:
+				move = ahead.cross(Vector3.UP) * _side * 0.8
+				if move != Vector3.ZERO and not floor_at(move.normalized() * 2.0): # Round the other way.
+					_side = -_side
+		elif far < likes * 1.1 and absf(to.y) < 2.5:
 			move = ahead.cross(Vector3.UP) * _side * 0.8
 			if likes > 5.0 and far < likes * 0.5:
 				move -= ahead
 			elif likes <= 5.0:
 				move = move * 0.4 + ahead * 0.6
-		now = _pick_buttons(to.length(), dt)
+		now = _pick_buttons(to.length())
 		if brain.has("up") and to.y > 1.8 and far < 5.0 and _press <= 0.0:
 			now |= Intent.JUMP
 			_press = 0.35
-	if goal and (sight or to.length() < 12.0):
+	elif goal and (not anywhere.is_empty() or sight):
+		now = _pick_buttons(to.length() if sight else INF)
+	if go != Vector3.ZERO and _thirst <= 0.0 and not at_spot:
+		move = go
+	if look != Vector3.INF:
+		it.look_toward(look - (f.global_position + Vector3.UP * f.def.height * 0.95), 1.0 - exp(-dt * float(brain.turn)))
+	elif goal and (sight or to.length() < 12.0):
 		var smear := Vector3(sin(a.clock * 5.0), 0.0, cos(a.clock * 4.0)) * (2.2 if f.has_buff("ghosting") else 0.0) # They can't see straight either.
 		var lead := goal.velocity * clampf(to.length() / 45.0, 0.0, 0.4) if sight else Vector3.ZERO
 		it.look_toward(goal.center() + lead + smear + _off * clampf(to.length() / 10.0, 0.2, 1.0) - (f.global_position + Vector3.UP * f.def.height * 0.95), 1.0 - exp(-dt * float(brain.turn)))
 	elif move.length() > 0.1:
 		it.look_toward(move, 1.0 - exp(-dt * 6.0))
-	now |= _defend(dt)
+	now |= _defend()
 	if not f.ladder.is_empty(): # Both hands full, until it is at the other end.
 		it.move = f.ladder.into * (-1.0 if _down else 1.0)
 		it.set_buttons(0)
@@ -139,11 +178,134 @@ func think(dt: float) -> void:
 		if f.velocity.y < -3.0 and _press <= 0.0:
 			now |= Intent.JUMP | Intent.DODGE
 			_press = 0.25
-	it.pitch = clampf(it.pitch, -0.55, 0.5)
+	it.pitch = clampf(it.pitch, -tilt, maxf(tilt - 0.05, 0.5))
 	it.move = move.limit_length(walk)
 	if now & Intent.DODGE and _way != Vector3.ZERO:
 		it.move = _way
-	it.set_buttons(now | f.def.bot_holds(f))
+	it.set_buttons(now | hold | f.def.bot_holds(f))
+
+
+## Works out what habits go by, and asks for them. Beginners have none.
+func _consider() -> void:
+	keep = Vector2.ZERO
+	want = {}
+	from = {}
+	anywhere = []
+	go = Vector3.ZERO
+	look = Vector3.INF
+	hold = 0
+	tilt = 0.55
+	guard = false
+	far = Vector2(to.x, to.z).length() if goal else 99.0
+	near = 99.0
+	nearest = null
+	for v in f.arena.enemies(f):
+		var d := v.global_position.distance_to(f.global_position)
+		if d < near and not v.flag("unseen"):
+			near = d
+			nearest = v
+	if f.safe > 0.0 and memo.get("fell", -1) != f.arena.falls[f.seat]:
+		memo = {"fell": f.arena.falls[f.seat]}
+	if goal and not brain.has("slow"):
+		f.def.habits(f, self)
+
+
+# --- For habits ------------------------------------------------------------------------------------------------------
+
+## Somebody else, now.
+func turn_to(v: Fighter) -> void:
+	if v == null or v == goal:
+		return
+	goal = v
+	_plan = randf_range(0.8, 1.8)
+	to = goal.center() - f.center()
+	far = Vector2(to.x, to.z).length()
+	sight = not f.arena.wall_between(f.center(), goal.center())
+
+
+## Nobody else for a moment: a big move is on its way to this one.
+func stick() -> void:
+	_plan = maxf(_plan, 0.5)
+
+
+## How much health somebody has left, 0-1.
+static func life(v: Fighter) -> float:
+	return v.health / v.def.max_health()
+
+
+## How many enemies are this close.
+func around(r: float) -> int:
+	return f.arena.enemies(f).filter(func(v: Fighter) -> bool: return v.global_position.distance_to(f.global_position) < r).size()
+
+
+## Whether somebody looks this way.
+func faces(v: Fighter) -> bool:
+	return Intent.dir_of(v.intent.yaw, 0.0).dot(((f.global_position - v.global_position) * Vector3(1, 0, 1)).normalized()) > 0.75
+
+
+## Whether somebody would rather be further away: they shoot, or they are running.
+func shy(v: Fighter) -> bool:
+	var way := ((v.global_position - f.global_position) * Vector3(1, 0, 1)).normalized()
+	return not v.def.melee() or v.velocity.dot(way) > 4.0
+
+
+## Too busy to get out of the way: in the middle of a big move, thrown, stunned or held.
+func busy(v: Fighter) -> bool:
+	return v.state != Fighter.S.FREE or v.stun > 0.15 or v.flag("root") or (v.cast != null and v.cast.move.heavy(v.cast.slot))
+
+
+## True this often a second, on average.
+func chance(a_second: float) -> bool:
+	return randf() < a_second * dt
+
+
+func can(slot: int) -> bool:
+	return f.can_use(slot)
+
+
+## The seconds until a button is ready again.
+func wait_for(slot: int) -> float:
+	return f.cooldowns[slot]
+
+
+## Whether this is the move it is in.
+func doing(slot: int) -> bool:
+	return f.cast != null and f.cast.slot == slot
+
+
+## Whether there is something to stand on over there (metres from here), not too far down.
+func floor_at(off: Vector3, down := 7.0) -> bool:
+	var at := f.global_position + off + Vector3.UP * 0.6
+	return not f.arena.ray(at, at + Vector3.DOWN * down).is_empty()
+
+
+## The way out: away from everybody close, not into a wall and not over an edge.
+func away() -> Vector3:
+	_flee_t -= dt
+	if _flee_t > 0.0:
+		return _flee
+	_flee_t = randf_range(0.2, 0.35)
+	var out := Vector3.ZERO
+	for v in f.arena.enemies(f):
+		var d := (f.global_position - v.global_position) * Vector3(1, 0, 1)
+		if d.length() < 18.0:
+			out += d.normalized() / maxf(d.length(), 1.0) * (2.0 if v == goal else 1.0)
+	out = out.normalized() if out.length() > 0.001 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
+	var best := -INF
+	for i in 12:
+		var way := out.rotated(Vector3.UP, TAU * i / 12.0)
+		var score := way.dot(out) + way.dot(_flee) * 0.35 + randf() * 0.1 # Sticks to where it is going.
+		var wall := f.arena.ray(f.center(), f.center() + way * 5.0)
+		if not wall.is_empty():
+			score -= 1.6 * (1.0 - f.center().distance_to(wall.position) / 6.0)
+		if not floor_at(way * 2.0) or not floor_at(way * 4.0):
+			score -= 3.0
+		if score > best:
+			best = score
+			_flee = way
+	if best < -2.0:
+		_flee = Vector3.ZERO
+	return _flee
 
 
 func _choose_goal() -> Fighter:
@@ -157,13 +319,15 @@ func _choose_goal() -> Fighter:
 			s -= 5.0
 		if Game.seats[v.seat].kind == Game.Kind.HUMAN:
 			s -= float(brain.get("hunt", 0.0))
+		if not brain.has("slow"):
+			s -= f.def.fancies(f, v)
 		if s < score:
 			score = s
 			best = v
 	return best
 
 
-func _pick_buttons(far: float, _dt: float) -> int:
+func _pick_buttons(gap: float) -> int:
 	var now := 0
 	if _react > 0.0:
 		if brain.has("slow"):
@@ -174,13 +338,22 @@ func _pick_buttons(far: float, _dt: float) -> int:
 	_buttons = 0
 	var extra := [1, 2, 4, 5]
 	extra.shuffle()
+	if not want.is_empty():
+		var keen := {}
+		for slot: int in extra:
+			keen[slot] = float(want.get(slot, 1.0)) * randf_range(0.7, 1.3)
+		extra.sort_custom(func(x: int, y: int) -> bool: return keen[x] > keen[y])
 	for slot: int in [3] + extra + [0]:
 		if not f.can_use(slot):
 			continue
-		var m := f.def.pick(f, slot, 0)
-		if far > m.reach + m.lunge + 0.6 or far < m.reach_min:
+		var much := float(want.get(slot, 1.0))
+		if much <= 0.0:
 			continue
-		if slot > 0 and randf() > float(brain.ult if slot == 3 else brain.skill):
+		var m := f.def.pick(f, slot, 0)
+		var band: Vector2 = from.get(slot, Vector2(m.reach_min, m.reach + m.lunge + 0.6))
+		if (gap > band.y or gap < band.x) and not slot in anywhere:
+			continue
+		if slot > 0 and randf() < pow(1.0 - float(brain.ult if slot == 3 else brain.skill), much):
 			continue
 		now = Intent.SLOTS[slot]
 		break
@@ -189,21 +362,26 @@ func _pick_buttons(far: float, _dt: float) -> int:
 
 
 ## Dodges what it can see coming, sometimes.
-func _defend(_dt: float) -> int:
+func _defend() -> int:
 	_way = Vector3.ZERO
 	if f.state == Fighter.S.LAUNCHED:
 		if _threat > 0.0:
 			return 0
 		_threat = 0.15
 		return Intent.JUMP if randf() < (1.0 if brain.has("up") else 0.4) else 0
-	if _threat > 0.0 or f.dodge_wait > 0.0:
+	if _threat > 0.0 or (f.dodge_wait > 0.0 and not guard):
+		return 0
+	if f.flag("limp") or f.flag("stopped"):
 		return 0
 	for v in f.arena.enemies(f):
-		if v.cast and v.cast.t < 0.16 and v.global_position.distance_to(f.global_position) < v.cast.move.reach + 1.5:
+		if v.cast and v.cast.t < 0.16 and not v.flag("stopped") and v.global_position.distance_to(f.global_position) < v.cast.move.reach + 1.5:
 			var odds: float = brain.dodge if v.cast.slot > 0 else brain.get("read", 0.0)
 			if odds > 0.0 or v.cast.slot > 0:
 				_threat = brain.again
 				if randf() < odds:
+					var other := f.def.answer(f, self, v, v.cast.slot)
+					if other != 0:
+						return other
 					return _dodge_from(f.global_position - v.global_position)
 	var see: float = brain.get("shots", 0.0)
 	if see > 0.0:
@@ -217,6 +395,9 @@ func _defend(_dt: float) -> int:
 			if (gap - s.velocity * gap.dot(s.velocity) / (fast * fast)).length() < float(s.o.get("radius", 0.3)) + 1.2:
 				_threat = brain.again
 				if randf() < see:
+					var other := f.def.answer(f, self, s.owner_f, -1)
+					if other != 0:
+						return other
 					return _dodge_from(s.velocity)
 	return 0
 

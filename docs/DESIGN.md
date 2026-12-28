@@ -71,7 +71,7 @@ No two fighters share a rhythm. A new fighter gets one that isn't in this list y
 
 ## Modes
 Brawl (most knockouts), Teams, Last Call (3 lives, last one standing), King of the Bar (hold the moving spotlight).
-Any seat can be a person, a bot with a chosen fighter, or a bot with a random one. Bots, easiest first: Vegetable (does nothing at all), Straight Edge (hard to lose to), Sober (easy), Tipsy (medium, the usual one), Drunk (hard), Slammed, Blackout, Liver Cirrhosis (meant to be unfair). Sober and Tipsy play by the same numbers as people; Straight Edge hits weakly, and from Drunk on they hit harder and take less, more so at each step. All in `Bot.BRAINS`.
+Any seat can be a person, a bot with a chosen fighter, or a bot with a random one. Bots, easiest first: Vegetable (does nothing at all), Straight Edge (hard to lose to), Sober (easy), Tipsy (medium, the usual one), Drunk (hard), Slammed, Blackout, Liver Cirrhosis (meant to be unfair). Sober and Tipsy play by the same numbers as people; Straight Edge hits weakly, and from Drunk on they hit harder and take less, more so at each step. All in `Bot.BRAINS`. From Sober on they play each fighter the way the owner wants them played (2026-12-28): Jotaro keeps the length of his punch away, goes in with Ora Rush and out again, and uses Time Skip only on somebody marked; shooters keep their distance; Frank swaps all the time and mostly fights as Pink Guy; and so on, in `habits()` of each fighter. The PKer has none, on purpose.
 
 ## Look
 **Stylised realism, lit like a film.** (Owner, 2026-12-25: no comic look; the same kind of aesthetic as the last game, but it must

@@ -215,3 +215,17 @@ static func _in_mouth(c: Cast, v: Fighter, x: float) -> void:
 
 func dress(f: Fighter, body: Body) -> void:
 	f.set_meta("mic", body.attach(Props.microphone(), "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO, 1.5))
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## He isn't fast, so he isn't seen: out go the lights or into the vent he goes, and then he is right behind somebody.
+func habits(f: Fighter, b: Bot) -> void:
+	var dark := f.flag("unseen")
+	b.want = {4: 2.0 if b.far > 4.0 and b.far < 16.0 else 0.0, 2: 1.5, 1: 1.2 if b.far > 7.0 and not dark else 0.0, 5: 2.5}
+	b.from[4] = Vector2(4.0, 16.0)
+	b.from[2] = Vector2(4.5, 14.0)
+	if f.ult >= 100.0: # The bite only works nose to nose.
+		b.keep = Vector2(0.0, 0.9)
+		b.want[3] = 8.0
+		b.from[3] = Vector2(0.0, 1.9)

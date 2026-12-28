@@ -316,3 +316,41 @@ func dress(f: Fighter, body: Body) -> void:
 	tuck_away(f, "bore_gun", bore.piece)
 	f.set_meta("pistol", Pistol.arm(f, body, "parasonic_d2", Vector3(0, 0.071, 0.514), {"free_left": [1, 2, 3, 4, 5], "loose": [_CRASH, _SPIT, _YANK, _REEL, _FLING]}))
 	f.set_meta("pistol_gun", f.get_meta("pistol").piece)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Room to shoot. Somebody too close gets the jet in the face, or he leaves by the hook; it only pulls people in when they are nearly done.
+func habits(f: Fighter, b: Bot) -> void:
+	b.keep = Vector2(10.0, 16.0)
+	if b.near < 7.5:
+		b.go = b.away()
+	b.want = {1: 0.0, 2: 6.0 if b.near < 3.0 else 0.0, 4: 1.5 if b.busy(b.goal) else 0.8, 5: 1.2}
+	b.from[2] = Vector2(0.0, 4.0)
+	b.from[3] = Vector2(0.0, 12.5)
+	if b.memo.has("out"):
+		_leave(f, b)
+	elif b.near < 4.5 and b.can(1) and b.chance(2.5):
+		var way := b.away()
+		var end := f.arena.ray(f.center(), f.center() + way * 26.0 + Vector3.UP * 7.0)
+		if not end.is_empty() and f.center().distance_to(end.position) > 9.0 and b.floor_at(way * 8.0) and b.floor_at((end.position - f.global_position) * Vector3(0.85, 0, 0.85), 20.0):
+			b.memo.out = end.position
+			b.memo.out_till = f.arena.clock + 1.6
+	elif b.far > 6.0 and Bot.life(b.goal) < 0.3:
+		b.want[1] = 1.0
+
+
+## Looks where the hook should go, throws it, and hangs on.
+func _leave(f: Fighter, b: Bot) -> void:
+	var there: Vector3 = b.memo.out
+	if f.arena.clock > float(b.memo.out_till) or f.center().distance_to(there) < 4.0:
+		b.memo.erase("out")
+		return
+	b.look = there
+	b.go = ((there - f.global_position) * Vector3(1, 0, 1)).normalized()
+	b.tilt = 1.0
+	if b.doing(1):
+		b.hold = Intent.SPECIAL
+	elif f.aim().angle_to(there - f.center()) < 0.15:
+		b.want[1] = 60.0
+		b.anywhere = [1]

@@ -271,3 +271,15 @@ func dress(f: Fighter, body: Body) -> void:
 	var swing := TwoHander.swing(f, body, head, 3, HAMMER_PATH)
 	swing.gap = 0.42
 	tuck_away(f, "hammer", head)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Holds the middle distance with the rifle. The sword is for whoever comes close or is nearly down, the dome for when he is the one being shot at.
+func habits(f: Fighter, b: Bot) -> void:
+	b.keep = Vector2(8.0, 14.0)
+	if f.ult >= 100.0:
+		b.keep = Vector2(0.0, 4.5) # The hammer has to get there.
+	b.want = {1: 3.0 if b.far < 5.0 or Bot.life(b.goal) < 0.35 else 0.0, 4: 2.0 if b.busy(b.goal) else (0.6 if b.far > 9.0 else 0.0), 5: 1.3}
+	b.want[2] = 2.0 if b.near > 3.5 and (Bot.life(f) < 0.5 or not b.goal.def.melee()) else 0.0
+	b.from[2] = Vector2(3.5, 20.0)

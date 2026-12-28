@@ -475,3 +475,81 @@ func _burst(f: Fighter, at: Vector3) -> void:
 			var far := v.center().distance_to(mid)
 			if far < 9.0 and not v.untouchable() and not f.arena.wall_between(mid, v.center()):
 				f.arena.report_hit(f, v, {"dmg": lerpf(38.0, 16.0, far / 9.0) / f.stat("damage"), "knock": 26.0 / f.stat("knock"), "lift": 0.6, "melee": false, "sound": "punch_heavy"}, v.center() - mid)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## His belly is his guard, crisps are for people who run away and don't need the health, and he only goes limp where there is something to bounce
+## off, or under a blow too big for the belly. With his heart giving out he runs at people until it does.
+func habits(f: Fighter, b: Bot) -> void:
+	if f.mem.has("heart"):
+		if b.nearest and b.near < b.far - 2.0:
+			b.turn_to(b.nearest)
+		b.keep = Vector2(0.0, 0.7)
+		b.want = {1: 0.0, 2: 0.0, 4: 0.0, 5: 4.0}
+		b.from[5] = Vector2(5.0, 13.0)
+		return
+	if f.flag("limp"):
+		_limp_on(f, b)
+		return
+	var runs := b.shy(b.goal) and b.far > 5.5
+	b.want[1] = 2.0 if runs and Bot.life(b.goal) > 0.6 else 0.0
+	b.from[5] = Vector2(4.0, 11.5)
+	b.want[5] = 1.5
+	b.guard = b.can(2) or b.can(4)
+	# The belly comes out just before they hit it.
+	var now := f.arena.clock
+	for v in f.arena.enemies(f):
+		var gap := v.global_position.distance_to(f.global_position)
+		if gap < 3.8 and v.def.melee() and b.faces(v) and v.state == Fighter.S.FREE and (v.cast == null or v.cast.t < 0.3) and b.chance(4.0):
+			b.memo.belly = now + 0.25
+	b.want[2] = 12.0 if now < float(b.memo.get("belly", 0.0)) else 0.0
+	b.from[2] = Vector2(0.0, 99.0)
+	b.want[4] = 2.5 if b.far < 7.0 and f.is_on_floor() and _bouncy(f) else 0.0
+
+
+## Enough walls close by to be thrown from one to the next, and no way out in between.
+static func _bouncy(f: Fighter) -> bool:
+	var walls := 0
+	for i in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
+		var from := f.center()
+		if not f.arena.ray(from, from + way * 10.0).is_empty():
+			walls += 1
+		elif not _ground(f, way * 7.0) or not _ground(f, way * 14.0):
+			return false
+	if not f.arena.ray(f.center(), f.center() + Vector3.UP * 9.0).is_empty():
+		walls += 1
+	return walls >= 3
+
+
+## Steers at people, and gets up before he goes over an edge, when nothing happens any more, or when the blow he did it for is over.
+func _limp_on(f: Fighter, b: Bot) -> void:
+	b.go = (b.to * Vector3(1, 0, 1)).normalized()
+	if f.cast == null or f.cast.t < 0.4:
+		return
+	var flat := f.velocity * Vector3(1, 0, 1)
+	var over := false
+	for secs: float in [0.0, 0.35, 0.7]:
+		var off := flat * secs
+		if not f.arena.ray(f.center(), f.center() + off).is_empty():
+			break
+		if not _ground(f, off):
+			over = true
+			b.go = -flat.normalized()
+	var ducked := f.arena.clock < float(b.memo.get("ducked", 0.0)) + 9.0
+	var idle := int(f.mem.get("struck", 0)) == 0 and f.cast.t > 2.2
+	if over or idle or float(f.mem.get("rest", 0.0)) > 0.25 or (ducked and f.cast.t > 1.2):
+		b.memo.erase("ducked")
+		b.hold = Intent.JUMP if Engine.get_physics_frames() % 4 < 2 else 0
+
+
+func answer(f: Fighter, b: Bot, v: Fighter, slot: int) -> int:
+	if f.mem.has("heart"):
+		return 0
+	var close := v.global_position.distance_to(f.global_position)
+	if slot == 3 or (slot > 0 and not b.can(2) and v.cast.move.heavy(slot) and close < 6.0 and randf() < 0.4):
+		if b.can(4):
+			b.memo.ducked = f.arena.clock
+			return Intent.POWER
+	return Intent.TRICK if b.can(2) and (slot < 0 or close < 7.0) else 0

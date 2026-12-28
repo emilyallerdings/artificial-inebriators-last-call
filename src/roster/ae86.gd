@@ -144,3 +144,14 @@ func dress(f: Fighter, body: Body) -> void:
 	king.rotation.y = PI # Inside the car, whose front is the other way.
 	king.position = Vector3(-0.16, 0.38, -0.3)
 	tuck_away(f, "asgore", king)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Gas, then through them, then round them, and out the other side.
+func habits(f: Fighter, b: Bot) -> void:
+	var gas := f.has_buff(GAS)
+	b.want = {5: 3.0 if b.sight and not gas else 0.0, 1: 3.0 if gas else 1.2, 2: 2.0, 4: 1.0 if b.far > 7.0 else 0.0}
+	b.from[5] = Vector2(5.0, 18.0)
+	b.from[1] = Vector2(3.5, 10.5)
+	b.want[3] = 2.0 if b.far > 5.0 and absf(b.to.y) < 1.5 else 0.0

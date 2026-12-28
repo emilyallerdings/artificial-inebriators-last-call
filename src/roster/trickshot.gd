@@ -160,3 +160,19 @@ static func _radio() -> Node3D:
 	var black := Kit.matte(Color("17191d"), 0.6)
 	return Kit2.group([Kit2.part(Kit.bar(Vector3(0.035, 0.065, 0.17), black).mesh, black), Kit2.part(Kit2.tube(0.007, 0.005, 0.16, 8), black, Vector3(0, 0.02, 0.16), Vector3(90, 0, 0)),
 		Kit2.part(Kit2.ball(0.008), Kit.glow(Color("ff3a2a"), 1.5), Vector3(0, -0.02, 0.09))])
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## A rifle wants room.
+func habits(f: Fighter, b: Bot) -> void:
+	b.keep = Vector2(11.0, 18.0)
+	if b.near < 8.0:
+		b.go = b.away()
+	b.want = {1: 1.6 if b.far < 9.0 else 0.8, 2: 1.0, 4: 2.0 if b.sight and not f.has_buff("Dew and Doritos") else 0.0, 5: 2.0 if b.around(16.0) > 1 or b.busy(b.goal) else 0.8}
+	b.from[4] = Vector2(0.0, 22.0)
+	b.want[3] = 0.0 if b.far < 6.0 else (4.0 if b.busy(b.goal) else 0.5) # Not on his own head.
+
+
+func fancies(_f: Fighter, v: Fighter) -> float:
+	return (1.0 - Bot.life(v)) * 4.0

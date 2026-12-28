@@ -481,3 +481,15 @@ func dress(f: Fighter, body: Body) -> void:
 	tuck_away(f, "keyboard", body.attach("keyboard", "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO, 2.3))
 	tuck_away(f, "tub", body.attach(_tub(), "DEF-hand.L", "blade", Vector3(0, 0.02, 0.04), Vector3(0, 0, 25), 1.0))
 	Rush.on(f)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Axes from a little way off, and always under the next one (see mem.lure). Whoever the headset brings gets the keyboard.
+func habits(f: Fighter, b: Bot) -> void:
+	b.keep = Vector2(4.5, 9.0)
+	b.want = {1: 6.0 if b.busy(b.goal) and b.far < 3.6 else 0.8, 2: 2.0 if b.sight and not f.has_buff("rush") else 0.0, 4: 0.8 if b.far > 7.0 else 0.0, 5: 1.6}
+	b.from[5] = Vector2(4.0, 12.0)
+	if f.has_buff("rush") or (b.busy(b.goal) and b.can(1)):
+		b.keep = Vector2(2.0, 6.0)
+	b.want[3] = 2.0 if b.around(20.0) > 1 or b.busy(b.goal) else 0.5

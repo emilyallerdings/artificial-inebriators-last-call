@@ -391,3 +391,17 @@ func on_hit(f: Fighter, victim: Fighter, tag: String) -> void:
 		var dir := victim.global_position - f.global_position
 		dir.y = 0.0
 		Chalk.smack(f.arena.fx, victim.center() - dir.normalized() * victim.radius() * 0.7, dir.normalized(), tag == "quake")
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## All he has to do is get there. The statue drops him on them, chalk stops what they shoot, the lariat is for more than one.
+func habits(f: Fighter, b: Bot) -> void:
+	b.want = {1: 2.0, 2: 2.0 if b.around(3.2) > 1 else 0.6, 4: 2.0 if b.far > 3.0 else 0.4, 5: 1.0}
+	b.from[4] = Vector2(2.5, 7.4)
+	b.want[3] = 3.0
+	b.guard = b.can(5)
+
+
+func answer(_f: Fighter, b: Bot, _v: Fighter, slot: int) -> int:
+	return Intent.GADGET if slot < 0 and b.can(5) else 0

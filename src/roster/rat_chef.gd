@@ -431,3 +431,26 @@ static func _along(way: PackedVector3Array, x: float) -> Vector3:
 	var k := clampf(x, 0.0, 1.0) * (way.size() - 1)
 	var i := mini(int(k), way.size() - 2)
 	return way[i].lerp(way[i + 1], k - i)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Oil first, then the match. From a few steps away: that is how long the flame is.
+func habits(f: Fighter, b: Bot) -> void:
+	var oily := b.goal.has_buff("oiled up")
+	for o: Node3D in Oil.of(f):
+		for p: Dictionary in o.patches:
+			oily = oily or (p.at as Vector3).distance_to(b.goal.global_position) < float(p.r) + 1.2
+	var fire := b.wait_for(1) < 0.5
+	b.want = {5: 3.0 if b.wait_for(1) < 2.0 and not oily else 0.4, 1: 0.5, 2: 1.0 if b.far > 4.0 else 0.4, 4: 1.2 if b.far > 4.0 else 0.0}
+	b.from[5] = Vector2(3.0, 18.0)
+	if oily and fire:
+		b.want[1] = 20.0
+		b.want[5] = 0.0
+		b.keep = Vector2(3.0, 5.8)
+	b.want[3] = 0.0 if b.far < 5.0 else (3.0 if b.busy(b.goal) else 0.6)
+
+
+## Oily people burn best.
+func fancies(_f: Fighter, v: Fighter) -> float:
+	return 5.0 if v.has_buff("oiled up") else 0.0

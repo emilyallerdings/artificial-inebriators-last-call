@@ -184,3 +184,16 @@ func _flicked_butts() -> Move:
 				"buff": ["burn", 0.8, {"color": Color("ff6a2a")}], "on_tick": func(s: Shot, _dt: float) -> void: s._look.scale = Vector3.ONE * clampf(0.25 + (1.0 - s.life) * 7.0, 0.25, 1.0)}) # Hand-sized at first.
 			c.fx().burst(from, {"count": 6, "dir": c.aim(), "spread": 30.0, "speed": 4.0, "color": Color("ff7a2e"), "size": 0.035, "life": 0.35})
 			c.sound("flick"))
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## One more cigarette, then a pounce, and smoke in their faces. She flicks the rest at people who keep away.
+func habits(f: Fighter, b: Bot) -> void:
+	var quick := f.has_buff("Nicotine Rush")
+	b.want = {5: 2.0 if b.sight and not quick else 0.0, 2: 2.0, 1: 1.6, 4: 1.5 if b.far > 7.0 else 0.0}
+	b.from[5] = Vector2(3.0, 14.0)
+	b.from[2] = Vector2(3.5, 9.5)
+	b.want[3] = 1.0 if b.near < 5.0 else 0.0
+	if f.has_buff("rush"): # The cloud goes where she goes.
+		b.keep = Vector2(0.0, 2.0)

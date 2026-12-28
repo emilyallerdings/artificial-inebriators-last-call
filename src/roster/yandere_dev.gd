@@ -90,7 +90,52 @@ func pick(f: Fighter, slot: int, step: int) -> Move:
 
 
 func bot_holds(f: Fighter) -> int:
-	return Intent.GADGET if f.cast and f.cast.slot == 5 else 0
+	return Intent.GADGET if f.cast and f.cast.slot == 5 and not (f.bot.near < 4.0 and f.cast._held > 0.6) else 0 # Rather half a cup than a fist in the face.
+
+
+## Thirsty he stays out of it: writes his code from far off, waits for the cup to fill, and drinks where nobody is. Only then does he go in.
+func habits(f: Fighter, b: Bot) -> void:
+	var free := f.has_buff("free")
+	var full := milk(f)
+	b.want = {2: 0.0, 4: 1.5, 1: 0.0, 5: 0.0}
+	if f.has_buff("milk") or free:
+		b.keep = Vector2(3.5, 8.0)
+		b.want[4] = 2.0
+		b.want[1] = 1.0
+		b.want[3] = 3.0
+		return
+	var bait := full < 60.0 and _safer(f, b) # Close enough for them to try something.
+	b.keep = Vector2(6.5, 11.0) if bait else Vector2(9.0, 14.0)
+	if b.near < (5.5 if bait else 8.0) or b.doing(5):
+		b.go = b.away()
+	b.want[1] = 0.8 if b.near < 7.0 and full < 45.0 else 0.0 # A puddle between him and them.
+	b.want[3] = 1.0 if full > 55.0 else 0.15 # The fuller, the bigger the flood.
+	if (full >= 80.0 or (full >= 60.0 and b.near > 10.0)) and b.near < 22.0:
+		b.want[5] = 20.0 if b.near > 7.0 else 0.0
+		b.anywhere = [5]
+	# Somebody caught up with him: back to where they aren't.
+	if b.near < 4.5 and b.chance(6.0 if b.nearest.cast and b.faces(b.nearest) else 1.0):
+		b.memo.back_till = f.arena.clock + 0.25
+	if f.arena.clock < float(b.memo.get("back_till", 0.0)) and _safer(f, b):
+		b.want[2] = 20.0
+		b.anywhere.append(2)
+
+
+## Whether where he stood three seconds ago is a better place than this one.
+func _safer(f: Fighter, b: Bot) -> bool:
+	var past: Array = f.mem.get("past", [])
+	if not b.can(2) or past.is_empty():
+		return false
+	var there: Vector3 = past[0][0]
+	for v in f.arena.enemies(f):
+		if v.global_position.distance_to(there) < minf(4.0, b.near + 1.5):
+			return false
+	return there.distance_to(f.global_position) > 3.0
+
+
+## Lets them swing at the broken build.
+func answer(f: Fighter, b: Bot, v: Fighter, _slot: int) -> int:
+	return Intent.TRICK if _safer(f, b) and v.global_position.distance_to(f.global_position) < 9.0 else 0
 
 
 func tick(f: Fighter, dt: float) -> void:

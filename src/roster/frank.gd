@@ -108,7 +108,48 @@ func ready(f: Fighter, slot: int) -> bool:
 
 ## Computer players play a song for a while.
 func bot_holds(f: Fighter) -> int:
-	return Intent.ATTACK if f.cast and f.cast.slot == 0 and who(f) == 2 and float(f.cast.data.get("played", 0.0)) < 2.2 else 0
+	return Intent.ATTACK if f.cast and f.cast.slot == 0 and who(f) == 2 and float(f.cast.data.get("played", 0.0)) < 1.5 else 0
+
+
+## The frog powers him up and plays them drowsy, and then somebody else does the hitting: Pink if they are anywhere near, Frank if they aren't.
+func habits(f: Fighter, b: Bot) -> void:
+	var now := f.arena.clock
+	if b.memo.get("was", -1) != who(f):
+		b.memo.was = who(f)
+		b.memo.since = now
+		b.memo.sung = false
+	var here: float = now - float(b.memo.since)
+	var strong: float = f.buffs.nyes.left if f.has_buff("nyes") else 0.0
+	var next := who(f)
+	b.want = {2: 0.0, 4: 0.0, 5: 0.0}
+	match who(f):
+		0:
+			b.keep = Vector2(8.0, 14.0)
+			b.want[1] = 1.5
+			if here > 2.5 and strong < 1.0 and b.near > 4.0:
+				next = 2
+			elif here > 1.0 and b.far < 8.0 and b.sight or here > 5.0 and b.far < 11.0:
+				next = 1
+		1:
+			b.want[1] = 3.0
+			b.from[1] = Vector2(0.0, 3.2)
+			if b.far > 9.5 and here > 1.5 and b.sight:
+				next = 0
+			elif strong < 0.3 and here > 5.0 and (b.near > 3.5 or here > 9.0):
+				next = 2
+		2:
+			b.keep = Vector2(4.0, 9.0)
+			b.from[0] = Vector2(0.0, 10.5)
+			b.want[1] = 30.0 if strong < 1.5 else 0.0
+			b.anywhere = [1]
+			if b.doing(0):
+				b.memo.sung = true
+			if strong > 1.5 and (b.memo.sung or here > 3.5 or not b.sight) or here > 5.0:
+				next = 1 if b.far < 9.0 or not b.sight else 0
+	if next != who(f):
+		var slot: int = [2, 5, 4][next]
+		b.want[slot] = 30.0
+		b.anywhere.append(slot)
 
 
 func tick(f: Fighter, dt: float) -> void:
@@ -157,7 +198,7 @@ func _become(f: Fighter, k: int) -> void:
 		f.cooldown_full[slot] = maxf(pick(f, slot, 0).cooldown, 0.01)
 	f._step = 0
 	f.mem.who = k
-	f.mem.stay = f.arena.clock + (randf_range(4.0, 8.0) if k < 2 else randf_range(2.6, 4.0))
+	f.mem.stay = f.arena.clock + 0.8
 	_show_who(f)
 	var fx := f.arena.fx
 	fx.smoke(f.center(), 0.9, Color(COLORS[k].lerp(Color.WHITE, 0.45), 0.55), 16, 0.6)

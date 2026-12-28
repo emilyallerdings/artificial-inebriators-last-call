@@ -189,3 +189,12 @@ func dress(f: Fighter, body: Body) -> void:
 	var car := Props.footmobile()
 	body.add_child(car)
 	tuck_away(f, "car", car)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Bowls from a distance. Who comes too close gets screamed at, and the club if they are still there; the car takes him in or out.
+func habits(f: Fighter, b: Bot) -> void:
+	b.keep = Vector2(6.0, 12.0)
+	b.want = {5: 4.0 if b.near < 4.0 else 0.0, 1: 2.0 if b.far < 4.0 else 0.3, 2: 1.0 if b.far > 5.0 else 0.0, 4: 1.3 if b.far > 4.0 else 0.0}
+	b.want[3] = 0.0 if b.far < 3.0 else (3.0 if b.busy(b.goal) else 0.7)

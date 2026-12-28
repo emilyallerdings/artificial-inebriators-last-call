@@ -263,3 +263,15 @@ func _laevateinn() -> Move:
 		c.f.get_meta("laevateinn").light(0.0, 1.0)
 		c.f.get_meta("laevateinn").scale = Vector3.ONE)
 	return m
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## In and out as bats. With little health left she lets the barrage and her sisters do it.
+func habits(f: Fighter, b: Bot) -> void:
+	var hurt := Bot.life(f) < 0.3
+	if hurt:
+		b.keep = Vector2(7.0, 12.0)
+	b.want = {1: 1.5 if b.far > 5.0 else 0.2, 2: 0.0 if hurt else 1.2, 4: 2.0 if b.sight else 0.0, 5: 2.0 if b.busy(b.goal) or hurt else 0.7}
+	b.from[2] = Vector2(4.5, 9.0)
+	b.want[3] = 1.0 if b.far < 4.5 else 0.0

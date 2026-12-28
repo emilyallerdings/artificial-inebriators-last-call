@@ -226,13 +226,72 @@ func bot_holds(f: Fighter) -> int:
 	var over := f.arena.ray(f.global_position + Vector3.UP * 0.3, f.global_position + Vector3.DOWN * 14.0).is_empty()
 	if over:
 		return Intent.JUMP if f.velocity.y < 1.0 or f.global_position.y < float(f.mem.get("ground", 0.0)) + 2.0 else 0
-	var now := f.arena.clock
-	if now > float(f.mem.get("hop_next", 0.0)):
-		f.mem.hop_next = now + randf_range(2.5, 6.0)
-		f.mem.hop_till = now + randf_range(0.5, 1.3)
-		if f.is_on_floor():
-			f._buffer[Intent.JUMP] = 0.1
-	return Intent.JUMP if now < float(f.mem.get("hop_till", 0.0)) and heat < 0.65 else 0
+	var up := float(f.bot.memo.get("up", 0.0))
+	return Intent.JUMP if up > 0.0 and f.global_position.y < float(f.mem.get("ground", f.global_position.y)) + up and heat < 0.92 else 0
+
+
+## Up in the air as long as the jets allow, burning whoever is below. The reactor goes in before he does, and the big one waits until somebody
+## stands right in its way.
+func habits(f: Fighter, b: Bot) -> void:
+	var heat: float = f.mem.get("heat", 0.0)
+	var jets: bool = f.cooldowns[2] <= 0.0
+	var fent := f.has_buff("fent")
+	var beam := b.doing(5)
+	var ready_beam := b.wait_for(5) < 0.6
+	b.tilt = 1.35
+	b.want = {3: 0.0, 1: 2.0}
+	# Up: to burn them from there, and now and then only to come down somewhere else.
+	if float(b.memo.get("up", 0.0)) > 0.0:
+		if not beam and (heat > 0.85 or f.arena.clock > float(b.memo.get("up_till", 0.0))) or not jets or (beam and heat > 0.92):
+			b.memo.up = 0.0
+	elif jets and heat < 0.25 and f.cast == null and f.is_on_floor() and b.sight and b.far < 18.0 and (ready_beam or b.chance(0.12)):
+		b.memo.up = randf_range(4.5, 6.5)
+		b.memo.up_till = f.arena.clock + (1.7 if ready_beam else randf_range(0.8, 1.5))
+		f._buffer[Intent.JUMP] = 0.1
+	var above := f.global_position.y - b.goal.global_position.y
+	if float(b.memo.get("up", 0.0)) > 0.0 or beam:
+		b.keep = Vector2(4.5, 9.0)
+		b.want[5] = 30.0 if above > 2.6 else 0.0
+		b.from[5] = Vector2(2.5, 22.0)
+		b.want[1] = 0.0
+		b.want[4] = 0.0
+	else:
+		b.want[5] = 0.0 if jets else 0.6
+		b.want[4] = 6.0 if b.far > 4.0 and b.far < 15.0 else 0.4 # And then in.
+	if fent:
+		b.want[1] = 6.0
+	# The ultimate.
+	if b.doing(3) and f.cast.t < OFF:
+		b.stick()
+		b.look = _meets(f, b.goal, OFF - f.cast.t)
+		return
+	if f.ult < 100.0:
+		b.memo.erase("full")
+		return
+	b.memo.full = float(b.memo.get("full", 0.0)) + b.dt
+	if _lined_up(f, b):
+		b.want[3] = 20.0
+	elif b.memo.full > 2.0 and not beam and float(b.memo.get("up", 0.0)) <= 0.0:
+		b.keep = Vector2(5.0, 12.0) # Looks for the line.
+
+
+## Where they are going to be when his fist gets there.
+static func _meets(f: Fighter, v: Fighter, wait: float) -> Vector3:
+	var secs := wait + v.global_position.distance_to(f.global_position) / FAST
+	return v.center() + v.velocity * Vector3(1, 0, 1) * minf(secs, 1.0) * 0.8
+
+
+## He flies flat and straight: they have to be as high as he is, not too close, with nothing in between, and not running across. The longer he
+## has had to wait for that, the less he asks.
+func _lined_up(f: Fighter, b: Bot) -> bool:
+	if not b.sight or b.far < 3.5 or b.far > 17.0 or absf(b.to.y) > 1.6 or not f.grounded() or b.goal.untouchable():
+		return false
+	var there := _meets(f, b.goal, OFF)
+	var way := (there - f.center()) * Vector3(1, 0, 1)
+	if f.arena.wall_between(f.center(), f.center() + way):
+		return false
+	var across := absf(b.goal.velocity.dot(way.normalized().cross(Vector3.UP)))
+	return b.busy(b.goal) or float(b.memo.get("full", 0.0)) > 7.0 or across < 2.0 + float(b.memo.get("full", 0.0)) * 0.7
 
 
 ## The reactor isn't tight. Everybody in the cloud loses a little, again and again.

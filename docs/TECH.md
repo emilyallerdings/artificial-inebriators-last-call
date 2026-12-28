@@ -8,7 +8,7 @@ Godot 4.7.2, GDScript. Small on purpose: a fighter is one script, a map is one s
 | `src/fighter/` | `fighter_def.gd` (base of a fighter script), `fighter.gd` (movement, states, being hit), `move.gd` + `cast.gd` (attacks), `body.gd` + `poser.gd` + `clip.gd` (looks and posed animation) |
 | `src/arena/` | `arena.gd` (match rules, hits, knockouts, drinks, messages between machines), `arena_map.gd` (map base and building kit), `shot.gd`, `thing.gd`, `loose_prop.gd`, `jump_pad.gd` |
 | `src/view/` | `view.gd` (camera per person), `hud.gd` |
-| `src/ai/bot.gd` | Computer players: they fill in the same Intent a pad does |
+| `src/ai/bot.gd` | Computer players: they fill in the same Intent a pad does. How each fighter should be played stands in the fighter's own script: `habits(f, b)` fills in what the bot likes right now (`keep` its distance, `want` and `from` for each button, `go`, `look`, `hold`), `answer()` what it does about an attack it sees coming instead of dodging, `fancies()` whom it goes for. All optional; Straight Edge bots don't use them. `tools/check/bots.tscn` plays matches and prints how they did it, `--plain=1` lets a seat play without |
 | `src/fx/fx.gd` | Shared effects |
 | `src/roster/<id>.gd` | One fighter each |
 | `src/maps/<id>.gd` | One map each |

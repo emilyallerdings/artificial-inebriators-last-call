@@ -266,3 +266,23 @@ func dress(f: Fighter, body: Body) -> void:
 	for m in body.materials:
 		m.albedo_color = Color(2.1, 2.0, 1.95)
 	f.set_meta("kid", Kid.give(f, body))
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Swings in on the vine, throws people at people, and puts his cage between himself and those who shoot.
+func habits(f: Fighter, b: Bot) -> void:
+	var rage := f.has_buff("rage")
+	b.want = {1: 1.8, 2: 1.8, 4: 1.0 if not rage and not b.goal.def.melee() and b.far > 5.0 and Bot.life(f) < 0.5 else 0.0, 5: 1.6 if b.around(5.4) > 1 or b.far > 3.0 else 0.6}
+	b.from[4] = Vector2(4.0, 20.0)
+	b.from[2] = Vector2(3.5, 8.5)
+	b.want[3] = 1.0 if b.near < 7.0 else 0.0
+	if b.doing(1) and f.cast.landed > 0: # Somebody is up there. Now for somebody to throw them at.
+		var at: Fighter = null
+		for v in f.arena.enemies(f):
+			var gap := v.global_position.distance_to(f.global_position)
+			if v.held_by != f and gap < 14.0 and (at == null or gap < at.global_position.distance_to(f.global_position)) and not f.arena.wall_between(f.center(), v.center()):
+				at = v
+		if at:
+			b.look = at.center()
+			b.hold = Intent.SPECIAL

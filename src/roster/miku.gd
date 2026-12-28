@@ -243,3 +243,13 @@ func dress(f: Fighter, body: Body) -> void:
 	var leek := body.attach(Props.leek(), "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO, 0.75)
 	f.set_meta("hands", Hands.give(f, body, special.anim, power.anim, leek, Props.leek(), Props.microphone(), ult.anim, gadget.anim))
 	Hair.grow(f, body, ["DEF-hair_La", "DEF-hair_Lb", "DEF-hair_Ra", "DEF-hair_Rb"])
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Juice first, then in with a roll; the leek dance is for a crowd, and the big beam for people across the room.
+func habits(f: Fighter, b: Bot) -> void:
+	b.want = {5: 2.0 if b.sight and b.far > 4.0 else 0.3, 2: 1.5, 4: 2.0 if b.around(3.2) > 1 else 0.7, 1: 1.5}
+	b.from[5] = Vector2(0.0, 16.0)
+	b.from[2] = Vector2(3.5, 9.5)
+	b.want[3] = 0.0 if b.near < 5.0 else (3.0 if b.busy(b.goal) or b.far > 9.0 else 0.6)

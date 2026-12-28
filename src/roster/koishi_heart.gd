@@ -676,3 +676,16 @@ static func _cut(c: Cast) -> void:
 	c.f.body.squash(-0.2)
 	for view: View in c.arena.views:
 		view.shake_at(c.f.center(), 0.6)
+
+
+# --- As a computer player --------------------------------------------------------------------------------------------
+
+## Nobody notices her coming: she shuts her eye on the way in, or on the way out. The string goes round her before she is close.
+func habits(f: Fighter, b: Bot) -> void:
+	var hurt := Bot.life(f) < 0.3
+	var hidden := f.flag("unseen")
+	b.want = {2: 2.0 if (b.far > 5.0 and b.far < 16.0) or hurt else 0.0, 4: 2.0 if b.near < 10.0 else 0.0, 5: 1.5 if b.far > 4.0 else 0.3, 1: 2.0}
+	b.from[2] = Vector2(0.0, 16.0)
+	b.want[3] = 0.0 if b.goal.untouchable() else 2.0
+	if hurt and hidden:
+		b.keep = Vector2(7.0, 11.0)

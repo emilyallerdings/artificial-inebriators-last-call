@@ -1,7 +1,7 @@
 extends Node3D
 ## Dodging protects from nothing, and nothing goes on past a knockout: every move of every fighter is cut off by one, at two moments.
 ## Prints BAD for each thing that is wrong, and a line of totals.
-##   godot --headless --path . --fixed-fps 60 res://tools/check/clean_slate.tscn -- --nosteam [--only=koishi,frank] [--kit=1 with their second set of moves]
+##   godot --headless --path . --fixed-fps 60 res://tools/check/clean_slate.tscn -- --nosteam [--only=koishi,frank] [--kit=1 with their old set of moves]
 
 var arena: Arena
 var a: Fighter

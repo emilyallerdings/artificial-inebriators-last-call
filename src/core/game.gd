@@ -13,8 +13,10 @@ const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "lantern_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
 	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme_kit_blocks", "meme2", "pharmacokinetics", "square_one",
 ]
-## Fighters with a second set of moves to try out: whose, the script with the moves, and what the two sets are called. See the "kit" of a seat.
-const KITS := {"koishi": ["koishi_heart", "ORIGINAL", "HEART (TEST)"]}
+## Fighters whose moves were made anew: the script they play with now, and the one with their old moves (kit 1), which is kept but not offered.
+const REMADE := {"koishi": ["koishi_heart", "koishi"]}
+## To let people switch between the two sets in the lobby: whose, and what the sets are called, like {"koishi": ["NEW", "OLD"]}. See the "kit" of a seat.
+const KITS := {}
 const MODE_NAMES := ["Brawl", "Teams", "Last Call", "King of the Bar"]
 const MODE_INFO := [
 	"Most knockouts when the time is up wins.",
@@ -53,9 +55,9 @@ func _ready() -> void:
 	load_settings()
 
 
-## kit 1: with their second set of moves, if they have one. Everything else about them stays the same.
+## kit 1: with their old set of moves, if they have one. Everything else about them stays the same.
 func def(id: String, kit := 0) -> FighterDef:
-	var script: String = KITS[id][0] if kit == 1 and KITS.has(id) else id
+	var script: String = REMADE[id][clampi(kit, 0, 1)] if REMADE.has(id) else id
 	if not _defs.has(script):
 		var path := "res://src/roster/%s.gd" % script
 		if not ResourceLoader.exists(path):

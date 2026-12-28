@@ -502,7 +502,7 @@ func _do(peer: int, what: String, a: Variant, b: Variant, who: String) -> void:
 			"kit":
 				if not allowed or not b is int:
 					return
-				s.kit = clampi(b, 0, 1)
+				s.kit = clampi(b, 0, 1) if Game.KITS.has(s.fighter) else 0
 			"team":
 				if not (allowed or peer == 1) or not b is int:
 					return

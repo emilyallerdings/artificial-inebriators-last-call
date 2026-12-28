@@ -1,5 +1,6 @@
 extends "res://src/roster/koishi.gd"
-## Koishi with the moves she has in Antinomy of Common Flowers, to try out (see Game.KITS). Everything but the attacks is hers as usual.
+## Koishi as she is played: with the moves she has in Antinomy of Common Flowers. Everything but the attacks comes from koishi.gd, whose own
+## moves are kept but not offered (see Game.REMADE).
 ## The frames they were made after, by their names there: Right + Z, X + Hold, Back + C, C (3 versions) and her Last Word.
 
 const Shapes := preload("res://src/roster/parts/koishi_shapes.gd")

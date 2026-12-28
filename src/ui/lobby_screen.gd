@@ -257,7 +257,7 @@ func refresh() -> void:
 	var chosen: Dictionary = Net.seats[picked]
 	_kit.visible = chosen.kind != Game.Kind.EMPTY and Game.KITS.has(chosen.fighter) and Net.may(picked)
 	if _kit.visible:
-		_kit.text = "MOVES:  %s" % Game.KITS[chosen.fighter][1 + int(chosen.kit)]
+		_kit.text = "MOVES:  %s" % Game.KITS[chosen.fighter][int(chosen.kit)]
 	if Game.KITS.has(looking): # The host's answer can take a moment.
 		look_at_fighter(looking, _looker)
 	var host := Net.is_host()

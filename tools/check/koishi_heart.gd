@@ -79,7 +79,7 @@ func shot(what: String, off := Vector3(6.5, 2.0, 1.6), seat := -1, on: Fighter =
 
 func _ready() -> void:
 	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": Game.args.get("map", "square_one"), "minutes": 9999, "drinks": false, "hazards": false}, true)
-	Game.seats = [Game.seat(Game.Kind.BOT, "koishi", {"kit": 1}), Game.seat(Game.Kind.BOT, "miku"), Game.seat(Game.Kind.BOT, "yandere_dev")]
+	Game.seats = [Game.seat(Game.Kind.BOT, "koishi"), Game.seat(Game.Kind.BOT, "miku"), Game.seat(Game.Kind.BOT, "yandere_dev")]
 	arena = Arena.new()
 	add_child(arena)
 	arena.setup()

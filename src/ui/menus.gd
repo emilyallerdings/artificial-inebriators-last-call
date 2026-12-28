@@ -83,10 +83,7 @@ func _need_backdrop() -> void:
 		_root.add_child(backdrop)
 		_root.move_child(backdrop, 0)
 		var ids := Game.fighters().filter(func(id: String) -> bool: return ResourceLoader.exists("res://assets/fighters/%s.glb" % id))
-		ids.shuffle()
-		if "jotaro" in ids:
-			ids.erase("jotaro")
-			ids.push_front("jotaro")
+		ids.shuffle() # Somebody else in front every time.
 		backdrop.fill("last_call" if "last_call" in Game.maps() else Game.maps()[0], ids)
 	Sfx.music("menu")
 

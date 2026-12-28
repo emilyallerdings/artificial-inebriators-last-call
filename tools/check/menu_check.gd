@@ -37,6 +37,25 @@ func _screens() -> void:
 	var ids := Game.fighters()
 	if _want("title"):
 		await _shot("title", 1.0)
+	if Game.args.has("fronts"): # Everybody once in front of the main menu:  --only=none --fronts=0,2 for the first half of them
+		var part := str(Game.args.fronts).split(",")
+		for i in range(int(part[0]), ids.size(), int(part[1])):
+			menus.backdrop.free()
+			menus.backdrop = Backdrop.new()
+			menus._root.add_child(menus.backdrop)
+			menus._root.move_child(menus.backdrop, 0)
+			menus.backdrop.fill("last_call", [ids[i], ids[(i + 5) % ids.size()], ids[(i + 11) % ids.size()], ids[(i + 17) % ids.size()]])
+			await _shot("front_" + ids[i], 0.5)
+	if _want("koishi"): # Her new moves, and nothing to switch to the old ones.
+		menus.versus_cpu()
+		var k := menus.top() as LobbyScreen
+		k._choose("koishi")
+		k.look_at_fighter("koishi")
+		await _shot("koishi", 1.4)
+		k.switch_kit(k.picked)
+		await get_tree().create_timer(0.2).timeout
+		print("KOISHI switch shown: ", k._kit.visible, "  kit ", Net.seats[k.picked].kit, "  plays ", Game.def("koishi").get_script().resource_path, "  old ones kept ", Game.def("koishi", 1).get_script().resource_path)
+		menus.leave_table()
 	if _want("options"):
 		menus.open(OptionsScreen.new())
 		await _shot("options")
@@ -62,7 +81,7 @@ func _screens() -> void:
 		Net.set_rule("mode", Game.Mode.TEAMS)
 		await _shot("lobby_full", 1.4)
 		menus.leave_table()
-	if _want("kit"): # The switch between a fighter's two sets of moves.
+	if _want("kit") and Game.KITS.has("koishi"): # The switch between a fighter's two sets of moves.
 		menus.versus_cpu()
 		var l := menus.top() as LobbyScreen
 		l._choose("koishi")

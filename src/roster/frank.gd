@@ -133,6 +133,7 @@ func _show_who(f: Fighter) -> void:
 	next.visible = true
 	old.visible = false
 	old.vanish(-1)
+	old.hide_from(-1)
 	old.fade(0.0)
 	f.body = next
 	f._apply_size()

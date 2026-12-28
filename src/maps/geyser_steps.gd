@@ -67,7 +67,11 @@ func _steps() -> void:
 
 
 func _bowl(at_: Vector3, r: float, tall: float, m: Material, full: bool) -> void:
-	lathe([Vector2(r * 0.55, 0), Vector2(r * 0.8, tall * 0.45), Vector2(r * 0.98, tall * 0.85), Vector2(r, tall), Vector2(r * 0.9, tall + 0.04), Vector2(r * 0.84, tall - 0.12), Vector2(0.02, tall - 0.14)], at_, m, false, 26)
+	var bowl := lathe([Vector2(r * 0.55, 0), Vector2(r * 0.8, tall * 0.45), Vector2(r * 0.98, tall * 0.85), Vector2(r, tall), Vector2(r * 0.9, tall + 0.04), Vector2(r * 0.84, tall - 0.12), Vector2(0.02, tall - 0.14)], at_, m, false, 26)
+	var c := CollisionShape3D.new()
+	c.shape = (bowl.get_child(0) as MeshInstance3D).mesh.create_convex_shape()
+	c.position = at_
+	camera_wall().add_child(c)
 	if full:
 		cyl(at_ + Vector3.UP * (tall - 0.12), r * 0.86, 0.06, _hot(), -1, false, 26)
 	# Drips of stone down the front

@@ -220,6 +220,7 @@ func fade(amount: float) -> void:
 func vanish(seat: int) -> void:
 	if (seat >= 0) == not _gone.is_empty():
 		return
+	hide_from(-1) # Or it would remember those layers, and bring them back.
 	if seat < 0:
 		for g: Array in _gone:
 			if is_instance_valid(g[0]):
@@ -231,6 +232,24 @@ func vanish(seat: int) -> void:
 		_gone.append([n, n.layers, n.cast_shadow])
 		n.layers = 1 << (PRIVATE + seat)
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+var hidden_from := -1 ## The seat hide_from() was last called with.
+var _aside := [] ## What that moved: mesh, its layers.
+
+## Still there for everybody but this seat, whose camera is inside the body (View). -1 ends it. Whoever has vanished stays that way.
+func hide_from(seat: int) -> void:
+	if (seat >= 0) == (hidden_from >= 0) or seat >= 0 and not _gone.is_empty():
+		return
+	hidden_from = seat
+	for g: Array in _aside:
+		if is_instance_valid(g[0]):
+			g[0].layers = g[1]
+	_aside.clear()
+	if seat >= 0:
+		for n: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+			_aside.append([n, n.layers])
+			n.layers = 1 << (OTHERS + seat)
 
 
 ## What a camera may draw: everything, but of those who have vanished only the one in this seat (-1: none of them).

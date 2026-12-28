@@ -26,7 +26,7 @@ var device := KBM
 var _typed := "" ## The last of those pressed.
 var _typed_at := 0
 var _code_done := false
-var mouse := Vector2.ZERO ## Movement since the last read, fed by the view.
+var slow := 0.0 ## 1 while a target is under the reticle: the stick turns slower then.
 var blocked := false
 var intent := Intent.new()
 
@@ -39,19 +39,38 @@ func _init(device_ := KBM) -> void:
 	device = device_
 
 
-func read(dt: float, near_target := 0.0) -> Intent:
+## Turns by the mouse, the moment it moves (from the view). Not in read(): that only runs 60 times a second, and turning would look like 60 fps.
+func turn_mouse(moved: Vector2) -> void:
+	if not blocked and device == KBM:
+		_turn(moved * 0.0022 * float(Game.settings.mouse_speed))
+
+
+## Turns by the right stick, once for every drawn picture (from the view).
+func turn_stick(dt: float) -> void:
+	if blocked or device == KBM:
+		return
+	var r := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
+	# A gentle curve, and slower while a target is under the reticle.
+	_turn(r * r.length() * Vector2(3.9, 2.6) * dt * lerpf(1.0, 0.55, slow) * float(Game.settings.pad_speed))
+
+
+func _turn(look: Vector2) -> void:
+	if Game.settings.invert_y:
+		look.y = -look.y
+	intent.yaw = wrapf(intent.yaw - look.x, -PI, PI)
+	intent.pitch = clampf(intent.pitch - look.y, -1.2, 1.05)
+
+
+## Everything but turning, once a tick.
+func read() -> Intent:
 	var stick := Vector2.ZERO
-	var look := Vector2.ZERO
 	var now := 0
-	var s := Game.settings
 	if blocked:
-		mouse = Vector2.ZERO
+		pass
 	elif device == KBM:
 		stick.x = float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
 		stick.y = float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
 		stick = stick.limit_length(1.0)
-		look = mouse * 0.0022 * float(s.mouse_speed)
-		mouse = Vector2.ZERO
 		for b: int in KEYS:
 			for k: int in KEYS[b]:
 				if Input.is_physical_key_pressed(k):
@@ -62,10 +81,6 @@ func read(dt: float, near_target := 0.0) -> Intent:
 					now |= b
 	else:
 		stick = _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
-		var r := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
-		# A gentle curve, and slower while a target is under the reticle.
-		var speed := lerpf(1.0, 0.55, near_target) * float(s.pad_speed)
-		look = r * r.length() * Vector2(3.9, 2.6) * dt * speed
 		for b: int in BUTTONS:
 			for k: int in BUTTONS[b]:
 				if Input.is_joy_button_pressed(device, k):
@@ -74,10 +89,6 @@ func read(dt: float, near_target := 0.0) -> Intent:
 			now |= Intent.ATTACK
 		if Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT) > 0.35:
 			now |= Intent.SPECIAL
-	if s.invert_y:
-		look.y = -look.y
-	intent.yaw = wrapf(intent.yaw - look.x, -PI, PI)
-	intent.pitch = clampf(intent.pitch - look.y, -1.2, 1.05)
 	intent.move = Basis(Vector3.UP, intent.yaw) * Vector3(stick.x, 0.0, stick.y)
 	intent.set_buttons(now)
 	intent.assist = 7.0 if device != KBM else 2.0

@@ -5,6 +5,7 @@ extends SubViewportContainer
 const BACK := 5.0
 const UP := 0.62
 const SIDE := 0.62
+const BALL := 0.24 ## The camera keeps this far from walls: more than the corners of its near plane.
 
 var f: Fighter
 var own: Fighter ## Whose screen this is, whoever it follows; null if somebody is only watching.
@@ -20,12 +21,17 @@ var _pivot := Vector3.ZERO
 var _fov := 74.0
 var _t := 0.0
 var _stood := 0.0 ## How high the last ground was.
+var _probe := PhysicsShapeQueryParameters3D.new()
+var _inside: Fighter ## Whose body the camera is in, see _hide_body().
 
 
 func setup(arena_: Arena, f_: Fighter) -> void:
 	arena = arena_
 	f = f_
 	own = f_
+	var ball := SphereShape3D.new()
+	ball.radius = BALL
+	_probe.shape = ball
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(port)
@@ -54,8 +60,12 @@ func _exit_tree() -> void:
 func _input(e: InputEvent) -> void:
 	if is_instance_valid(f) and f.pad:
 		f.pad.press(e)
-	if e is InputEventMouseMotion and f and f.pad and f.pad.device == Pad.KBM and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		f.pad.mouse += (e as InputEventMouseMotion).relative
+	if e is InputEventMouseMotion and _turns() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		f.pad.turn_mouse((e as InputEventMouseMotion).relative)
+
+
+func _turns() -> bool:
+	return is_instance_valid(f) and f == own and f.pad != null and f.state != Fighter.S.DEAD
 
 
 func shake_at(at: Vector3, amount: float) -> void:
@@ -77,6 +87,8 @@ func _process(dt: float) -> void:
 	Ghosting.keep(self)
 	Drowsy.keep(self)
 	cam.cull_mask = Body.eyes(own.seat if is_instance_valid(own) else -1)
+	if _turns():
+		f.pad.turn_stick(dt)
 	var who := f
 	var pos := who.get_global_transform_interpolated().origin
 	var tall := who.def.height * who.size()
@@ -100,25 +112,26 @@ func _process(dt: float) -> void:
 	var scale_up := clampf(tall / 1.8, 0.9, 1.7)
 	var side := b.x * SIDE * scale_up
 	var want := BACK * scale_up
-	var space := arena.get_world_3d().direct_space_state
-	var ball := SphereShape3D.new()
-	ball.radius = 0.24
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = ball
-	q.collision_mask = 0 if who.noclip else 1
+	# A spring arm: from the chest up to over the head, to the shoulder, then back, each as far as there is room. SpringArm3D does
+	# the same, but only 60 times a second.
 	cam.far = 900.0 if who.noclip else 260.0
-	q.transform.origin = _pivot
-	q.motion = side
-	side *= space.cast_motion(q)[0]
-	q.transform.origin = _pivot + side
-	q.motion = b.z * want
-	var clear := space.cast_motion(q)[0] * want
+	var chest := pos + Vector3.UP * tall * 0.55
+	_probe.collision_mask = 8 # Under stairs one can stand inside such a wall (ArenaMap.camera_wall): then it doesn't count.
+	_probe.transform.origin = chest
+	var within := not arena.get_world_3d().direct_space_state.intersect_shape(_probe, 1).is_empty()
+	_probe.collision_mask = 0 if who.noclip else 1 | 4 | (0 if within else 8) # The map, and kegs, stools and crates.
+	var head := _pivot
+	if who.state != Fighter.S.DEAD and _pivot.distance_to(chest) < tall + UP + 1.0: # Not while watching them fall from up here.
+		head = chest + _free(chest, _pivot - chest)
+	var shoulder := head + _free(head, side)
+	var clear := _free(shoulder, b.z * want).length()
 	_far = clear if clear < _far else lerpf(_far, clear, 1.0 - exp(-dt * 6.0))
 	_kick = _kick.lerp(Vector3.ZERO, 1.0 - exp(-dt * 13.0))
 	_shake = move_toward(_shake, 0.0, dt * 1.9)
 	var s := _shake * _shake
 	var jitter := Vector3(sin(_t * 71.0), sin(_t * 83.0 + 1.0), sin(_t * 59.0 + 2.0)) * s
-	cam.global_transform = Transform3D(b, _pivot + side + b.z * _far + _kick)
+	cam.global_transform = Transform3D(b, shoulder + b.z * _far + _free(shoulder + b.z * _far, _kick))
+	_hide_body(who, pos, tall)
 	var drop := cam.global_position.y - pos.y
 	if who.state != Fighter.S.DEAD and drop > 5.0:
 		var down := cam.global_transform.looking_at(pos, Vector3.UP).basis if Vector2(pos.x - cam.global_position.x, pos.z - cam.global_position.z).length() > 0.5 else cam.global_transform.basis
@@ -130,3 +143,24 @@ func _process(dt: float) -> void:
 	var fast := Vector2(who.velocity.x, who.velocity.z).length()
 	_fov = lerpf(_fov, 74.0 + clampf(fast - 9.0, 0.0, 16.0) * 0.8, 1.0 - exp(-dt * 7.0))
 	cam.fov = _fov
+
+
+## As much of that way as the camera can go without touching the map.
+func _free(from: Vector3, way: Vector3) -> Vector3:
+	_probe.transform.origin = from
+	_probe.motion = way
+	return way * arena.get_world_3d().direct_space_state.cast_motion(_probe)[0]
+
+
+## With their back to a wall the camera ends up inside them: then they are not drawn, in this view only.
+func _hide_body(who: Fighter, feet: Vector3, tall: float) -> void:
+	var at := cam.global_position
+	var near := Geometry3D.get_closest_point_to_segment(at, feet, feet + Vector3.UP * tall * 0.95)
+	var hide_it := who.state != Fighter.S.DEAD and at.distance_to(near) < who.radius() + (0.35 if _inside == who else 0.22)
+	var seat := own.seat if is_instance_valid(own) else who.seat
+	if is_instance_valid(_inside) and (_inside != who or not hide_it) and _inside.body.hidden_from == seat:
+		_inside.body.hide_from(-1)
+	_inside = who if hide_it else null
+	if hide_it:
+		who.body.hide_from(seat)
+		cam.cull_mask &= ~(1 << (Body.OTHERS + seat))

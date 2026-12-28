@@ -218,8 +218,8 @@ func _physics_process(dt: float) -> void:
 		return
 	if is_local and arena.running():
 		if pad:
-			var near := 1.0 if is_instance_valid(target) and _on_reticle(target) else 0.0
-			pad.read(dt, near)
+			pad.slow = 1.0 if is_instance_valid(target) and _on_reticle(target) else 0.0
+			pad.read()
 			intent = pad.intent
 			if pad.code():
 				_switch_noclip()
@@ -227,7 +227,8 @@ func _physics_process(dt: float) -> void:
 			bot.think(dt)
 	elif is_local:
 		if pad:
-			pad.read(dt)
+			pad.slow = 0.0
+			pad.read()
 			intent.yaw = pad.intent.yaw
 			intent.pitch = pad.intent.pitch
 		intent.move = Vector3.ZERO

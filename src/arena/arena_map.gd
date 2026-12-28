@@ -210,6 +210,7 @@ func stairs(from: Vector3, to: Vector3, wide: float, m: Material) -> void:
 	var count := maxi(int(absf(d.y) / 0.22), 1)
 	var level := Vector3(d.x, 0, d.z)
 	var go := level / count
+	var lens := camera_wall()
 	for i in count:
 		var tall := d.y * (i + 1) / count
 		var b := MeshInstance3D.new()
@@ -218,10 +219,23 @@ func stairs(from: Vector3, to: Vector3, wide: float, m: Material) -> void:
 		add_child(b)
 		b.position = from + go * (i + 0.5) + Vector3.UP * tall * 0.5
 		b.rotation.y = atan2(d.x, d.z)
+		var c := CollisionShape3D.new()
+		c.shape = _box_shape(Vector3(wide, absf(tall), go.length() + 0.04))
+		c.transform = b.transform
+		lens.add_child(c)
 	var r := ramp(from, to, wide, m)
 	for c in r.get_children():
 		if c is MeshInstance3D:
 			c.queue_free()
+
+
+## Something only the players' cameras bump into (View), for what looks solid but isn't, or not in the same shape. Give it CollisionShape3Ds.
+func camera_wall() -> StaticBody3D:
+	var w := StaticBody3D.new()
+	w.collision_layer = 8
+	w.collision_mask = 0
+	add_child(w)
+	return w
 
 
 func _box_shape(s: Vector3) -> BoxShape3D:

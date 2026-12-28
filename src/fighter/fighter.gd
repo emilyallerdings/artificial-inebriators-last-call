@@ -752,17 +752,17 @@ func begin_dodge(dir: Vector3) -> void:
 		facing = atan2(-dir.x, -dir.z)
 		body.play(_ROLL)
 	body.squash(-0.35)
-	_rush(dir, DODGE_TIME)
+	_rush(dir, DODGE_TIME, false)
 
 
 ## Every dash can be seen and heard: a gust, streaks of air and pictures of them left behind in their colour.
-func _rush(dir: Vector3, secs: float) -> void:
+func _rush(dir: Vector3, secs: float, attack := true) -> void:
 	if flag("unseen"): # Not a sound.
 		return
 	if _streak <= 0.0:
 		var pitch: float = [1.18, 1.0, 0.82][def.weight]
 		Sfx.at("dash", center(), 0.0, pitch)
-		if def.melee():
+		if attack and def.melee(): # The plain dodge has no swing in it.
 			Sfx.at("whoosh", center(), -4.0, pitch * 0.8)
 		arena.fx.dust(global_position, 9, -dir)
 		arena.fx.burst(center() - dir * 0.3, {"count": 14, "dir": -dir, "spread": 7.0, "speed": 9.0, "color": Color(def.color.lerp(Color.WHITE, 0.55), 0.7), "size": 0.06, "stretch": 9.0, "life": 0.26, "gravity": 0.0, "box": 0.7})

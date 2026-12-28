@@ -28,7 +28,7 @@
 		"A shrine in the clouds. When the bell tolls, jump the light."
 	],
 	"last_call": [
-		"The Last Call",
+		"Last Call Bar",
 		"The bar where it all started. When the bell rings, stay off the counter."
 	],
 	"lumbridge": [
@@ -58,6 +58,22 @@
 	"pier": [
 		"Last Ride Pier",
 		"The funfair closes tonight. Listen for the coaster, and mind the sea."
+	],
+	"yandere_high": [
+		"Yandere High",
+		"Class is out, the doors are open. Three floors, a roof, a pool and a maze."
+	],
+	"gorilla_world": [
+		"Gorilla World",
+		"The gorilla habitat of the Cincinnati Zoo. Mind the moat."
+	],
+	"koyo_nishi_park": [
+		"Kōyō Nishi Park",
+		"A quiet park in Kobe. Meet at the pergola. Someone left the bins out."
+	],
+	"rat_chefs_kitchen": [
+		"Rat Chef's Kitchen",
+		"Order up! You are the size of a rat, the griddle is on, and there are guests next door."
 	],
 	"square_one": [
 		"Square One",

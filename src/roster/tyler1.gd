@@ -18,7 +18,10 @@ const POWDER := Color(0.95, 0.2, 0.18, 0.95)
 const KEPT := 7.0 ## Seconds a caught axe keeps spinning.
 const RUSH_FOR := 7.0
 const ULT_OUT := 27.0
-const ULT_BACK := 34.0
+const ULT_BACK := ULT_OUT ## As fast as on the way out (the owner's wish).
+const ULT_TURN := 75.0 ## At the far end they slow down, stop and speed up again, at so many m/s2: 0.7 s in all.
+const ULT_FAR := 32.0 ## Metres, or to the border if that is nearer.
+const ULT_SPIN := -2000.0 ## Degrees a second, always: also while they turn back (the owner's wish).
 const STUNNED := [0.9, 3.0] ## The axes stun on the way out until they are due back, but never shorter or longer than this.
 
 
@@ -371,18 +374,18 @@ func _reel(c: Cast, dt: float) -> void:
 func _whirling_death() -> Move:
 	var back := {"spine": -10, "chest": [-16, 0], "head": [10, 0], "arm_l": [184, 26], "arm_r": [184, 26], "fore_l": 74, "fore_r": 74, "leg_r": [-20, 8], "leg_l": [24, 8], "shin_l": 30}
 	var go := {"spine": 22, "chest": [22, 0], "head": -26, "arm_l": [66, 6], "arm_r": [66, 6], "fore_l": 4, "fore_r": 4, "leg_l": [48, 8], "shin_l": 50, "leg_r": [-26, 8], "hips_at": [0, -0.14, 0], "jaw": [24, 0]}
-	return Move.new("Whirling Death", "Two huge axes roll across the whole map, up and down whatever is in the way, and come back to him, through everybody: stunned on the way out, thrown on the way back. Press again to call them back early.") \
+	return Move.new("Whirling Death", "Two huge axes roll far ahead, up and down whatever is in the way, and come back to him, through everybody: stunned on the way out, thrown on the way back. Press again to call them back early.") \
 		.time(0.95, 0.75).with({"reach": 26.0, "icon": "R", "walk": 0.2, "anim": Clip.make(0.95, [[0.0, {}], [0.3, back], [0.4, go, "in"], [0.68, go], [0.95, {}]])}) \
 		.at(0.38, func(c: Cast) -> void:
 			c.f.mem.recall = false
 			c.f.mem.giants = 2
 			var way := c.flat()
-			var far: float = Lane.reach(c.arena, c.f.global_position, way)[2]
+			var far: float = minf(Lane.reach(c.arena, c.f.global_position, way)[2], ULT_FAR)
 			var one := {} # One pass hits everybody once, whichever of the two it is.
 			var two := {}
 			for i in 2:
 				var side := way.cross(Vector3.UP) * (1.25 if i == 0 else -1.25)
-				var s := c.shoot({"look": "throwing_axe", "color": RED, "scale": 5.0, "trail": false, "dmg": 26.0, "knock": 0.1, "flurry": true, "lift": 0.45, "life": 12.0, "speed": ULT_OUT, "pierce": true, "ghost": true, "spin": -1100.0, "radius": 1.35,
+				var s := c.shoot({"look": "throwing_axe", "color": RED, "scale": 5.0, "trail": false, "dmg": 26.0, "knock": 0.1, "flurry": true, "lift": 0.45, "life": 12.0, "speed": ULT_OUT, "pierce": true, "ghost": true, "spin": ULT_SPIN, "radius": 1.35,
 					"from": c.f.global_position + way * 1.2 + side + Vector3.UP * 1.3, "dir": way, "word": "STUNNED", "sound": "punch_heavy", "tag": "giant", "on_tick": _roll.bind(far, two),
 					"on_end": func(c2: Cast, at: Vector3) -> void:
 						c2.f.mem.giants = maxi(int(c2.f.mem.get("giants", 0)) - 1, 0)
@@ -398,7 +401,7 @@ func _whirling_death() -> Move:
 				w.shake_at(c.f.global_position, 0.35))
 
 
-## Along the floor to the edge of the map: up and down slopes, down ledges and up walls, straight on over nothing at all, and through
+## Along the floor, ULT_FAR or to the edge of the map: up and down slopes, down ledges and up walls, straight on over nothing at all, and through
 ## what is too high or too thin to roll over. Then home the same way, wherever he is by then.
 static func _roll(s: Shot, dt: float, far: float, back_hits: Dictionary) -> void:
 	var f := s.cast.f
@@ -411,7 +414,12 @@ static func _roll(s: Shot, dt: float, far: float, back_hits: Dictionary) -> void
 		var secs := clampf(left / ULT_OUT + left / ULT_BACK + 0.7, STUNNED[0], STUNNED[1])
 		s.o.stun = secs
 		s.o.buff = ["axed", secs, {"root": true, "color": RED}]
-		if gone >= far or f.mem.get("recall", false) or not f.alive():
+		if gone >= far - ULT_OUT * ULT_OUT / (2.0 * ULT_TURN) or f.mem.get("recall", false) or not f.alive():
+			s.set_meta("turning", true)
+		var home := (f.global_position - s.global_position) * Vector3(1, 0, 1)
+		if s.has_meta("turning"):
+			v = v.move_toward(home.normalized() * ULT_BACK, ULT_TURN * dt)
+		if s.has_meta("turning") and (v.dot(home) >= 0.0 or not f.alive()): # From here on it comes back.
 			s.set_meta("back", true)
 			s._hits = back_hits
 			s.o.merge({"knock": 24.0, "flurry": false, "stun": 0.24, "word": "WHIRLING DEATH", "tag": "giant_back"}, true)
@@ -419,12 +427,12 @@ static func _roll(s: Shot, dt: float, far: float, back_hits: Dictionary) -> void
 			s.cast.arena.fx.sparks(s.global_position, -v.normalized(), RED, 16)
 	else:
 		var home := (f.global_position - s.global_position) * Vector3(1, 0, 1)
-		v = v.move_toward(home.normalized() * ULT_BACK, 130.0 * dt)
-		if home.length() < 1.4 or not f.alive():
+		v = v.move_toward(home.normalized() * ULT_BACK, ULT_TURN * dt)
+		if home.length() < 2.0 or not f.alive():
 			s.end(s.global_position, Vector3.UP)
 			return
 	s.set_meta("flat", v)
-	var blocked := Roller.follow(s, dt, v, 1.3, {"step": 0.9, "climb": 9.0, "fall": 80.0, "bridge": true})
+	var blocked := Roller.follow(s, dt, v, 1.3, {"step": 0.9, "climb": 9.0, "fall": 80.0, "bridge": true, "steady": true})
 	if s.has_meta("back"):
 		var up := f.global_position.y + 1.3 - s.global_position.y
 		if blocked or (s.get_meta("falling", 0.0) == 0.0 and absf(up) > 1.5 and Vector2(f.global_position.x - s.global_position.x, f.global_position.z - s.global_position.z).length() < 5.0):

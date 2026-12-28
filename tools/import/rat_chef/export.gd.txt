@@ -1,0 +1,412 @@
+extends Node3D
+## Runs inside an unpacked copy of Rat Chef (see README.md): lets the game build its own kitchen, dining room and street, then writes
+## them down four times as large: world.scn (what is seen), solid.scn (what is bumped into).
+##   godot --path <copy> --windowed res://x_export.tscn -- --export --out=<folder>
+
+const S := 4.0
+const INSIDE := 1 << 11 ## Their render layer for what the sun leaves alone.
+const LAYOUT := 424242 ## Which of the game's arrangements of the kitchen.
+
+var k: Node3D
+var out := ""
+var looks := {} ## signature -> material
+var pictures := {} ## hash of the image -> texture
+var piles := {} ## key -> what gets joined
+var world := Node3D.new()
+var solid := StaticBody3D.new()
+var count := {"box": 0, "hull": 0, "mesh": 0}
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.trim_prefix("--out=")
+	seed(7)
+	k = load("res://scripts/kitchen/kitchen.gd").new()
+	k.name = "Kitchen"
+	add_child(k)
+	k.build(false)
+	k.place_stations(LAYOUT)
+	for i in 240: # Until the loose things lie still.
+		await get_tree().physics_frame
+	_open_doors()
+	world.name = "World"
+	solid.name = "Solid"
+	for n: Node in k.find_children("*", "Node3D", true, false):
+		if not n.is_visible_in_tree():
+			continue
+		if n is MeshInstance3D and n.mesh:
+			_mesh(n)
+		elif n is MultiMeshInstance3D:
+			var m: Material = n.multimesh.mesh.surface_get_material(0)
+			var own: bool = m is StandardMaterial3D and m.uv1_triplanar and not m.uv1_world_triplanar
+			if own:
+				_many(n, m)
+			for i in n.multimesh.instance_count:
+				var x: Transform3D = n.global_transform * n.multimesh.get_instance_transform(i)
+				if not own:
+					_pile(n.multimesh.mesh, 0, m, x, "out", false, n.layers)
+				var s := x.basis.get_scale().abs()
+				if minf(s.x, minf(s.y, s.z)) > 0.05:
+					_box(s, x)
+		elif n is Label3D:
+			_label(n)
+		elif n is OmniLight3D and n.omni_range > 1.0:
+			_light(n.global_position, n.omni_range, n.light_energy, n.light_color, n.omni_attenuation)
+		elif n.name == "GasFlames":
+			_flames(n)
+	for p: Array in [[-2, -1.5], [2, -1.5], [0, 2]]: # From main.gd.
+		_light(Vector3(p[0], 2.6, p[1]), 6.0, 0.7, Color(1.0, 0.95, 0.85), 1.0)
+	_join()
+	world.set_meta("griddle", _hot(k.griddle, Vector3(0.74, 0.12, 0.45)))
+	world.set_meta("burner", _hot(k.burner, Vector3(0.3, 0.12, 0.3)))
+	print("%d looks, %d pictures, %d pieces, solid: %s" % [looks.size(), pictures.size(), world.get_child_count(), count])
+	_save(world, "world.scn")
+	_save(solid, "solid.scn")
+	get_tree().quit()
+
+
+## Every door people use stands open for good.
+func _open_doors() -> void:
+	var hinge := 0
+	for leaf in k.get_node("SwingDoors").get_children():
+		if leaf is Node3D and leaf.find_child("Leaf", true, false):
+			var z := 3.3 if leaf.global_position.z > 2.8 else 2.3
+			_turn(leaf, Vector3(4.0, 0, z), deg_to_rad(88.0 if z > 3.0 else -88.0))
+			hinge += 1
+	for part in ["Door", "PushBar", "Window"]:
+		_turn(k.get_node("BackDoor/back_door/" + part), Vector3(-4.0, 0, 3.31), deg_to_rad(94.0))
+	_turn(k.walkin_door, k.walkin_door.global_position, deg_to_rad(-96.0))
+	var glass := []
+	for m: MeshInstance3D in k.get_node("Surroundings").find_children("*", "MeshInstance3D", false, false):
+		if m.global_position.distance_to(Vector3(11.55, 1.2, 2.6)) < 0.02:
+			glass.append(m)
+	for m: Node in glass:
+		m.free()
+	print("doors: %d leaves, %d pane" % [hinge, glass.size()])
+
+
+func _turn(n: Node3D, about: Vector3, angle: float) -> void:
+	var r := Basis(Vector3.UP, angle)
+	n.global_transform = Transform3D(r, about - r * about) * n.global_transform
+
+
+func _mesh(n: MeshInstance3D) -> void:
+	var box := n.global_transform * n.get_aabb()
+	var path := str(k.get_path_to(n))
+	var top := path.split("/")[0]
+	if top == "Surroundings":
+		top = path.split("/")[1]
+	var tris := 0
+	for i in n.mesh.get_surface_count():
+		tris += n.mesh.surface_get_array_index_len(i) / 3 if n.mesh is ArrayMesh else 12
+	var own := n.get_active_material(0)
+	var overhead := path.begins_with("RoofWorks") and box.position.y > 2.6 and box.position.x > -4.2 and box.end.z < 3.8
+	var shade := n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and box.get_longest_axis_size() > 0.12 and not overhead # The sun shines in through the roof, as it does there.
+	if own is ShaderMaterial or (own is StandardMaterial3D and own.uv1_triplanar and not own.uv1_world_triplanar):
+		_alone(n, shade)
+	else:
+		for i in n.mesh.get_surface_count():
+			# Things of many triangles stay a mesh of their own, which gets coarser as it gets farther away.
+			var home := top if _weight(top) > 5000 else "out" if top == "City" or box.position.x < -4.3 or box.end.x > 11.9 or absf(box.get_center().z) > 6.3 else "in"
+			_pile(n.mesh, i, n.get_active_material(i), n.global_transform, home, shade, n.layers)
+	_bump(n, box, path, tris)
+
+
+var _weights := {}
+
+
+func _weight(top: String) -> int:
+	if top == "City" or top == "RoofWorks":
+		return 0
+	if not _weights.has(top):
+		var t := 0
+		var n: Node = k.get_node_or_null(top)
+		if n == null:
+			n = k.get_node_or_null("Surroundings/" + top)
+		for m: MeshInstance3D in (n.find_children("*", "MeshInstance3D", true, false) if n else []):
+			if m.mesh is ArrayMesh:
+				for i in m.mesh.get_surface_count():
+					t += m.mesh.surface_get_array_index_len(i) / 3
+		_weights[top] = t
+	return _weights[top]
+
+
+# --- What is seen ----------------------------------------------------------------------------------------------------
+
+## One of ours for one of theirs: the same look, for a world four times as large.
+func _look(m: Material) -> Material:
+	if m == null:
+		m = StandardMaterial3D.new()
+	var l := m.duplicate() as Material
+	if l is StandardMaterial3D:
+		if l.uv1_triplanar and l.uv1_world_triplanar:
+			l.uv1_scale /= S
+		if l.uv2_triplanar and l.uv2_world_triplanar:
+			l.uv2_scale /= S
+		l.resource_name = ""
+	var sign_ := ""
+	for p in l.get_property_list():
+		if not p.usage & PROPERTY_USAGE_STORAGE or p.name.begins_with("resource_") or p.name == "script":
+			continue
+		var v: Variant = l.get(p.name)
+		if v is Texture2D:
+			v = _picture(v)
+			l.set(p.name, v)
+			sign_ += "%s=%d;" % [p.name, v.get_instance_id()]
+		elif typeof(v) != TYPE_OBJECT:
+			sign_ += "%s=%s;" % [p.name, var_to_str(v)]
+		elif v != null:
+			sign_ += "%s=#%d;" % [p.name, v.get_instance_id()]
+	if not looks.has(sign_):
+		looks[sign_] = l
+	return looks[sign_]
+
+
+func _picture(t: Texture2D) -> Texture2D:
+	var img := t.get_image()
+	var id := hash(img.get_data()) ^ hash(img.get_size())
+	if not pictures.has(id):
+		img = img.duplicate()
+		if not img.has_mipmaps() and not img.is_compressed():
+			img.generate_mipmaps()
+		pictures[id] = ImageTexture.create_from_image(img)
+	return pictures[id]
+
+
+func _layer(layers: int) -> int:
+	return 4 if layers & INSIDE else 1
+
+
+func _pile(mesh: Mesh, i: int, m: Material, x: Transform3D, home: String, shade: bool, layers: int) -> void:
+	var a := mesh.surface_get_arrays(i)
+	var tint := Color(0, 0, 0, 0)
+	var s := m as StandardMaterial3D
+	if s and s.albedo_texture == null and s.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not s.emission_enabled and not s.vertex_color_use_as_albedo and not s.normal_enabled and not s.detail_enabled and s.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+		tint = s.albedo_color # Plain colours go into the corners, so that all of them can be drawn as one.
+		s = s.duplicate()
+		s.albedo_color = Color.WHITE
+		s.vertex_color_use_as_albedo = true
+		s.vertex_color_is_srgb = true
+		s.roughness = snappedf(s.roughness, 0.05)
+		s.metallic = snappedf(s.metallic, 0.05)
+		m = s
+	var look := _look(m)
+	var at: Vector3 = x * mesh.get_aabb().get_center()
+	var cell := 10.0 if home == "out" else 7.0
+	var place := home if home != "in" and home != "out" else "%s%d,%d" % [home, floori((at.x + 4.0) / cell if home == "out" else (0.0 if at.x < 4.0 else 1.0) + (2.0 if at.z > 3.6 else 0.0)), floori(at.z / cell) if home == "out" else 0]
+	var key := [look, place, shade, _layer(layers)]
+	if not piles.has(key):
+		piles[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(), "u": PackedVector2Array(), "c": PackedColorArray(), "i": PackedInt32Array(), "uv": look is StandardMaterial3D and look.albedo_texture != null and not look.uv1_triplanar}
+	var p: Dictionary = piles[key]
+	var first: int = p.v.size()
+	var n: int = a[Mesh.ARRAY_VERTEX].size()
+	p.v.append_array(Transform3D(Basis.from_scale(Vector3.ONE * S), Vector3.ZERO) * x * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+	var nb := x.basis.inverse().transposed()
+	var normals := Transform3D(nb, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+	for j in normals.size():
+		normals[j] = normals[j].normalized()
+	p.n.append_array(normals)
+	var u := PackedVector2Array()
+	if a[Mesh.ARRAY_TEX_UV]:
+		u = a[Mesh.ARRAY_TEX_UV]
+	u.resize(n)
+	p.u.append_array(u)
+	var c := PackedColorArray()
+	if tint.a > 0.0:
+		c.resize(n)
+		c.fill(tint)
+	elif a[Mesh.ARRAY_COLOR]:
+		c = a[Mesh.ARRAY_COLOR]
+	else:
+		c.resize(n)
+		c.fill(Color.WHITE)
+	p.c.append_array(c)
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array(range(n))
+	var flip := x.basis.determinant() < 0.0
+	var moved := PackedInt32Array()
+	moved.resize(idx.size())
+	for j in range(0, idx.size(), 3):
+		moved[j] = idx[j] + first
+		moved[j + 1] = idx[j + (2 if flip else 1)] + first
+		moved[j + 2] = idx[j + (1 if flip else 2)] + first
+	p.i.append_array(moved)
+
+
+func _join() -> void:
+	var tris := 0
+	for key: Array in piles:
+		var p: Dictionary = piles[key]
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = p.v
+		a[Mesh.ARRAY_NORMAL] = p.n
+		a[Mesh.ARRAY_INDEX] = p.i
+		if p.uv:
+			a[Mesh.ARRAY_TEX_UV] = p.u
+		if key[0] is StandardMaterial3D and key[0].vertex_color_use_as_albedo:
+			a[Mesh.ARRAY_COLOR] = p.c
+		var st := SurfaceTool.new()
+		st.create_from_arrays(a)
+		if p.uv and key[0].normal_enabled:
+			st.generate_tangents()
+		st.optimize_indices_for_cache()
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+		if p.i.size() > 900:
+			im.generate_lods(60.0, -1.0, [])
+		var mi := MeshInstance3D.new()
+		mi.mesh = im.get_mesh()
+		mi.mesh.surface_set_material(0, key[0])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = key[3]
+		mi.name = str(key[1]).replace("@", "_").replace(":", "_")
+		_add(mi)
+		tris += p.i.size() / 3
+	print("%d triangles joined" % tris)
+
+
+## Looks that depend on where the mesh's own middle is stay as they are.
+func _alone(n: MeshInstance3D, shade: bool) -> void:
+	var mi := MeshInstance3D.new()
+	var mesh := ArrayMesh.new()
+	for i in n.mesh.get_surface_count():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, n.mesh.surface_get_arrays(i))
+		var l := _look(n.get_active_material(i))
+		if l is StandardMaterial3D and l.uv1_triplanar and not l.uv1_world_triplanar and l.uv1_scale != n.get_active_material(i).uv1_scale:
+			print("SCALED TWICE ", n.name)
+		mesh.surface_set_material(i, l)
+	mi.mesh = mesh
+	mi.transform = _large(n.global_transform)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = _layer(n.layers)
+	_add(mi)
+
+
+func _many(n: MultiMeshInstance3D, m: Material) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var a := ArrayMesh.new()
+	a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, n.multimesh.mesh.surface_get_arrays(0))
+	a.surface_set_material(0, _look(m))
+	mm.mesh = a
+	mm.instance_count = n.multimesh.instance_count
+	for i in mm.instance_count:
+		mm.set_instance_transform(i, _large(n.global_transform * n.multimesh.get_instance_transform(i)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = _layer(n.layers)
+	_add(mi)
+
+
+func _large(x: Transform3D) -> Transform3D:
+	return Transform3D(Basis.from_scale(Vector3.ONE * S), Vector3.ZERO) * x
+
+
+func _label(n: Label3D) -> void:
+	var l := Label3D.new()
+	for p in n.get_property_list():
+		if p.usage & PROPERTY_USAGE_STORAGE and not p.name in ["script", "name", "owner"] and not p.name.begins_with("metadata") and not p.name.contains("transform") and not p.name in ["position", "rotation", "scale", "rotation_degrees", "global_position"]:
+			l.set(p.name, n.get(p.name))
+	l.transform = _large(n.global_transform)
+	l.layers = _layer(n.layers)
+	_add(l)
+
+
+func _light(at: Vector3, reach: float, energy: float, color: Color, fall: float) -> void:
+	var l := OmniLight3D.new()
+	l.position = at * S
+	l.omni_range = reach * S
+	l.light_energy = energy * pow(S, fall)
+	l.omni_attenuation = fall
+	l.light_color = color
+	_add(l)
+
+
+func _flames(n: Node3D) -> void:
+	for p in n.find_children("*", "GPUParticles3D", true, false):
+		var d := p.duplicate(0) as GPUParticles3D
+		d.transform = _large(p.global_transform)
+		d.emitting = true
+		_add(d)
+
+
+func _add(n: Node) -> void:
+	world.add_child(n, true)
+	n.owner = world
+
+
+# --- What is bumped into ---------------------------------------------------------------------------------------------
+
+const AIR := ["GasFlames", "Hanger", "@Label3D", "Spill", "spill", "GuestCheck", "Dress_"]
+
+
+func _bump(n: MeshInstance3D, box: AABB, path: String, tris: int) -> void:
+	var m := n.get_active_material(0)
+	if m is ShaderMaterial or n.mesh is QuadMesh or box.get_longest_axis_size() < 0.09 or box.size.y < 0.012 and box.position.y < 0.1:
+		return
+	for word: String in AIR:
+		if path.contains(word):
+			return
+	if n.mesh is BoxMesh:
+		_box(n.mesh.size * n.global_basis.get_scale(), Transform3D(n.global_basis.orthonormalized(), n.global_position))
+		return
+	var x := _large(n.global_transform)
+	var faces := n.mesh.get_faces()
+	if faces.is_empty():
+		return
+	var points := x * faces
+	var hull := n.mesh.create_convex_shape(true, tris > 60)
+	if hull == null or hull.points.size() < 4:
+		return
+	var own := absf(_volume(faces, faces))
+	var full := _hull_volume(hull)
+	# A thing that fills its hull is bumped into as one. A bowl, a frame or a bent pipe keeps its real faces.
+	if own > full * 0.55 or tris > 2500 or box.get_longest_axis_size() < 0.3:
+		var h := ConvexPolygonShape3D.new()
+		h.points = x * hull.points
+		_shape(h, Transform3D.IDENTITY)
+		count.hull += 1
+	else:
+		var c := ConcavePolygonShape3D.new()
+		c.backface_collision = true
+		c.set_faces(points)
+		_shape(c, Transform3D.IDENTITY)
+		count.mesh += 1
+
+
+func _hull_volume(h: ConvexPolygonShape3D) -> float:
+	var f := h.get_debug_mesh() # Lines only; the box round it will do.
+	return f.get_aabb().get_volume() * 0.72
+
+
+func _volume(f: PackedVector3Array, _g: PackedVector3Array) -> float:
+	var v := 0.0
+	for i in range(0, f.size(), 3):
+		v += f[i].dot(f[i + 1].cross(f[i + 2]))
+	return v / 6.0
+
+
+func _box(size: Vector3, x: Transform3D) -> void:
+	var b := BoxShape3D.new()
+	b.size = size.abs() * S
+	_shape(b, Transform3D(x.basis.orthonormalized(), x.origin * S))
+	count.box += 1
+
+
+func _shape(s: Shape3D, x: Transform3D) -> void:
+	var c := CollisionShape3D.new()
+	c.shape = s
+	c.transform = x
+	solid.add_child(c, true)
+	c.owner = solid
+
+
+func _hot(n: Node3D, size: Vector3) -> Array:
+	return [n.global_position * S, n.global_rotation.y, size * S]
+
+
+func _save(root: Node, file: String) -> void:
+	var s := PackedScene.new()
+	print(file, " pack ", s.pack(root), " save ", ResourceSaver.save(s, out + "/" + file, ResourceSaver.FLAG_COMPRESS))

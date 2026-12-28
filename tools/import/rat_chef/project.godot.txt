@@ -1,0 +1,12 @@
+config_version=5
+[application]
+config/name="ratx_export"
+run/main_scene="res://x_export.tscn"
+[autoload]
+Settings="*res://scripts/autoload/settings.gd"
+GameInput="*res://scripts/autoload/game_input.gd"
+Sfx="*res://scripts/autoload/sfx.gd"
+Senses="*res://scripts/autoload/senses.gd"
+Net="*res://scripts/autoload/net.gd"
+[physics]
+3d/physics_engine="Jolt Physics"

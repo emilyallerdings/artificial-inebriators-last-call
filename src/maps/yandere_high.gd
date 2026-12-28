@@ -1,0 +1,83 @@
+extends MapKit
+## The school of Yandere Simulator, taken out of the owner's copy of the game (tools/import/yandere_high/README.md) at its true size:
+## three floors round a courtyard, the roof, gym, pool, gardens, hedge maze and the way up from the gate. The fight starts in the courtyard.
+## Ours: the doors stand open, nobody is in, pictures and dolls of characters are left out, a see-through wall runs along the school's own wall.
+## Bots' paths are in paths.res (memekit_paths.tscn -- --yandere).
+
+const FOLDER := "res://assets/maps/yandere_high/"
+const LID := 34.0
+## Where the grounds end, clockwise: the wall round the school, and the lane of cherry trees down to the gate. x, z.
+const EDGE := [Vector2(-72.4, -141.9), Vector2(72.4, -141.9), Vector2(72.4, 49.6), Vector2(13.6, 49.6), Vector2(13.6, 98.8), Vector2(-13.6, 98.8), Vector2(-13.6, 49.6), Vector2(-72.4, 49.6)]
+
+var _wall: SeeWall
+
+
+func build() -> void:
+	title = "Yandere High"
+	info = "Class is out, the doors are open. Three floors, a roof, a pool and a maze."
+	size = 40.0
+	kill_y = -14.0
+	slim = true
+	paths = FOLDER + "paths.res"
+	orbit = Vector3(0, 9, 15)
+	spawns = [Vector3(-10, 0.1, -10), Vector3(10, 0.1, 10), Vector3(-10, 0.1, 10), Vector3(10, 0.1, -10), Vector3(0, 0.1, 13), Vector3(0, 0.1, -13), Vector3(-14, 0.1, 0), Vector3(14, 0.1, 0)]
+	drink_spots = [Vector3(0, 0.1, 13), Vector3(0, 12.1, -24), Vector3(0, 0.1, 40)]
+	king_spots = [Vector3(0, 0.1, 13), Vector3(0, 12.1, -24), Vector3(0, 0.1, 40)]
+	_light()
+	add_child((Keep.file(FOLDER + "world.scn") as PackedScene).instantiate())
+	add_child((Keep.file(FOLDER + "solid.scn") as PackedScene).instantiate())
+	_close()
+
+
+## Even light from everywhere and one sun, as in the game.
+func _light() -> void:
+	var sky_look := ProceduralSkyMaterial.new()
+	sky_look.sky_top_color = Color(0.28, 0.55, 0.9)
+	sky_look.sky_horizon_color = Color(0.78, 0.88, 0.97)
+	sky_look.sky_curve = 0.12
+	sky_look.ground_horizon_color = Color(0.72, 0.82, 0.86)
+	sky_look.ground_bottom_color = Color(0.4, 0.5, 0.42)
+	sky_look.sun_angle_max = 12.0
+	var e := Environment.new()
+	e.sky = Sky.new()
+	e.sky.sky_material = sky_look
+	e.background_mode = Environment.BG_SKY
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.9, 0.92, 1.0)
+	e.ambient_light_energy = 0.62
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_white = 1.3
+	e.ssao_enabled = true
+	e.ssao_radius = 1.4
+	e.ssao_intensity = 1.8
+	e.glow_enabled = true
+	e.glow_intensity = 0.3
+	e.glow_bloom = 0.0
+	e.glow_hdr_threshold = 1.5
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	e.adjustment_enabled = true
+	e.adjustment_saturation = 1.08
+	var w := WorldEnvironment.new()
+	w.environment = e
+	add_child(w)
+	var l := sun(-48, 145, Color(1.0, 0.96, 0.88), 0.85)
+	l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	l.directional_shadow_max_distance = 64.0
+
+
+func _close() -> void:
+	var ends := []
+	for i in EDGE.size():
+		var a: Vector2 = EDGE[i]
+		var b: Vector2 = EDGE[(i + 1) % EDGE.size()]
+		ends.append([a, b])
+		var out := (b - a).normalized().rotated(-PI / 2)
+		var mid := (a + b) * 0.5 + out
+		unseen(Vector3(mid.x, -12.0, mid.y), Vector3(a.distance_to(b), LID + 14.0, 2.0), -rad_to_deg((b - a).angle()))
+	unseen(Vector3(0, LID, -21), Vector3(150, 2, 246))
+	_wall = SeeWall.new(ends, -1.0, LID)
+	add_child(_wall)
+
+
+func tick(_dt: float) -> void:
+	_wall.show_round(arena)

@@ -1,6 +1,6 @@
 extends Node3D
-## Pharmacokinetics, Summoners Rift, Wilderness and Lumbridge: can every place be walked to, and does anybody get out, or get stuck, when they are thrown about?
-##   godot --headless --fixed-fps 60 --path . res://tools/check/enclosed.tscn -- --nosteam [--rift | --wild | --lum] [--walk | --throw=1 | --edge (Rift) | --lava | --fire (Wilderness) | --fence | --ladders (Wilderness, Lumbridge)]
+## Last Call Bar, Rat Chef's Kitchen, Koyo Nishi Park, Gorilla World, Pharmacokinetics, Summoners Rift, Wilderness and Lumbridge: can every place be walked to, and does anybody get out, or get stuck, when they are thrown about?
+##   godot --headless --fixed-fps 60 --path . res://tools/check/enclosed.tscn -- --nosteam [--bar | --rat | --park | --gorilla | --yandere | --rift | --wild | --lum] [--walk | --throw=1 | --edge (Rift) | --lava | --fire (Wilderness) | --fence | --ladders (Wilderness, Lumbridge)]
 
 const ROOMS := {
 	"street": Vector3(-26, 0, -6), "alley": Vector3(14, 0, 37), "end of alley": Vector3(48, 0, 34.5), "hall upstairs": Vector3(-9, 12, 9), "hall north": Vector3(0, 12, -23),
@@ -15,6 +15,12 @@ const RIFT := {
 	"red base": Vector3(50, 0.3, -50), "baron": Vector3(-26, -1, -26), "dragon": Vector3(26, -1, 24), "river top": Vector3(-45, -1, -38), "river bot": Vector3(46, -1, 40),
 	"blue jungle top": Vector3(-42, 0, 8), "blue jungle bot": Vector3(-3, 0, 36), "red jungle top": Vector3(-8, 0, -36), "red jungle bot": Vector3(38, 0, -12), "top turret": Vector3(-64, 0, -31), "bot turret": Vector3(62, 0, 31),
 }
+const BAR := {
+	"behind the counter": Vector3(-3, 0, -13.5), "tower": Vector3(0, 4, -11), "round balcony": Vector3(4, 4, 9.4), "west gallery": Vector3(-23, 4, -5), "east gallery": Vector3(23, 4, 12), "south gallery": Vector3(0, 4, 16),
+	"cellar": Vector3(-5, -3.6, -10.5), "cellar east": Vector3(9, -3.6, -11), "dance floor": Vector3(0, -0.9, 5.5), "pool tables": Vector3(-15, 0.6, 12.6), "stage": Vector3(16.5, 1, 11.8), "backstage": Vector3(16, 1, 16), "way in": Vector3(2, 0, 16.5),
+	"west booth": Vector3(-21.5, 0, 1), "east booth": Vector3(21.5, 0, 1), "north-west": Vector3(-16, 0, -15), "north-east": Vector3(16, 0, -15), "back bar": Vector3(6, 0, -15.4), "front of the bar": Vector3(0, 0, -1.8),
+}
+const BAR_BOX := AABB(Vector3(-25.1, -3.8, -18.1), Vector3(50.2, 30, 36.2))
 ## Heights are looked up.
 const WILD := {
 	"ferox enclave": Vector3(-13, 0, 40), "graveyard": Vector3(21, 0, 0), "bandit camp": Vector3(17, 0, -71), "crater": Vector3(-53, 0, -26), "dark warriors": Vector3(-146, 0, 45), "chaos temple": Vector3(105, 0, 73),
@@ -30,6 +36,35 @@ const LUM := {
 	"south houses": Vector3(3, 0, 34), "west woods": Vector3(-95, 0, -40), "north-west": Vector3(-122, 0, -112), "watermill": Vector3(-14, 0, -90), "gate tower": Vector3(-7.8, 6.8, 4.5), "east bank": Vector3(24, 0, 10),
 }
 const LUM_BOX := AABB(Vector3(-128.7, -3, -119.5), Vector3(169.7, 48.5, 158.5))
+const RAT := {
+	"kitchen": Vector3(0, 0, 4), "walk-in": Vector3(-6.4, 0, 18.8), "dining room": Vector3(29.5, 0, -3.4), "bar": Vector3(26, 0, 9), "by the window": Vector3(43, 0, -3), "alley": Vector3(-28, 0, 0), "alley north": Vector3(-26, 0, -26),
+	"alley's end": Vector3(-26, 0, 44), "behind the walk-in": Vector3(-6, 0, 29), "south yard": Vector3(30, 0, 26), "north yard": Vector3(20, 0, -24), "street": Vector3(63, 0, 0), "street north": Vector3(63, 0, -60), "street south": Vector3(63, 0, 60), "shop": Vector3(75.5, 0.4, -6),
+}
+const RAT_BOX := AABB(Vector3(-36.1, -1, -68.2), Vector3(115, 32.5, 136.4))
+const PARK := {
+	"pergola": Vector3(72, 0, -37.6), "court": Vector3(66, 0, -44), "field west": Vector3(12, 0, -32), "field south": Vector3(48, 0, -4), "square": Vector3(79, 0, 42), "ring path": Vector3(24, 0, 31), "thicket": Vector3(-32, 0, 38), "gazebo": Vector3(-40.6, 0, 57),
+	"north-west": Vector3(-70, 0, -48), "west": Vector3(-68, 0, 10), "south-west": Vector3(-56, 0, 62), "south": Vector3(10, 0, 56), "south-east": Vector3(98, 0, 42), "east": Vector3(96, 0, 0), "north-east": Vector3(86, 0, -62), "north": Vector3(0, 0, -58), "woods": Vector3(0, 0, 8),
+}
+const PARK_BOX := AABB(Vector3(-78, -5, -68.8), Vector3(184, 31.5, 137.5))
+const GORILLA := {
+	"hill": Vector3(12, 0, 21.5), "hill north": Vector3(3, 0, 6.6), "hill south": Vector3(18, 0, 31.6), "moat north": Vector3(11.4, 0, 4.4), "moat middle": Vector3(22, 0, 18.4), "moat south": Vector3(31, 0, 28.4), "yard": Vector3(9.4, 0, -3.6), "hut": Vector3(3.2, 4.45, -4.4),
+	"hall west": Vector3(-5.4, 4.45, -7.6), "hall east": Vector3(8, 4.45, -17), "indoors": Vector3(-2.7, 4.45, -12.4), "indoors west": Vector3(-10.5, 4.45, -7), "way out": Vector3(-5, 4.45, 0.8), "north": Vector3(12, 0, -26), "main way": Vector3(34, 0, -11), "east": Vector3(56, 0, 5),
+	"south loop": Vector3(48, 0, 32), "shelter": Vector3(29.6, 0, 10.9), "path by the moat": Vector3(19, 0, 7.4), "wood": Vector3(42, 0, 14), "south-west": Vector3(36.6, 0, 36.2),
+}
+const GORILLA_BOX := AABB(Vector3(-20, -4, -31.8), Vector3(83.2, 25.5, 71))
+const SCHOOL := {
+	"courtyard": Vector3(0, 0.1, 13), "lockers": Vector3(0, 0.1, 28), "plaza": Vector3(0, 0.1, 42), "lane": Vector3(0, 0.1, 75), "gate": Vector3(0, 0.1, 96), "infirmary": Vector3(-26, 0.1, 12), "counselor": Vector3(-26, 0.1, -12),
+	"faculty": Vector3(-26, 0.1, 0), "cooking club": Vector3(-12, 0.1, -23.5), "drama club": Vector3(0, 0.1, -23.5), "occult club": Vector3(12, 0.1, -23.5), "home ec": Vector3(23.5, 0.1, 12), "sewing": Vector3(23.5, 0.1, 0), "meeting room": Vector3(23.5, 0.1, -12),
+	"class 1 1": Vector3(-12, 0.1, 23.5), "class 1 2": Vector3(12, 0.1, 23.5), "corridor 1 west": Vector3(-20, 0.1, 0), "corridor 1 east": Vector3(20, 0.1, 0), "corridor 1 north": Vector3(0, 0.1, -20), "washroom west": Vector3(-24.8, 0.1, 28.5), "washroom east": Vector3(24.8, 0.1, 34.5),
+	"gym": Vector3(28, 0.1, -72), "gym stage": Vector3(45, 0.1, -72), "pool side": Vector3(-14, 4.1, -72), "pool west": Vector3(-51, 4.1, -72), "maze": Vector3(57, 0.1, 24), "garden": Vector3(-52, 0.1, 24), "shed": Vector3(-67, 0.1, 24),
+	"greenhouse": Vector3(-65, 0.1, 15.5), "showers east": Vector3(23.5, 0.1, -46), "showers west": Vector3(-23.5, 0.1, -46), "pond east": Vector3(52, 0.1, -24), "pond west": Vector3(-52, 0.1, -24), "incinerator": Vector3(-34, 0.1, -40), "field": Vector3(0, 0.1, -125),
+	"north west": Vector3(-30, 0.1, -125), "north east": Vector3(30, 0.1, -125), "south west": Vector3(-52, 0.1, 44), "south east": Vector3(52, 0.1, 44), "calligraphy": Vector3(-23.5, 4.1, 12), "council": Vector3(-23.5, 4.1, 0), "library": Vector3(-23.5, 4.1, -12),
+	"art club": Vector3(-12, 4.1, -23.5), "music club": Vector3(0, 4.1, -23.5), "martial arts": Vector3(12, 4.1, -24), "science lab": Vector3(23.5, 4.1, 12), "workshop": Vector3(23.5, 4.1, 0), "gaming club": Vector3(23.5, 4.1, -12), "cafeteria": Vector3(0, 4.1, 24),
+	"corridor 2 west": Vector3(-20, 4.1, 0), "corridor 2 east": Vector3(20, 4.1, 0), "announcements": Vector3(-23.5, 8.1, 12), "computer lab": Vector3(-23.5, 8.1, 0), "av room": Vector3(-23.5, 8.1, -12), "photo club": Vector3(-12, 8.1, -23.5), "info club": Vector3(2, 8.1, -24),
+	"science club": Vector3(12, 8.1, -23.5), "foreign studies": Vector3(23.5, 8.1, 12), "biology": Vector3(23.5, 8.1, 0), "art room": Vector3(23.5, 8.1, -12), "headmaster": Vector3(0, 8.1, 24.5), "corridor 3 west": Vector3(-20, 8.1, 0), "corridor 3 east": Vector3(20, 8.1, 0),
+	"roof north": Vector3(0, 12.1, -24), "roof west": Vector3(-24, 12.1, 0), "roof east": Vector3(24, 12.1, 0), "roof south": Vector3(0, 12.1, 28),
+}
+const SCHOOL_BOX := AABB(Vector3(-72.9, -3, -142.4), Vector3(145.8, 38, 241.7))
 const RIFT_BOX := AABB(Vector3(-86, -2.6, -86), Vector3(172, 40, 172))
 
 var arena: Arena
@@ -46,6 +81,21 @@ func ticks(n: int) -> void:
 
 
 func _ready() -> void:
+	if Game.args.has("bar"):
+		rooms = BAR
+		box = BAR_BOX
+	if Game.args.has("rat"):
+		rooms = RAT
+		box = RAT_BOX
+	if Game.args.has("park"):
+		rooms = PARK.duplicate()
+		box = PARK_BOX
+	if Game.args.has("gorilla"):
+		rooms = GORILLA.duplicate()
+		box = GORILLA_BOX
+	if Game.args.has("yandere"):
+		rooms = SCHOOL.duplicate()
+		box = SCHOOL_BOX
 	if Game.args.has("rift"):
 		rift = true
 		rooms = RIFT
@@ -58,7 +108,7 @@ func _ready() -> void:
 		lum = true
 		rooms = LUM.duplicate()
 		box = LUM_BOX
-	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "summoners_rift" if rift else "wilderness" if wild else "lumbridge" if lum else "pharmacokinetics", "minutes": 9999, "drinks": false, "hazards": false}, true)
+	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "last_call" if Game.args.has("bar") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else "summoners_rift" if rift else "wilderness" if wild else "lumbridge" if lum else "pharmacokinetics", "minutes": 9999, "drinks": false, "hazards": false}, true)
 	Game.seats.assign(["epic_gamer", "foxtrot", "jotaro", "miku", "tyler1", "suika", "dedede", "zangief"].map(func(id: String) -> Dictionary: return Game.seat(Game.Kind.BOT, id)))
 	arena = Arena.new()
 	add_child(arena)
@@ -74,12 +124,16 @@ func _ready() -> void:
 		for k: String in rooms:
 			if rooms[k].y == 0.0:
 				rooms[k] = arena.map._on(rooms[k].x, rooms[k].z, 0.1)
+	if Game.args.has("park") or Game.args.has("gorilla"):
+		for k: String in rooms:
+			if rooms[k].y == 0.0:
+				rooms[k] = arena.map.on(rooms[k].x, rooms[k].z, 0.1)
 	await ticks(30)
 	var began := Time.get_ticks_msec()
 	while NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, arena.map.spawns[0]).distance_to(arena.map.spawns[0]) > 3.0 and Time.get_ticks_msec() < began + 30000:
 		await ticks(1)
 	print("paths ready after another %d ms" % (Time.get_ticks_msec() - began))
-	if wild or lum: # The nearest place where somebody can stand.
+	if wild or lum or Game.args.has("yandere"): # The nearest place where somebody can stand.
 		for k: String in rooms:
 			var p := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, rooms[k])
 			if p.distance_to(rooms[k]) > 4.0:

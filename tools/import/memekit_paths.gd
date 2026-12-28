@@ -1,6 +1,6 @@
 extends Node3D
 ## Works out where bots can walk in Meme Kit PvP, once, because the map is far too large to do it at the start of every match.
-##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2 | --pharma | --rift | --wild | --lum]
+##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2 | --pharma | --rift | --wild | --lum | --rat | --park | --gorilla | --yandere]
 
 
 func _ready() -> void:
@@ -15,7 +15,7 @@ func _ready() -> void:
 		folder = "res://assets/maps/pharmacokinetics/"
 	var root := Node3D.new()
 	add_child(root)
-	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else ""
+	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else ""
 	if built != "": # As the map puts itself together, because of what it adds to the model.
 		folder = "res://assets/maps/%s/" % built
 		var map: ArenaMap = (load("res://src/maps/%s.gd" % built) as GDScript).new()
@@ -26,7 +26,7 @@ func _ready() -> void:
 	for part: String in ([] if built != "" else ["world_a", "world_b"] if Game.args.has("meme2") else ["world"] if blocks else ["walls", "things_west", "things_east"]):
 		root.add_child((load(folder + part + ".glb") as PackedScene).instantiate())
 	var m := Arena.walking()
-	if Game.args.has("pharma") or Game.args.has("wild") or Game.args.has("lum"):
+	if built == "yandere_high" or Game.args.has("pharma") or Game.args.has("wild") or Game.args.has("lum"):
 		m.agent_radius = 0.25 # Or their doors, a metre wide, are closed to bots.
 	if Game.args.has("wild") or Game.args.has("lum"): # So large that it only just fits: more than 65535 corners come out as nothing at all.
 		m.region_min_size = 16.0 if Game.args.has("wild") else 11.0 # Lower, and the space behind a counter becomes an island.

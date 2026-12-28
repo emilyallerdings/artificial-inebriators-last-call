@@ -4,6 +4,7 @@ extends RefCounted
 ## because the walls are looked after here. Every machine works it out from the same floor.
 
 const FLOOR := 0.45 ## How level (normal.y) it has to be to roll on. Fighters can walk up to 0.64.
+const SWING := 3.0 ## Radians a second a steady one turns at most.
 
 
 ## high: from the floor to the middle of it. step: how high a kerb it hops over; anything higher is a wall, and there it ends.
@@ -17,7 +18,8 @@ static func roll(s: Shot, dt: float, high: float, step := 0.6) -> void:
 
 
 ## Sets velocity and height for this tick. flat: how fast it goes, seen from above. o: step; climb (m: how high a wall it rolls up, if there
-## is room on top); fall (m/s2); bridge (true: straight on where there is no floor at all). Returns whether a wall is in the way: ending it
+## is room on top); fall (m/s2); bridge (true: straight on where there is no floor at all); steady
+## (true: never turns round, but comes back backward). Returns whether a wall is in the way: ending it
 ## there is up to the caller, else it goes through.
 static func follow(s: Shot, dt: float, flat: Vector3, high: float, o := {}) -> bool:
 	var arena := s.cast.arena
@@ -27,7 +29,14 @@ static func follow(s: Shot, dt: float, flat: Vector3, high: float, o := {}) -> b
 	var top: float = foot + float(o.get("step", 0.6))
 	var falling: float = s.get_meta("falling", 0.0)
 	if way != Vector3.ZERO:
-		s.look_at(at + way) # It spins about its own axle, whichever way it goes.
+		if o.get("steady", false) and s.has_meta("faces"): # It comes back backward rather than turning round, and swings gently into a new line.
+			var ahead := (-s.global_basis.z * Vector3(1, 0, 1)).normalized()
+			var line := way if way.dot(ahead) >= 0.0 else -way
+			var most := SWING * dt * clampf((flat.length() - 6.0) / 12.0, 0.0, 1.0) # Not while it all but stands still: its line means nothing then.
+			s.look_at(at + ahead.rotated(Vector3.UP, clampf(ahead.signed_angle_to(line, Vector3.UP), -most, most)))
+		else:
+			s.set_meta("faces", true)
+			s.look_at(at + way) # It spins about its own axle, whichever way it goes.
 	s._look.position.y = move_toward(s._look.position.y, 0.0, dt * 9.0)
 	var eye := Vector3(at.x, top, at.z)
 	var wall := arena.ray(eye, eye + flat * dt + way * high * 0.7)

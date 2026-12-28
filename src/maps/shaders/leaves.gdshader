@@ -5,6 +5,8 @@ uniform vec4 tint : source_color = vec4(0.2, 0.4, 0.12, 1.0);
 uniform vec4 tint2 : source_color = vec4(0.35, 0.5, 0.15, 1.0);
 uniform float sway = 0.06;
 uniform float blade = 0.0; // 1 for grass.
+uniform float thin_from = 5.0; // Nearer to the camera than this there are no leaves,
+uniform float thin_to = 12.0; // and farther than this all of them.
 varying float pick;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -20,7 +22,7 @@ void fragment() {
 	if (mix(leaf, grass, blade) < 0.0) discard;
 	if (blade < 0.5) {
 		float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-		if (smoothstep(5.0, 12.0, length(VERTEX)) < grain) discard;
+		if (smoothstep(thin_from, thin_to, length(VERTEX)) < grain) discard;
 	}
 	ALBEDO = mix(tint.rgb, tint2.rgb, pick) * mix(1.0, 0.45 + 0.75 * (1.0 - UV.y), blade) * COLOR.rgb;
 	ROUGHNESS = 0.75;

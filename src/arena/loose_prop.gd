@@ -1,6 +1,6 @@
 class_name LooseProp
 extends Node3D
-## A keg, stool or crate. Any hit sends it flying; it hurts whoever it meets, breaks, and comes back later.
+## A keg, stool, crate or bin. Any hit sends it flying; it hurts whoever it meets, breaks, and comes back later.
 
 const COME_BACK := 18.0
 
@@ -36,6 +36,19 @@ func _ready() -> void:
 				for z: float in [-0.38, 0.38]:
 					_part(ArenaMap.bevel_box(Vector3(0.1, 0.84, 0.1), 0.02), Vector3(x, 0.42, z), ArenaMap.mat("Planks040", Color("8f6a45"), 0.9))
 			size = Vector3(0.84, 0.84, 0.84)
+		"bin": # Round, of light grey plastic, as in Koyo Nishi Park.
+			var plastic := ArenaMap.paint(Color("b9bfc4"), 0.45)
+			var pail := CylinderMesh.new()
+			pail.top_radius = 0.33
+			pail.bottom_radius = 0.26
+			pail.height = 0.82
+			_part(pail, Vector3(0, 0.41, 0), plastic)
+			for y: float in [0.62, 0.82]:
+				_part(_ring(0.31, 0.37 if y > 0.7 else 0.345), Vector3(0, y, 0), plastic)
+			_part(_tube(0.31, 0.02), Vector3(0, 0.815, 0), ArenaMap.paint(Color("33373a"), 0.9)) # It has no lid.
+			for x: float in [-0.35, 0.35]:
+				_part(ArenaMap.bevel_box(Vector3(0.05, 0.05, 0.2), 0.01), Vector3(x, 0.7, 0), ArenaMap.paint(Color("9aa1a6"), 0.5))
+			size = Vector3(0.7, 0.9, 0.7)
 		_:
 			add_child((Keep.file(look) as PackedScene).instantiate())
 	_shape = StaticBody3D.new()

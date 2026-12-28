@@ -1,6 +1,6 @@
 extends Node3D
 ## Works out where bots can walk in Meme Kit PvP, once, because the map is far too large to do it at the start of every match.
-##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2 | --pharma]
+##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2 | --pharma | --rift | --wild]
 
 
 func _ready() -> void:
@@ -15,15 +15,33 @@ func _ready() -> void:
 		folder = "res://assets/maps/pharmacokinetics/"
 	var root := Node3D.new()
 	add_child(root)
-	for part: String in (["world_a", "world_b"] if Game.args.has("meme2") else ["world"] if blocks else ["walls", "things_west", "things_east"]):
+	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else ""
+	if built != "": # As the map puts itself together, because of what it adds to the model.
+		folder = "res://assets/maps/%s/" % built
+		var map: ArenaMap = (load("res://src/maps/%s.gd" % built) as GDScript).new()
+		root.add_child(map)
+		map.build()
+		for n in map.find_children("lava*", "", true, false):
+			n.free()
+	for part: String in ([] if built != "" else ["world_a", "world_b"] if Game.args.has("meme2") else ["world"] if blocks else ["walls", "things_west", "things_east"]):
 		root.add_child((load(folder + part + ".glb") as PackedScene).instantiate())
 	var m := Arena.walking()
-	if Game.args.has("pharma"):
-		m.agent_radius = 0.25 # Or its doors, a metre wide, are closed to bots.
+	if Game.args.has("pharma") or Game.args.has("wild"):
+		m.agent_radius = 0.25 # Or their doors, a metre wide, are closed to bots.
+	if Game.args.has("wild"): # So large that it only just fits: more than 65535 corners come out as nothing at all.
+		m.region_min_size = 16.0
+		m.region_merge_size = 40.0
+		m.edge_max_error = 2.0
+		m.agent_max_slope = 54.0 # The bridge into the fortress. Bots hop up it.
 	var src := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(m, src, root)
 	print("read in %.1f s" % ((Time.get_ticks_msec() - t) / 1000.0))
 	NavigationServer3D.bake_from_source_geometry_data(m, src)
+	if m.get_polygon_count() == 0:
+		print("FAILED: nothing came out, nothing saved")
+		get_tree().quit(1)
+		return
+	_mend(m)
 	# Which floors hang together.
 	var points := m.get_vertices()
 	var of := {}
@@ -55,3 +73,25 @@ func _ready() -> void:
 		print("%6.0f m2  %s to %s" % [p[0], p[1].position, p[1].end])
 	print("%d parts, %d pieces, %.1f s, saved %d" % [parts.size(), m.get_polygon_count(), (Time.get_ticks_msec() - t) / 1000.0, ResourceSaver.save(m, folder + "paths.res", ResourceSaver.FLAG_COMPRESS)])
 	get_tree().quit()
+
+
+## Some corners come out without a height (16383 m). They get that of the corners next to them.
+func _mend(m: NavigationMesh) -> void:
+	var points := m.get_vertices()
+	var near := {}
+	for i in m.get_polygon_count():
+		var poly := m.get_polygon(i)
+		for k in poly:
+			if points[k].y > 1000.0:
+				for o in poly:
+					if points[o].y < 1000.0:
+						(near.get_or_add(k, []) as Array).append(points[o])
+	for k: int in near:
+		var best: Vector3 = near[k][0]
+		for o: Vector3 in near[k]:
+			if Vector2(o.x - points[k].x, o.z - points[k].z).length() < Vector2(best.x - points[k].x, best.z - points[k].z).length():
+				best = o
+		points[k].y = best.y
+	var left := Array(points).filter(func(p: Vector3) -> bool: return p.y > 1000.0).size()
+	m.set_vertices(points)
+	print("%d corners mended, %d left" % [near.size(), left])

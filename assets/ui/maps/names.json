@@ -63,6 +63,10 @@
 		"Sublevel Nine",
 		"Do not touch the reactor. When gravity fails, come down somewhere high."
 	],
+	"summoners_rift": [
+		"Summoners Rift",
+		"Three lanes, a jungle and a river. The fight starts in mid. Please don't feed."
+	],
 	"the_drop": [
 		"The Drop",
 		"A floor on chains over a furnace. Red plates are about to leave."
@@ -70,5 +74,9 @@
 	"valhalla": [
 		"Valhalla",
 		"A long green valley between two towers. Man cannons throw you up the hill."
+	],
+	"wilderness": [
+		"Wilderness",
+		"The real one, from the ditch to level 56. Mind the lava, and don't bring anything you can't lose."
 	]
 }

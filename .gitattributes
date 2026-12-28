@@ -5,3 +5,6 @@
 *.png binary
 *.ttf binary
 *.dll binary
+*.scn binary
+*.res binary
+*.webp binary

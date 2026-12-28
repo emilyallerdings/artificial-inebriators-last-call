@@ -50,6 +50,8 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `assets/maps/memekit_blocks/world.glb` | memekitpvp_minecraft.glb, unchanged | not known | not stated | supplied by the owner, 2026-12-27 |
 | `assets/maps/meme2/world_a.glb`, `world_b.glb` | meme2_minecraft.glb split in two, eleven sign texts and two swastikas removed | not known | not stated | supplied by the owner, 2026-12-27 |
 | `assets/maps/pharmacokinetics/*` | Level1.map and 72 textures of Cruelty Squad (`tools/import/fit_pharmacokinetics.py`) | Ville Kallio / Consumer Softproducts | commercial game, no licence for reuse known: ask before releasing | map supplied by the owner, textures from their installed copy, 2026-12-27 |
+| `assets/maps/summoners_rift/*` | "summoner rift 3d obj": model and 112 pictures of Summoner's Rift (`tools/import/fit_summoners_rift.py`) | Riot Games (League of Legends); who extracted it is not known | commercial game, no licence for reuse known: ask before releasing | supplied by the owner, 2026-12-28 |
+| `assets/maps/wilderness/*` | The Wilderness of Old School RuneScape, cache of 2024-02-28 from openrs2.org, read with the classes of OSRS Environment Exporter 2.4.2 (ConnorDY and others) (`tools/import/osrs/README.md`) | Jagex | commercial game, no licence for reuse: ask before releasing | program supplied by the owner, 2026-12-28 |
 | `npc/scp173` | SCP-173 (scene.glb) | not known | not stated | supplied by the owner, 2026-10-12 |
 
 "CC Attribution" is CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/. All other models in `assets/fighters` and `assets/weapons` were made for this game.

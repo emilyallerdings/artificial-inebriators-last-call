@@ -43,6 +43,9 @@ var phase := 0.0
 var now := {} ## The pose on screen, for smoothing.
 var hang := {} ## Joints that are held like this in the air instead of the usual fall (a jet pack).
 
+const PRIVATE := 4 ## The first of the render layers only one seat sees, one per seat (eight).
+const OTHERS := 12 ## The first of the layers that everybody sees but one seat.
+
 var alt := 0 ## Which of the other colours they wear, 0: their own.
 var _squash := 0.0
 var _squash_v := 0.0
@@ -52,6 +55,7 @@ var _overlay: StandardMaterial3D
 var _time := randf() * 10.0
 var _tumble := 0.0
 var _ghost := 0.0
+var _gone: Array = [] ## While vanished: [node, its layers, its shadow].
 var _since := 0.0 ## Seconds since the last pose, for "fps".
 var _at_once := true
 
@@ -209,6 +213,30 @@ func fade(amount: float) -> void:
 	_ghost = amount
 	for m: MeshInstance3D in _meshes(turner):
 		m.transparency = amount
+
+
+## Gone for everybody but the person who plays them: moves everything on the body to a layer only their camera draws (see eyes()).
+## Which one is the seat's own; -1 brings them back. Their shadow goes too, or it would give them away.
+func vanish(seat: int) -> void:
+	if (seat >= 0) == not _gone.is_empty():
+		return
+	if seat < 0:
+		for g: Array in _gone:
+			if is_instance_valid(g[0]):
+				g[0].layers = g[1]
+				g[0].cast_shadow = g[2]
+		_gone.clear()
+		return
+	for n: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		_gone.append([n, n.layers, n.cast_shadow])
+		n.layers = 1 << (PRIVATE + seat)
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## What a camera may draw: everything, but of those who have vanished only the one in this seat (-1: none of them).
+static func eyes(seat := -1) -> int:
+	var all := (1 << PRIVATE) - 1 | 0xff << OTHERS
+	return all if seat < 0 else (all | 1 << (PRIVATE + seat)) & ~(1 << (OTHERS + seat))
 
 
 func _process(dt: float) -> void:

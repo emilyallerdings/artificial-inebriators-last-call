@@ -7,11 +7,11 @@ enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 const FIGHTERS: Array[String] = [
 	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "kira", "koishi",
 	"marisa_bot", "rat_chef", "suika", "surfer", "trickshot",
-	"foxtrot", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
+	"foxtrot", "frank", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
 ]
 const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "lantern_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
-	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme_kit_blocks", "meme2", "square_one",
+	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme_kit_blocks", "meme2", "pharmacokinetics", "square_one",
 ]
 const MODE_NAMES := ["Brawl", "Teams", "Last Call", "King of the Bar"]
 const MODE_INFO := [

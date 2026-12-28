@@ -120,8 +120,8 @@ func _process(dt: float) -> void:
 func _put() -> void:
 	var d := dolls[0]
 	if d.show_fighter(_want, _alt):
-		frame_up(d.def.height)
-		d.pose()
+		frame_up(d.def.height if d.body.poser else 2.3) # A car is longer than it is tall.
+		d.act()
 
 
 ## Sets the camera so a fighter this tall fills the picture, with room at the bottom for words.

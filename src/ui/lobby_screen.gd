@@ -563,7 +563,7 @@ class SeatCard:
 			PackedColorArray([Color(c, 0.6), Color(c, 0.35), Color(c, 0.05), Color(c, 0.12)]))
 		var pic := Look.face(s.fighter)
 		if pic:
-			main.draw_texture_rect_region(pic, Rect2(62, 32, 123, 114), Rect2(0, 0, pic.get_width(), pic.get_width() * 114.0 / 123.0))
+			main.draw_texture_rect_region(pic, Rect2(62, 32, 123, 114), Rect2(0, pic.get_height() * 0.23, pic.get_width(), pic.get_width() * 114.0 / 123.0))
 		else:
 			Look.write(main, Type.sign(), Vector2(62, 116), "?" if d == null else d.name.left(1), 74, Color(1, 1, 1, 0.55), 123, HORIZONTAL_ALIGNMENT_CENTER)
 		main.draw_rect(Rect2(0, 0, r.size.x, 32), c)

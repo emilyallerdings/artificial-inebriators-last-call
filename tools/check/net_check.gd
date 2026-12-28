@@ -137,7 +137,7 @@ func _done(results: Array) -> void:
 	await get_tree().create_timer(1.5).timeout
 	var arena := menus.arena
 	log_.final = {"health": arena.fighters.map(func(f: Fighter) -> float: return snappedf(f.health, 0.01)), "scores": arena.scores, "falls": arena.falls, "lives": arena.lives,
-		"fighters": arena.fighters.map(func(f: Fighter) -> String: return f.def.id)}
+		"fighters": arena.fighters.map(func(f: Fighter) -> String: return f.def.id + str(f.mem.get("who", "")))}
 	_write()
 	print("DONE ", log_.id)
 	if a.has("host"):

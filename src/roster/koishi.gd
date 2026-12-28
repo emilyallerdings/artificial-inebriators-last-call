@@ -13,7 +13,7 @@ func setup() -> void:
 	gait = {"kind": "skip", "stride": 6.6, "lift": 0.17, "lean": 3.0, "twist": 9.0, "sway": 4.5, "arm": 34.0, "elbow": 26.0, "spread": 30.0}
 	attack = [_prick(0), _twirl(), _prick(1), _prick(2), _surprise()]
 	special = Arts.hear(_release(), "power", 0.0, -3.0)
-	trick = Arts.hear(Arts.boost("Subconscious", "Closes her eye: nobody can see her for three and a half seconds.", "HIDE", 10.0, 3.5, {"unseen": true, "speed": 1.25, "damage": 1.25}), "vanish")
+	trick = Arts.hear(Arts.boost("Subconscious", "Closes her eye: nobody can see her for three and a half seconds.", "HIDE", 10.0, 3.5, {"unseen": true, "vanish": true, "speed": 1.25, "damage": 1.25}), "vanish")
 	power = Arts.hear(Arts.shots("Rorschach in Danmaku", "Two halves of an ink blot fold together on somebody.", "BLOT", 6.0, {}, 0), "power", 0.12) \
 		.every(0.17, 0.09, 4, func(c: Cast, i: int) -> void:
 			var from := c.f.muzzle(0.6, 0.0)

@@ -1,6 +1,6 @@
 extends Node3D
 ## Any fighter's moves as film strips: one sheet of pictures for each move, a few of every blow, against two others who stand still.
-##   godot --path . res://tools/check/strip.tscn -- --windowed --shy --nosteam --id=zangief --out=folder [--moves=0,1,5] [--map=square_one] [--back=6] [--step=3 for one blow of the basic attack only]
+##   godot --path . res://tools/check/strip.tscn -- --windowed --shy --nosteam --id=zangief --out=folder [--moves=0,1,5] [--map=square_one] [--back=6] [--step=3 for one blow of the basic attack only] [--who=1 as whom, for Frank] [--far=7 metres to the first of them]
 
 
 func _ready() -> void:
@@ -24,9 +24,13 @@ func _ready() -> void:
 	var side := way.cross(Vector3.UP)
 	home += way * 3.0
 	Engine.time_scale = 0.3
+	if a.has("who"):
+		me.def._become(me, int(a.who))
 	for n: String in str(a.get("moves", "0,1,2,3,4,5")).split(","):
 		var slot := int(n)
 		var list: Array = me.def.attack if slot == 0 else [[null, me.def.special, me.def.trick, me.def.ult, me.def.power, me.def.gadget][slot]]
+		if a.has("who") and slot < 2:
+			list = me.def.kits[int(a.who)][0] if slot == 0 else [me.def.kits[int(a.who)][1]]
 		var sheet := Image.create_empty(320 * 6, 267 * (2 if list.size() < 5 else (list.size() + 1) / 2), false, Image.FORMAT_RGB8)
 		var k := 0
 		for step in list.size():
@@ -35,7 +39,7 @@ func _ready() -> void:
 			var m: Move = list[step]
 			me.global_position = home
 			me.velocity = Vector3.ZERO
-			arena.fighters[1].global_position = home + way * (2.1 if slot != 4 else 4.6) + Vector3.UP * 0.05
+			arena.fighters[1].global_position = home + way * float(a.get("far", 2.1 if slot != 4 else 4.6)) + Vector3.UP * 0.05
 			arena.fighters[2].global_position = home + way * 9.0 + side * 6.0
 			for v in arena.fighters:
 				v.state = Fighter.S.FREE
@@ -71,6 +75,6 @@ func _ready() -> void:
 			while me.cast:
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5 if slot == 0 else 1.5).timeout
-		sheet.save_png("%s/%s_%d.png" % [a.get("out", "user://"), a.get("id", "zangief"), slot])
+		sheet.save_png("%s/%s%s_%d.png" % [a.get("out", "user://"), a.get("id", "zangief"), a.get("who", ""), slot])
 	Engine.time_scale = 1.0
 	get_tree().quit()

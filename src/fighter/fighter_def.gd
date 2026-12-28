@@ -19,6 +19,7 @@ var stance := {} ## Changes to Body.STANCE
 var gait := {} ## Changes to Body.GAIT
 var orbit_fire := true ## Whoever they knock out of the map (see "orbit" in Cast) burns on the way. Otherwise only smoke.
 var ult_ring := true ## The coloured ring on the floor when the ultimate starts. Off: it brings a look of its own.
+var changes := false ## E, R and F turn them into somebody with other attacks. Who they are stands in Fighter.mem.who.
 var placeholder := false ## No model yet: Body shows a plain capsule in the accent colour.
 var attack: Array[Move] = [] ## The string: pressed again in time, the next one follows.
 var special: Move
@@ -40,6 +41,16 @@ func setup() -> void:
 ## Once per spawned fighter: weapons in hands, extra parts.
 func dress(_f: Fighter, _body: Body) -> void:
 	pass
+
+
+## The recording to play when they are knocked out.
+func last_words(_f: Fighter) -> String:
+	return "death"
+
+
+## The string of basic attacks they have right now.
+func string(_f: Fighter) -> Array:
+	return attack
 
 
 ## Which move a button gives right now. Override for fighters whose moves change.
@@ -87,6 +98,11 @@ func took(_f: Fighter, _h: Dictionary) -> void:
 ## a buff with "deathless" keeps them going until their own script calls Arena.expire.
 func last_stand(_f: Fighter) -> bool:
 	return false
+
+
+## Where somebody they hold hangs, on every machine. null: nobody has hold of them any more.
+func holds(f: Fighter, _v: Fighter) -> Variant:
+	return f.hold_point() if f.alive() else null
 
 
 ## How far something of theirs has run up (heat, 0-1), for the interface. Below 0: nothing to show in this slot.

@@ -78,6 +78,7 @@ func fill(map_id: String, ids: Array) -> void:
 		d.position = _middle + right * spots[i].x + ahead * spots[i].y
 		d.rotation.y = atan2(-ahead.x, -ahead.z) + [0.25, 0.5, -0.1, 0.2][i]
 		if d.show_fighter(ids[i]):
+			d.calm = 1.7
 			dolls.append(d)
 	_aim()
 
@@ -93,10 +94,10 @@ func _process(dt: float) -> void:
 	_mat.set_shader_parameter("dark", _soft)
 	var still := _soft >= 1.0 or not is_visible_in_tree()
 	port.render_target_update_mode = SubViewport.UPDATE_DISABLED if still else SubViewport.UPDATE_ALWAYS
+	for d in dolls:
+		d.rests = not still
 	if map and not still:
 		_aim()
-		if fmod(_t, 4.0) < dt and not dolls.is_empty():
-			dolls.pick_random().pose()
 
 
 func _aim() -> void:

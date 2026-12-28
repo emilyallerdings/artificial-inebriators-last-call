@@ -1,6 +1,6 @@
 extends Node3D
 ## Works out where bots can walk in Meme Kit PvP, once, because the map is far too large to do it at the start of every match.
-##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2]
+##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2 | --pharma]
 
 
 func _ready() -> void:
@@ -10,11 +10,16 @@ func _ready() -> void:
 	if Game.args.has("meme2"):
 		blocks = true
 		folder = "res://assets/maps/meme2/"
+	if Game.args.has("pharma"):
+		blocks = true
+		folder = "res://assets/maps/pharmacokinetics/"
 	var root := Node3D.new()
 	add_child(root)
 	for part: String in (["world_a", "world_b"] if Game.args.has("meme2") else ["world"] if blocks else ["walls", "things_west", "things_east"]):
 		root.add_child((load(folder + part + ".glb") as PackedScene).instantiate())
 	var m := Arena.walking()
+	if Game.args.has("pharma"):
+		m.agent_radius = 0.25 # Or its doors, a metre wide, are closed to bots.
 	var src := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(m, src, root)
 	print("read in %.1f s" % ((Time.get_ticks_msec() - t) / 1000.0))

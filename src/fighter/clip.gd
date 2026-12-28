@@ -24,6 +24,7 @@ var length := 0.4
 var keys: Array = []
 var loop := false
 var legs := false ## True when a key moves hips or legs: then the whole body plays it, else running legs carry on below.
+var flow := false ## Goes smoothly through the keys instead of from one to the next, on top of the breathing: for calm things, not for blows.
 var aims := true ## The upper body also leans with the aim up or down.
 
 
@@ -81,6 +82,9 @@ static func ease_of(kind: String, x: float) -> float:
 func sample(t: float, stance: Dictionary, out: Dictionary) -> void:
 	if loop:
 		t = fmod(t, length)
+	if flow:
+		_flow(t, stance, out)
+		return
 	var a: Array = keys[0]
 	var b: Array = keys[0]
 	for k: Array in keys:
@@ -99,3 +103,37 @@ func sample(t: float, stance: Dictionary, out: Dictionary) -> void:
 		var pa: Vector3 = a[1].get(j, rest)
 		var pb: Vector3 = b[1].get(j, rest)
 		out[j] = pa.lerp(pb, x)
+
+
+func _flow(t: float, stance: Dictionary, out: Dictionary) -> void:
+	var i := 0
+	while i < keys.size() - 2 and t > keys[i + 1][0]:
+		i += 1
+	var four: Array = [keys[maxi(i - 1, 0)], keys[i], keys[i + 1], keys[mini(i + 2, keys.size() - 1)]]
+	var span: float = four[2][0] - four[1][0]
+	var x := clampf((t - four[1][0]) / maxf(span, 0.0001), 0.0, 1.0)
+	for j: String in Poser.JOINTS:
+		if not four.any(func(k: Array) -> bool: return k[1].has(j)):
+			continue
+		var rest: Vector3 = stance.get(j, Vector3.ZERO)
+		var v := four.map(func(k: Array) -> Vector3: return k[1].get(j, rest))
+		var now := Vector3.ZERO
+		for c in 3:
+			var before := _slope(v[0][c], v[1][c], four[1][0] - four[0][0])
+			var here: float = (v[2][c] - v[1][c]) / maxf(span, 0.0001)
+			var after := _slope(v[2][c], v[3][c], four[3][0] - four[2][0])
+			now[c] = _hermite(v[1][c], v[2][c], _through(before, here) * span, _through(here, after) * span, x)
+		out[j] = out.get(j, rest) + now - rest
+
+
+static func _slope(a: float, b: float, secs: float) -> float:
+	return (b - a) / secs if secs > 0.0001 else 0.0
+
+
+## How fast to go through a key: not at all where it turns back, so nothing overshoots.
+static func _through(a: float, b: float) -> float:
+	return 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
+
+
+static func _hermite(a: float, b: float, u: float, v: float, x: float) -> float:
+	return a + x * x * (3.0 - 2.0 * x) * (b - a) + x * (1.0 - x) * (1.0 - x) * u - x * x * (1.0 - x) * v

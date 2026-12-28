@@ -24,6 +24,7 @@ var _move: Label
 var _info: Label
 var _damage: Label
 var _busy := false
+var _form := 0 ## Who the fighter has turned into (Frank).
 var _dragging := false
 var _splats := HitSplats.new()
 
@@ -101,9 +102,7 @@ func show_fighter(i: int, slot := -1) -> void:
 	for n in _people.size():
 		var on := n == who
 		_people[n].add_theme_stylebox_override("normal", Look.slab(Color(d.color.darkened(0.55), 0.95) if on else Look.GLASS, d.color if on else Look.PINK))
-	for n in SLOTS.size():
-		_moves[n].text = "%s   %s" % [Pad.label(_device, SLOTS[n]), _title(n)]
-		_moves[n].add_theme_font_size_override("font_size", Look.fit(Type.bold(), _moves[n].text, 32, 350))
+	_name_moves()
 	if slot >= 0:
 		show_attack(slot)
 		return
@@ -112,11 +111,20 @@ func show_fighter(i: int, slot := -1) -> void:
 	_say("PICK AN ATTACK", "Choose one on the right%s." % (", or press 1 to 6" if _device == Pad.KBM else ""))
 
 
+## Writes on the buttons what they do for whoever the fighter is right now.
+func _name_moves() -> void:
+	_form = stage.me.mem.get("who", 0)
+	for n in SLOTS.size():
+		_moves[n].text = "%s   %s" % [Pad.label(_device, SLOTS[n]), _title(n)]
+		_moves[n].add_theme_font_size_override("font_size", Look.fit(Type.bold(), _moves[n].text, 32, 350))
+
+
 func show_attack(i: int) -> void:
 	pick = i
 	var m := stage.me.def.pick(stage.me, SLOTS[i], 0)
 	_say(_title(i), m.info if m else "")
 	_busy = true
+	stage.tour = after == After.NEXT
 	stage.play(SLOTS[i])
 
 
@@ -136,7 +144,7 @@ func _title(i: int) -> String:
 		var m := d.pick(stage.me, SLOTS[i], 0)
 		return m.name if m else "-"
 	var names: Array[String] = []
-	for m in d.attack:
+	for m: Move in d.string(stage.me):
 		if not m.name in names:
 			names.append(m.name)
 	return " / ".join(names)
@@ -151,7 +159,9 @@ func _set_after(v: int) -> void:
 func _done() -> void:
 	_busy = false
 	match after:
-		After.REPEAT: show_attack(pick)
+		After.REPEAT:
+			if not stage.swaps(SLOTS[pick]): # Now it's up to whoever is watching which of the new attacks they want to see.
+				show_attack(pick)
 		After.NEXT:
 			if pick + 1 < SLOTS.size():
 				show_attack(pick + 1)
@@ -160,6 +170,8 @@ func _done() -> void:
 
 
 func _process(dt: float) -> void:
+	if int(stage.me.mem.get("who", 0)) != _form:
+		_name_moves()
 	var n := stage.dealt()
 	_damage.text = "%d DAMAGE" % roundi(n) if n > 0.0 else ""
 	if visible and menus.last_device != Pad.KBM:

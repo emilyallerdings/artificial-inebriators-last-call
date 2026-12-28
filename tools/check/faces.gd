@@ -2,7 +2,7 @@ extends Node
 ## Takes the small pictures the menus use: a portrait of every fighter and a view of every map. Run it again when somebody
 ## new arrives:  -- --windowed --faces            all of them
 ##               -- --windowed --faces=miku,sans  only these (fighters or maps)
-##               add --bare to leave out what they hold, if it hides the face
+##               add --out=folder to look first (faces only)
 ## then import once (--headless --import). Pictures go to assets/ui.
 
 
@@ -14,6 +14,9 @@ func _ready() -> void:
 		# Without a body of their own they would get somebody else's picture.
 		if (only.is_empty() or id in only) and (Game.def(id).placeholder or ResourceLoader.exists("res://assets/fighters/%s.glb" % id)):
 			await _face(id)
+	if Game.args.has("out"):
+		get_tree().quit()
+		return
 	var file := "res://assets/ui/maps/names.json"
 	var names: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else {}
 	for id: String in names.keys():
@@ -28,18 +31,44 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## How to frame a head when the usual way (straight at the head bone) doesn't do: "tall" how many metres the picture shows from top to
+## bottom, "up" and "side" how far its middle is from the usual one (side: to the right in the picture), "at" where it is on somebody without a head, "yaw" how far they are turned.
+## "light": how bright, 1 is the usual. "held": with what they hold; otherwise their hands are empty, so nothing covers the face.
+const FRAMES := {
+	"ae86": {"yaw": 28.0, "tall": 1.95, "at": Vector3(0.04, 0.62, -1.7), "light": 1.5}, # A car's face is its front.
+	"cyborg": {"light": 1.4},
+	"dedede": {"tall": 1.5, "up": 0.1},
+	"flandre": {"tall": 0.52, "up": 0.03, "light": 0.8},
+	"flowery": {"tall": 0.72, "up": 0.07, "side": -0.03},
+	"freddy_fazbear": {"tall": 0.95, "up": 0.08, "light": 1.2},
+	"grand_dad": {"tall": 1.25, "up": 0.12},
+	"harambe": {"tall": 0.82, "up": 0.04, "light": 1.4},
+	"koishi": {"tall": 0.56, "up": 0.03, "light": 0.8},
+	"master_chief": {"tall": 0.56, "light": 1.7},
+	"pker": {"tall": 0.68, "up": 0.05},
+	"rat_chef": {"tall": 0.85, "up": 0.09},
+	"suika": {"tall": 0.6, "up": 0.03, "light": 0.8, "yaw": -24.0},
+	"trickshot": {"tall": 0.56, "up": -0.1, "light": 1.7},
+	"yani": {"tall": 0.5, "up": 0.02, "light": 0.8},
+}
+
+
+## Head and shoulders: the head bone tells where, FRAMES what is different about somebody.
 func _face(id: String) -> void:
 	var s := DollStage.new()
 	add_child(s)
 	s.size = Vector2(384, 560)
-	var d := s.add_doll(Vector3.ZERO, 20.0)
+	var how: Dictionary = FRAMES.get(id, {})
+	for l in s.port.get_children().filter(func(n: Node) -> bool: return n is SpotLight3D):
+		l.light_energy *= 0.5 * how.get("light", 1.0)
+	var d := s.add_doll(Vector3.ZERO, how.get("yaw", 20.0))
 	if d.show_fighter(id):
-		if Game.args.has("bare") and d.body:
+		if not how.get("held", false):
 			for held: Node3D in d.body.sockets.values():
 				held.visible = false
 		for i in 12:
 			await get_tree().process_frame
-		var top := d.def.height
+		var mid := Vector3(0, d.def.height * 0.9, 0)
 		if d.body.poser:
 			var sk := d.body.poser.sk
 			var head := sk.find_bone("DEF-head")
@@ -47,18 +76,21 @@ func _face(id: String) -> void:
 				if head < 0 and sk.get_bone_name(b).to_lower().contains("head"):
 					head = b
 			if head >= 0:
-				top = (sk.global_transform * sk.get_bone_global_pose(head)).origin.y + d.def.height * 0.2
-		var h := d.def.height * 0.78
-		var mid := top - h * 0.42
+				mid = (sk.global_transform * sk.get_bone_global_pose(head)).origin + Vector3.UP * d.def.height * 0.045
+		var h: float = how.get("tall", d.def.height * 0.27)
+		if how.has("at"): # A place on them.
+			mid = d.transform * (how.at as Vector3)
+		mid += Vector3(-how.get("side", 0.0), how.get("up", 0.0), 0) + Vector3.DOWN * h * 0.07 # The card of a seat shows less at the bottom.
 		s.cam.fov = 24.0
-		s.cam.look_at_from_position(Vector3(0, mid + 0.1, -h / (2.0 * tan(deg_to_rad(12.0)))), Vector3(0, mid, 0))
+		s.cam.near = 0.02
+		s.cam.look_at_from_position(mid + Vector3(0, h * 0.06, -h / (2.0 * tan(deg_to_rad(12.0)))), mid, Vector3.UP)
 		for i in 4:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var pic := s.port.get_texture().get_image()
 		pic.resize(192, 280, Image.INTERPOLATE_LANCZOS)
-		pic.save_png("res://assets/ui/faces/%s.png" % id)
-		print("FACE ", id)
+		pic.save_png("%s/%s.png" % [Game.args.get("out", "res://assets/ui/faces"), id])
+		print("FACE ", id, " head at ", mid, " tall ", h)
 	s.queue_free()
 
 

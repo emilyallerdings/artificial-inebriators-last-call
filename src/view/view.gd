@@ -7,6 +7,7 @@ const UP := 0.62
 const SIDE := 0.62
 
 var f: Fighter
+var own: Fighter ## Whose screen this is, whoever it follows; null if somebody is only watching.
 var arena: Arena
 var port := SubViewport.new()
 var cam := Camera3D.new()
@@ -24,6 +25,7 @@ var _stood := 0.0 ## How high the last ground was.
 func setup(arena_: Arena, f_: Fighter) -> void:
 	arena = arena_
 	f = f_
+	own = f_
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(port)
@@ -73,6 +75,8 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(f):
 		return
 	Ghosting.keep(self)
+	Drowsy.keep(self)
+	cam.cull_mask = Body.eyes(own.seat if is_instance_valid(own) else -1)
 	var who := f
 	var pos := who.get_global_transform_interpolated().origin
 	var tall := who.def.height * who.size()

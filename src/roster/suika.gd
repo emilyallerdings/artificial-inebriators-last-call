@@ -2,13 +2,16 @@ extends "res://src/roster/parts/guest.gd"
 ## Touhou 7.5: the oni who gathers and scatters. Chains, a gourd that never empties, mountains thrown, and she grows.
 
 const Rope := preload("res://src/roster/parts/rope.gd")
+const Mist := preload("res://src/roster/parts/mist.gd")
+const RISE := 9.0 ## As mist: metres a second up and down.
+const CEILING := 9.0 ## How high above the last floor she was on.
 
 
 func setup() -> void:
 	guest("SUIKA IBUKI", "Hasn't been sober in centuries.", "Brawler", Weight.MEDIUM, Color("ffa348"), 1.51, 0.4)
 	attack = [_yoyo(), _reel()]
 	special = Arts.shots("Throwing Mt. Togakushi", "Gathers a mountain in one hand and throws it.", "MOUNTAIN", 6.0, {"made": Props.boulder.bind(0.7), "color": Color("9c9184"), "dmg": 14.0, "knock": 17.0, "speed": 21.0, "up": 4.0, "gravity": 15.0, "life": 1.8, "radius": 0.9, "spin": 240.0, "shot_sound": "boulder"})
-	trick = Arts.hear(Arts.boost("Mist", "Scatters herself into mist: hard to see, hard to hurt.", "MIST", 9.0, 2.2, {"unseen": true, "taken": 0.25, "speed": 1.5, "tough": true}), "charge") \
+	trick = Arts.hear(Arts.boost("Mist", "Turns into mist: nobody can see her in it, she is hard to hurt, and she flies. Jump goes up, and in the air she goes where she looks.", "MIST", 9.0, 2.2, {"unseen": true, "vanish": true, "taken": 0.25, "speed": 1.5, "tough": true}), "charge") \
 		.at(0.15, func(c: Cast) -> void: c.fx().smoke(c.f.center(), 2.0, Color(0.95, 0.8, 0.85, 0.5), 26, 1.6))
 	power = Arts.hear(Arts.cone("Fire Breath", "A mouthful from the Ibuki gourd, and a spark.", "SAKE", 6.0, 5.5, 55.0, 7, {"dmg": 1.7, "knock": 13.0}, func(c: Cast, _i: int) -> void:
 		Kit2.flame(c.fx(), c.f.muzzle(0.4, 0.0) + Vector3.UP * 0.2, c.aim(), 5.0, 20.0)), "gulp")
@@ -50,6 +53,37 @@ func _reel() -> Move:
 			c.fx().slash(c.f, color, 3.0, 30.0, 210.0, -6.0)
 			c.sound("whoosh", 0.0, 0.7)
 			c.f.body.squash(-0.12))
+
+
+## Mist flies: jump takes her up, and in the air she goes where she looks, or hangs there. Owner's machine only.
+func drive(f: Fighter, dt: float) -> bool:
+	if f.is_on_floor() or not f.mem.has("ground"):
+		f.mem.ground = f.global_position.y
+	if not f.has_buff("Mist") or f.state != Fighter.S.FREE or f.dodge_t > 0.0 or f._dash_left > 0.0 or f.flag("root"):
+		return false
+	var up := f.intent.held & Intent.JUMP != 0
+	if f.is_on_floor() and not up:
+		return false
+	f._buffer.erase(Intent.JUMP)
+	f._coyote = 0.0
+	f._air_jumps = 1 # Still there when she is herself again.
+	var walk := f.cast.move.pace(f.cast.slot) if f.cast else 1.0
+	var pitch := signf(f.intent.pitch) * maxf(absf(f.intent.pitch) - 0.2, 0.0) # The usual view is a little downwards.
+	var climb := f.intent.move.dot(Vector3(-sin(f.intent.yaw), 0, -cos(f.intent.yaw))) * sin(pitch) * speed * f.stat("speed")
+	if up:
+		climb = RISE
+	elif f.pad and f.pad.sinks():
+		climb = -RISE
+	climb = clampf(climb, -RISE, RISE * clampf((float(f.mem.ground) + CEILING - f.global_position.y) / 2.0, 0.0, 1.0))
+	var flat := Vector3(f.velocity.x, 0, f.velocity.z).move_toward(f.intent.move * speed * f.stat("speed") * walk, 60.0 * f.stat("grip") * dt)
+	f.velocity = Vector3(flat.x, move_toward(f.velocity.y, climb, 60.0 * dt), flat.z)
+	f._fall = 0.0
+	return true
+
+
+## Computer players float a little above the floor, and over the edge back up.
+func bot_holds(f: Fighter) -> int:
+	return Intent.JUMP if f.has_buff("Mist") and f.global_position.y < float(f.mem.get("ground", f.global_position.y)) + 1.5 else 0
 
 
 ## Her outline in the skirt, [height, radius]: chains lie on it instead of hanging through it.
@@ -113,6 +147,12 @@ func _loop(body: Body, bone: String, at: Vector3, r: float, turn: Vector3, iron:
 ## Throws the weight round with each swing: out along the arc of the hit, then it falls back on its own.
 func tick(f: Fighter, dt: float) -> void:
 	super(f, dt)
+	var mist := f.has_buff("Mist") and f.alive()
+	if mist and not f.has_meta("mist"):
+		f.set_meta("mist", Mist.wrap(f, Color(0.93, 0.84, 0.89, 0.42)))
+	if f.has_meta("mist"):
+		for m: GPUParticles3D in f.get_meta("mist"):
+			m.emitting = mist
 	var flail: MultiMeshInstance3D = f.get_meta("flail")
 	var c := f.cast
 	flail.pull = Vector3.INF

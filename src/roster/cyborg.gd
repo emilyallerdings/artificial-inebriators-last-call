@@ -51,7 +51,7 @@ var _beam_air: Clip
 
 
 func setup() -> void:
-	guest("CYBORG", "Half man. Fully upgraded.", "Heavy", Weight.HEAVY, Color("ff4530"), 1.98, 0.47)
+	guest("THE DROYD", "Half man. Fully upgraded.", "Heavy", Weight.HEAVY, Color("ff4530"), 1.98, 0.47)
 	gait = {"stride": 2.5, "lean": 9.0, "twist": 7.0, "lift": 0.06, "arm": 40.0}
 	attack = [_piston(0), _piston(1)]
 	special = _reactor_bomb()

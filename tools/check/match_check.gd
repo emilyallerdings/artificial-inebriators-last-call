@@ -44,6 +44,7 @@ func _ready() -> void:
 			var p: PackedFloat64Array = str(a.cam).split_floats(",")
 			var c := Camera3D.new()
 			add_child(c)
+			c.cull_mask = Body.eyes()
 			c.fov = p[6] if p.size() > 6 else 55.0
 			c.look_at_from_position(Vector3(p[0], p[1], p[2]), Vector3(p[3], p[4], p[5]))
 		for i in n:
@@ -67,6 +68,7 @@ func _drill() -> void:
 	for i in range(1, arena.fighters.size()):
 		var d := arena.fighters[i]
 		d.bot = null
+		d.intent.yaw = PI # Looking at seat 0.
 		d.global_position = at + Vector3(i * 1.4 - 1.4, 0.1, -1.6)
 	me.bot = null
 	me.global_position = at + Vector3(0, 0.1, float(Game.args.get("far", "1.2")))

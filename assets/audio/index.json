@@ -592,5 +592,12 @@
   "voice/zangief/special": {"files": ["voice/zangief/special_1.ogg"], "about": "myinstants \"Zangief - Ringua\"", "secs": [4.0]},
   "voice/zangief/taunt": {"files": ["voice/zangief/taunt_1.ogg", "voice/zangief/taunt_2.ogg", "voice/zangief/taunt_3.ogg"], "about": "myinstants \"MUSCLE POWER ZANGIEF\"; myinstants \"Zangief Jackhammer\"; myinstants \"Zangief\"", "secs": [3.0, 4.0, 1.61]},
   "voice/zangief/trick": {"files": ["voice/zangief/trick_1.ogg"], "about": "myinstants \"Zangief Hooyah\"", "secs": [1.22]},
+  "voice/frank/nyes": {"files": ["voice/frank/nyes_1.ogg"], "about": "supplied by the owner", "secs": [1.5]},
+  "voice/frank/solo": {"files": ["voice/frank/solo_1.ogg"], "about": "supplied by the owner", "secs": [2.86]},
+  "voice/frank/spawn": {"files": ["voice/frank/spawn_1.ogg"], "about": "supplied by the owner", "secs": [2.86]},
+  "voice/frank/to_frank": {"files": ["voice/rat_chef/ult_1.ogg"], "about": "myinstants \"its time to stop\"", "secs": [2.12]},
+  "voice/frank/to_pink": {"files": ["voice/frank/to_pink_1.ogg"], "about": "supplied by the owner", "secs": [0.79]},
+  "voice/frank/to_salamander": {"files": ["voice/frank/to_salamander_1.ogg"], "about": "supplied by the owner", "secs": [2.16]},
+  "voice/frank/pink_death": {"files": ["voice/frank/pink_death_1.ogg"], "about": "supplied by the owner", "secs": [2.18]},
   "voice/zangief/ult": {"files": ["voice/zangief/ult_1.ogg"], "about": "myinstants \"Zangief - Witness my full might\"", "secs": [6.0]}
 }

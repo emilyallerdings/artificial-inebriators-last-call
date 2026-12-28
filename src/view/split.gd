@@ -44,6 +44,7 @@ func setup(arena_: Arena) -> void:
 		var v := View.new()
 		cell.add_child(v)
 		v.setup(arena, people[i] if people[i] else arena.fighters[0])
+		v.own = people[i]
 		views.append(v)
 	if people.size() == 3:
 		var board := ScoreBoard.new()

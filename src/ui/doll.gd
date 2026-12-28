@@ -1,10 +1,16 @@
 class_name Doll
 extends Node3D
-## A fighter outside a match: stands, breathes, and shows off a move. For the menus.
+## A fighter outside a match: stands, breathes, now and then does something that is like them (idles.gd), and shows off a move. For the menus.
+
+const Idles := preload("res://src/ui/idles.gd")
 
 var id := ""
 var def: FighterDef
 var body: Body
+var idles: Idles
+var rests := true ## Does something of their own now and then.
+var calm := 1.0 ## How many times longer than usual they wait in between.
+var _wait := 3.0
 var _holder: Fighter
 var _clips: Array = []
 
@@ -23,7 +29,9 @@ func show_fighter(id_: String, alt := 0) -> bool:
 	_holder.def = def
 	_holder.body = body
 	def.dress(_holder, body)
+	idles = Idles.new(body, id_)
 	body.wear(alt)
+	_wait = randf_range(2.5, 5.0)
 	for m: Move in [def.special, def.ult, def.trick, def.power, def.gadget]:
 		if m and m.anim and not m.anim.loop:
 			_clips.append(m.anim)
@@ -36,6 +44,7 @@ func show_fighter(id_: String, alt := 0) -> bool:
 func clear() -> void:
 	id = ""
 	_clips.clear()
+	idles = null
 	if body:
 		remove_child(body)
 		body.queue_free()
@@ -46,6 +55,13 @@ func clear() -> void:
 func pose() -> void:
 	if body and not _clips.is_empty():
 		body.play(_clips.pick_random())
+
+
+## Something only they would do: this one, or any but the last.
+func act(i := -1) -> void:
+	if idles:
+		idles.play(i)
+		_wait = randf_range(3.0, 6.0) * calm
 
 
 func _drop_holder() -> void:
@@ -68,3 +84,8 @@ func _notification(what: int) -> void:
 func _process(dt: float) -> void:
 	if body:
 		body.animate(minf(dt, 0.05), Vector3.ZERO, "ground", 0.0)
+		idles.step()
+		if rests and body.clip == null:
+			_wait -= dt
+			if _wait <= 0.0:
+				act()

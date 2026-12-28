@@ -22,6 +22,7 @@ var arena: Arena
 var me: Fighter
 var bag: Fighter
 var cam := Camera3D.new()
+var tour := false ## Nobody picks the attacks: after turning into somebody else, both attacks of that one are shown as well.
 
 var _run := 0 ## Counts moves, so one that was replaced stops.
 var _look := Vector3.ZERO
@@ -39,6 +40,7 @@ func _ready() -> void:
 	_seats = Game.seats.duplicate()
 	add_child(cam)
 	cam.fov = 48.0
+	cam.cull_mask = Body.eyes()
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
@@ -49,6 +51,11 @@ func _exit_tree() -> void:
 
 func dealt() -> float:
 	return arena.dealt[0] if arena else 0.0
+
+
+## Whether this button turns the fighter into somebody else. They stay that until another such button, or enter().
+func swaps(slot: int) -> bool:
+	return me.def.changes and slot in [2, 4, 5]
 
 
 ## Puts another fighter in the ring.
@@ -89,7 +96,7 @@ func play(slot: int) -> void:
 			done.emit()
 		return
 	_reset(FAR.get(m.name, 1.9 if slot == 0 else clampf(m.reach * 0.55, 1.6, 5.0)))
-	if await _wait(0.45, run):
+	if await _wait(0.05 if swaps(slot) else 0.45, run):
 		return
 	if slot == 0:
 		if await _string(run):
@@ -206,10 +213,12 @@ func _reset(far: float) -> void:
 		f.held_by = null
 		f.state = Fighter.S.FREE
 		f.buffs.clear()
-		var skulled: bool = f.mem.get("skulled", false) # Stays between moves: nobody died.
+		var stays := {} # Between moves: nobody died, and whoever they turned into they still are.
+		for k: String in ["skulled", "who"]:
+			if f.mem.has(k):
+				stays[k] = f.mem[k]
 		f.mem.clear()
-		if skulled:
-			f.mem.skulled = true
+		f.mem.merge(stays)
 		f.velocity = Vector3.ZERO
 		f.stun = 0.0
 		f.safe = 0.0
@@ -241,8 +250,9 @@ func _aim(turn: float) -> void:
 
 ## The basic attack the way somebody mashing the button does it. True: replaced by another move (as in all of these).
 func _string(run: int) -> bool:
-	var n := maxi(me.def.attack.size(), 3)
-	if me.def.attack.size() == 1 and me.def.attack[0].cooldown > 0.0: # One blow at a time.
+	var blows := me.def.string(me)
+	var n := maxi(blows.size(), 3)
+	if blows.size() == 1 and (blows[0].cooldown > 0.0 or blows[0].duration > 1.0): # One blow at a time.
 		n = 1
 	for i in n:
 		_aim(1.0)
@@ -270,9 +280,11 @@ func _finish(m: Move, slot: int, run: int) -> bool:
 			return true
 		t += get_process_delta_time()
 	me.intent.held = 0
+	if swaps(slot) and not tour:
+		return await _wait(0.3, run)
 	var strong := slot == 3 and (not me.buffs.is_empty() or me.mem.has("stop"))
 	if not strong:
-		if await _settle(7.0 if slot == 3 else 2.0, run):
+		if await _settle(14.0 if slot == 3 else (5.0 if me.def.changes else 2.0), run):
 			return true
 		if dealt() > 0.0 and not me.has_buff("fent"): # The poison is only half of that one.
 			return false
@@ -285,6 +297,18 @@ func _finish(m: Move, slot: int, run: int) -> bool:
 		if way.length() < 2.6 and me.cast == null:
 			if await _string(run):
 				return true
+			if swaps(slot): # What the right button does now.
+				if await _wait(0.5, run):
+					return true
+				_aim(1.0)
+				me.intent.move = Vector3.ZERO
+				var close: bool = me.def.pick(me, 1, 0).reach < 4.0
+				if close and me.global_position.distance_to(bag.global_position) > 2.0: # The basic attack pushed it away.
+					me.global_position = bag.global_position + (me.global_position - bag.global_position).normalized() * 1.9
+					me.reset_physics_interpolation()
+				_cast(1, 0)
+				if await _settle(5.0, run):
+					return true
 			if not strong:
 				break
 			left -= 1.0

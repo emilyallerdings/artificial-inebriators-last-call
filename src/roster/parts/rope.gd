@@ -192,6 +192,8 @@ func _draw(size: float) -> void:
 		visible = body.is_visible_in_tree()
 		if weight:
 			weight.visible = visible
+			if weight is GeometryInstance3D:
+				weight.transparency = transparency
 
 
 ## One link: an oval ring `long` by `wide`, lying along z.

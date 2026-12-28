@@ -341,20 +341,20 @@ He holds up the bell, wraps his hand round the clapper and squeezes. **All over 
 > **JOTARO:** *(at the hatch)* ...I've got a friend who won't see it either way.
 > **MASTER CHIEF:** *(looks at the shot glass)* So did I.
 
-## 17. CYBORG — you are EPIC GAMER
+## 17. THE DROYD — you are EPIC GAMER
 **Stage: THE VELVET ROPE.** The forecourt of the highest bar in the world, above dead clouds: red carpet, brass posts, one velvet rope, and a queue of thousands who have gone flat while they waited. One lamp over one door. *Gimmick: the queue. Knock somebody over, and the whole line falls like dominoes, straight at you.*
 - **Drink:** coolant. **Ministry:** none. He gets paid.
 - **Who he is here:** the bouncer. Half a man; the other half belongs to whoever pays the repairs. He has seen everyone who ever tried to talk their way past that rope, and he doesn't like the one who is inside.
 - **Why you fight:** a list is a list, and it is the last thing left in this world that is still in order.
 - **The turn:** his reactor overheats. He could leave. He looks at the door, looks at the list, takes the canister, and stays.
 
-> **CYBORG:** Name.
+> **THE DROYD:** Name.
 > **EPIC GAMER:** epic gamer
-> **CYBORG:** *(turns pages)* Not on the list.
+> **THE DROYD:** *(turns pages)* Not on the list.
 > **EPIC GAMER:** what if i'm really nice
-> **CYBORG:** *(for the first time in years, something like a smile, on the half that can)* That's how the last one got in.
+> **THE DROYD:** *(for the first time in years, something like a smile, on the half that can)* That's how the last one got in.
 >
-> *(after)* He is on his knees, steam coming out of him. He takes the pen from behind his ear and writes three names on the list. Then he unhooks the rope. **CYBORG:** "Somebody should've thrown him out an hour ago. That's *my* job. I didn't do it." **SUPPORT: 0.**
+> *(after)* He is on his knees, steam coming out of him. He takes the pen from behind his ear and writes three names on the list. Then he unhooks the rope. **THE DROYD:** "Somebody should've thrown him out an hour ago. That's *my* job. I didn't do it." **SUPPORT: 0.**
 
 ---
 
@@ -404,9 +404,9 @@ His foot meets the bell. **It rings.** Around the whole world, all at once, in e
 
 The colour comes back in one second. The stars, the sea, the noise. In the park, eight thousand people sit up and each has a glass of water. The Dees fall on Dedede. Zangief's moustache thaws. Miku hears a crowd clap that has *stopped*, and it is the best sound in the world.
 
-**The Top Shelf.** The big light goes on, the way it does in a bar when it's time, and everything looks smaller. There he stands in his crumpled suit. **CYBORG** holds out his coat.
+**The Top Shelf.** The big light goes on, the way it does in a bar when it's time, and everything looks smaller. There he stands in his crumpled suit. **THE DROYD** holds out his coat.
 > **NETANYAHU:** I'll be back.
-> **CYBORG:** I'll be at the door.
+> **THE DROYD:** I'll be at the door.
 > **NETANYAHU:** *And finally*—
 > *(The microphone is off. Behind him the sun is coming up. In his coat pocket he finds a slip of paper: Monday, 9:00.)*
 
@@ -428,7 +428,7 @@ Black.
 
 - **On the stage itself,** filmed like in a film: long shot, over the shoulder, close-up, with the real models. At the first meeting everyone gets a **title card** in Touhou style, with drink and ministry: *Minister of Parties (She Thought It Meant Parties)* / **SUIKA IBUKI**.
 - **Talking poses made for each of them,** at least five: talking, proud or angry, startled, quiet, beaten. Jotaro pulls down his cap. Flowery changes pose for every sentence and sparkles. Dedede puffs himself up. Freddy's head arrives a moment after his body. Harambe leans on his knuckles. Netanyahu raises one finger and never lowers it.
-- **Undertale voices:** a tiny sound per letter, cut from **each one's own voice clips** (internet audio only, nothing homemade). Freddy deep and slow, Miku a sung note, the AE86 its horn. Cyborg has no clips and gets a metal tick; Netanyahu gets the tap of a microphone. Flowery is *spoken* wherever a real clip fits.
+- **Undertale voices:** a tiny sound per letter, cut from **each one's own voice clips** (internet audio only, nothing homemade). Freddy deep and slow, Miku a sung note, the AE86 its horn. The Droyd has no clips and gets a metal tick; Netanyahu gets the tap of a microphone. Flowery is *spoken* wherever a real clip fits.
 - **Text that acts:** shouts shake, whispers are small. TYLER1's doesn't fit in the box. GRAND DAD's is misspelled. Netanyahu's goes on after you press the button. In act 3 the letter sounds of everybody else echo.
 - One button finishes the line, again goes on, hold to skip. After a defeat you start at the fight, never at the talking.
 

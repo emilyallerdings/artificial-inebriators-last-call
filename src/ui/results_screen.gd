@@ -7,6 +7,7 @@ var _stage := DollStage.new()
 var _winners: Array[Doll] = []
 var _t := 0.0
 var _cheer: Clip
+var _turn := 0
 
 
 static func make(r: Array) -> ResultsScreen:
@@ -99,19 +100,25 @@ func _podium() -> void:
 		_stage.pedestal(spots[i][0], spots[i][1], 1.4, c)
 		var d := _stage.add_doll(spots[i][0], spots[i][2])
 		d.show_fighter(Game.seats[l[i].seat].fighter, Game.alt_of(Game.seats, l[i].seat))
+		d.rests = i > 0
 		_winners.append(d)
 	_stage.cam.fov = 32.0
 	_stage.cam.look_at_from_position(Vector3(0, 1.8, -9.6), Vector3(0, 1.05, 0))
 
 
+## The winner cheers twice, does something of their own, and again. The others only do what they do anyway.
 func _process(dt: float) -> void:
-	var before := _t
+	if _winners.is_empty() or _winners[0].body == null or _winners[0].body.clip != null:
+		return
 	_t += dt
-	if not _winners.is_empty() and _winners[0].body and int(before / 2.4) != int(_t / 2.4):
-		if int(_t / 2.4) % 3 == 2:
-			_winners[0].pose()
-		else:
-			_winners[0].body.play(_cheer)
+	if _t < 0.9:
+		return
+	_t = 0.0
+	_turn += 1
+	if _turn % 3 == 0:
+		_winners[0].act()
+	else:
+		_winners[0].body.play(_cheer)
 
 
 func _table() -> void:

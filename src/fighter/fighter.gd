@@ -181,7 +181,7 @@ func has_buff(id: String) -> bool:
 # --- Effects over time -----------------------------------------------------------------------------------------------
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
-## fields: the numbers in stat(), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), unseen, tough,
+## fields: the numbers in stat(), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
 ## deathless (nothing knocks them out), parry (hits on them go back to whoever sent them, see Arena._parry), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
@@ -375,7 +375,7 @@ func _own_tick(dt: float) -> void:
 	if state in [S.HELD, S.LAUNCHED]:
 		leave_ladder()
 	if state == S.HELD:
-		if not is_instance_valid(held_by) or not held_by.alive() or stun <= 0.0:
+		if not is_instance_valid(held_by) or held_by.def.holds(held_by, self) == null or stun <= 0.0:
 			state = S.FREE
 			held_by = null
 		else:
@@ -832,8 +832,9 @@ func die(vel: Vector3) -> void:
 	_halt = null
 	held_by = null
 	buffs.clear()
+	body.vanish(-1)
 	collision_layer = 0
-	Sfx.voice(self, def.id, "death")
+	Sfx.voice(self, def.id, def.last_words(self))
 
 
 func spawn(at: Vector3, yaw: float) -> void:
@@ -864,6 +865,7 @@ func spawn(at: Vector3, yaw: float) -> void:
 	mem.clear()
 	buffs.clear()
 	body.scale = Vector3.ONE
+	body.vanish(-1)
 	body.fade(0.0)
 	reset_physics_interpolation()
 	Sfx.voice(self, def.id, "spawn")
@@ -935,7 +937,9 @@ func grounded() -> bool:
 
 func _show(dt: float) -> void:
 	if state == S.HELD and is_instance_valid(held_by):
-		global_position = held_by.hold_point()
+		var at: Variant = held_by.def.holds(held_by, self)
+		if at != null:
+			global_position = at
 	if _streak > 0.0:
 		_streak -= dt
 		_ghost_in -= dt
@@ -978,7 +982,9 @@ func _show(dt: float) -> void:
 		if _step_phase > float(body.gait.get("tread", 1.75)):
 			_step_phase = 0.0
 			Sfx.at("step", global_position, -14.0 + float(body.gait.get("heavy", 0.0)), 1.0 - 0.04 * float(body.gait.get("heavy", 0.0)))
-	body.fade(0.88 if flag("unseen") else 0.0)
+	var gone := flag("vanish")
+	body.vanish(seat if gone else -1)
+	body.fade(0.6 if gone else 0.88 if flag("unseen") else 0.0)
 
 
 ## Where somebody this fighter holds hangs.

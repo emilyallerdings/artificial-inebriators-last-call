@@ -196,6 +196,8 @@ ANNOUNCER = {
 # So was voice/jotaro/trick (from "custom audio/Jotaro/starFinger.mp3", 3 dB quieter): running it again brings the old clip back.
 # And sfx/cruelty/pistol (from "custom audio/MT Foxtrot/pistol.mp3", its first second, 1 dB quieter), bore_fly and bore_drill (boreFlying.wav, boreDrilling.mp3, whole).
 # And sfx/miku/polka (from "custom audio/Hatsune miku/polka.mp3", whole, 1.4 dB quieter), instead of leek_spin, and sfx/miku/beam (beam.mp3, whole, 5 dB quieter), which also replaces voice/miku/ult.
+# And voice/frank/nyes (from "custom audio/Frank/nyes.mp3", its first 1.5 seconds, 1.5 dB quieter) and voice/frank/solo (solo.mp3, its first 2.86 seconds, 4.5 dB quieter).
+# And voice/frank/spawn (rice.mp3, 2.5 dB quieter), to_pink (pinkSwap.mp3, 1 dB), to_salamander (salamanderSwap.mp3, 3.5 dB), pink_death (pinkDie.mp3, 12 dB), all whole; to_frank is the file of voice/rat_chef/ult.
 # And voice/flowery: run flowery_voice.py afterwards to bring it back.
 M = "A:music/"
 BOSS = M + "overtime_epic_boss_battle"

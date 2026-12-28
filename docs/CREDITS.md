@@ -21,6 +21,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `fighters/epic_gamer` | Made for the owner in Blender from their pictures (`custom models/Epic Gamer`, on a CC0 Blender human base mesh; made light by `tools/import/fit_epic_gamer.py`) | the owner | - | - |
 | `fighters/zangief` | Made for the owner in Blender from their picture (`custom models/Zangief`, on a CC0 Blender human base mesh; made light by `tools/import/fit_zangief.py`) | the owner | - | - |
 | `fighters/yandere_dev` | Supplied by the owner (`custom models/Yandere Dev`, made in Blender from their pictures on a CC0 Blender human base mesh; made light by `tools/import/fit_yandere_dev.py`) | the owner | - | - |
+| `fighters/frank`, `fighters/frank_pink`, `fighters/frank_salamander`, `fighters/frank_chin`, `weapons/recorder` | Supplied by the owner (`custom models/Frank`, made in Blender on a CC0 Blender human base mesh; made light by `tools/import/fit_frank.py`) | the owner | - | - |
 | `fighters/flowery` | Supplied by the owner (`custom models/Flowery/flowery.glb`, put on bones by `tools/import/fit_flowery.py`): Flowery from Deltarune, a Sketchfab download without its author's name in the file | not known | not stated | supplied by the owner, 2026-12-26 |
 | `fighters/ae86_asgore` | asgore light world form - deltarune | DAR 88 | CC-BY-4.0 | https://sketchfab.com/3d-models/asgore-light-world-form-deltarune-b737a9be43064e878a5260e552ed3657 |
 | `fighters/ae86` | Toyota Corolla AE86 Trueno | Lexyc16 | CC-BY-4.0 | https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea |
@@ -48,6 +49,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `assets/maps/memekit/*` | memekitpvp_realistic.glb, split in three (`tools/import/fit_memekit.py`) | not known | not stated | supplied by the owner, 2026-12-27 |
 | `assets/maps/memekit_blocks/world.glb` | memekitpvp_minecraft.glb, unchanged | not known | not stated | supplied by the owner, 2026-12-27 |
 | `assets/maps/meme2/world_a.glb`, `world_b.glb` | meme2_minecraft.glb split in two, eleven sign texts and two swastikas removed | not known | not stated | supplied by the owner, 2026-12-27 |
+| `assets/maps/pharmacokinetics/*` | Level1.map and 72 textures of Cruelty Squad (`tools/import/fit_pharmacokinetics.py`) | Ville Kallio / Consumer Softproducts | commercial game, no licence for reuse known: ask before releasing | map supplied by the owner, textures from their installed copy, 2026-12-27 |
 | `npc/scp173` | SCP-173 (scene.glb) | not known | not stated | supplied by the owner, 2026-10-12 |
 
 "CC Attribution" is CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/. All other models in `assets/fighters` and `assets/weapons` were made for this game.
@@ -82,6 +84,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/ult_dedede` | YouTube 1267sFz1DYk, "King Dedede's Theme (Brawl)" | none stated; belongs to its owner |
 | `music/ult_flandre` | myinstants "UN Owen is Her?", https://www.myinstants.com/en/instant/un-owen-is-her-23295/ | none stated; belongs to its owner |
 | `music/ult_flowery` | Deltarune: "Flower Man" (Toby Fox, Camellia), from the owner's installed game (`mus/Flowerman_Arrangement.ogg`, first 20 s) | none stated; belongs to its owner |
+| `voice/frank/nyes`, `voice/frank/solo`, `voice/frank/spawn`, `voice/frank/to_pink`, `voice/frank/to_salamander`, `voice/frank/pink_death` | `custom audio/Frank/nyes.mp3`, `solo.mp3`, `rice.mp3`, `pinkSwap.mp3`, `salamanderSwap.mp3`, `pinkDie.mp3` | supplied by the owner |
 | `voice/epic_gamer/*` | The owner's own joke clips from The Amazing Digital Gangbang 2 (`custom audio/Epic Gamer`, cut by `tools/import/epic_gamer_voice.py`) | supplied by the owner |
 | `voice/flowery/*`, `sfx/flowery/*` | Deltarune (Toby Fox): Flowery's voice clips, https://deltarune.wiki/w/Flowery/Voice_Clips, and sounds from chapter 5 of the owner's installed game | none stated; belongs to its owner |
 | `music/ult_freddy_fazbear` | myinstants "fnaf toreador march" | none stated; belongs to its owner |
@@ -350,7 +353,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/rat_chef/taunt` | myinstants "Bababooey ( Filthy Frank )", https://www.myinstants.com/en/instant/bababooey-filthy-frank/ | none stated; belongs to its owner |
 | `voice/rat_chef/taunt` | myinstants "hamburger pls", https://www.myinstants.com/en/instant/hamburger-pls-48539/ | none stated; belongs to its owner |
 | `voice/rat_chef/trick` | myinstants "surely you mean olive oil", https://www.myinstants.com/en/instant/surely-you-mean-olive-oil-85739/ | none stated; belongs to its owner |
-| `voice/rat_chef/ult` | myinstants "its time to stop", https://www.myinstants.com/en/instant/its-time-to-stop/ | none stated; belongs to its owner |
+| `voice/rat_chef/ult`, `voice/frank/to_frank` | myinstants "its time to stop", https://www.myinstants.com/en/instant/its-time-to-stop/ | none stated; belongs to its owner |
 | `voice/sans/death` | myinstants "Undertale", https://www.myinstants.com/en/instant/undertale-soul-shatter/ | none stated; belongs to its owner |
 | `voice/sans/hurt` | myinstants "Undertale", https://www.myinstants.com/en/instant/undertale-damage-taken/ | none stated; belongs to its owner |
 | `voice/sans/kill`, `voice/sans/taunt` | myinstants "Sans' Whoopie Cushion", https://www.myinstants.com/en/instant/sans-whoopie-cushion-25048/ | none stated; belongs to its owner |

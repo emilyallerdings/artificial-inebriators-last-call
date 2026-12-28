@@ -112,7 +112,7 @@ func _process(dt: float) -> void:
 		_floor.set_shader_parameter("left", left / maxf(float(f.buffs[buff].full), 0.01))
 		if left < 1.3: # Flickers before it goes out.
 			k *= 0.35 + 0.65 * float(sin(left * 27.0) > -0.2)
-	if f.flag("unseen"):
+	if f.flag("unseen") or f.shut_in() >= 0:
 		k = 0.0
 	visible = k > 0.0 or _age < 1.0
 	_shine.set_shader_parameter("strength", k * (0.9 + 0.12 * sin(_age * 9.0)))

@@ -254,10 +254,18 @@ func fade(amount: float) -> void:
 ## Gone for everybody but the person who plays them: moves everything on the body to a layer only their camera draws (see eyes()).
 ## Which one is the seat's own; -1 brings them back. Their shadow goes too, or it would give them away.
 func vanish(seat: int) -> void:
-	if (seat >= 0) == not _gone.is_empty():
+	show_only(1 << (PRIVATE + seat) if seat >= 0 else 0)
+
+
+## The same for any set of render layers; 0 brings them back.
+func show_only(mask: int) -> void:
+	if mask == _mask:
 		return
 	hide_from(-1) # Or it would remember those layers, and bring them back.
-	if seat < 0:
+	if mask > 0 and _mask > 0:
+		show_only(0)
+	_mask = mask
+	if mask <= 0:
 		for g: Array in _gone:
 			if is_instance_valid(g[0]):
 				g[0].layers = g[1]
@@ -266,10 +274,11 @@ func vanish(seat: int) -> void:
 		return
 	for n: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		_gone.append([n, n.layers, n.cast_shadow])
-		n.layers = 1 << (PRIVATE + seat)
+		n.layers = mask
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+var _mask := 0
 var hidden_from := -1 ## The seat hide_from() was last called with.
 var _aside := [] ## What that moved: mesh, its layers.
 

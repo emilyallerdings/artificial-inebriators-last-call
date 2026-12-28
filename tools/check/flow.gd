@@ -113,14 +113,14 @@ func _ready() -> void:
 		await ticks(3)
 		arena.show_dodge.rpc(0, Vector3.RIGHT)
 		await ticks(3)
-		say("dashing in the middle of move %d keeps it going" % slot, a.dodging() and a.cast != null and a.cast.slot == slot)
+		say("dashing in the middle of move %d keeps it going" % slot, a.dodge_t > 0.0 and a.cast != null and a.cast.slot == slot)
 	await fresh()
 	start(v, 3)
 	await ticks(20)
 	v._buffer[Intent.JUMP] = 0.16
 	v._buffer[Intent.DODGE] = 0.16
 	await ticks(4)
-	say("Miku can't jump or dash out of her beam", v.ulting() and not v.dodging() and v.velocity.y < 3.0)
+	say("Miku can't jump or dash out of her beam", v.ulting() and v.dodge_t <= 0.0 and v.velocity.y < 3.0)
 	await fresh()
 	start(a, 0)
 	await ticks(ceili(a.def.attack[0].cancel * 0.6 * 60.0) + 3) # However slow the punch is.

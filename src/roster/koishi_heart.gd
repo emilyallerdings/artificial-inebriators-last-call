@@ -3,119 +3,242 @@ extends "res://src/roster/koishi.gd"
 ## The frames they were made after, by their names there: Right + Z, X + Hold, Back + C, C (3 versions) and her Last Word.
 
 const Shapes := preload("res://src/roster/parts/koishi_shapes.gd")
-const CORDS := "Two heart-tipped cords stab straight ahead. Up close, the third one closes round them like a rosebud, and she kicks it open."
+const Cords := preload("res://src/roster/parts/heart_cords.gd")
+const Briar := preload("res://src/roster/parts/briar_vine.gd")
+const Marks := preload("res://src/roster/parts/heart_marks.gd")
+const CORDS := "The cords of her third eye. A hit makes the next one better and ready sooner: a short stab, a long one, then one that catches, pulls them in and blows up. A miss sets it back."
 ## The Last Word: when it catches, what she says and when, when she stands behind them, and when the knife comes.
 const CATCH := 0.5
 const LINES := [[1.15, "IT'S ME, MARY."], [2.2, "RIGHT NOW, I'M..."], [3.25, "BEHIND YOU."]]
-const SEEN := [[1.75, 9.0], [2.75, 4.6]] ## When she shows herself in the dark, and how far from them.
+const SEEN := [[1.35, 9.0], [1.9, 6.6], [2.45, 4.4], [2.95, 2.6]] ## When she shows herself in the dark, and how far from them.
 const BEHIND := 3.2
 const CUT := 3.95
+const LIGHT := CUT + 0.32 ## And when everything is back.
 
 
 func setup() -> void:
 	super.setup()
-	attack = [_cords(0), _cords(1), _rosebud()]
-	special = _briar()
+	attack = [_heart(0), _heart(1), _heart(2), _heart(3)]
+	_cords = [_cord(0), _cord(1), _cord(2)]
+	special = _cords[0]
 	power = _string()
-	gadget = _hearts(3)
-	_versions = [gadget, _hearts(2), _hearts(1)]
+	gadget = _briar()
 	ult = Arts.tune(Arts.ult(_phone_call()), "ult_koishi", CUT + 0.8)
 
 
-var _versions: Array[Move] = []
+const EXACT := 1000000
+var _cords: Array[Move] = []
 
 
-## The moves that depend on how far away somebody is. Her own machine looks once, and the others are told.
+func dress(f: Fighter, body: Body) -> void:
+	super.dress(f, body)
+	Marks.on(f, body)
+
+
+## The cords come in three stages, kept in mem.cord (0-2). Which one a use is goes to everybody (counted from EXACT), so that they all have
+## the same one; asked without that, it is the one she is at.
 func version(f: Fighter, slot: int, step: int) -> int:
-	var far := INF
-	if is_instance_valid(f.target) and f.target.alive():
-		far = f.global_position.distance_to(f.target.global_position) - f.target.radius()
-	if slot == 0:
-		return 2 if step % 3 == 2 and far < 3.2 else (step % 3) % 2
-	if slot == 5:
-		return 2 if far < 3.0 else (1 if far < 6.5 else 0)
-	return step
+	return EXACT + _stage(f) if slot == 1 else step % attack.size() if slot == 0 else step
 
 
 func pick(f: Fighter, slot: int, step: int) -> Move:
-	return _versions[step % 3] if slot == 5 else super.pick(f, slot, step)
+	if slot == 1:
+		return _cords[clampi(step - EXACT, 0, 2) if step >= EXACT else _stage(f)]
+	return super.pick(f, slot, step)
 
 
-# --- Right + Z -------------------------------------------------------------------------------------------------------
+static func _stage(f: Fighter) -> int:
+	return clampi(int(f.mem.get("cord", 0)), 0, 2)
+
+
+func stage(f: Fighter, slot: int) -> Vector2i:
+	return Vector2i(_stage(f) + 1, 3) if slot == 1 else Vector2i.ZERO
+
+
+func steering(f: Fighter) -> float:
+	return float(f.mem.get("vine", -1.0))
+
+
+func ready(f: Fighter, slot: int) -> bool:
+	return not (slot == 4 and f.mem.get("string", false)) # One of them at a time.
+
+
+func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
+	super.on_hit(f, v, tag)
+	match tag:
+		"cord0", "cord1":
+			f.mem.cord = int(tag.right(1)) + 1
+			f.cooldowns[1] = minf(f.cooldowns[1], AGAIN)
+		"cord2": # It has caught somebody: from the start again.
+			f.mem.cord = 0
+		"string":
+			f.mem.stung = v.seat
+			f.cooldowns[4] = power.cooldown
+			f.cooldown_full[4] = power.cooldown
+
+
+## A miss: her own machine knows, and says so.
+func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
+	super.told(f, what, a, b)
+	if what == "cord":
+		f.mem.cord = int(a.x)
+
+
+# --- Right + Z (right click) -------------------------------------------------------------------------------------------------------
 
 const BACK := {"spine": [-2, -14], "chest": [-4, -34], "head": [2, 38], "arm_r": [-30, 50], "fore_r": 96, "arm_l": [52, 26], "fore_l": 40, "fist_l": 0.2}
 const OUT := {"spine": [14, 10], "chest": [10, 30], "head": [-16, -34], "arm_r": [92, -4], "fore_r": 4, "arm_l": [84, -10], "fore_l": 14, "fist_l": 0.4}
 
 
-func _cords(i: int) -> Move:
-	var hard := i == 1 # The one that comes after the ring round her: a bang.
-	var clip := Clip.make(0.6, [[0.0, {}], [0.13, BACK], [0.18, OUT, "in"], [0.42, OUT, "line"], [0.6, {}]])
-	return blow("Growing Pain", CORDS, "CORD", 0.6, 0.44, 4.6, clip, {"lunge": 1.2}) \
+const FAR := [2.9, 7.0, 11.5] ## How far each of the three goes.
+const FAST := 36.0
+const AGAIN := 0.8 ## Seconds until the next one after a hit.
+const REEL := 0.3 ## From the catch: seconds until they are in front of her...
+const SHUT := 0.36 ## ...the rose closes round them...
+const BLOOM := 0.66 ## ...and she kicks it to pieces.
+const SHUT_IN := {"spine": [6, 0], "chest": [8, 0], "head": [-10, 0], "arm_l": [84, -10], "arm_r": [84, -10], "fore_l": 26, "fore_r": 26, "fist_l": 0.8}
+const PULL := {"spine": [-14, -8], "chest": [-12, -20], "head": [12, 22], "arm_r": [30, 20], "fore_r": 100, "arm_l": [30, 20], "fore_l": 100, "fist_l": 0.9}
+const COCK := {"spine": [-10, -8], "chest": [-8, -10], "head": [8, 14], "arm_l": [20, 60], "arm_r": [-20, 50], "fore_l": 30, "fore_r": 40, "leg_r": [58, 4], "shin_r": 104, "leg_l": [-6, 4], "shin_l": 10}
+const KICK := {"spine": [-18, 6], "chest": [-8, 10], "head": [16, -10], "arm_l": [-20, 60], "arm_r": [10, 66], "fore_l": 24, "fore_r": 20, "leg_r": [94, 2], "shin_r": 4, "foot_r": 26, "leg_l": [-14, 4], "shin_l": 12}
+static var _FINISH := Clip.make(1.0, [[0.0, OUT], [0.12, PULL, "in"], [REEL, PULL], [SHUT + 0.04, SHUT_IN], [0.5, SHUT_IN, "line"], [0.6, COCK], [BLOOM, KICK, "in"], [0.82, KICK], [1.0, {}]], {"aims": false})
+
+
+## The cords fly out until they meet somebody, a wall or their end, and stay there for a moment. The third stage takes whoever it is
+## along: `hold` keeps them, holds() draws them in, a rose closes there, and it is blown up.
+func _cord(i: int) -> Move:
+	var over: float = [0.5, 0.62, 1.9][i]
+	var arm := OUT if i != 1 else {"spine": [14, -10], "chest": [10, -30], "head": [-16, 34], "arm_l": [92, -4], "fore_l": 4, "arm_r": [84, -10], "fore_r": 14, "fist_l": 0.4}
+	var clip := Clip.make(over, [[0.0, {}], [0.1, BACK], [0.15, arm, "in"], [minf(over - 0.15, 0.6), arm, "line"], [minf(over, 0.9), {}], [over + 0.01, {}]])
+	var o := {"lunge": [1.0, 0.4, 0.0][i], "walk": [0.75, 0.65, 0.5][i]}
+	o.cooldown = 4.5
+	return blow("Growing Pain", CORDS, ["STAB", "LONG", "GRAB"][i], over, [0.36, 0.48, 1.9][i], FAR[i], clip, o) \
 		.at(0.02, func(c: Cast) -> void:
-			if hard:
+			c.f.mem.cord = i
+			if i == 2: # Now comes the one that catches.
 				c.fx().ring(c.f.center(), 1.7, PINK_RING, 0.3)) \
-		.at(0.17, func(c: Cast) -> void:
-			var from := c.f.global_position + Vector3.UP * c.f.def.height * 0.68 * c.f.size()
-			var way := (c.arena.aim_point(c.f) - from).normalized()
-			var far := 4.8 * c.f.size()
-			c.line({"from": from, "dir_line": way, "length": far, "width": 0.45, "dmg": 7.5 if hard else 5.5, "knock": 10.5 if hard else 4.0, "lift": 0.3, "sound": "sfx/koishi/prick"})
-			if c.mine():
-				c.arena.whack(c.f, from + way * far * 0.6, far * 0.45, {"dmg": 5.0, "dir": way})
-			Shapes.thrust(c, way, maxf(from.distance_to(c.data.line_end), 0.6), 0.2)
-			c.fx().burst(c.data.line_end, {"count": 14 if hard else 7, "speed": 8.0 if hard else 5.0, "color": Color("ffd0ff") if hard else Shapes.TIP, "size": 0.16, "life": 0.3, "gravity": 0.0})
-			if hard:
-				c.fx().ring(c.data.line_end, 1.5, Color.WHITE, 0.2, way)
+		.at(0.13, func(c: Cast) -> void:
+			var from := Cords.root(c.f, c.f.global_position)
+			c.data.way = (c.arena.aim_point(c.f) - from).normalized()
+			c.data.far = 0.0
+			c.data.how = "out"
+			c.data.cords = Cords.start(c.f)
 			c.f.body.squash(0.08)
-			c.sound("whoosh", -3.0, 0.95 if hard else 1.15))
+			c.sound("aocf_cord", 0.0, [1.12, 1.0, 0.9][i])) \
+		.during(0.13, over, func(c: Cast, dt: float) -> void: _reach(c, dt, i)) \
+		.after(func(c: Cast) -> void:
+			for k: String in ["cords", "bud"]:
+				if is_instance_valid(c.data.get(k)):
+					c.data[k].queue_free()
+			if c.mine() and c.data.has("missed") and c.landed == 0:
+				c.arena.tell.rpc(c.f.seat, "cord", Vector3(maxi(i - 1, 0), 0, 0), Vector3.ZERO))
 
 
 const PINK_RING := Color("ff8ad8")
 
 
-## The cords go round somebody and tie up behind them; a rose closes there with them inside, and she kicks it to pieces.
-func _rosebud() -> Move:
-	var grab := {"spine": [10, 0], "chest": [10, 0], "head": [-14, 0], "arm_l": [80, 26], "arm_r": [80, 26], "fore_l": 12, "fore_r": 12, "fist_l": 0.0}
-	var shut := {"spine": [6, 0], "chest": [8, 0], "head": [-10, 0], "arm_l": [84, -10], "arm_r": [84, -10], "fore_l": 26, "fore_r": 26, "fist_l": 0.8}
-	var cock := {"spine": [-10, -8], "chest": [-8, -10], "head": [8, 14], "arm_l": [20, 60], "arm_r": [-20, 50], "fore_l": 30, "fore_r": 40, "leg_r": [58, 4], "shin_r": 104, "leg_l": [-6, 4], "shin_l": 10}
-	var kick := {"spine": [-18, 6], "chest": [-8, 10], "head": [16, -10], "arm_l": [-20, 60], "arm_r": [10, 66], "fore_l": 24, "fore_r": 20, "leg_r": [94, 2], "shin_r": 4, "foot_r": 26, "leg_l": [-14, 4], "shin_l": 12}
-	var clip := Clip.make(1.3, [[0.0, {}], [0.12, BACK], [0.17, grab, "in"], [0.3, grab], [0.42, shut], [0.72, shut, "line"], [0.82, cock], [0.88, kick, "in"], [1.08, kick], [1.3, {}]], {"aims": false})
-	return blow("Growing Pain", CORDS, "CORD", 1.3, 1.05, 2.6, clip, {"lunge": 1.8, "walk": 0.2}) \
-		.at(0.17, func(c: Cast) -> void:
-			c.melee({"dmg": 2.5, "knock": 0.0, "reach": 2.9, "arc": 100.0, "hold": 1.0, "flurry": true, "key": "grab", "sound": "grab"})
-			c.data.cage = _hang(c, Shapes.cage())
-			c.sound("whoosh", -2.0, 0.8)) \
-		.during(0.17, 0.88, func(c: Cast, _dt: float) -> void:
-			var who := Kit2.held(c)
-			if not who.is_empty():
-				c.data.got = true
-			elif c.t > 0.42 and not c.data.has("got"): # Nobody in it.
-				c.finish()
-				return
-			if is_instance_valid(c.data.get("cage")):
-				var x := smoothstep(0.17, 0.24, c.t) * (1.0 - 0.32 * smoothstep(0.28, 0.42, c.t))
-				c.data.cage.scale = Vector3.ONE * maxf(1.35 * x, 0.01)
-				_put(c, c.data.cage)
-			if is_instance_valid(c.data.get("bud")):
-				c.data.bud.scale = Vector3.ONE * (0.98 + 0.04 * sin(c.t * 30.0)) * minf((c.t - 0.4) / 0.08, 1.0)
-				_put(c, c.data.bud)) \
-		.at(0.44, func(c: Cast) -> void:
-			c.data.bud = _hang(c, Shapes.bud())
-			c.data.cage.queue_free()
-			Shapes.petals(c, c.data.bud.global_position, 22, 7.0)
-			c.sound("rose", -2.0)) \
-		.at(0.88, func(c: Cast) -> void:
+func _reach(c: Cast, dt: float, i: int) -> void:
+	if not is_instance_valid(c.data.get("cords")):
+		return
+	var cords: Node3D = c.data.cords
+	var from := Cords.root(c.f, c.f.global_position)
+	var held: Array[Fighter] = []
+	if i == 2:
+		held = Kit2.held(c)
+		if not held.is_empty() and not c.data.has("got"):
+			c.data.got = c.t
+			c.data.how = "got"
+			c.f.body.play(_FINISH)
+	match c.data.how:
+		"out": _fly(c, dt, i, from)
+		"on": # In somebody, or in a wall.
+			if is_instance_valid(c.data.get("who")) and c.data.who.alive():
+				cords.tip = c.data.who.center()
+			if c.t - c.data.since > (0.1 if i < 2 else 0.4):
+				_back(c)
+		"back":
+			var x: float = (c.t - c.data.since) / 0.13
+			cords.slack = sin(clampf(x, 0.0, 1.0) * PI)
+			cords.tip = (c.data.end as Vector3).lerp(from, smoothstep(0.0, 1.0, x))
+			if x >= 1.0:
+				cords.visible = false
+				cords.set_process(false)
+				if i == 2: # Nobody in it.
+					c.finish()
+		"got": _finish_off(c, held)
+
+
+static func _back(c: Cast) -> void:
+	c.data.how = "back"
+	c.data.since = c.t
+	c.data.end = c.data.cords.tip
+
+
+func _fly(c: Cast, dt: float, i: int, from: Vector3) -> void:
+	var way: Vector3 = c.data.way
+	var a: Vector3 = from + way * c.data.far
+	var most: float = FAR[i] * c.f.size()
+	c.data.far = minf(c.data.far + FAST * dt, most)
+	var b: Vector3 = from + way * c.data.far
+	var wall := c.arena.ray(a, b)
+	if not wall.is_empty():
+		b = wall.position
+	var first: Fighter = null
+	var near := INF
+	for v in c.arena.enemies(c.f):
+		var p := Geometry3D.get_closest_point_to_segment(v.center(), a, b)
+		if p.distance_to(v.center()) <= 0.5 + v.radius() and p.distance_to(from) < near and not c.arena.wall_between(from, v.center()):
+			near = p.distance_to(from)
+			first = v
+	c.data.cords.tip = b
+	if c.mine():
+		c.arena.whack(c.f, b, 0.2, {"dmg": 5.0, "dir": way})
+	if first:
+		c.data.who = first
+		c.data.cords.tip = first.center()
+		c.data.how = "on"
+		c.data.since = c.t
+		var o := {"dmg": 2.5, "knock": 0.0, "hold": 1.5, "flurry": true, "dir": way, "key": "grab", "tag": "cord2", "sound": "sfx/koishi/aocf_grab"} if i == 2 \
+			else {"dmg": [7.0, 10.0][i], "knock": [4.0, 3.0][i], "lift": 0.3, "stun": 0.4, "dir": way, "tag": "cord%d" % i, "sound": "sfx/koishi/aocf_cord_hit"}
+		c.hit(first, o)
+		c.fx().burst(first.center() - way * 0.3, {"count": 7 + i * 4, "speed": 5.0 + i, "color": Color("ffd0ff") if i else Shapes.TIP, "size": 0.16, "life": 0.3, "gravity": 0.0})
+		if i > 0:
+			c.fx().ring(first.center() - way * 0.3, 1.1 + 0.3 * i, PINK_RING, 0.2, way)
+	elif not wall.is_empty() or c.data.far >= most:
+		c.fx().burst(b, {"count": 5, "speed": 4.0, "color": Shapes.TIP, "size": 0.13, "life": 0.25, "gravity": 0.0})
+		c.data.missed = true
+		_back(c)
+
+
+func _finish_off(c: Cast, held: Array[Fighter]) -> void:
+	var s: float = c.t - c.data.got
+	var cords: Node3D = c.data.cords
+	if s < BLOOM and held.is_empty(): # Somebody got them out of it.
+		_back(c)
+		return
+	if s < SHUT:
+		cords.tip = held[0].center()
+		cords.who = held[0]
+		cords.wrap = clampf(s / 0.14, 0.0, 1.0)
+	elif not c.data.has("bud") and s < BLOOM:
+		cords.visible = false
+		cords.set_process(false)
+		c.data.bud = _hang(c, Shapes.bud())
+		Shapes.petals(c, c.data.bud.global_position, 22, 7.0)
+		c.sound("aocf_bud")
+	if is_instance_valid(c.data.get("bud")):
+		c.data.bud.scale = Vector3.ONE * (0.98 + 0.04 * sin(s * 30.0)) * clampf((s - SHUT) / 0.08, 0.01, 1.0) * (1.0 + 0.18 * smoothstep(BLOOM - 0.12, BLOOM, s))
+		_put(c, c.data.bud)
+		if s >= BLOOM:
 			var at: Vector3 = c.data.bud.global_position
-			for v in Kit2.held(c):
-				c.hit(v, {"dmg": 11.0, "knock": 15.0, "lift": 0.35, "dir": c.flat(), "key": "kick", "word": "BLOOM", "sound": "sfx/koishi/petals"})
 			c.data.bud.queue_free()
+			for v in held:
+				c.hit(v, {"dmg": 17.0, "knock": 16.0, "lift": 0.35, "dir": c.flat(), "key": "bloom", "word": "BLOOM", "sound": "sfx/koishi/aocf_cord_hit"})
 			Shapes.petals(c, at, 40, 13.0)
 			c.fx().explosion(at, 1.8, Shapes.ROSE)
 			c.f.body.squash(0.15)
-			c.sound("petals")) \
-		.after(func(c: Cast) -> void:
-			for k: String in ["cage", "bud"]:
-				if is_instance_valid(c.data.get(k)):
-					c.data[k].queue_free())
+			c.sound("aocf_bloom")
+	if s > BLOOM + 0.28:
+		c.finish()
 
 
 ## Something that goes along where she holds people.
@@ -133,69 +256,91 @@ static func _put(c: Cast, n: Node3D) -> void:
 
 # --- X + Hold --------------------------------------------------------------------------------------------------------
 
-## A thorny vine straight ahead, longer the longer she waits. A moment later it is in flower, and the flowers burst one after the other.
+const VINE := 22.0 ## Metres of it.
+const FLOWERS := 0.08 ## Seconds from its end to its roses...
+const BURSTS := 0.4 ## ...and to the first one that bursts.
+const NEXT := 0.05
+
+
+## A thorny vine that grows wherever she looks, the way Jotaro's does. When it is done it flowers, and the flowers burst one after the other.
 func _briar() -> Move:
 	var wait := {"spine": [-6, -10], "chest": [-6, -30], "head": [4, 34], "arm_r": [-24, 40], "fore_r": 110, "arm_l": [30, 50], "fore_l": 70, "fist_l": 0.0}
 	var throw := {"spine": [12, 8], "chest": [10, 26], "head": [-14, -30], "arm_r": [92, 0], "fore_r": 4, "arm_l": [-24, 40], "fore_l": 30, "fist_l": 0.0}
-	var clip := Clip.make(0.85, [[0.0, {}], [0.2, wait], [0.26, wait, "line"], [0.32, throw, "in"], [0.62, throw, "line"], [0.85, {}]])
-	return Move.new("Fiery Briar", "Hold it: a thorny vine shoots out ahead, longer the longer you wait. Then roses open along it and burst.") \
-		.time(0.85, 0.6).with({"cooldown": 5.5, "reach": 10.0, "icon": "BRIAR", "walk": 0.45, "hold": 0.22, "hold_max": 0.9, "anim": clip}) \
-		.at(0.0, func(c: Cast) -> void: c.sound("power", -5.0, 1.2)) \
-		.during(0.0, 0.24, func(c: Cast, _dt: float) -> void:
-			c.data.n = c.data.get("n", 0) + 1
-			if c.data.n % 5 == 1: # Blue streaks run together on her.
-				c.fx().burst(c.f.center(), {"count": 5, "speed": 6.0 + 4.0 * c.charge, "color": Color("3a62ff"), "size": 0.07, "stretch": 7.0, "life": 0.3, "gravity": 0.0})) \
-		.at(0.3, func(c: Cast) -> void:
-			var from := c.f.muzzle(0.5, 0.2)
-			var way := (c.arena.aim_point(c.f) - from).normalized()
-			_grow(c, from, way, 10.0 + 8.0 * c.charge, 5 + roundi(3.0 * c.charge))
-			c.f.body.squash(0.1)
-			c.sound("whoosh", 0.0, 0.8))
+	var clip := Clip.make(1.0, [[0.0, {}], [0.07, wait], [0.11, throw, "in"], [0.8, throw, "line"], [1.0, {}]])
+	return Move.new("Fiery Briar", "A thorny vine shoots across the room. Steer it by looking around while it shines. Whoever it touches is slowed until the roses along it have burst.") \
+		.time(1.0, 0.82).with({"cooldown": 6.5, "reach": 11.0, "icon": "BRIAR", "walk": 0.6, "anim": clip}) \
+		.at(0.0, func(c: Cast) -> void: c.sound("aocf_vine")) \
+		.at(0.1, func(c: Cast) -> void:
+			var vine := Briar.sprout(c.f, c.f.muzzle(0.5, 0.2), (c.arena.aim_point(c.f) - c.f.muzzle(0.5, 0.2)).normalized())
+			c.thing({"at": c.f.global_position, "look": vine, "life": 6.0, "tick": func(t: Thing, dt: float) -> void: _creep(c, t, dt, vine),
+				"end": func(_t: Thing) -> void: _untangle(c), "gone": func(_t: Thing) -> void: _untangle(c)})
+			c.f.body.squash(0.1))
 
 
-const FLOWERS := 0.5 ## Seconds from the vine to its roses...
-const BURSTS := 0.85 ## ...and to the first one that bursts.
-const NEXT := 0.075
+func _creep(c: Cast, t: Thing, dt: float, vine: Node3D) -> void:
+	if not vine.grown:
+		if c.done or vine.length() >= VINE or t.age > 1.0:
+			c.f.mem.vine = -1.0
+			c.fx().ring(vine.tip(), 0.9, Color("ff5a7c"), 0.25, vine.way)
+			_flower(t, vine)
+		else:
+			vine.grow(dt, c.aim())
+			c.f.mem.vine = clampf(1.0 - maxf(vine.length() / VINE, t.age), 0.0, 1.0)
+			if c.mine():
+				c.arena.whack(c.f, vine.tip(), 0.2, {"dmg": 3.0, "dir": vine.way})
+	if c.mine(): # Whoever touches it, also while it lies there, is slow until it is over.
+		var left: float = t.life if vine.grown else (VINE - vine.length()) / vine.speed + BURSTS + NEXT * 12.0
+		for v in c.arena.enemies(c.f):
+			if not t.mem.has("in%d" % v.seat) and vine.nearest(v.center())[0] < 0.65 + v.radius():
+				t.mem["in%d" % v.seat] = c.hit(v, {"dmg": 3.0, "knock": 0.5, "stun": 0.2, "dir": vine.way, "melee": false, "flurry": true, "key": "thorns", "buff": ["thorns%d" % c.f.seat, left + 0.1, {"speed": 0.4, "color": Color("7bd84a")}], "sound": "sfx/koishi/prick"})
+	if not vine.grown or not t.mem.has("from"):
+		return
+	var age: float = t.age - t.mem.from
+	var roses: Array = t.mem.roses
+	for i in roses.size():
+		var when := BURSTS + NEXT * i
+		var r: Node3D = roses[i]
+		if age < when:
+			var wide := clampf((age - FLOWERS - 0.02 * i) / 0.12, 0.0, 1.0)
+			r.scale = Vector3.ONE * maxf((0.5 + 0.18 * (i * 2 % 3)) * wide * (1.0 + 0.3 * smoothstep(when - 0.12, when, age)), 0.01)
+		elif r.visible:
+			r.visible = false
+			var s: float = t.mem.at[i]
+			_pop(c, r.global_position, (vine.at(s + 0.3) - vine.at(s - 0.3)).normalized(), "%s-%d" % [t.key, i])
 
 
-func _grow(c: Cast, from: Vector3, way: Vector3, far: float, count: int) -> void:
-	c.line({"from": from, "dir_line": way, "length": far, "width": 0.4, "dmg": 3.0, "knock": 1.0, "stun": 0.2, "melee": false, "flurry": true, "key": "thorns", "buff": ["thorns", 0.7, {"speed": 0.45}], "sound": "sfx/koishi/prick"})
-	far = maxf(from.distance_to(c.data.line_end), 0.8)
-	var look := Node3D.new()
-	var stalk := Shapes.vine(far)
-	stalk.scale.z = 0.02
-	look.add_child(stalk)
-	var roses := []
+## It has blown up, or she is gone.
+static func _untangle(c: Cast) -> void:
+	if not is_instance_valid(c.f):
+		return
+	c.f.mem.vine = -1.0
+	for v in c.arena.fighters:
+		v.unbuff("thorns%d" % c.f.seat)
+
+
+func _flower(t: Thing, vine: Node3D) -> void:
+	vine.grown = true
+	var count := maxi(roundi(vine.length() / 1.9), 1)
+	t.mem.from = t.age
+	t.mem.roses = []
+	t.mem.at = []
+	t.life = BURSTS + NEXT * count + 0.15
 	for i in count:
 		var r := Shapes.rose(0.01)
-		r.position = Shapes.on_vine(far * (i + 0.7) / count)
-		look.add_child(r)
-		roses.append(r)
-	var ends := BURSTS + NEXT * count + 0.2
-	var th := c.thing({"at": from, "look": look, "life": ends, "tick": func(t: Thing, dt: float) -> void:
-		stalk.scale = Vector3(1, 1, minf(t.age / 0.1, 1.0)) * clampf((ends - t.age) / 0.2, 0.01, 1.0)
-		if t.age >= FLOWERS and not t.mem.has("open"):
-			t.mem.open = true
-			Sfx.at("sfx/koishi/rose", t.global_position + way * far * 0.5, -3.0)
-		for i in count:
-			var when := BURSTS + NEXT * i
-			var r: Node3D = roses[i]
-			if t.age < when:
-				var open := clampf((t.age - FLOWERS - 0.03 * i) / 0.12, 0.0, 1.0)
-				r.scale = Vector3.ONE * maxf((0.62 + 0.22 * (i * 2 % 3)) * open * (1.0 + 0.3 * smoothstep(when - 0.12, when, t.age)), 0.01)
-			elif t.age - dt < when:
-				r.visible = false
-				_pop(c, r.global_position, way, t.key + str(i))})
-	th.quaternion = Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.98 else Vector3.RIGHT).get_rotation_quaternion()
+		vine.add_child(r)
+		r.global_position = vine.on_it(vine.length() * (i + 0.7) / count)
+		t.mem.roses.append(r)
+		t.mem.at.append(vine.length() * (i + 0.7) / count)
+	Sfx.at("sfx/koishi/aocf_roses", vine.at(vine.length() * 0.5))
 
 
-## One rose. The second that catches the same person throws them.
+## One rose. The second that catches the same person gives them a shove.
 func _pop(c: Cast, at: Vector3, way: Vector3, key: String) -> void:
 	Shapes.petals(c, at, 8, 7.0)
 	c.fx().ring(at, 1.7, Shapes.ROSE, 0.25, way)
 	c.fx().burst(at, {"count": 8, "speed": 9.0, "color": Color(2.4, 1.0, 0.25), "size": 0.5, "life": 0.22, "gravity": 0.0, "drag": 10.0})
 	c.fx().light(at, Shapes.ROSE, 6.0, 6.0, 0.2)
-	Sfx.at("sfx/koishi/petals", at, -6.0, randf_range(0.95, 1.1))
+	Sfx.at("sfx/koishi/aocf_rose_pop", at, -5.0, randf_range(0.95, 1.1))
 	if not c.mine():
 		return
 	var caught: Dictionary = c.data.get_or_add("caught", {})
@@ -203,141 +348,147 @@ func _pop(c: Cast, at: Vector3, way: Vector3, key: String) -> void:
 		if v.center().distance_to(at) - v.radius() > 1.9 or c.arena.wall_between(at, v.center()):
 			continue
 		var second := int(caught.get(v.seat, 0)) == 1
-		if c.hit(v, {"dmg": 6.0, "knock": 17.0 if second else 1.5, "lift": 0.5, "stun": 0.2, "dir": way, "melee": false, "key": key, "sound": "sfx/koishi/hit"}):
+		if c.hit(v, {"dmg": 6.0, "knock": 7.0 if second else 1.5, "lift": 0.3, "stun": 0.4 if second else 0.2, "dir": way, "melee": false, "key": key, "sound": "sfx/koishi/aocf_rose_hit"}):
 			caught[v.seat] = int(caught.get(v.seat, 0)) + 1
 	c.arena.whack(c.f, at, 1.2, {"dmg": 6.0, "dir": way})
 
 
 # --- Back + C --------------------------------------------------------------------------------------------------------
 
-const SWEEP := 2.0
-const STRING := 7.5
+const STRING := 10.0 ## How far it reaches...
+const TAIL := 1.5 ## ...and how much more of it is seen, fading out...
+const FADES := 0.6 ## (Seconds it takes to go once it has hit.)
+const ROUND := 2.2 ## ...and how long once round takes.
 
 
-## A red string that starts behind her, comes round once, and goes off on whoever she looks at. She is free to do other things meanwhile.
+## A red string that goes round her until it meets somebody, and strikes them once, hard. It is at the height of her chest: a jump clears it.
+## She is free to do other things meanwhile.
 func _string() -> Move:
 	var turn := {"spine": [-4, 20], "chest": [-4, 34], "head": [0, -30], "arm_l": [40, 70], "arm_r": [-20, 60], "fore_l": 20, "fore_r": 20, "fist_l": 0.0}
-	return Move.new("Stinging Mind", "A red string swings round from behind her for two seconds, then goes off on whoever she is looking at.") \
-		.time(0.45, 0.3).with({"cooldown": 9.0, "reach": 9.0, "icon": "STRING", "walk": 0.8, "anim": Clip.make(0.45, [[0.0, {}], [0.14, turn], [0.28, turn], [0.45, {}]], {"aims": false})}) \
+	return Move.new("Stinging Mind", "A red string goes round and round her until it meets somebody, and strikes them once, hard. Jump over it.") \
+		.time(0.45, 0.3).with({"cooldown": 9.0, "reach": 10.0, "icon": "STRING", "walk": 0.8, "anim": Clip.make(0.45, [[0.0, {}], [0.14, turn], [0.28, turn], [0.45, {}]], {"aims": false})}) \
 		.at(0.12, func(c: Cast) -> void:
 			for i in 8: # Green hearts fly off her on all sides.
 				var a := TAU * i / 8.0
 				var way := (Vector3.UP * cos(a) + c.flat().cross(Vector3.UP) * sin(a))
 				c.fx().burst(c.f.center() + way * 0.7, {"count": 2, "dir": way, "spread": 5.0, "speed": 5.0, "color": Color("5cff7c"), "size": 0.3, "life": 0.4, "gravity": 0.0})
 			c.fx().ring(c.f.center(), 1.8, Color("5cff7c"), 0.3, c.flat())
-			c.sound("danmaku")
+			c.sound("aocf_string")
 			var look := Node3D.new()
 			var halo := Shapes.halo()
 			var line := Shapes.string()
 			look.add_child(halo)
 			look.add_child(line)
-			c.thing({"at": c.f.center(), "look": look, "life": SWEEP + 0.62, "tick": func(th: Thing, _dt: float) -> void: _swing(c, th, halo, line)}))
+			var from := c.f.intent.yaw + PI # From behind her.
+			var over := func(_t: Thing) -> void:
+				if is_instance_valid(c.f):
+					c.f.mem.string = false
+			c.f.mem.string = true
+			c.f.mem.erase("stung")
+			c.thing({"at": c.f.center(), "look": look, "life": INF, "end": over, "gone": over, "tick": func(th: Thing, dt: float) -> void: _swing(c, th, dt, halo, line, from)}))
 
 
-func _swing(c: Cast, th: Thing, halo: Node3D, line: MeshInstance3D) -> void:
-	if not c.f.alive():
-		th.finish()
-		return
-	th.global_position = c.f.center()
-	Shapes.run_round(halo, PI * 0.5 + th.age * 3.4)
+func _swing(c: Cast, th: Thing, dt: float, halo: Node3D, line: MeshInstance3D, start: float) -> void:
 	var from := c.f.center()
-	if th.age < SWEEP:
-		var way := c.flat().rotated(Vector3.UP, PI * (1.0 - smoothstep(0.0, SWEEP, th.age)))
-		var stop := c.arena.ray(from, from + way * STRING)
-		Shapes.zigzag(line, from + way * 0.3, stop.position if not stop.is_empty() else from + way * STRING, 0.03, 0.22)
-		if int(th.age * 60.0) % 20 == 0:
-			Sfx.at("zap", from, -14.0, 1.5)
-		if c.mine():
-			for v in c.arena.enemies(c.f):
-				var d := v.center() - from
-				var along := Vector3(d.x, 0, d.z).dot(way)
-				if along > 0.0 and along < STRING + v.radius() and absf(d.y) < 1.6 and absf(d.dot(way.cross(Vector3.UP))) < 0.35 + v.radius() and not c.arena.wall_between(from, v.center()):
-					c.hit(v, {"dmg": 4.0, "knock": 3.0, "stun": 0.2, "dir": way.cross(Vector3.UP), "melee": false, "flurry": true, "key": "swing"})
+	th.global_position = from
+	if c.f.mem.has("stung"): # Everybody has heard that it got somebody.
+		var v := c.arena.by_seat(int(c.f.mem.stung))
+		if not th.mem.has("last"):
+			th.mem.last = 0.0
+			line.visible = true
+			th.mem.to = v.center() if v else from
+			c.fx().explosion(th.mem.to, 1.8, Shapes.BLOOD)
+			c.fx().ring(th.mem.to, 2.2, Shapes.BLOOD, 0.3, (th.mem.to - from).normalized())
+			halo.visible = true
+			halo.create_tween().tween_property(halo, "scale", Vector3.ONE * 2.2, FADES).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			for p: GPUParticles3D in halo.find_children("*", "GPUParticles3D", true, false):
+				p.emitting = false
+			Sfx.at("sfx/koishi/aocf_string_round", from, 0.0, 1.15)
+		th.mem.last += dt
+		var x: float = clampf(th.mem.last / FADES, 0.0, 1.0)
+		var left := 1.0 - smoothstep(0.2, 1.0, x) # A flash, then it dies away and loosens.
+		Shapes.zigzag(line, from, th.mem.to, 0.03 + 0.09 * left, 0.22 + 0.35 * x, 0.0, left)
+		for g: GeometryInstance3D in halo.find_children("*", "GeometryInstance3D", true, false):
+			g.transparency = 1.0 - left
+		if x >= 1.0:
+			c.f.mem.erase("stung")
+			th.finish()
 		return
-	# It has come round: five stings and a bang, on the one she looks at or straight ahead.
-	var n := int((th.age - SWEEP) / 0.08)
-	if not th.mem.has("way"):
-		var v := c.f.target
-		var near := is_instance_valid(v) and v.alive() and v.center().distance_to(from) < 12.0
-		th.mem.way = (v.center() - from).normalized() if near else c.flat()
-		halo.create_tween().tween_property(halo, "scale", Vector3.ONE * 2.4, 0.2)
-		Sfx.at("beam", from, -4.0, 1.3)
-	if n >= 7:
-		line.visible = false
-		halo.visible = false
+	Shapes.run_round(halo, PI * 0.5 + th.age * 3.4)
+	var rests := c.f.ulting() or c.f.shut_in() >= 0
+	line.visible = not rests
+	halo.visible = not rests
+	if rests: # Not in the middle of her call.
 		return
-	var to: Vector3 = from + th.mem.way * 12.0
-	var wall := c.arena.ray(from, to)
-	if not wall.is_empty():
-		to = wall.position
-	Shapes.zigzag(line, from + th.mem.way * 0.3, to, 0.07, 0.3)
-	if n == int(th.mem.get("n", -1)) or n > 5:
+	var turned: float = th.mem.get("turned", 0.0) + dt * TAU / ROUND
+	th.mem.turned = turned
+	var way := Vector3.FORWARD.rotated(Vector3.UP, start + turned)
+	var far := STRING + TAIL
+	var stop := c.arena.ray(from, from + way * far)
+	Shapes.zigzag(line, from + way * 0.3, stop.position if not stop.is_empty() else from + way * far, 0.05, 0.2, 0.45 if stop.is_empty() else 0.0, smoothstep(0.0, 0.3, th.age))
+	if int(turned / TAU) > int(th.mem.get("rounds", 0)): # Heard each time it comes round.
+		th.mem.rounds = int(turned / TAU)
+		Sfx.at("sfx/koishi/aocf_string_round", from, -7.0)
+	if not c.mine():
 		return
-	th.mem.n = n
-	var last := n == 5
-	var hit := {"from": from, "dir_line": th.mem.way, "length": 12.0, "width": 0.7, "dmg": 6.0 if last else 1.6, "knock": 18.0 if last else 0.8, "lift": 0.45, "stun": 0.25,
-		"melee": false, "flurry": not last, "key": "sting%d" % n, "sound": "sfx/koishi/hit"}
-	if last:
-		hit.word = "GOTCHA"
-	for v in c.line(hit):
-		if last:
-			_burst.call_deferred(c, v.center())
-	c.fx().burst(to, {"count": 8, "speed": 9.0, "color": Color(2.6, 0.5, 0.3), "size": 0.3, "life": 0.3, "gravity": 0.0})
-
-
-static func _burst(c: Cast, at: Vector3) -> void:
-	if is_instance_valid(c.f):
-		c.fx().explosion(at, 1.8, Shapes.BLOOD)
+	th.mem.wait = maxf(float(th.mem.get("wait", 0.0)) - dt, 0.0)
+	if th.mem.wait > 0.0: # It has just touched somebody; whether that counted is on its way.
+		return
+	for v in c.arena.enemies(c.f):
+		var d := v.center() - from
+		var along := Vector3(d.x, 0, d.z).dot(way)
+		if v.state == Fighter.S.HELD and v.held_by == c.f:
+			continue
+		if along > 0.0 and along < STRING + v.radius() and absf(d.y) < 1.1 and absf(d.dot(way.cross(Vector3.UP))) < 0.3 + v.radius() and not c.arena.wall_between(from, v.center()):
+			if c.hit(v, {"dmg": 22.0, "knock": 17.0, "lift": 0.4, "stun": 0.4, "dir": d, "melee": false, "key": "sting%d" % int(turned / PI), "tag": "string", "word": "GOTCHA", "sound": "sfx/koishi/aocf_string_hit"}):
+				th.mem.wait = 0.5
+				return
 
 
 # --- C ---------------------------------------------------------------------------------------------------------------
 
-const STEP := 0.4
+const CUTS := "Hearts cut into the air with the knife: one half, the other half, a whole one all round her, and a big one that bursts into petals."
 
 
-## Hearts drawn with the knife, one for each step she needs to get there: one close up, three from afar. The last one throws them up.
-func _hearts(count: int) -> Move:
-	var up := {"spine": [-8, -10], "chest": [-10, -20], "head": [0, 20], "arm_r": [176, 30], "fore_r": 30, "arm_l": [40, 60], "fore_l": 30, "leg_r": [34, 6], "shin_r": 80, "foot_r": 24, "hips_at": [0, 0.16, 0]}
-	var across := {"spine": [12, 20], "chest": [12, 36], "head": [-12, -36], "arm_r": [70, -46], "fore_r": 10, "arm_l": [-10, 60], "fore_l": 20, "hips_at": [0, 0.06, 0]}
-	var low := {"spine": [22, -14], "chest": [16, -30], "head": [-26, 26], "arm_r": [34, 44], "fore_r": 6, "arm_l": [60, 30], "fore_l": 50, "leg_l": [62, 6], "shin_l": 84, "leg_r": [-10, 8], "shin_r": 60, "hips_at": [0, -0.26, 0]}
-	var keys := [[0.0, {}]]
-	for i in count:
-		var t := i * STEP
-		keys.append_array([[t + 0.1, up], [t + 0.17, across, "in"], [t + 0.27, low, "in"], [t + 0.34, low]])
-	var over := count * STEP + 0.3
-	keys.append([over, {}])
-	var m := Move.new("Catch and Rose", "Cuts hearts into the air on her way to them: one close up, two or three from farther off. The last one throws them up.") \
-		.time(over, over - 0.18).with({"cooldown": 6.0, "reach": [2.6, 5.5, 9.0][count - 1], "icon": "HEART", "walk": 0.3, "tough": count > 1, "anim": Clip.make(over, keys, {"aims": false})})
-	for i in count:
-		var t := i * STEP
-		var last := i == count - 1
-		m.at(t + 0.02, func(c: Cast) -> void:
-			if c.mine():
-				_step(c, 3.6, 0.13)
-			c.fx().ring(c.f.center(), 1.5, Color("5cff7c"), 0.3)) \
-		.at(t + 0.15, func(c: Cast) -> void:
-			Shapes.heart(c, 1.2, 1.55, 0.1)
-			c.melee({"dmg": 5.0 if last else 3.0, "knock": 1.5, "lift": 0.4, "stun": 0.3, "reach": 2.9, "arc": 140.0, "key": "pink%d" % i, "flurry": true, "sound": "sfx/koishi/knife"})
-			c.sound("whoosh", -3.0, 1.2)) \
-		.at(t + 0.25, func(c: Cast) -> void:
-			c.melee({"dmg": 8.0 if last else 3.0, "knock": 17.0 if last else 1.5, "lift": 0.85, "stun": 0.3, "reach": 2.9, "arc": 140.0, "height": 3.0, "key": "blue%d" % i, "flurry": not last, "sound": "sfx/koishi/knife"})
-			if last:
-				c.f.body.squash(-0.15)
-			c.sound("whoosh", -3.0, 0.95))
-	return m
-
-
-## A step toward them. Unlike Cast.lunge it also goes when they are still too far away to be reached with it.
-static func _step(c: Cast, far: float, secs: float) -> void:
-	var way := c.flat()
-	var go := far
-	if is_instance_valid(c.target) and c.target.alive():
-		var to := (c.target.global_position - c.f.global_position) * Vector3(1, 0, 1)
-		if to.length() > 0.1:
-			way = to.normalized()
-		go = clampf(to.length() - c.f.radius() - c.target.radius() - 0.5, 0.0, far)
-	if go > 0.05:
-		c.f.dash(way * go / secs, secs, false)
+## Her basic attack, four blows: the pink half of a heart, the blue half, a turn with a heart on either side, and a big one at the end.
+func _heart(i: int) -> Move:
+	var up := {"spine": [-8, -10], "chest": [-10, -20], "head": [0, 20], "arm_r": [168, 30], "fore_r": 30, "arm_l": [40, 60], "fore_l": 30}
+	var across := {"spine": [12, 20], "chest": [12, 36], "head": [-12, -36], "arm_r": [70, -46], "fore_r": 10, "arm_l": [-10, 60], "fore_l": 20}
+	var low := {"spine": [16, 26], "chest": [14, 40], "head": [-20, -40], "arm_r": [30, -30], "fore_r": 40, "arm_l": [50, 30], "fore_l": 50}
+	var back := {"spine": [6, -24], "chest": [4, -40], "head": [-6, 44], "arm_r": [60, 80], "fore_r": 6, "arm_l": [70, 0], "fore_l": 50}
+	var wide := {"spine": [2, 0], "chest": [4, 0], "head": [-4, 0], "arm_r": [78, 78], "fore_r": 4, "arm_l": [60, 70], "fore_l": 20, "leg_r": [44, 8], "shin_r": 92, "hips_at": [0, 0.05, 0]}
+	var high := {"spine": [-12, -10], "chest": [-14, -20], "head": [4, 20], "arm_r": [176, 24], "fore_r": 40, "arm_l": [60, 50], "fore_l": 40, "leg_r": [34, 6], "shin_r": 80, "foot_r": 24, "hips_at": [0, 0.16, 0]}
+	var down := {"spine": [22, 14], "chest": [16, 30], "head": [-26, -26], "arm_r": [40, -20], "fore_r": 6, "arm_l": [20, 60], "fore_l": 40, "leg_l": [58, 6], "shin_l": 80, "leg_r": [-10, 8], "shin_r": 56, "hips_at": [0, -0.22, 0]}
+	var secs: float = [0.42, 0.42, 0.56, 0.82][i]
+	var keys: Array = [
+		[[0.0, {}], [0.07, up], [0.12, across, "in"], [0.26, low], [secs, {}]],
+		[[0.0, across], [0.06, low], [0.12, back, "in"], [0.26, back], [secs, {}]],
+		[[0.0, {}], [0.08, wide], [0.4, wide, "line"], [secs, {}]],
+		[[0.0, {}], [0.16, high], [0.22, across, "in"], [0.32, down, "in"], [0.52, down, "line"], [secs, {}]]][i]
+	var m := blow("Catch and Rose", CUTS, "HEART", secs, [0.27, 0.27, 0.4, 0.62][i], 2.8, Clip.make(secs, keys, {"aims": false}), {"lunge": 3.0 if i < 3 else 3.4})
+	match i:
+		0, 1:
+			return m.at(0.11, func(c: Cast) -> void:
+				Shapes.heart(c, 1.2, 1.3, 0.0, 1.0 if i == 0 else -1.0)
+				c.melee({"dmg": 4.0, "knock": 3.0, "lift": 0.3, "reach": 2.8, "arc": 120.0, "sound": "sfx/koishi/aocf_heart_hit"})
+				c.sound("aocf_heart", -1.0, 1.1 if i == 0 else 1.0))
+		2:
+			m.at(0.14, func(c: Cast) -> void:
+				for way: float in [1.2, -1.2]:
+					Shapes.heart(c, way, 1.15, 0.05)
+				c.fx().ring(c.f.center(), 2.4, PINK_RING, 0.3)
+				c.melee({"dmg": 4.5, "knock": 3.0, "lift": 0.3, "reach": 2.7, "arc": 360.0, "sound": "sfx/koishi/aocf_heart_hit"})
+				c.sound("aocf_heart_big", -1.0))
+			return pirouette(m, 0.06, 0.4)
+	return m.at(0.2, func(c: Cast) -> void:
+			Shapes.heart(c, 1.35, 1.95, 0.1)
+			c.melee({"dmg": 2.5, "knock": 1.0, "lift": 0.2, "reach": 3.1, "arc": 110.0, "key": "pink", "flurry": true, "sound": "sfx/koishi/aocf_heart_hit"})
+			c.sound("aocf_heart_big", 0.0, 0.92)) \
+		.at(0.31, func(c: Cast) -> void:
+			c.melee({"dmg": 6.0, "knock": 13.0, "lift": 0.4, "reach": 3.1, "arc": 110.0, "height": 2.8, "key": "blue", "sound": "sfx/koishi/aocf_heart_hit"})
+			Shapes.petals(c, c.f.center() + c.flat() * 1.35, 16, 8.0)
+			c.f.body.squash(-0.15)
+			c.sound("petals", -5.0, 1.15))
 
 
 # --- Last Word -------------------------------------------------------------------------------------------------------
@@ -350,7 +501,7 @@ func _phone_call() -> Move:
 	var high := {"spine": [-10, -8], "chest": [-12, -24], "head": [6, 26, 10], "arm_r": [170, 34], "fore_r": 40, "arm_l": [58, 20], "fore_l": 142, "fist_l": 0.9}
 	var down := {"spine": [22, 16], "chest": [18, 34], "head": [-24, -34], "arm_r": [40, -30], "fore_r": 0, "arm_l": [20, 50], "fore_l": 60, "leg_l": [50, 6], "shin_l": 60, "leg_r": [-20, 6], "shin_r": 40, "hips_at": [0, -0.2, 0]}
 	var clip := Clip.make(over, [[0.0, {}], [0.3, phone], [CATCH, open, "over"], [0.95, open, "line"], [1.2, phone], [CUT - 0.35, phone, "line"], [CUT - 0.1, high], [CUT, down, "in"], [CUT + 0.45, down], [over, {}]], {"aims": false})
-	var m := Move.new("I'm Going to Call You Now", "\"So answer the phone!\" Whoever stands close is alone in the dark with her calls. Then she is behind them.") \
+	var m := Move.new("I'm Going to Call You Now", "\"So answer the phone!\" Whoever stands close is alone with her in the black, where nobody else can reach them. She keeps calling. Then she is behind them.") \
 		.time(over, over).with({"reach": 3.4, "icon": "CALL", "walk": 0.0, "hover": true, "anim": clip}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.f.mem.erase("calls")
@@ -358,24 +509,21 @@ func _phone_call() -> Move:
 			c.fx().ring(c.f.center(), 3.0, Color("ffe45a"), 0.4, c.flat())
 			c.fx().burst(c.f.center(), {"count": 30, "speed": 16.0, "color": Color(2.4, 2.1, 0.7), "size": 0.12, "stretch": 9.0, "life": 0.35, "gravity": 0.0})) \
 		.at(CATCH, func(c: Cast) -> void:
-			c.blast({"radius": 4.2, "dmg": 3.0, "knock": 0.0, "hold": CUT - CATCH + 0.6, "key": "call", "sound": "sfx/koishi/surprise"})
+			c.blast({"radius": 4.2, "dmg": 3.0, "knock": 0.0, "hold": CUT - CATCH + 0.6, "key": "call", "sound": "sfx/koishi/aocf_cord_hit"})
+			c.sound("aocf_call")
 			var circle := Ring.circle(4.2, Shapes.BLOOD)
 			circle.scale = Vector3.ONE * 0.1
 			c.thing({"at": Kit.floor_at(c.arena, c.f.global_position) + Vector3.UP * 0.08, "look": circle, "life": 0.7, "tick": func(th: Thing, _dt: float) -> void:
 				circle.scale = Vector3.ONE * maxf(minf(th.age / 0.12, 1.0) * clampf(th.life / 0.2, 0.0, 1.0), 0.01)})
 			c.fx().explosion(c.f.center(), 3.2, Shapes.BLOOD)) \
 		.during(CATCH, 1.0, func(c: Cast, _dt: float) -> void:
-			if c.data.has("who"):
-				return
-			var who := Kit2.held(c)
-			if not who.is_empty():
-				_hang_up(c, who)
-			elif c.t > 0.95: # Nobody answered.
+			for v in Kit2.held(c): # Whoever's news comes a moment later than the others'.
+				_take_in(c, v)
+			if c.t > 0.95 and not c.data.has("room"): # Nobody answered.
 				c.finish()) \
-		.during(CUT + 0.02, over, func(c: Cast, _dt: float) -> void: _lights_on(c)) \
 		.after(func(c: Cast) -> void:
-			_lights_on(c)
-			c.f.unbuff("call")
+			if is_instance_valid(c.data.get("room")):
+				c.data.room.close()
 			for n: Variant in c.data.get("shades", []):
 				if is_instance_valid(n):
 					n.queue_free())
@@ -384,78 +532,97 @@ func _phone_call() -> Move:
 	for s: Array in SEEN:
 		m.at(s[0], func(c: Cast) -> void: _shade(c, s[1]))
 	m.at(BEHIND, func(c: Cast) -> void: _step_behind(c))
+	m.at(CUT - 0.42, func(c: Cast) -> void:
+		if not _them(c).is_empty(): # The knife goes up.
+			c.sound("aocf_blade"))
+	m.at(CUT - 0.14, func(c: Cast) -> void: _slash(c))
 	m.at(CUT, func(c: Cast) -> void: _cut(c))
+	m.at(LIGHT, func(c: Cast) -> void:
+		if is_instance_valid(c.data.get("room")):
+			c.data.room.close())
 	return m
 
 
-## Where somebody she holds hangs: during the call, right where it caught them.
+## Where somebody she holds hangs: during the call, right where it caught them. On her cords they come to her.
 func holds(f: Fighter, v: Fighter) -> Variant:
-	if f.alive() and f.ulting():
+	if not f.alive() or f.cast == null:
+		return null
+	var c := f.cast
+	if f.ulting():
 		return (f.mem.get_or_add("calls", {}) as Dictionary).get_or_add(v.seat, v.global_position)
-	return super.holds(f, v)
+	if c.slot != 1 or not c.data.has("cords"):
+		return null
+	var from: Vector3 = c.data.get_or_add("from%d" % v.seat, v.global_position)
+	if not c.data.has("got"):
+		return from
+	var x: float = clampf((c.t - c.data.got) / REEL, 0.0, 1.0)
+	return from.lerp(f.hold_point(), x * x * (3.0 - 2.0 * x)) + Vector3.UP * 0.5 * sin(x * PI)
 
 
-static func _hang_up(c: Cast, who: Array[Fighter]) -> void:
-	c.data.who = who
-	c.data.way = ((who[0].global_position - c.f.global_position) * Vector3(1, 0, 1)).normalized()
-	if c.data.way == Vector3.ZERO:
-		c.data.way = c.flat()
-	c.data.dark = true
-	Darkness.begin(c.arena, who[0].global_position)
-	c.f.buff("call", BEHIND - c.t, {"unseen": true, "vanish": true})
-
-
-static func _lights_on(c: Cast) -> void:
-	if c.data.get("dark", false):
-		c.data.dark = false
-		if is_instance_valid(c.arena):
-			Darkness.end(c.arena, c.f.global_position)
+static func _take_in(c: Cast, v: Fighter) -> void:
+	if not c.data.has("room"):
+		c.data.room = BlackRoom.open(c.f, LIGHT - c.t + 0.5)
+		c.data.who = [] as Array[Fighter]
+	if v in c.data.who:
+		return
+	c.data.who.append(v)
+	c.data.room.take_in(v, LIGHT - c.t + 0.5)
 
 
 ## Those of them who are still there.
 static func _them(c: Cast) -> Array:
-	return c.data.get("who", []).filter(func(v: Variant) -> bool: return is_instance_valid(v) and v.alive())
+	return c.data.get("who", []).filter(func(v: Variant) -> bool: return is_instance_valid(v) and v.alive() and v.has_buff("black"))
+
+
+## Level, the way somebody is looking.
+static func _eyes(v: Fighter) -> Vector3:
+	return Basis(Vector3.UP, v.intent.yaw) * Vector3.FORWARD
 
 
 static func _say(c: Cast, words: String, i: int) -> void:
-	for v: Fighter in _them(c):
-		c.fx().word(words, v.top() + Vector3.UP * 0.5, Shapes.BLOOD, 1.15 + 0.15 * i, 0.75)
-		Sfx.at("sfx/koishi/ring", v.center(), 1.0)
-		c.fx().ring(v.center(), 1.6, Shapes.BLOOD, 0.4)
+	var them := _them(c)
+	if not them.is_empty(): # Once, however many of them there are.
+		var mid := Vector3.ZERO
+		for v: Fighter in them:
+			mid += v.top() / them.size()
+		c.data.room.put(func() -> void:
+			c.fx().word(words, mid + Vector3.UP * 0.5, Shapes.BLOOD, 1.25 + 0.2 * i, 0.75)
+			for v: Fighter in them:
+				c.fx().ring(v.center(), 1.6 + 0.5 * i, Shapes.BLOOD, 0.45))
+		Sfx.at("sfx/koishi/aocf_line", mid, 1.0)
 	if i == LINES.size() - 1:
 		c.voice("behind")
 
 
-## Only the outline of her, in the dark, nearer every time.
+## Only the outline of her in the black, right where they are looking, nearer every time.
 func _shade(c: Cast, far: float) -> void:
-	if _them(c).is_empty():
-		return
-	var v: Fighter = _them(c)[0]
-	var b := Body.new()
-	c.fx().add_child(b)
-	(c.data.get_or_add("shades", []) as Array).append(b)
-	b.setup(self)
-	dress(c.f, b)
-	b.global_position = Kit.floor_at(c.arena, v.global_position - c.data.way * far)
-	b.rotation.y = atan2(-c.data.way.x, -c.data.way.z)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color("c4ccff")
-	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		mi.material_override = m
-	b.add_to_group("in_the_dark")
-	b.animate(0.016, Vector3.ZERO, "ground", 0.0)
-	var t := b.create_tween()
-	t.tween_interval(0.45)
-	t.tween_callback(b.queue_free)
+	for v: Fighter in _them(c):
+		var b := Body.new()
+		c.data.room.put(func() -> void:
+			c.fx().add_child(b)
+			b.setup(self)
+			dress(c.f, b))
+		(c.data.get_or_add("shades", []) as Array).append(b)
+		var way := _eyes(v)
+		b.global_position = v.global_position + way.rotated(Vector3.UP, 0.16 if int(far * 10.0) % 4 == 2 else -0.16) * far
+		b.rotation.y = atan2(way.x, way.z)
+		b.reset_physics_interpolation()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color("d9142e")
+		for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = m
+		b.animate(0.016, Vector3.ZERO, "ground", 0.0)
+		var t := b.create_tween()
+		t.tween_interval(0.36)
+		t.tween_callback(b.queue_free)
 
 
 static func _step_behind(c: Cast) -> void:
-	c.f.unbuff("call")
 	if _them(c).is_empty():
 		return
 	var v: Fighter = _them(c)[0]
-	var back: Vector3 = c.data.way * (1.25 + v.radius())
+	var back := -_eyes(v) * (1.25 + v.radius())
 	if c.arena.wall_between(v.center(), v.center() + back) or c.arena.ray(v.center() + back, v.center() + back + Vector3.DOWN * 6.0).is_empty():
 		back = -back # No room there: from the front, then.
 	c.data.way = -back.normalized()
@@ -467,15 +634,32 @@ static func _step_behind(c: Cast) -> void:
 	if c.f.pad: # They look the way she does.
 		c.f.pad.intent.yaw = c.f.facing
 	c.f.intent.yaw = c.f.facing
+	c.data.room.step_in()
+
+
+static func _slash(c: Cast) -> void:
+	var them := _them(c)
+	if them.is_empty():
+		return
+	var mid := Vector3.ZERO
+	for v: Fighter in them:
+		mid += v.center() / them.size()
+	c.data.room.put(func() -> void:
+		RedSlash.across(c.fx(), mid, 16.0)
+		for i in 7: # Sparks torn out along it.
+			var side: Vector3 = c.flat().cross(Vector3.UP) * (i - 3.0) * 1.5
+			c.fx().burst(mid + side + Vector3.UP * (i - 3.0) * 0.6, {"count": 9, "dir": side.normalized() + Vector3.UP * 0.3, "spread": 35.0, "speed": 15.0, "color": Color(2.6, 0.25, 0.35), "size": 0.09, "stretch": 6.0, "life": 0.7, "gravity": 3.0}), true)
+	c.sound("aocf_cut", 2.0)
 
 
 static func _cut(c: Cast) -> void:
-	var way: Vector3 = c.data.way
-	for v: Fighter in _them(c):
-		c.hit(v, {"dmg": 40.0, "knock": 24.0, "lift": 0.45, "dir": way, "key": "cut", "word": "FOUND YOU", "sound": "sfx/koishi/knife"})
-		var side := way.cross(Vector3.UP) * 5.0 + Vector3.UP * 2.6 # One long red cut through everything.
-		c.fx().beam(v.center() - side, v.center() + side, Shapes.BLOOD, 0.5, 0.6)
-		c.fx().beam(v.center() - side, v.center() + side, Color("ffd8d8"), 0.2, 0.45)
-		c.fx().explosion(v.center(), 3.0, Shapes.BLOOD)
+	var them := _them(c)
+	if them.is_empty():
+		return
+	c.data.room.burst()
+	for v: Fighter in them:
+		c.hit(v, {"dmg": 40.0, "knock": 24.0, "lift": 0.45, "dir": c.data.get("way", c.flat()), "key": "cut", "word": "FOUND YOU", "sound": "sfx/koishi/knife"})
+		c.data.room.put(func() -> void: c.fx().explosion(v.center(), 3.0, Shapes.BLOOD), true)
 	c.f.body.squash(-0.2)
-	c.sound("knife", 3.0, 0.8)
+	for view: View in c.arena.views:
+		view.shake_at(c.f.center(), 0.6)

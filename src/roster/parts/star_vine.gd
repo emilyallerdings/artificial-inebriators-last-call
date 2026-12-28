@@ -11,6 +11,8 @@ const THICK := 0.1
 
 static var _shader: Shader
 
+var speed := SPEED
+var bend := TURN
 var arena: Arena
 var stand: Body
 var path := PackedVector3Array()
@@ -70,8 +72,8 @@ func grow(dt: float, want: Vector3) -> void:
 	if off > 3.1: # Straight back: some way round has to be chosen.
 		want = want.rotated(Vector3.UP, 0.2)
 	if off > 0.001:
-		way = way.slerp(want, minf(TURN * dt / off, 1.0)).normalized()
-	var step := SPEED * dt
+		way = way.slerp(want, minf(bend * dt / off, 1.0)).normalized()
+	var step := speed * dt
 	var go := way
 	for i in 3:
 		var hit := arena.ray(tip(), tip() + go * (step + 0.3))

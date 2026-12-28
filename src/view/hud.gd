@@ -190,6 +190,13 @@ func _moves(m: float) -> void:
 			_center(mid, "%d%%" % int(f.ult), 30, Color(1, 1, 1, 0.85))
 		else:
 			_center(mid, ("%.1f" % wait) if wait < 3.0 else str(ceili(wait)), 42, Color.WHITE)
+		var stage := f.def.stage(f, slot)
+		if stage.y > 1: # A little bar for each stage of it.
+			var gap := _u(5.0)
+			var wide := (w - gap * (stage.y + 1)) / stage.y
+			for i in stage.y:
+				var on := i < stage.x
+				_on.draw_rect(Rect2(x + gap + (wide + gap) * i, y + h - _u(14), wide, _u(8)), (Color("ff8ad8") if stage.x == stage.y else Color.WHITE) if on else Color(0, 0, 0, 0.6))
 		# The button, on a light key cap over the top edge.
 		var on_pad := f.pad != null and f.pad.device != Pad.KBM
 		var key := ("AUTO" if slot == 3 else "A" if on_pad else "SPACE") if mv.passive else Pad.label(f.pad.device if f.pad else Pad.KBM, slot)
@@ -218,6 +225,11 @@ func _reticle() -> void:
 	var c := Color("ff5a5a") if on else Color(1, 1, 1, 0.9)
 	draw_circle(at, _u(5.0), Color(0, 0, 0, 0.45))
 	draw_circle(at, _u(3.2), c)
+	var left := f.def.steering(f)
+	if left >= 0.0: # Looking around moves something: a ring round the reticle, for as long as it does.
+		draw_arc(at, _u(30.0), 0.0, TAU, 40, Color(0, 0, 0, 0.4), _u(8.0), true)
+		draw_arc(at, _u(30.0), -PI * 0.5, -PI * 0.5 + TAU * left, 40, f.def.color.lerp(Color.WHITE, 0.25), _u(5.0), true)
+		_label(BOLD, at + Vector2(-_u(100), _u(64)), "STEER", 25, f.def.color.lerp(Color.WHITE, 0.4), HORIZONTAL_ALIGNMENT_CENTER, _u(200))
 	if _mark > 0.0:
 		var far := _u(9.0 + (1.0 - _mark) * 7.0)
 		for a in 4:
@@ -227,7 +239,7 @@ func _reticle() -> void:
 
 func _names() -> void:
 	for v in arena.fighters:
-		if v == f or not v.alive() or not v.visible or v.flag("unseen"):
+		if v == f or not v.alive() or not v.visible or v.flag("unseen") or v.shut_in() >= 0 or f.shut_in() >= 0:
 			continue
 		var top := v.get_global_transform_interpolated().origin + Vector3.UP * (v.def.height * v.size() + 0.35)
 		var far := view.cam.global_position.distance_to(top)

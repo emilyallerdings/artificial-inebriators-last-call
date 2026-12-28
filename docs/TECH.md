@@ -52,6 +52,8 @@ Rules that keep online play right:
 - Somebody who turns into others with attacks of their own: `src/roster/frank.gd` (`kits`, `FORMS`, `pick`). `changes = true` and `string(f)` let the showcase stay with whoever they turned into (`mem.who`) and offer their attacks; with "Then: NEXT ATTACK" it plays both after each swap. `holds()` says where a held person hangs when it isn't in front of the one who holds them. Check: `tools/check/frank.tscn`; pictures of one form: `strip.tscn -- --id=frank --who=1`.
 - Time standing still: `TimeStop.begin(fighter, seconds)` (`src/fx/time_stop.gd`), a compositor effect on the finished picture. Pictures: `tools/check/time_stop.tscn`.
 - `ready(f, slot)`: false while a move lacks something besides its cooldown (Yandere Dev's milk); `pool(f)`: what the fighter carries, shown as a bar above the health.
+- For the interface, from a fighter's script: `stage(f, slot)` draws bars on a button for a move that gets better in stages; `steering(f)` (1-0, below 0: no) draws a ring round the reticle while something goes where they look. Both: `koishi_heart.gd`.
+- Alone with somebody: `BlackRoom.open(fighter, secs)`, `.take_in(victim, secs)`, `.close()` (`src/fx/black_room.gd`). Screens of those inside are black but for each other; `.put(callable)` makes effects only they see. The buff field `only` (a seat) keeps everybody else and the map from aiming at or hurting them (`Fighter.shut_in`, `Arena.enemies`, `Arena._judge`). `tools/check/koishi_heart.tscn` tests all of it, and takes pictures with `--out`.
 - A buff with `vanish` (and `unseen`) hides a fighter from everybody but the person playing them: `Body.vanish()` moves the body to a render layer of its own, and `Body.eyes(seat)` is the cull mask for a camera. Any new camera needs that mask.
 - A buff called `ghosting` smears the picture of whoever has it (`src/fx/ghosting.gd`). Spilled milk (`parts/milk.gd`) feels out the floor with rays, so it lies on steps and ends at walls.
 - Stopped time: a buff with `stopped` (Jotaro's ult) holds a fighter, their shots and their things exactly where they are. The host keeps every hit on them
@@ -62,7 +64,7 @@ Budget and feel: see the table in DESIGN.md. Knock 16 and up launches from a spe
 ultimate. Every attack needs: a wind-up pose you can read, a fast strike pose, a held follow-through, an effect in the fighter's
 colour, a sound. Different body language for everybody: own stance, own gait, own attack poses. No two fighters may share clips.
 
-- Things that swing on a body are `SkeletonModifier3D`s in step with the physics: `parts/hair.gd` (Miku), `parts/koishi_look.gd` (ropes held at both ends, and spring bones). Only for show.
+- Things that swing on a body are `SkeletonModifier3D`s in step with the physics: `parts/hair.gd` (Miku), `parts/koishi_look.gd` (ropes held at both ends, and spring bones), `parts/koishi_hat.gd` (keeps her hair under the brim, after the springs). Only for show.
 - Another body in the middle of a match: `Fighter.change_body(next)`; statuses, stuck shots and the pose move over.
 - Low frame rate on purpose: `gait = {"fps": 12.0}`. Only the pose is held back; walking, hits, camera and strikes keep their timing. `Body.posed` fires with each new pose (see `parts/flowery_look.gd`).
 

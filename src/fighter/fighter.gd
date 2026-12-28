@@ -32,6 +32,7 @@ var ult := 0.0
 var cast: Cast
 var cooldowns := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] ## One for each of Intent.SLOTS.
 var cooldown_full := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+var seen_by := 0 ## Above 0: only these render layers show the body (see BlackRoom).
 var mem := {} ## Free for the fighter's own script.
 var buffs := {} ## id -> {left, fields}
 var target: Fighter ## Nearest to the aim, for lunges, assist and the interface.
@@ -152,6 +153,14 @@ func untouchable() -> bool:
 	return safe > 0.0 or state == S.DEAD
 
 
+## The seat of whoever has them to themselves, out of everybody else's reach (a buff with "only"); -1: nobody.
+func shut_in() -> int:
+	for b: Dictionary in buffs.values():
+		if b.fields.has("only"):
+			return int(b.fields.only)
+	return -1
+
+
 func color() -> Color:
 	return Game.color_of(seat)
 
@@ -180,7 +189,7 @@ func has_buff(id: String) -> bool:
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
 ## fields: the numbers in stat(), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
-## deathless (nothing knocks them out), parry (hits on them go back to whoever sent them, see Arena._parry), limp (see parts/limp.gd) (true/false), color (glow).
+## only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), parry (hits on them go back to whoever sent them, see Arena._parry), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
 	_apply_size()
@@ -859,6 +868,7 @@ func _wipe() -> void:
 	_dash_left = 0.0
 	_streak = 0.0
 	_reborn = true
+	seen_by = 0
 	body.vanish(-1)
 
 
@@ -1009,7 +1019,10 @@ func _show(dt: float) -> void:
 			_step_phase = 0.0
 			Sfx.at("step", global_position, -14.0 + float(body.gait.get("heavy", 0.0)), 1.0 - 0.04 * float(body.gait.get("heavy", 0.0)))
 	var gone := flag("vanish")
-	body.vanish(seat if gone else -1)
+	if seen_by > 0 and not gone:
+		body.show_only(seen_by)
+	else:
+		body.vanish(seat if gone else -1)
 	body.fade(0.6 if gone else 0.88 if flag("unseen") else 0.0)
 
 

@@ -87,6 +87,7 @@ func _process(dt: float) -> void:
 	Ghosting.keep(self)
 	Drowsy.keep(self)
 	cam.cull_mask = Body.eyes(own.seat if is_instance_valid(own) else -1)
+	BlackRoom.look(cam, own)
 	if _turns():
 		f.pad.turn_stick(dt)
 	var who := f

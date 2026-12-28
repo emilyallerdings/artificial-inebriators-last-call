@@ -167,7 +167,7 @@ func by_seat(seat: int) -> Fighter:
 
 
 func enemies(f: Fighter) -> Array[Fighter]:
-	return fighters.filter(func(v: Fighter) -> bool: return v != f and v.alive() and (f.team < 0 or v.team != f.team))
+	return fighters.filter(func(v: Fighter) -> bool: return v != f and v.alive() and (f.team < 0 or v.team != f.team) and v.shut_in() in [-1, f.seat])
 
 
 func ray(from: Vector3, to: Vector3) -> Dictionary:
@@ -297,6 +297,8 @@ func _from(seat: int) -> bool:
 func _judge(h: Dictionary) -> void:
 	var v := by_seat(h.v)
 	if v == null or not v.alive() or v.safe > 0.0 or phase != Phase.FIGHT or not (h.k as Vector3).is_finite():
+		return
+	if v.shut_in() >= 0 and (h.a != v.shut_in() or h.get("how", "") == "map"): # Nobody and nothing else gets at them.
 		return
 	if h.get("f", false):
 		h.d *= v.stat("fire")

@@ -5,6 +5,7 @@ extends SkeletonModifier3D
 ## bows are chains for Godot's own spring bones. Only for show: every machine swings its own. (Bones: tools/import/fit_koishi.py)
 ##   KoishiLook.on(f, body)     in dress(); f may be null, in the menus
 
+const Hat := preload("res://src/roster/parts/koishi_hat.gd")
 const ALONG := 0.8 ## How much of her own way everything goes along with at once. The rest is what it trails behind.
 const SKIRT_ALONG := 0.98 ## Her skirt stays down.
 const FALL := 1.6
@@ -57,6 +58,9 @@ static func on(f_: Fighter, body_: Body) -> void:
 	l._ropes()
 	l._chains(sk)
 	sk.add_child(l)
+	var h: SkeletonModifier3D = Hat.new()
+	h.start(body_.poser, sk)
+	sk.add_child(h) # After the springs, to put right what they did.
 	sk.move_child(l, l._springs.get_index()) # Before the springs, which start from what it does to the skirt.
 
 

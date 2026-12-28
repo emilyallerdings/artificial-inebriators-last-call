@@ -115,6 +115,16 @@ func gauge(_f: Fighter, _slot: int) -> float:
 	return -1.0
 
 
+## For a move that gets better in stages: (which one it is at, how many there are), for the interface. (0, 0): it has none.
+func stage(_f: Fighter, _slot: int) -> Vector2i:
+	return Vector2i.ZERO
+
+
+## While something of theirs goes where they look: how much of that is left, 1-0. Below 0: nothing does.
+func steering(_f: Fighter) -> float:
+	return -1.0
+
+
 ## Whether they have what a move needs besides its cooldown (see pool). False: the button does nothing yet and shows it.
 func ready(_f: Fighter, _slot: int) -> bool:
 	return true

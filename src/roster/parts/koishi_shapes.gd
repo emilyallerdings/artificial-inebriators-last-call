@@ -54,7 +54,8 @@ static func _half(side: float) -> ArrayMesh:
 
 
 ## Two strokes in the air in front of her, first the pink one, then the blue one, that together are a heart.
-static func heart(c: Cast, ahead: float, size: float, gap: float) -> void:
+## only: 1 just the pink one, -1 just the blue one.
+static func heart(c: Cast, ahead: float, size: float, gap: float, only := 0.0) -> void:
 	if _stroke == null:
 		_stroke = Shader.new()
 		_stroke.code = STROKE
@@ -64,7 +65,7 @@ static func heart(c: Cast, ahead: float, size: float, gap: float) -> void:
 	n.rotation = Vector3(0, atan2(-c.flat().x, -c.flat().z), deg_to_rad(-14.0))
 	n.scale = Vector3.ONE * size * c.f.size()
 	var t := n.create_tween().set_parallel()
-	for side: float in [1.0, -1.0]:
+	for side: float in [1.0, -1.0] if only == 0.0 else [only]:
 		var m := ShaderMaterial.new()
 		m.shader = _stroke
 		var col := PINK if side > 0.0 else BLUE
@@ -92,55 +93,6 @@ static func tip(size: float) -> MeshInstance3D:
 	var m := Kit.glow(TIP, 0.7)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return Kit.shape(st.commit(), m)
-
-
-## Both cords shoot out of her sleeve with a heart at the end, stay for a moment, and curl back.
-static func thrust(c: Cast, way: Vector3, far: float, stay: float) -> void:
-	var n := Node3D.new()
-	c.f.add_child(n)
-	n.position = Vector3.UP * c.f.def.height * 0.68 * c.f.size()
-	n.quaternion = Quaternion(Vector3.UP, way) if way.y > -0.99 else Quaternion(Vector3.RIGHT, PI)
-	var hearts := []
-	var cords := []
-	for side: float in [-1.0, 1.0]:
-		var cord := Kit.shape(Kit2.tube(0.045, 0.045, 1.0, 8), Kit.glow(CORD, 0.5))
-		var end := tip(0.24)
-		n.add_child(cord)
-		n.add_child(end)
-		cords.append(cord)
-		hearts.append(end)
-	var show := func(x: float, loose: float) -> void:
-		for i in 2:
-			var side := i * 2.0 - 1.0
-			var at := Vector3(side * (0.05 + 0.4 * loose), 0.4 + (far - 0.4) * x, 0.3 * loose * side)
-			(hearts[i] as Node3D).position = at
-			(hearts[i] as Node3D).rotation = Vector3(0, side * 0.25, -side * loose * 1.2)
-			var from := Vector3(0, 0.35, 0)
-			var d := at - from
-			var cord := cords[i] as Node3D
-			cord.position = (from + at) * 0.5
-			cord.basis = Basis(Quaternion(Vector3.UP, d.normalized()) if d.length() > 0.05 else Quaternion.IDENTITY).scaled_local(Vector3(1, maxf(d.length(), 0.05), 1))
-	show.call(0.05, 0.0)
-	var t := n.create_tween()
-	t.tween_method(func(x: float) -> void: show.call(x, 0.0), 0.05, 1.0, 0.05)
-	t.tween_interval(stay)
-	t.tween_method(func(x: float) -> void: show.call(1.0 - 0.95 * x, sin(x * PI)), 0.0, 1.0, 0.13)
-	t.tween_callback(n.queue_free)
-
-
-## Cords spread out round somebody like the bars of a round cage, tied together at the far end. To be scaled.
-static func cage() -> Node3D:
-	var n := Node3D.new()
-	for i in 4:
-		var hoop := Kit.shape(Kit2.hoop(0.965, 1.0), Kit.glow(CORD, 0.6))
-		hoop.basis = Basis(Vector3.FORWARD, PI * i / 4.0) * Basis(Vector3.BACK, PI * 0.5)
-		n.add_child(hoop)
-	for i in 6:
-		var p := tip(0.2)
-		p.basis = Basis(Vector3.FORWARD, TAU * i / 6.0)
-		p.position = Vector3(0, 0, -1.02) + p.basis.y * 0.16
-		n.add_child(p)
-	return n
 
 
 # --- Roses -----------------------------------------------------------------------------------------------------------
@@ -173,45 +125,21 @@ static func rose(size: float) -> MeshInstance3D:
 	return m
 
 
-## Where the middle of the vine is, that far along: it runs toward -Z.
-static func on_vine(z: float) -> Vector3:
-	return Vector3(sin(z * 2.1) * 0.13 + sin(z * 5.3) * 0.05, cos(z * 1.7) * 0.14 + sin(z * 4.1) * 0.05, -z)
-
-
-static func vine(length: float) -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const SIDES := 5
-	var n := maxi(int(length * 4.0), 2)
-	var rim := func(i: int, k: int) -> Vector3:
-		return on_vine(length * i / n) + (Vector3.RIGHT * cos(TAU * k / SIDES) + Vector3.UP * sin(TAU * k / SIDES)) * 0.055 * (1.0 - 0.6 * i / n)
-	for i in n:
-		for k in SIDES:
-			for q: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
-				st.add_vertex(rim.call(i + q[0], k + q[1]))
-		var out := Vector3.RIGHT.rotated(Vector3.FORWARD, i * 2.4)
-		var mid := on_vine(length * (i + 0.5) / n)
-		for turned: Vector3 in [Vector3.FORWARD, out.cross(Vector3.FORWARD)]: # A thorn: two crossed blades.
-			for p: Vector3 in [mid - turned * 0.05, mid + turned * 0.05, mid + out * 0.21]:
-				st.add_vertex(p)
-	st.generate_normals()
-	var m := Kit.matte(Color("44661f"))
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return Kit.shape(st.commit(), m)
-
-
 # --- The string ------------------------------------------------------------------------------------------------------
 
 ## A red line that jumps about. Drawn anew every tick with zigzag().
 static func string() -> MeshInstance3D:
-	var n := Kit.shape(ImmediateMesh.new(), Kit2.light_mat(BLOOD, 2.2, 1.0))
+	var m := Kit2.light_mat(BLOOD, 2.2, 1.0).duplicate() as StandardMaterial3D
+	m.vertex_color_use_as_albedo = true
+	var n := Kit.shape(ImmediateMesh.new(), m)
 	n.top_level = true
 	n.extra_cull_margin = 20.0
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	return n
 
 
-static func zigzag(n: MeshInstance3D, from: Vector3, to: Vector3, wide: float, wild: float) -> void:
+## tail: how much of its far end thins out into nothing (0-1). left: how much of all of it is there still.
+static func zigzag(n: MeshInstance3D, from: Vector3, to: Vector3, wide: float, wild: float, tail := 0.0, left := 1.0) -> void:
 	n.global_transform = Transform3D.IDENTITY
 	var mesh := n.mesh as ImmediateMesh
 	mesh.clear_surfaces()
@@ -228,9 +156,12 @@ static func zigzag(n: MeshInstance3D, from: Vector3, to: Vector3, wide: float, w
 		line.append(from + d * x + off)
 	for flat: Vector3 in [side, up]:
 		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for p: Vector3 in line:
-			mesh.surface_add_vertex(p - flat * wide)
-			mesh.surface_add_vertex(p + flat * wide)
+		for i in line.size():
+			var gone := smoothstep(1.0 - tail, 1.0, float(i) / steps) if tail > 0.0 else 0.0
+			var half := flat * wide * (1.0 - 0.75 * gone)
+			for p: Vector3 in [line[i] - half, line[i] + half]:
+				mesh.surface_set_color(Color(1, 1, 1, (1.0 - gone) * left))
+				mesh.surface_add_vertex(p)
 		mesh.surface_end()
 
 

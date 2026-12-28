@@ -5,8 +5,11 @@ const Briar := preload("res://src/roster/parts/briar_vine.gd")
 const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const RADIUS := 0.06
 const ROUND := 5
+const LOOSE := 1.8 ## So many metres of it bend to her hand.
 
 var grown := false
+var _by: Fighter
+var _off := Vector3.ZERO ## From where it starts to her hand, for as long as it grows.
 var _glow := 1.0 ## All of it shines while it is being steered.
 var _skin: StandardMaterial3D
 var _built := -1.0
@@ -16,6 +19,7 @@ var _head: MeshInstance3D
 static func sprout(f: Fighter, from: Vector3, way_: Vector3) -> Node3D:
 	var n: Node3D = Briar.new()
 	n.arena = f.arena
+	n._by = f
 	n.way = way_
 	n.speed = 32.0
 	n.bend = 8.0
@@ -53,6 +57,14 @@ func on_it(s: float) -> Vector3:
 	return at(s) + Vector3(sin(s * 2.1) * 0.1, 0.06 + cos(s * 1.7) * 0.1, sin(s * 2.7) * 0.1)
 
 
+## Where her hand is. Looks only: what it touches goes by the path.
+func _hand_off() -> Vector3:
+	if not is_instance_valid(_by) or not _by.alive() or _by.body.poser == null:
+		return _off
+	var sk := _by.body.poser.sk
+	return (sk.global_transform * sk.get_bone_global_pose(_by.body.poser._find("DEF-hand.R")).origin - on_it(0.0)).limit_length(LOOSE)
+
+
 func _process(dt: float) -> void:
 	global_transform = Transform3D.IDENTITY
 	if _tube == null:
@@ -63,10 +75,13 @@ func _process(dt: float) -> void:
 	if _built == shown or shown < 0.1:
 		return
 	_built = shown
+	if not grown:
+		_off = _hand_off()
 	var n := clampi(int(shown * 4.0), 3, 90)
 	var line := PackedVector3Array()
 	for i in n + 1:
-		line.append(on_it(shown * i / n))
+		var s := shown * i / n
+		line.append(on_it(s) + _off * (1.0 - smoothstep(0.0, minf(LOOSE, shown), s)))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var u := Vector3.ZERO

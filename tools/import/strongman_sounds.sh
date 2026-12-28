@@ -1,4 +1,5 @@
 #!/bin/bash
+echo "The sounds this made were replaced by real recordings on 2026-12-28 (docs/CREDITS.md); running it would bring the old ones back. Kept to look up how they were made."; exit 1
 # Layers the game's own recordings into wrestling sounds. mk <name> <secs> <tail filter> <file|pitch|db|delay ms|filter>...
 cd /c/Games/artificial-inebriators-last-call/assets/audio; O=sfx/zangief
 mk(){ local n=$1 secs=$2 tail=$3; shift 3; local in=() g="" m="" i=0

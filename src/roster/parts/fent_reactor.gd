@@ -201,7 +201,7 @@ func _process(dt: float) -> void:
 		if _empty.global_position.y < _floor and _fly.y < 0.0:
 			_empty.global_position.y = _floor
 			if _fly.y < -2.0:
-				Sfx.at("metal_hit", _empty.global_position, -9.0, 1.7)
+				Sfx.at("sfx/cyborg/clink", _empty.global_position, -5.0)
 			_fly = Vector3(_fly.x * 0.5, -_fly.y * 0.35 if _fly.y < -2.0 else 0.0, _fly.z * 0.5)
 		elif _fly.length() > 0.8:
 			_empty.rotate(Vector3(0.7, 0.2, 0.68).normalized(), dt * 12.0)

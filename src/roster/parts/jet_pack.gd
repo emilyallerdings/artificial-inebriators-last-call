@@ -36,6 +36,7 @@ void fragment() {
 }"
 
 static var _shader: Shader
+static var _burning: AudioStream
 
 var f: Fighter
 var on := false
@@ -91,7 +92,12 @@ func _build(body: Body) -> void:
 	_light.position = Vector3(0, 0.9, 0.5)
 	_light.visible = false
 	add_child(_light)
-	_roar.stream = Sfx.clip("sfx/rat_chef/flames")
+	if _burning == null:
+		var clip := Sfx.clip("sfx/cyborg/jet_loop")
+		if clip:
+			_burning = clip.duplicate()
+			_burning.loop = true
+	_roar.stream = _burning
 	_roar.bus = &"Sfx"
 	_roar.unit_size = 9.0
 	_roar.max_distance = 60.0
@@ -110,15 +116,15 @@ func _process(dt: float) -> void:
 	var lit := _level > 0.01
 	_light.visible = lit
 	if lit and not _roar.playing:
-		_roar.play(randf() * 1.5)
+		_roar.play(randf() * 2.5)
 	elif not lit and _roar.playing:
 		_roar.stop()
 	for m in _flames:
 		m.visible = lit
 	if not lit:
 		return
-	_roar.volume_db = linear_to_db(maxf(_level, 0.01)) - 5.0
-	_roar.pitch_scale = 0.78 + 0.3 * heat
+	_roar.volume_db = linear_to_db(maxf(_level, 0.01)) - 3.0
+	_roar.pitch_scale = 0.92 + 0.3 * heat
 	# Pushed the other way from where he is going, and it splutters when it is nearly too hot.
 	var choke := 1.0 if heat < 0.78 else 0.62 + 0.38 * signf(sin(_t * 47.0) + 0.3)
 	var way := (Vector3.DOWN * 9.0 - Vector3(f.velocity.x, 0, f.velocity.z) * 0.55).normalized()

@@ -23,6 +23,7 @@ var kits: Array = [] ## For each of FORMS: [[the basic attack], the right button
 func setup() -> void:
 	guest("FILTHY FRANK", "One man, three problems.", "Trickster", Weight.MEDIUM, SHIRT, 1.75, 0.42)
 	changes = true
+	sounds = {"punch": "sfx/frank/knee", "punch_heavy": "sfx/frank/kick", "launch": "sfx/frank/fling", "dash": "sfx/frank/dash", "whoosh": "sfx/frank/swish", "ult_start": "sfx/frank/chin_call"}
 	stance = {"hips": Vector3(0, 0, 0), "spine": Vector3(1, 0, 0), "chest": Vector3(1, 0, 0), "head": Vector3(-1, 0, 4), "arm_l": Vector3(4, 14, 0), "arm_r": Vector3(2, 15, 0), "fore_l": Vector3(22, 0, 0), "fore_r": Vector3(26, 0, 0), "fist_l": Vector3(0.5, 0, 0), "fist_r": Vector3(0.5, 0, 0),
 		"leg_l": Vector3(8, 5, 8), "leg_r": Vector3(0, 6, 12), "shin_l": Vector3(12, 0, 0), "shin_r": Vector3(8, 0, 0), "foot_l": Vector3(-4, 0, 0), "foot_r": Vector3(-8, 0, 0), "hips_at": Vector3(0, -0.012, 0)}
 	gait = {"kind": "run", "stride": 2.0, "lean": 9.0, "twist": 13.0, "sway": 5.0, "arm": 38.0, "elbow": 60.0, "spread": 24.0, "head": -4.0}
@@ -125,11 +126,26 @@ func _show_who(f: Fighter) -> void:
 	f.change_body(f.get_meta("forms")[who(f)])
 
 
+## How each of them arrives: Frank has seen enough (hand up, stop), Pink pops out of a ball, Salamander lands on all fours like a frog.
+static func _arrival(k: int) -> Clip:
+	match k:
+		0:
+			const STOP := {"spine": 4, "chest": [4, 18], "head": [2, -16], "arm_r": [92, 2], "fore_r": 6, "hand_r": -72, "fist_r": 0, "arm_l": [-16, 44], "fore_l": 96, "fist_l": 0.6}
+			return Clip.make(0.62, [[0.0, {"spine": 10, "chest": [10, -24], "arm_r": [30, 10], "fore_r": 118, "arm_l": [30, 6], "fore_l": 110, "head": [14, 10]}], [0.16, {"chest": [-6, -20], "arm_r": [54, 14], "fore_r": 112, "hand_r": -40, "fist_r": 0, "arm_l": [-10, 40], "fore_l": 96, "head": [0, 14]}], [0.26, STOP, "in"], [0.48, STOP], [0.62, {}]])
+		1:
+			const BALL := {"hips_at": [0, -0.52, 0], "spine": 34, "chest": 26, "head": 30, "arm_l": [70, -14], "arm_r": [70, -14], "fore_l": 112, "fore_r": 112, "fist_l": 1, "fist_r": 1, "leg_l": [104, 10], "leg_r": [104, 10], "shin_l": 134, "shin_r": 134}
+			const STAR := {"hips_at": [0, 0.1, 0], "spine": -8, "chest": -14, "head": -18, "arm_l": [10, 142], "arm_r": [10, 142], "fore_l": 4, "fore_r": 4, "fist_l": 0, "fist_r": 0, "leg_l": [4, 38], "leg_r": [4, 38], "shin_l": 4, "shin_r": 4, "foot_l": 30, "foot_r": 30}
+			return Clip.make(0.36, [[0.0, BALL], [0.05, BALL], [0.14, STAR, "in"], [0.23, STAR], [0.36, {}]], {"aims": false})
+	const SQUAT := {"hips": [24, 0], "hips_at": [0, -0.5, -0.04], "spine": 26, "chest": 12, "head": -52, "arm_l": [46, 8], "arm_r": [46, 8], "fore_l": 10, "fore_r": 10, "hand_l": -50, "hand_r": -50, "fist_l": 0, "fist_r": 0.6, "leg_l": [96, 44, 30], "leg_r": [96, 44, 30], "shin_l": 136, "shin_r": 136}
+	return Clip.make(0.38, [[0.0, {"hips_at": [0, 0.12, 0], "spine": 6, "chest": -6, "head": -10, "arm_l": [120, 60], "arm_r": [120, 60], "fore_l": 60, "fore_r": 60, "leg_l": [70, 40, 20], "leg_r": [70, 40, 20], "shin_l": 100, "shin_r": 100, "foot_l": 30, "foot_r": 30}], [0.13, SQUAT, "in"], [0.24, SQUAT], [0.38, {}]], {"aims": false})
+
+
 func _turn_into(k: int, label: String, icon: String, info: String) -> Move:
-	var clip := Clip.make(0.32, [[0.0, {"spine": 24, "chest": 16, "arm_l": [50, -10], "arm_r": [50, -10], "fore_l": 120, "fore_r": 120, "head": 20}], [0.1, {"spine": -8, "chest": -12, "arm_l": [150, 50], "arm_r": [150, 50], "fore_l": 20, "fore_r": 20, "head": -14, "fist_l": 0.0, "fist_r": 0.0}], [0.32, {}]])
-	var m := Move.new(label, info).time(0.32, 0.14).with({"cooldown": 1.5, "reach": 24.0, "walk": 0.8, "icon": icon, "anim": clip}) \
+	var m := Move.new(label, info).time(0.32, 0.14).with({"cooldown": 1.5, "reach": 24.0, "walk": 0.8, "icon": icon, "anim": _arrival(k)}) \
 		.at(0.0, func(c: Cast) -> void: _become(c.f, k))
-	return pirouette(m, 0.0, 0.26).after(func(c: Cast) -> void: _become(c.f, k)) # Also if the next move cut this one off before it began.
+	if k < 2: # A frog doesn't do pirouettes.
+		pirouette(m, 0.0, 0.2, 360.0 if k == 0 else -360.0)
+	return m.after(func(c: Cast) -> void: _become(c.f, k)) # Also if the next move cut this one off before it began.
 
 
 func _become(f: Fighter, k: int) -> void:
@@ -147,8 +163,7 @@ func _become(f: Fighter, k: int) -> void:
 	fx.smoke(f.center(), 0.9, Color(COLORS[k].lerp(Color.WHITE, 0.45), 0.55), 16, 0.6)
 	fx.burst(f.center(), {"count": 22, "speed": 6.0, "color": COLORS[k], "size": 0.09, "life": 0.45, "gravity": 4.0})
 	fx.ring(f.global_position + Vector3.UP * 0.1, 1.9, COLORS[k], 0.3)
-	Sfx.at("sfx/steve/pearl", f.center(), -2.0, [0.9, 1.35, 0.7][k])
-	Sfx.at("whoosh", f.center(), -6.0, 1.3)
+	Sfx.at("sfx/frank/turn_" + ["frank", "pink", "salamander"][k], f.center(), -4.0)
 	Sfx.voice(f, id, ["to_frank", "to_pink", "to_salamander"][k])
 
 
@@ -203,10 +218,10 @@ func _thrust() -> Move:
 		.with({"reach": 19.0, "walk": 0.8, "semi": true, "icon": "HIP", "anim": Clip.make(0.6, [[0.0, {}], [LOADED, BACK], [FIRED, OUT, "in"], [0.36, OUT], [0.6, {}]])}) \
 		.at(FIRED, func(c: Cast) -> void:
 			var from := _buckle(c.f)
-			c.line({"from": from, "dir_line": c.arena.aim_point(c.f) - from, "length": 22.0, "width": 0.2, "melee": false, "sound": "zap", "dmg": 7.5, "knock": 4.0, "stun": 0.2})
+			c.line({"from": from, "dir_line": c.arena.aim_point(c.f) - from, "length": 22.0, "width": 0.2, "melee": false, "sound": "sfx/frank/laser_hit", "dmg": 7.5, "knock": 4.0, "stun": 0.2})
 			c.fx().sparks(c.data.line_end, from - c.data.line_end, RED, 9, 7.0)
-			c.sound("zap", -1.0, 0.8)
-			c.sound("whoosh", -8.0, 1.2)) \
+			c.sound("hip_fire", -1.0)
+			c.sound("dash", -8.0, 1.2)) \
 		.every(FIRED, 0.035, 5, func(c: Cast, i: int) -> void: _lase(c, 0.1 - 0.016 * i))
 
 
@@ -224,17 +239,19 @@ func _spread_shot() -> Move:
 	return Move.new("Spread Shot", "Drops on his back, throws his legs apart and empties two pistols between them.").time(2.35, 2.05) \
 		.with({"cooldown": 7.5, "reach": 19.0, "walk": 0.0, "tough": true, "icon": "GUNS", "anim": Clip.make(2.35, keys, {"aims": false})}) \
 		.at(0.2, func(c: Cast) -> void:
-			c.sound("land", -3.0, 1.1)
+			c.sound("flop", -2.0)
 			c.fx().dust(c.f.global_position, 10)) \
 		.every(FIRST, NEXT, ROUNDS, func(c: Cast, i: int) -> void:
 			var from: Vector3 = c.f.get_meta("guns").muzzle("R" if i % 2 == 0 else "L")
 			var last := i == ROUNDS - 1
-			c.shoot({"from": from, "dmg": 3.0 if last else 1.6, "knock": 8.0 if last else 0.7, "stun": 0.1, "speed": 95.0, "life": 0.3, "spread": 1.3, "scale": 0.45, "color": Color("ffd257")})
+			c.shoot({"from": from, "dmg": 3.0 if last else 1.6, "knock": 8.0 if last else 0.7, "stun": 0.1, "speed": 95.0, "life": 0.3, "spread": 1.3, "scale": 0.45, "color": Color("ffd257"), "sound": "sfx/frank/bullet_hit"})
 			c.fx().burst(from, {"count": 6, "dir": c.aim(), "spread": 24.0, "speed": 9.0, "color": Color("ffb648"), "size": 0.04, "stretch": 3.0, "life": 0.09, "gravity": 0.0})
 			c.fx().light(from, Color("ffc66a"), 1.3, 3.0, 0.05)
-			var side := c.aim().cross(Vector3.UP).normalized()
+			var side := c.aim().cross(Vector3.UP).normalized() * (1.0 if i % 2 == 0 else -1.0) # Out of the right one to the right, out of the left one to the left.
 			c.fx().burst(from - c.aim() * 0.15, {"count": 1, "dir": side + Vector3.UP * 1.4, "spread": 16.0, "speed": 3.4, "color": Color("d9a441"), "add": false, "size": 0.035, "life": 0.7, "gravity": 14.0})
-			c.sound("sfx/cruelty/shot", -5.0, 1.12 if i % 2 == 0 else 1.0))
+			c.sound("pistol", -5.0, 1.06 if i % 2 == 0 else 0.98)) \
+		.every(FIRST + 0.42, 0.42, 4, func(c: Cast, _i: int) -> void: c.sound("shells", -9.0)) \
+		.every(FIRST + NEXT * ROUNDS, 0.08, 2, func(c: Cast, _i: int) -> void: c.sound("empty", -5.0)) # Click, click.
 
 
 # --- Pink ------------------------------------------------------------------------------------------------------------
@@ -248,9 +265,9 @@ func _boing(side: float) -> Move:
 		.at(0.02, func(c: Cast) -> void:
 			if c.f.is_on_floor():
 				c.hop(5.0)
-			c.sound("sfx/expand_dong/boing", -11.0, 1.5 if side > 0.0 else 1.8)) \
+			c.sound("boing", -7.0, 1.0 if side > 0.0 else 1.2)) \
 		.at(0.09, func(c: Cast) -> void:
-			c.melee({"dmg": 3.5, "knock": 2.5, "reach": 2.4, "arc": 110.0, "height": 2.6, "sound": "sfx/flowery/slap"})
+			c.melee({"dmg": 3.5, "knock": 2.5, "reach": 2.4, "arc": 110.0, "height": 2.6, "sound": "sfx/frank/knee"})
 			c.fx().sparks(c.f.muzzle(0.8, 0.15 * side), c.flat(), PINK, 6, 7.0))
 
 
@@ -262,10 +279,11 @@ func _dive() -> Move:
 		.at(0.1, func(c: Cast) -> void:
 			c.hop(3.6)
 			c.lunge(5.6, 0.26)
-			c.sound("sfx/expand_dong/boing", -7.0, 1.0)
+			c.sound("boing_big", -5.0)
 			c.sound("dash", -4.0, 1.3)) \
 		.every(0.18, 0.05, 6, func(c: Cast, _i: int) -> void:
-			c.melee({"dmg": 8.0, "knock": 13.0, "lift": 0.5, "stun": 0.3, "reach": 2.2, "arc": 120.0, "height": 1.8, "sound": "sfx/flowery/glove_hit"})) \
+			c.melee({"dmg": 8.0, "knock": 13.0, "lift": 0.5, "stun": 0.3, "reach": 2.2, "arc": 120.0, "height": 1.8, "sound": "sfx/frank/headbutt"})) \
+		.at(0.42, func(c: Cast) -> void: c.sound("skid", -6.0)) \
 		.every(0.4, 0.06, 4, func(c: Cast, _i: int) -> void: c.fx().dust(c.f.global_position + c.flat() * 0.7, 4, -c.flat()))
 
 
@@ -282,7 +300,7 @@ func _breakdance() -> Move:
 	var clip := Clip.make(DANCE, [[0.0, {"fist_l": 0.2, "fist_r": 0.2}], [DANCE, {"fist_l": 0.2, "fist_r": 0.2}]], {"aims": false}) # The rest is parts/breakdance.gd.
 	return Move.new("Breakdance", "Every kick that lands holds them for the next one, so stay close.").time(DANCE, 3.2) \
 		.with({"cooldown": 9.0, "reach": 2.6, "lunge": 3.4, "walk": 0.18, "tough": true, "icon": "DANCE", "anim": clip}) \
-		.at(0.02, func(c: Cast) -> void: c.sound("sfx/koishi/twirl", -4.0, 1.1)) \
+		.at(0.02, func(c: Cast) -> void: c.sound("scratch", -3.0)) \
 		.during(0.3, 2.64, func(c: Cast, _dt: float) -> void:
 			if c.mine(): # Whoever is held isn't solid: don't walk through them and out on the other side.
 				for v in Kit2.held(c):
@@ -291,27 +309,29 @@ func _breakdance() -> Move:
 						var out := off.normalized() if off.length() > 0.05 else -c.flat()
 						c.f.move_and_collide(out * (1.1 - off.length()))) \
 		.at(LAST_KICK, func(c: Cast) -> void:
-			c.melee({"dmg": 11.0, "knock": 20.0, "lift": 0.5, "reach": 3.0, "arc": 360.0, "dir": c.flat(), "key": "last", "word": "GET DOWN", "sound": "sfx/flowery/kick_hit"})
-			c.sound("sfx/flowery/kick_go", 0.0, 0.8)
+			c.melee({"dmg": 11.0, "knock": 20.0, "lift": 0.5, "reach": 3.0, "arc": 360.0, "dir": c.flat(), "key": "last", "word": "GET DOWN", "sound": "sfx/frank/last_kick"})
+			c.sound("whoosh", 0.0, 0.8)
 			c.fx().slash(c.f, PINK, 2.2, 70.0, -70.0, 70.0, 0.2, 0.62)
 			for w: Variant in c.arena.views:
 				w.shake_at(c.f.center(), 0.35)) \
 		.at(2.98, func(c: Cast) -> void:
-			c.sound("land", -2.0, 0.9)
+			c.sound("flop", -2.0, 0.9)
 			c.fx().dust(c.f.global_position, 14)) \
 		.after(func(c: Cast) -> void:
 			c.f.mem.erase("pins")) \
-		.at(0.46, func(c: Cast) -> void: c.sound("step", 0.0, 1.0)) \
+		.every(0.13, 0.14, 2, func(c: Cast, _i: int) -> void: c.sound("squeak", -7.0)) \
+		.every(0.5, 0.216, 4, func(c: Cast, _i: int) -> void: c.sound("squeak", -9.0)) \
+		.at(1.94, func(c: Cast) -> void: c.sound("skid", -9.0, 0.9)) \
 		.every(KICKS[0], 0.22, 3, func(c: Cast, i: int) -> void: _kick(c, i, 0.16)) \
 		.every(KICKS[3], 0.145, 3, func(c: Cast, i: int) -> void: _kick(c, 3 + i, 0.75)) \
 		.every(KICKS[6], 0.24, 3, func(c: Cast, i: int) -> void: _kick(c, 6 + i, 0.45))
 
 
 func _kick(c: Cast, i: int, high: float) -> void:
-	c.melee({"dmg": 2.2, "knock": 1.0, "stun": 0.4, "hold": 0.45, "reach": 2.6, "arc": 360.0, "tag": "dance", "key": "k%d" % i, "sound": "sfx/flowery/kick_hit" if i % 3 == 2 else "punch"})
+	c.melee({"dmg": 2.2, "knock": 1.0, "stun": 0.4, "hold": 0.45, "reach": 2.6, "arc": 360.0, "tag": "dance", "key": "k%d" % i, "sound": "sfx/frank/kick"})
 	var way := 1.0 if i % 2 == 0 else -1.0
 	c.fx().slash(c.f, PINK, 2.3, 150.0 * way, -150.0 * way, [6.0, -34.0, 14.0][i / 3], 0.2, high)
-	c.sound("whoosh", -5.0, 1.0 + 0.06 * i)
+	c.sound("whoosh", -6.0, 1.0 + 0.04 * i)
 	if i < 3 or i > 5:
 		c.fx().dust(c.f.global_position, 5)
 
@@ -358,7 +378,7 @@ func _nyes() -> Move:
 			c.fx().light(c.f.center(), GREEN, 8.0, 9.0, 0.5)
 			c.f.body.squash(0.3)
 			c.f.body.flash(GREEN, 1.0)
-			c.sound("star", 0.0, 0.8))
+			c.sound("burn", 0.0))
 
 
 const HEARD := 13.0

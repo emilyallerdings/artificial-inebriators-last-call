@@ -98,9 +98,8 @@ func arrive() -> void:
 	_drink = [_stream(46, 5.5, 1.1, Vector2(0.5, 0.5), BLACK, false), _stream(60, 6.5, 0.85, Vector2(0.05, 0.6), Color(1.5, 0.5, 3.2, 0.8), true)]
 	arena.fx.smoke(global_position + Vector3.UP, 1.6, BLACK, 26, 1.0)
 	arena.fx.light(global_position + Vector3.UP, VIOLET, 6.0, 8.0, 0.4)
-	_sound("sfx/koishi/vanish", 0.0, 0.6)
-	_sound("sfx/suika/charge", 2.0, 0.85)
-	_sound("sfx/yandere_dev/aura", -4.0, 0.6)
+	_sound("sfx/frank/chin_come", 0.0)
+	_sound("sfx/frank/chin_charge", 1.0)
 
 
 func tick(dt: float) -> void:
@@ -135,8 +134,7 @@ func told(what: String, a: Vector3, b: Vector3) -> void:
 				return
 			_to(Do.GO)
 			_tries = 0
-			_sound("sfx/flowery/dash_go", 2.0, 0.6)
-			_sound("sfx/koishi/vanish", -3.0, 1.3)
+			_sound("sfx/frank/chin_go", 2.0)
 			_puff(center(), 0.9)
 		"chin_grab":
 			prey = arena.by_seat(int(a.x))
@@ -152,7 +150,7 @@ func told(what: String, a: Vector3, b: Vector3) -> void:
 				_way = Vector3.FORWARD
 			_to(Do.COMBO)
 			body.play(_CHOKE)
-			_sound("sfx/cyborg/ult_grab", 3.0, 0.8)
+			_sound("sfx/frank/chin_grab", 2.0)
 			_shake(0.35)
 		"chin_next":
 			if prey and prey.seat not in done:
@@ -234,9 +232,7 @@ func _release() -> void:
 	arena.fx.ring(mid, 11.0, Color("d8b0ff"), 0.4, Vector3.BACK)
 	arena.fx.burst(mid, {"count": 60, "speed": 34.0, "color": Color(1.6, 0.6, 3.4), "size": 0.07, "stretch": 9.0, "life": 0.7, "gravity": 0.0, "drag": 3.0})
 	arena.fx.burst(mid, {"count": 44, "speed": 22.0, "color": BLACK, "add": false, "size": 1.3, "life": 1.1, "gravity": 0.0, "drag": 5.0, "grow": 2.4})
-	_sound("sfx/cyborg/ult_boom", 6.0, 0.75)
-	_sound("sfx/zangief/thunder", 4.0, 0.7)
-	_sound("common/time_stop", 2.0, 0.5)
+	_sound("sfx/frank/chin_boom", 7.0)
 	for w: Variant in arena.views:
 		w.shake_at(w.cam.global_position if w.get("cam") is Camera3D else mid, 0.7)
 
@@ -290,7 +286,7 @@ func _going(dt: float) -> void:
 		_put(at, _facing(way))
 	if f.is_local and far < 2.0 + prey.radius():
 		_tries += 1
-		if c.hit(prey, {"dmg": 4.0, "knock": 0.0, "stun": 0.5, "hold": LAST + 0.5, "melee": false, "key": "grab%d_%d" % [done.size(), _tries], "sound": "grab"}):
+		if c.hit(prey, {"dmg": 4.0, "knock": 0.0, "stun": 0.5, "hold": LAST + 0.5, "melee": false, "key": "grab%d_%d" % [done.size(), _tries], "sound": ""}):
 			arena.tell.rpc(f.seat, "chin_grab", Vector3(prey.seat, 0, 0), prey.global_position)
 			return
 	if f.is_local and t > GIVE_UP:
@@ -314,10 +310,9 @@ func _combo() -> void:
 			_put(mid + side * 1.0 + Vector3.UP * [0.1, 0.45, -0.25, 0.2][_hit % 4], _facing(-side))
 			reset_physics_interpolation()
 			body.play(_BLOWS[_hit % _BLOWS.size()])
-			_sound("whoosh", -5.0, 1.3)
 		if t >= FIRST + STEP * _hit:
 			var way := (mid - center()).normalized()
-			c.hit(prey, {"dmg": 2.2, "knock": 2.0, "stun": 0.3, "melee": false, "dir": way, "key": "blow%d_%d" % [done.size(), _hit], "sound": "sfx/jotaro/punch"})
+			c.hit(prey, {"dmg": 2.2, "knock": 2.0, "stun": 0.3, "melee": false, "dir": way, "key": "blow%d_%d" % [done.size(), _hit], "sound": "sfx/frank/chin_blow"})
 			var across := way.cross(Vector3.UP).rotated(way, _hit * 1.1) * 1.1
 			arena.fx.beam(mid - across, mid + across, VIOLET, 0.05, 0.14)
 			arena.fx.smoke(mid, 0.45, BLACK, 5, 0.5)
@@ -332,7 +327,7 @@ func _combo() -> void:
 	elif _hit == BLOWS:
 		_hit += 1
 		body.set_meta("blow", -1)
-		c.hit(prey, {"dmg": 12.0, "knock": 24.0, "lift": 0.45, "melee": false, "dir": _way, "key": "end%d" % done.size(), "sound": "sfx/cyborg/ult_slam"})
+		c.hit(prey, {"dmg": 12.0, "knock": 24.0, "lift": 0.45, "melee": false, "dir": _way, "key": "end%d" % done.size(), "sound": "sfx/frank/chin_last"})
 		arena.fx.ring(mid, 3.6, VIOLET, 0.35, _way)
 		arena.fx.burst(mid, {"count": 30, "dir": _way, "spread": 40.0, "speed": 20.0, "color": Color(1.6, 0.6, 3.4), "size": 0.06, "stretch": 8.0, "life": 0.5, "gravity": 0.0})
 		arena.fx.smoke(mid, 1.4, BLACK, 18, 0.9)
@@ -350,8 +345,7 @@ func _leave() -> void:
 	body.position = Vector3.ZERO
 	body.play(_CURL)
 	arena.fx.smoke(center(), 1.6, BLACK, 26, 1.0)
-	_sound("common/power_down", 2.0, 0.8)
-	_sound("sfx/koishi/vanish", 2.0, 0.7)
+	_sound("sfx/frank/chin_leave", 2.0)
 	over()
 
 

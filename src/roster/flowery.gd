@@ -12,6 +12,8 @@ const PEACH := Color("ff8a5c")
 
 ## How long the powers of the seven flowers stay with him.
 const POWERED := 10.0
+const PUSH := 0.4 ## How much of a blow's knockback gets through to him while he has the power.
+const HEALS_TO := 0.5 ## Share of his health he has at least once he asks for it.
 ## The speed dash: twelve metres and a half.
 const DASH := 48.0
 const DASH_FOR := 0.26
@@ -20,9 +22,12 @@ const COIL := {"hips": [-14, 34], "spine": [14, 14], "chest": [12, 10], "head": 
 	"arm_r": [-46, 34], "fore_r": 60, "arm_l": [96, 20], "fore_l": 30, "fist_l": 0.0, "fist_r": 1.0}
 const FLYING := {"hips": [-34, 26], "spine": [16, 0], "chest": [10, 0], "head": [18, -24], "hips_at": [0, 0.2, 0.1], "leg_r": [60, 4], "shin_r": 0, "foot_r": -16, "leg_l": [66, 14], "shin_l": 128, "foot_l": 30,
 	"arm_r": [-52, 40], "fore_r": 16, "arm_l": [40, 66], "fore_l": 46, "fist_l": 1.0, "fist_r": 1.0}
+const LANDING := {"hips": [10, 0], "spine": [18, 0], "head": [-20, 0], "hips_at": [0, -0.26, 0], "leg_r": [62, 8], "shin_r": 74, "leg_l": [-22, 10], "shin_l": 60, "arm_l": [10, 70], "arm_r": [-30, 60], "fore_l": 20, "fore_r": 20}
 const SPRINT := {"hips": [30, 0], "spine": [20, 0], "chest": [10, 0], "head": [-46, 0], "hips_at": [0, -0.14, 0], "arm_l": [-62, 22], "arm_r": [-62, 22], "fore_l": 6, "fore_r": 6, "fist_l": 0.0, "fist_r": 0.0}
 
-static var _KICK := Clip.make(0.8, [[0.0, FLYING], [0.42, FLYING, "line"], [0.52, {"hips": [10, 0], "spine": [18, 0], "head": [-20, 0], "hips_at": [0, -0.26, 0], "leg_r": [62, 8], "shin_r": 74, "leg_l": [-22, 10], "shin_l": 60, "arm_l": [10, 70], "arm_r": [-30, 60], "fore_l": 20, "fore_r": 20}], [0.8, {}]], {"aims": false})
+static var _KICK := Clip.make(0.8, [[0.0, FLYING], [0.42, FLYING, "line"], [0.52, LANDING], [0.8, {}]], {"aims": false})
+## The end of it, from the moment he is in them or has flown far enough.
+static var _KICKED := Clip.make(0.5, [[0.0, FLYING], [0.16, FLYING, "line"], [0.26, LANDING], [0.34, LANDING], [0.5, {}]], {"aims": false})
 ## What he does when it was the mouse's turn: up out of the crouch and a finger at them.
 static var _FOOLED := Clip.make(0.5, [[0.0, COIL], [0.07, {"chest": [6, 26], "arm_r": [94, 4], "fore_r": 0, "two_r": 0.5, "arm_l": [-20, 44], "fore_l": 92, "fist_l": 1, "head": [-2, -22, 8]}],
 	[0.38, {"chest": [6, 26], "arm_r": [96, 4], "fore_r": 0, "two_r": 0.5, "arm_l": [-20, 44], "fore_l": 92, "fist_l": 1, "head": [-2, -22, 8]}], [0.5, {}]])
@@ -37,6 +42,7 @@ func setup() -> void:
 		"leg_l": Vector3(12, 8, 10), "leg_r": Vector3(-6, 9, 16), "shin_l": Vector3(12, 0, 0), "shin_r": Vector3(8, 0, 0), "foot_l": Vector3(-2, 0, 0), "foot_r": Vector3(-4, 0, 0), "hips_at": Vector3(0, -0.02, 0),
 		"fist_l": Vector3(1, 0, 0), "fist_r": Vector3(0, 0, 0)}
 	gait = {"fps": 12.0, "stride": 3.7, "leg": 52.0, "knee": 92.0, "lift": 0.09, "lean": 17.0, "twist": 14.0, "sway": 5.0, "arm": 58.0, "elbow": 70.0, "spread": 16.0}
+	sounds = {"punch": "sfx/flowery/slap", "punch_heavy": "sfx/flowery/heel", "launch": "", "dash": "sfx/flowery/gust", "whoosh": "", "jump": "sfx/flowery/hop", "ult_start": "sfx/flowery/ask"}
 	attack = [_step_dance(0), _step_dance(1), _sweep(), _axe_kick()]
 	special = _jarona(false)
 	trick = _speed_dash()
@@ -110,14 +116,21 @@ static func _edge(c: Cast, way: Vector3) -> bool:
 const DANCE := "Quick, quick, slow, slow: a petal, another petal, a heel round the ankles, and the same heel from above."
 
 
+## A new picture just before a blow lands. The blow stops him for a moment, and he would stand through that still winding up.
+static func _picture(c: Cast) -> void:
+	c.f.body._since = maxf(c.f.body._since, 1.0 / 12.0)
+
+
 ## The backs of his hands, flicked out from the hip while he turns his shoulders like a dancer.
 func _step_dance(i: int) -> Move:
-	var clip := Clip.make(0.3, [[0.0, {}], [0.06, {"chest": [0, 38, 6], "spine": [0, 10], "head": [0, -30, 10], "arm_r": [70, -46], "fore_r": 96, "fist_r": 0.1, "arm_l": [-20, 36], "fore_l": 70}],
-		[0.105, {"chest": [-4, -34, -8], "spine": [0, -12], "head": [2, 38, -12], "arm_r": [84, 74], "fore_r": 4, "hand_r": -30, "fist_r": 0, "arm_l": [30, 24], "fore_l": 100}, "in"],
-		[0.2, {"chest": [-4, -36, -8], "spine": [0, -12], "head": [2, 40, -12], "arm_r": [84, 80], "fore_r": 6, "hand_r": -30, "fist_r": 0, "arm_l": [30, 24], "fore_l": 100}], [0.3, {}]])
+	var wind := {"chest": [0, 38, 6], "spine": [0, 10], "head": [0, -30, 10], "arm_r": [70, -46], "fore_r": 96, "fist_r": 0.1, "arm_l": [-20, 36], "fore_l": 70}
+	var flick := {"chest": [6, 10, -6], "spine": [8, 6], "head": [-6, -4, -8], "arm_r": [90, 2], "fore_r": 0, "hand_r": -34, "fist_r": 0, "arm_l": [10, 34], "fore_l": 100}
+	var clip := Clip.make(0.3, [[0.0, wind], [0.03, wind], [0.07, flick, "in"], [0.125, flick, "line"],
+		[0.17, {"chest": [-2, -26, -8], "spine": [2, -10], "head": [0, 32, -12], "arm_r": [86, 56], "fore_r": 6, "hand_r": -20, "fist_r": 0, "arm_l": [26, 26], "fore_l": 100}], [0.21, {"chest": [-2, -26, -8], "spine": [2, -10], "head": [0, 32, -12], "arm_r": [84, 58], "fore_r": 10, "hand_r": -10, "fist_r": 0, "arm_l": [26, 26], "fore_l": 100}], [0.3, {}]])
 	var way := 1.0 if i == 0 else -1.0
 	return blow("Right Petal" if i == 0 else "Left Petal", DANCE, "PETAL", 0.3, 0.21, 2.4, clip.mirrored() if i == 1 else clip) \
 		.at(0.02, func(c: Cast) -> void: c.f.get_meta("chatter").grunt("swing", 0.6)) \
+		.at(0.07, _picture) \
 		.at(0.09, func(c: Cast) -> void:
 			c.melee({"dmg": 3.0, "knock": 2.0, "lift": 0.35, "reach": 2.6, "sound": "sfx/flowery/slap"})
 			c.fx().slash(c.f, SUN, 2.4, 50.0 * way, -70.0 * way, -8.0 * way, 0.16)
@@ -130,8 +143,9 @@ func _sweep() -> Move:
 	var tuck := {"hips_at": [0, -0.3, 0], "hips": [10, -20], "spine": [18, -16], "chest": [8, -14], "head": [-22, 40], "leg_l": [66, 10], "shin_l": 112, "foot_l": 10, "leg_r": [40, 16], "shin_r": 96, "arm_l": [40, 40], "arm_r": [30, 60], "fore_l": 50, "fore_r": 40}
 	var out := {"hips_at": [0, -0.42, 0], "hips": [0, 0, 8], "spine": [20, 10], "chest": [6, 14], "head": [-22, -10], "leg_l": [78, 14], "shin_l": 128, "foot_l": 18, "leg_r": [58, 34], "shin_r": 2, "foot_r": -10, "arm_l": [60, 50], "arm_r": [-30, 66], "fore_l": 20, "fore_r": 16}
 	return pirouette(blow("Thorn Heel", DANCE, "HEEL", 0.52, 0.38, 2.5, Clip.make(0.52, [[0.0, {}], [0.08, tuck], [0.14, out, "in"], [0.34, out, "line"], [0.52, {}]], {"aims": false})), 0.08, 0.36) \
+		.at(0.16, _picture) \
 		.at(0.18, func(c: Cast) -> void:
-			c.melee({"dmg": 4.8, "knock": 4.0, "lift": 0.7, "reach": 2.7, "arc": 360.0, "height": 1.8, "sound": "sfx/flowery/kick_hit"})
+			c.melee({"dmg": 4.8, "knock": 4.0, "lift": 0.7, "reach": 2.7, "arc": 360.0, "height": 1.8, "sound": "sfx/flowery/ankle"})
 			c.fx().slash(c.f, PEACH, 2.6, -160.0, 20.0, 0.0, 0.2, 0.16)
 			c.fx().slash(c.f, SUN, 2.6, 20.0, 200.0, 0.0, 0.24, 0.16)
 			_petals(c, c.f.global_position + Vector3.UP * 0.25, 7, Vector3.UP, 5.0)
@@ -142,15 +156,16 @@ func _sweep() -> Move:
 func _axe_kick() -> Move:
 	var up := {"hips_at": [0, 0.03, -0.04], "hips": [-14, 0], "spine": [10, 0], "chest": [6, 0], "head": [6, 0, 12], "leg_r": [142, 4], "shin_r": 4, "foot_r": -16, "leg_l": [-12, 6], "shin_l": 8, "foot_l": 26, "arm_l": [20, 84], "arm_r": [-10, 80], "fore_l": 14, "fore_r": 14}
 	var down := {"hips_at": [0, -0.08, 0.16], "hips": [12, 0], "spine": [10, 0], "chest": [8, 0], "head": [-24, 0], "leg_r": [58, 4], "shin_r": 2, "foot_r": -22, "leg_l": [-26, 8], "shin_l": 34, "foot_l": 20, "arm_l": [-40, 50], "arm_r": [-44, 56], "fore_l": 20, "fore_r": 20}
-	return blow("Thorn Heel", DANCE, "HEEL", 0.68, 0.48, 2.4, Clip.make(0.68, [[0.0, {}], [0.14, up], [0.2, up, "line"], [0.255, down, "in"], [0.48, down], [0.68, {}]])) \
+	return blow("Thorn Heel", DANCE, "HEEL", 0.68, 0.48, 2.4, Clip.make(0.68, [[0.0, {}], [0.14, up], [0.19, up, "line"], [0.235, down, "in"], [0.48, down], [0.68, {}]])) \
 		.at(0.08, func(c: Cast) -> void:
 			c.f.get_meta("chatter").grunt("heel", 0.75)
 			c.sound("heel_swing", -3.0)) \
+		.at(0.23, _picture) \
 		.at(0.25, func(c: Cast) -> void:
 			c.melee({"dmg": 8.0, "knock": 13.0, "lift": 0.4, "reach": 2.6, "arc": 90.0, "sound": "sfx/flowery/heel"})
 			c.fx().slash(c.f, SUN, 2.6, -80.0, 50.0, 88.0)
 			_petals(c, c.f.center() + c.flat() * 1.2, 9, Vector3.DOWN + c.flat(), 6.0)
-			c.sound("stamp", -2.0)
+			c.sound("stamp", -5.0)
 			c.f.body.squash(-0.16))
 
 
@@ -175,7 +190,7 @@ func _jarona(orange: bool, strong := false) -> Move:
 	m.time(go + (0.5 if orange else 0.68), go + (0.18 if orange else 0.48)) \
 		.with({"cooldown": (2.4 if strong else 8.0) if orange else (1.5 if strong else 5.5), "reach": 13.0 if orange else 6.5 * more, "reach_min": 1.0, "walk": 0.25, "hold": wound, "hold_max": full, "hover": true,
 			"icon": "MOUSE" if orange else "KICK", "anim": Clip.make(1.45, keys, {"aims": false})}) \
-		.at(0.0, func(c: Cast) -> void: c.sound("whoosh", -6.0, 0.6)) \
+		.at(0.0, func(c: Cast) -> void: c.sound("coil", -2.0)) \
 		.during(0.02, say, func(c: Cast, dt: float) -> void: # Goes on for as long as he holds it.
 			c.data.wait = c.data.get("wait", 0.0) - dt
 			if c.data.wait <= 0.0:
@@ -184,17 +199,15 @@ func _jarona(orange: bool, strong := false) -> Move:
 				var foot := c.f.global_position + Vector3.UP * 0.5 + c.flat() * 0.3
 				c.fx().ring(foot, 0.7 + c.charge, _color(c, c.data.turn) if strong else SUN, 0.16, c.flat())
 				_petals(c, foot, 2 + int(4.0 * c.charge), Vector3.UP, 2.5)
-				c.sound("ui_move", -8.0, 0.8 + 0.8 * c.charge)) \
+				c.sound("wind", -8.0, 0.8 + 0.8 * c.charge)) \
 		.at(say, func(c: Cast) -> void:
 			c.voice("orange" if orange else ("jarona_strong" if strong else "jarona"))
 			c.f.body.squash(-0.2)
 			c.fx().ring(c.f.center(), 1.8 + c.charge, SUN, 0.22, c.flat())
 			c.fx().light(c.f.center(), SUN, 5.0, 5.0, 0.2)) \
 		.after(func(c: Cast) -> void:
-			if not c.data.has("gone") and c.f.freeze <= 0.0: # Called off by himself, not by somebody's fist.
-				c.f.cooldowns[slot] = minf(c.f.cooldowns[slot], 0.5)
-				c.voice("kidding")
-				c.fx().word("JA-ST KIDDING", c.f.top() + Vector3.UP * 0.3, SUN, 0.9, 0.7))
+			if not c.data.has("gone"):
+				_kidding.call_deferred(c, slot)) # The dodge that ended it only begins after this.
 	if orange:
 		return m.at(go, func(c: Cast) -> void:
 			c.data.gone = true
@@ -219,6 +232,7 @@ func _jarona(orange: bool, strong := false) -> Move:
 				return
 			if c.t > c.data.until:
 				c.data.met = true
+				c.f.body.play(_KICKED)
 				if c.data.way.y > 0.01: # He doesn't go on into the sky.
 					c.dash(c.data.way * Vector3(1, 0, 1) * 10.0, 0.02)
 					c.hop(c.data.way.y * 7.0)
@@ -238,7 +252,17 @@ func _jarona(orange: bool, strong := false) -> Move:
 			var hit_ := c.melee({"dmg": (11.0 + 7.0 * c.charge) * more, "knock": (14.0 + 7.0 * c.charge) * more, "lift": 0.42, "reach": 1.7 * more, "arc": 160.0, "dir": c.data.way, "tag": "kick", "sound": "sfx/flowery/kick_hit", "word": "FULL BLOOM!" if c.charge > 0.9 else ""})
 			if not hit_.is_empty(): # He stops in them, not behind them.
 				c.data.met = true
+				c.f.body.play(_KICKED)
 				c.dash(c.data.way * 5.0, 0.1))
+
+
+## Called off by a dodge of his own, not by somebody's fist or a fall off the map.
+static func _kidding(c: Cast, slot: int) -> void:
+	if not is_instance_valid(c.f) or not c.f.alive() or c.f.dodge_t <= 0.0:
+		return
+	c.f.cooldowns[slot] = minf(c.f.cooldowns[slot], 0.5)
+	c.voice("kidding")
+	c.fx().word("JA-ST KIDDING", c.f.top() + Vector3.UP * 0.3, SUN, 0.9, 0.7)
 
 
 ## Straight through the room, the way he is running, or where he looks.
@@ -266,9 +290,8 @@ func _speed_dash() -> Move:
 			c.fx().ring(c.f.center(), 2.2, SUN, 0.28, way)
 			_petals(c, c.f.center(), 10, Vector3.UP, 5.0)
 			c.f.body.squash(-0.25)
-			c.sound("dash", 3.0, 0.85)
 			c.f.get_meta("chatter").grunt("dash", 0.8)
-			c.sound("dash_go", -3.0)) \
+			c.sound("dash_go")) \
 		.during(0.02, 0.02 + DASH_FOR, func(c: Cast, _dt: float) -> void:
 			var v := c.f.velocity * Vector3(1, 0, 1)
 			if v.length() < 5.0:
@@ -288,49 +311,71 @@ static func _mark(c: Cast, far: float) -> Fighter:
 ## Holds them where they are for a moment, so that a kick or a mouse finds them.
 func _roots() -> Move:
 	return Move.new("All Flowers Have Roots", "Roots break out of the floor where he aims and hold whoever stands there.").time(0.6, 0.45) \
-		.with({"cooldown": 9.0, "reach": 12.0, "walk": 0.2, "icon": "ROOTS", "anim": Clip.make(0.6, [[0.0, {}], [0.14, {"spine": [-10, 0], "head": [-6, 0], "leg_r": [86, 8], "shin_r": 100, "leg_l": [0, 6], "shin_l": 8, "arm_l": [120, 50], "arm_r": [120, 50], "fore_l": 40, "fore_r": 40, "fist_l": 0}],
-			[0.2, {"spine": [22, 0], "chest": [12, 0], "head": [-24, 0], "hips_at": [0, -0.24, 0], "leg_r": [48, 10], "shin_r": 66, "leg_l": [30, 12], "shin_l": 70, "arm_l": [30, 60], "arm_r": [30, 60], "fore_l": 10, "fore_r": 10, "fist_l": 0}, "in"],
+		.with({"cooldown": 9.0, "reach": 12.0, "walk": 0.2, "icon": "ROOTS", "anim": Clip.make(0.6, [[0.0, {}], [0.1, {"spine": [-10, 0], "head": [-6, 0], "leg_r": [86, 8], "shin_r": 100, "leg_l": [0, 6], "shin_l": 8, "arm_l": [120, 50], "arm_r": [120, 50], "fore_l": 40, "fore_r": 40, "fist_l": 0}],
+			[0.17, {"spine": [22, 0], "chest": [12, 0], "head": [-24, 0], "hips_at": [0, -0.24, 0], "leg_r": [48, 10], "shin_r": 66, "leg_l": [30, 12], "shin_l": 70, "arm_l": [30, 60], "arm_r": [30, 60], "fore_l": 10, "fore_r": 10, "fist_l": 0}, "in"],
 			[0.44, {"spine": [20, 0], "chest": [12, 0], "head": [-24, 0], "hips_at": [0, -0.22, 0], "leg_r": [46, 10], "shin_r": 64, "leg_l": [30, 12], "shin_l": 68, "arm_l": [34, 60], "arm_r": [34, 60], "fore_l": 10, "fore_r": 10, "fist_l": 0}], [0.6, {}]], {"aims": false})}) \
 		.at(0.2, func(c: Cast) -> void:
 			var at := Kit.aim_floor(c, 13.0)
 			c.f.body.squash(-0.25)
 			c.fx().dust(c.f.global_position, 10)
-			c.sound("slam", -4.0, 1.4)
+			c.sound("stamp", -5.0, 1.2)
+			Sfx.at("sfx/flowery/creep", at, -5.0) # Something is on its way down there.
 			c.voice("roots")
 			Kit.warn(c, at, 2.1, 0.45, LEAF)
 			c.thing({"at": at, "life": 0.45, "end": func(th: Thing) -> void:
-				c.blast({"at": th.global_position + Vector3.UP * 0.8, "radius": 2.0, "dmg": 6.0, "knock": 0.5, "lift": 0.0, "stun": 0.3, "melee": false, "flurry": true, "tag": "roots", "key": th.key, "buff": ["rooted", 1.2, {"root": true, "color": LEAF}]})
+				c.blast({"at": th.global_position + Vector3.UP * 0.8, "radius": 2.0, "dmg": 6.0, "knock": 0.5, "lift": 0.0, "stun": 0.3, "melee": false, "flurry": true, "tag": "roots", "sound": "sfx/flowery/root_hit", "key": th.key, "buff": ["rooted", 1.2, {"root": true, "color": LEAF}]})
 				_grow(c, th.global_position)
-				Sfx.at("smash", th.global_position, -5.0, 1.3)
 				Sfx.at("sfx/flowery/root_grow", th.global_position, 2.0)}))
 
 
-## Eight roots round the place, bent inward, up in three jerks and gone again.
+## Eight roots round the place. Each winds up out of the floor by itself, twelve pictures a second, round whoever stands there.
 static func _grow(c: Cast, at: Vector3) -> void:
-	var all := Node3D.new()
-	var bark := Kit.matte(Color("7a5230"))
-	var green := Kit.matte(LEAF)
-	c.fx().add_child(all) # First: span() measures in the world.
-	all.global_position = at
+	var bark := Kit.matte(Color("4a3020"))
+	var green := Kit.matte(LEAF.darkened(0.2))
 	for i in 8:
-		var way := Vector3.BACK.rotated(Vector3.UP, TAU * i / 8.0 + 0.3 * sin(i * 7.0))
-		var from := way * (1.5 if i % 2 == 0 else 1.0)
-		for k in 4:
-			var to: Vector3 = way * (from.length() - [0.0, 0.12, 0.3, 0.34][k]) + Vector3.UP * (from.y + [0.5, 0.42, 0.3, 0.14][k])
-			var bit := Kit2.part(Kit2.tube(0.12 - k * 0.028, 0.095 - k * 0.028, 1.0, 7), green if k == 3 else bark)
-			all.add_child(bit)
-			Kit2.span(bit, at + from, at + to)
-			from = to
-	all.scale = Vector3(1, 0.05, 1)
-	var t := all.create_tween()
-	for x: float in [0.45, 0.85, 1.1, 1.0]:
-		t.tween_callback(all.set_scale.bind(Vector3(1, x, 1)))
-		t.tween_interval(1.0 / 12.0)
-	t.tween_interval(0.8)
-	t.tween_property(all, "scale", Vector3(1, 0.02, 1), 0.2)
-	t.tween_callback(all.queue_free)
+		var root := _root(i, bark, green)
+		c.fx().add_child(root)
+		root.global_position = at
+		root.visible = false
+		var t := root.create_tween()
+		t.tween_interval((i * 3 % 8) / 40.0 + 0.001) # Not all at once.
+		t.tween_callback(root.show)
+		for x: float in [0.3, 0.7, 1.12, 0.95, 1.0]:
+			t.tween_callback(root.set_scale.bind(Vector3(1, x, 1)))
+			t.tween_interval(1.0 / 12.0)
+		t.tween_interval(0.68)
+		for x: float in [0.8, 0.45, 0.15]:
+			t.tween_callback(root.set_scale.bind(Vector3(1, x, 1)))
+			t.tween_interval(1.0 / 12.0)
+		t.tween_callback(root.queue_free)
 	c.fx().dust(at, 14)
+	c.fx().burst(at + Vector3.UP * 0.1, {"count": 16, "dir": Vector3.UP, "spread": 40.0, "speed": 5.5, "color": Color("4a3020"), "size": 0.12, "life": 0.6, "gravity": 14.0, "add": false})
 	_petals(c, at + Vector3.UP * 0.4, 8)
+
+
+## One root: thick at the floor, winding inward, with two leaves and a green tip.
+static func _root(i: int, bark: Material, green: Material) -> Node3D:
+	const PARTS := 7
+	var n := Node3D.new()
+	var angle := TAU * i / 8.0 + 0.3 * sin(i * 7.0)
+	var out := 1.45 if i % 2 == 0 else 1.0
+	var tall := 1.35 if i % 2 == 0 else 1.05
+	var turn := 0.9 if i % 4 < 2 else -0.9
+	var from := Vector3.BACK.rotated(Vector3.UP, angle) * out + Vector3.DOWN * 0.1
+	for k in PARTS:
+		var x := (k + 1.0) / PARTS
+		var to := Vector3.BACK.rotated(Vector3.UP, angle + turn * x * x + 0.1 * sin(x * 9.0 + i)) * (out - 0.6 * x * x + 0.07 * sin(x * 8.0 + i)) + Vector3.UP * tall * sin(x * 1.75)
+		var up := (to - from).normalized()
+		var thick := lerpf(0.13, 0.02, x - 1.0 / PARTS)
+		var bit := Kit2.part(Kit2.tube(thick, lerpf(0.13, 0.02, x), from.distance_to(to) + 0.03, 7), green if k == PARTS - 1 else bark, (from + to) * 0.5)
+		bit.basis = Basis(Quaternion(Vector3.UP, up))
+		n.add_child(bit)
+		if k == 2 or k == 4:
+			var leaf := Kit2.part(Kit2.ball(0.1), green, to + up.cross(Vector3.UP).normalized() * 0.12)
+			leaf.basis = Basis(Quaternion(Vector3.UP, up)) * Basis.from_scale(Vector3(1.3, 0.25, 0.7))
+			n.add_child(leaf)
+		from = to
+	return n
 
 
 ## The seven flowers give him their souls, one by one. With all of them inside he floats and shines, and both Jaronas are quicker,
@@ -342,22 +387,34 @@ func _lend_me_your_power() -> Move:
 	more.merge({"chest": [-16, 0], "head": [-26, 0], "arm_l": [66, 82], "arm_r": [66, 82], "shin_l": 34, "shin_r": 54}, true)
 	var curl := {"spine": [26, 0], "chest": [20, 0], "head": [18, 0], "arm_l": [50, -14], "arm_r": [50, -14], "fore_l": 120, "fore_r": 120, "fist_l": 1, "fist_r": 1, "leg_l": [70, 6], "shin_l": 100, "leg_r": [62, 6], "shin_r": 104}
 	var burst := {"spine": [-16, 0], "chest": [-20, 0], "head": [-24, 0], "arm_l": [96, 84], "arm_r": [96, 84], "fore_l": 4, "fore_r": 4, "fist_l": 0, "fist_r": 0, "leg_l": [6, 18], "shin_l": 10, "leg_r": [2, 18], "shin_r": 16, "foot_l": 34, "foot_r": 34}
-	return Move.new("Lend Me Your Power", "The souls of seven flowers go into him. For ten seconds he floats, and Jarona and Ja-Orange are faster, stronger and ready again almost at once.").time(FULL + 0.55, FULL + 0.25) \
-		.with({"reach": 9.0, "walk": 0.35, "hover": true, "icon": "POWER", "anim": Clip.make(FULL + 0.55, [[0.0, {}], [0.25, ask], [0.8, more], [1.35, ask], [1.9, more], [FULL - 0.2, curl], [FULL - 0.02, curl], [FULL + 0.07, burst, "in"], [FULL + 0.35, burst], [FULL + 0.55, {}]], {"aims": false})}) \
+	return Move.new("Lend Me Your Power", "The souls of seven flowers go into him, and he is back to half health if he had less. For ten seconds he floats, and Jarona and Ja-Orange are faster, stronger and ready again almost at once, and blows hardly move him.").time(FULL + 0.55, FULL + 0.25) \
+		.with({"reach": 9.0, "walk": 0.35, "hover": true, "icon": "POWER", "anim": Clip.make(FULL + 0.55, [[0.0, {}], [0.25, ask], [0.8, more], [1.35, ask], [1.9, more], [FULL - 0.2, curl], [FULL - 0.06, curl], [FULL - 0.02, burst, "in"], [FULL + 0.35, burst], [FULL + 0.55, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
-			c.f.buff("asking", FULL, {"taken": 0.5})
+			c.f.buff("asking", FULL, {"taken": 0.5, "push": PUSH})
+			_recover(c)
 			c.f.get_meta("power").gather(c)) \
 		.at(FULL, func(c: Cast) -> void:
 			_powered(c)
-			c.blast({"radius": 5.0, "through": true, "dmg": 14.0, "knock": 17.0, "lift": 0.45, "sound": "punch_heavy"})
+			c.blast({"radius": 5.0, "through": true, "dmg": 14.0, "knock": 17.0, "lift": 0.45, "sound": "sfx/flowery/burst_hit"})
 			for i in 7:
 				c.fx().ring(c.f.center(), 2.0 + i * 0.6, Power.COLORS[i], 0.3 + i * 0.05)
 				c.fx().burst(c.f.center(), {"count": 10, "dir": Vector3.UP, "spread": 180.0, "speed": 9.0, "color": Power.COLORS[i], "size": 0.15, "life": 0.7, "gravity": 3.0})
 			c.fx().dust(c.f.global_position, 20)
 			c.f.body.squash(-0.3)
 			c.sound("powered", 3.0)
-			c.sound("explosion", -5.0, 1.4)) \
+			c.sound("bloom", -4.0, 1.1)) \
 		.after(func(c: Cast) -> void: _powered(c))
+
+
+## Up to half of his health. More than that stays as it is.
+static func _recover(c: Cast) -> void:
+	var half := c.f.def.max_health() * HEALS_TO
+	if not c.f.alive() or c.f.health >= half:
+		return
+	c.fx().burst(c.f.center(), {"count": 24, "dir": Vector3.UP, "spread": 40.0, "speed": 3.5, "color": LEAF, "size": 0.16, "life": 0.9, "gravity": -2.0, "box": 0.6})
+	c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 1.8, LEAF, 0.4)
+	if c.arena.host():
+		c.arena.set_health.rpc(c.f.seat, half)
 
 
 static func _powered(c: Cast) -> void:
@@ -365,6 +422,6 @@ static func _powered(c: Cast) -> void:
 		return
 	c.data.full = true
 	c.f.get_meta("power").full()
-	c.f.buff("flower_power", POWERED, {"speed": 1.2, "gravity": 0.75})
+	c.f.buff("flower_power", POWERED, {"speed": 1.2, "gravity": 0.75, "push": PUSH})
 	c.f.cooldowns[1] = 0.0
 	c.f.cooldowns[4] = 0.0

@@ -1,6 +1,7 @@
 extends Node3D
 ## Rat Chef's olive oil: the patches one throw leaves on the floor. Patches that touch flow together. Everybody slides on them;
-## whoever stood in them is "oiled up" for a while and takes more damage from fire; and once lit, all of it burns.
+## whoever stood in them is "oiled up" for a while and takes more damage from fire; and once lit, all of it burns. Fire jumps to oil
+## that lies close by, and oily people who touch it burn for a while and light whatever oil they get to.
 ## Every machine keeps its own copy; only the thrower's machine decides whom the fire hurts.
 
 const Kit := preload("res://src/roster/parts/crew_kit.gd")
@@ -9,6 +10,9 @@ const Self := preload("res://src/roster/parts/oil.gd")
 const MOST := 32 ## Patches in one throw, as in the shader.
 const LASTS := 9.0 ## Seconds a patch lies there...
 const BURNS := 4.5 ## ...and how long it burns.
+const JUMPS := 1.3 ## How far fire gets from the edge of one patch to the next, in metres...
+const JUMP_SPEED := 5.0 ## ...and how fast.
+const ALIGHT_FOR := 3.0 ## How long oily people carry it.
 const SLICK := {"speed": 0.55, "grip": 0.09}
 const OILED := {"fire": 1.75}
 const OILED_FOR := 6.0
@@ -163,17 +167,16 @@ func pop(at: Vector3) -> void:
 	var rng := RandomNumberGenerator.new() # Its own, so that it is the same everywhere whenever it happens.
 	rng.seed = c.id
 	var fx := c.arena.fx
-	fx.burst(at, {"count": 46, "speed": 8.0, "color": Color(0.8, 0.52, 0.03, 0.9), "add": false, "size": 0.17, "life": 0.7, "gravity": 17.0, "grow": 0.5})
+	fx.burst(at, {"count": 60, "speed": 10.5, "color": Color(0.8, 0.52, 0.03, 0.9), "add": false, "size": 0.24, "life": 0.7, "gravity": 17.0, "grow": 0.5})
 	fx.burst(at, {"count": 18, "speed": 6.5, "color": Color(1.4, 1.2, 0.5, 0.8), "size": 0.07, "stretch": 5.0, "life": 0.5, "gravity": 14.0})
-	fx.ring(at, 2.4, Color("e8c22e"), 0.3)
-	Sfx.at("splash", at, 3.0, 0.8)
-	Sfx.at("splash", at, -2.0, 1.4)
+	fx.ring(at, 3.8, Color("e8c22e"), 0.3)
+	Sfx.at("sfx/rat_chef/splat", at, 1.0)
 	var below := c.arena.ray(at + Vector3.UP * 0.25, at + Vector3.DOWN * 9.0)
 	if not below.is_empty():
-		puddle(below.position, below.normal, 1.9, sqrt(maxf(at.y - below.position.y, 0.0) * 0.11))
+		puddle(below.position, below.normal, 3.1, sqrt(maxf(at.y - below.position.y, 0.0) * 0.11))
 	for i in 11:
 		var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + rng.randf_range(-0.3, 0.3)) / 11.0)
-		drop(at + Vector3.UP * 0.2, way * rng.randf_range(3.2, 6.6) + Vector3.UP * rng.randf_range(2.6, 5.0), rng.randf_range(0.5, 0.95), rng.randf_range(0.07, 0.13))
+		drop(at + Vector3.UP * 0.2, way * rng.randf_range(5.6, 9.4) + Vector3.UP * rng.randf_range(2.8, 5.2), rng.randf_range(0.85, 1.4), rng.randf_range(0.13, 0.22))
 
 
 ## The patch a point is in, if any. lit: only burning ones; otherwise only ones that don't burn yet.
@@ -198,11 +201,26 @@ func reached(from: Vector3, way: Vector3, far: float, half: float) -> Vector3:
 
 ## The fire runs through all of it from there.
 func ignite(at: Vector3) -> void:
+	var fresh := patches.any(func(e: Dictionary) -> bool: return e.lit == INF)
 	for e in patches:
 		e.lit = minf(e.lit, maxf(age, e.from) + at.distance_to(e.at) / 15.0)
-	Sfx.at("explosion", at, -7.0, 1.5)
-	Sfx.at("sfx/rat_chef/flames", at, 0.0)
+	if not fresh: # Burns already, or has nothing left to burn.
+		return
+	Sfx.at("sfx/rat_chef/oil_fire", at, 1.0)
 	c.arena.fx.light(at + Vector3.UP, HOT, 12.0, 9.0, 0.4)
+
+
+## Somebody on fire got to it: only what lies right there. The rest catches from that (_spread).
+func spark(at: Vector3) -> void:
+	for e in patches:
+		if age >= e.from and e.lit == INF and at.distance_to(e.at) < e.r + 1.0:
+			_light_up(e, 0.0)
+
+
+func _light_up(e: Dictionary, wait: float) -> void:
+	if not patches.any(func(o: Dictionary) -> bool: return o.lit < INF): # The first of this throw.
+		Sfx.at("sfx/rat_chef/oil_fire", e.at, -2.0)
+	e.lit = age + wait
 
 
 func burning() -> bool:
@@ -250,7 +268,7 @@ func _tick(dt: float) -> void:
 	_touch()
 
 
-## Fresh oil that runs into burning oil catches fire too, whichever throw it is from.
+## Oil that burning oil touches or nearly touches catches fire too, whichever throw it is from.
 func _spread() -> void:
 	if (Engine.get_physics_frames() + get_index()) % 8 != 0:
 		return
@@ -259,8 +277,12 @@ func _spread() -> void:
 			if o.age < a.lit or o.age > o._over(a) - 0.5:
 				continue
 			for e in patches:
-				if e.lit == INF and age >= e.from and e.at.distance_to(a.at) < e.r + a.r + 0.15:
-					e.lit = age + 0.05
+				var gap: float = e.at.distance_to(a.at) - e.r - a.r
+				if e.lit == INF and age >= e.from and gap < JUMPS:
+					_light_up(e, 0.05 + maxf(gap, 0.0) / JUMP_SPEED)
+					if gap > 0.15:
+						var over: Vector3 = e.at - a.at
+						c.arena.fx.burst(a.at + over.normalized() * a.r + Vector3.UP * 0.2, {"count": 8, "dir": over.normalized() + Vector3.UP * 0.7, "spread": 18.0, "speed": 5.0, "color": Color(2.4, 0.9, 0.2, 0.9), "size": 0.16, "stretch": 2.0, "life": 0.4, "gravity": 9.0})
 
 
 func _show() -> void:
@@ -327,7 +349,7 @@ func _flames(e: Dictionary) -> Node3D:
 		p.draw_pass_1 = Fx._sprite(Vector2(k[3], k[3] * 1.7), k[2], k[5], Fx.dot())
 		p.amount = int(k[0])
 		p.lifetime = k[1]
-		p.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6))
+		p.visibility_aabb = AABB(Vector3(-4.5, -1, -4.5), Vector3(9, 5, 9))
 		n.add_child(p)
 	n.reset_physics_interpolation()
 	return n
@@ -347,6 +369,11 @@ func _touch() -> void:
 				c.arena.fx.burst(at + Vector3.UP * 0.08, {"count": 4, "dir": Vector3.UP - v.velocity.normalized() * 0.6, "spread": 40.0, "speed": 3.4, "color": Color(0.8, 0.52, 0.03, 0.85), "add": false, "size": 0.1, "life": 0.4, "gravity": 14.0, "grow": 0.5})
 		if dry and v.grounded():
 			oil_up(c.arena, v)
+		if c.mine() and v.has_buff("oiled up") and not v.untouchable():
+			if (fire or v.has_buff("ablaze")) and (not v.has_buff("alight") or v.buffs.alight.left < ALIGHT_FOR - 0.5):
+				c.arena.tell.rpc(c.f.seat, "catch", Vector3(v.seat, 0, 0), Vector3.ZERO)
+			if v.has_buff("alight") and under(at, 0.5, false, 1.4):
+				c.arena.tell.rpc(c.f.seat, "spark", at, Vector3.ZERO)
 		if fire and c.mine() and v in c.arena.enemies(c.f) and c.arena.clock >= float(_hurt.get(v.seat, 0.0)) and not v.untouchable():
 			# One bite at a time, however many patches and throws burn there.
 			for o: Node3D in of(c.f):
@@ -365,8 +392,17 @@ static func _keep(v: Fighter, id: String, secs: float, fields: Dictionary) -> vo
 static func oil_up(arena: Arena, v: Fighter) -> void:
 	if not v.has_buff("oiled up"):
 		arena.fx.word("OILED UP", v.top() + Vector3.UP * 0.3, Color("ffd83a"), 0.95, 0.9)
-		Sfx.at("splash", v.center(), -9.0, 1.5)
+		Sfx.at("sfx/rat_chef/splat", v.center(), -9.0, 1.4)
 	_keep(v, "oiled up", OILED_FOR, OILED)
+
+
+## Every machine: somebody covered in oil touched the fire, and takes it along.
+static func catch_fire(arena: Arena, v: Fighter) -> void:
+	if v == null or not v.alive():
+		return
+	if not v.has_buff("alight"):
+		Sfx.at("sfx/rat_chef/singe", v.center(), -4.0)
+	_keep(v, "alight", ALIGHT_FOR, {"color": HOT})
 
 
 static func _dry(v: Fighter) -> void:
@@ -402,6 +438,6 @@ static func show_on(v: Fighter) -> void:
 	if on and k % 7 == 0:
 		v.arena.fx.burst(v.center() + Vector3(randf_range(-1, 1), randf_range(-0.6, 1.2), randf_range(-1, 1)) * v.radius() * 0.9, {"count": 2, "dir": Vector3.DOWN, "spread": 20.0, "speed": 0.6, "color": Color(0.8, 0.52, 0.03, 0.95),
 			"add": false, "size": 0.09, "stretch": 1.7, "life": 0.55, "gravity": 9.0, "grow": 0.7})
-	if v.has_buff("ablaze") and k % 4 == 0:
-		v.arena.fx.burst(v.global_position + Vector3.UP * v.def.height * 0.35, {"count": 9 if on else 5, "dir": Vector3.UP, "spread": 25.0, "speed": 2.6, "color": Color(1.0, 0.3, 0.0, 0.9), "add": false, "size": 0.42 if on else 0.32, "life": 0.45,
-			"gravity": -4.0, "drag": 1.0, "grow": 0.1, "box": v.radius() * 1.3})
+	if (v.has_buff("ablaze") or v.has_buff("alight")) and k % 4 == 0:
+		v.arena.fx.burst(v.global_position + Vector3.UP * v.def.height * 0.35, {"count": 14 if v.has_buff("alight") else 9 if on else 5, "dir": Vector3.UP, "spread": 25.0, "speed": 2.6, "color": Color(1.0, 0.3, 0.0, 0.9), "add": false, "size": 0.55 if v.has_buff("alight") else 0.42 if on else 0.32, "life": 0.45,
+			"gravity": -4.0, "drag": 1.0, "grow": 0.1, "box": v.radius() * (1.9 if v.has_buff("alight") else 1.3)})

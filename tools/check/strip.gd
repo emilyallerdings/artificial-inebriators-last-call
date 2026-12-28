@@ -1,12 +1,13 @@
 extends Node3D
 ## Any fighter's moves as film strips: one sheet of pictures for each move, a few of every blow, against two others who stand still.
-##   godot --path . res://tools/check/strip.tscn -- --windowed --shy --nosteam --id=zangief --out=folder [--moves=0,1,5] [--map=square_one] [--back=6] [--step=3 for one blow of the basic attack only] [--who=1 as whom, for Frank] [--far=7 metres to the first of them] [--secs=3.5 pictures over so many seconds, also after the move] [--eyes seen from behind them] [--kit=1 their second set of moves] [--version=2 of a move that comes in several]
+##   godot --path . res://tools/check/strip.tscn -- --windowed --shy --nosteam --id=zangief --out=folder [--moves=0,1,5] [--map=square_one] [--back=6] [--step=3 for one blow of the basic attack only] [--who=1 as whom, for Frank] [--far=7 metres to the first of them] [--secs=3.5 pictures over so many seconds, also after the move] [--eyes seen from behind them] [--kit=1 their second set of moves] [--foes=sandbag who gets hit] [--version=2 of a move that comes in several]
 
 
 func _ready() -> void:
 	var a: Dictionary = Game.args
 	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": a.get("map", "square_one"), "minutes": 9999, "drinks": false, "hazards": false}, true)
-	Game.seats = [Game.seat(Game.Kind.BOT, a.get("id", "zangief"), {"kit": int(a.get("kit", 0))}), Game.seat(Game.Kind.BOT, "miku"), Game.seat(Game.Kind.BOT, "yandere_dev")]
+	var foes: PackedStringArray = str(a.get("foes", "miku,yandere_dev")).split(",")
+	Game.seats = [Game.seat(Game.Kind.BOT, a.get("id", "zangief"), {"kit": int(a.get("kit", 0))}), Game.seat(Game.Kind.BOT, foes[0]), Game.seat(Game.Kind.BOT, foes[-1])]
 	var arena := Arena.new()
 	add_child(arena)
 	arena.setup()

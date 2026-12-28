@@ -103,7 +103,6 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/ult_trickshot` | YouTube y6120QOlsfU, "Darude - Sandstorm" | none stated; belongs to its owner |
 | `music/ult_wise_old_man` | myinstants "sea shanty 2", https://www.myinstants.com/en/instant/sea-shanty-2-963/ | none stated; belongs to its owner |
 | `music/ult_zangief` | YouTube 996iN_PtaZo, "Street Fighter II OST Zangief Theme" | none stated; belongs to its owner |
-| `sfx/ae86/slip` | myinstants "Cartoon Slip", https://www.myinstants.com/en/instant/cartoon-slip-89839/ | none stated; belongs to its owner |
 | `sfx/ae86/speed_chime` | myinstants "AE86 Speed Chime", https://www.myinstants.com/en/instant/ae86-speed-chime-68444/ | none stated; belongs to its owner |
 | `sfx/cruelty/jackpot` | myinstants "Jackpot", https://www.myinstants.com/en/instant/jackpot/ | none stated; belongs to its owner |
 | `sfx/cruelty/sad_trombone` | myinstants "Sad Trombone", https://www.myinstants.com/en/instant/sad-trombone/ | none stated; belongs to its owner |
@@ -118,23 +117,15 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/expand_dong/boing` | myinstants "Wooden Boing", https://www.myinstants.com/en/instant/wooden-boing-39228/ | none stated; belongs to its owner |
 | `sfx/expand_dong/coconut_gun` | myinstants "Coconut Gun shoot", https://www.myinstants.com/en/instant/coconut-gun-shoot-91921/ | none stated; belongs to its owner |
 | `sfx/expand_dong/pie` | myinstants "Pie in the face", https://www.myinstants.com/en/instant/pie-in-the-face-34155/ | none stated; belongs to its owner |
-| `sfx/flandre/bats` | myinstants "Sonic spindash", https://www.myinstants.com/en/instant/sonic-spindash-86276/ | none stated; belongs to its owner |
-| `common/ult_start`, `sfx/flandre/critical` | myinstants "Smash Bros Critical Hit Slowed", https://www.myinstants.com/en/instant/smash-bros-critical-hit-slowed-82012/ | none stated; belongs to its owner |
-| `common/danmaku`, `sfx/flandre/crystal`, `sfx/marisa_bot/star` | myinstants "tchyuzzzz", https://www.myinstants.com/en/instant/tchyuzzzz-70915/ | none stated; belongs to its owner |
-| `sfx/flandre/destroyed`, `sfx/marisa_bot/destroyed`, `voice/reimu/death`, `voice/suika/death` | myinstants "touhou boss death sfx", https://www.myinstants.com/en/instant/touhou-boss-death-sfx-70926/ | none stated; belongs to its owner |
-| `sfx/flandre/four_of_a_kind` | myinstants "touhou time stop", https://www.myinstants.com/en/instant/touhou-time-stop-52800/ | none stated; belongs to its owner |
-| `sfx/flandre/lightning` | myinstants "Lightning Strike", https://www.myinstants.com/en/instant/lightning-strike-28470/ | none stated; belongs to its owner |
-| `common/ult_ready`, `sfx/flandre/sparkle`, `voice/reimu/kill` | myinstants "touhou life get sfx", https://www.myinstants.com/en/instant/touhou-life-get-sfx-74097/ | none stated; belongs to its owner |
+| `common/ult_start` | myinstants "Smash Bros Critical Hit Slowed", https://www.myinstants.com/en/instant/smash-bros-critical-hit-slowed-82012/ | none stated; belongs to its owner |
+| `common/danmaku`, `sfx/marisa_bot/star` | myinstants "tchyuzzzz", https://www.myinstants.com/en/instant/tchyuzzzz-70915/ | none stated; belongs to its owner |
+| `sfx/marisa_bot/destroyed`, `voice/reimu/death`, `voice/suika/death` | myinstants "touhou boss death sfx", https://www.myinstants.com/en/instant/touhou-boss-death-sfx-70926/ | none stated; belongs to its owner |
+| `common/ult_ready`, `voice/reimu/kill` | myinstants "touhou life get sfx", https://www.myinstants.com/en/instant/touhou-life-get-sfx-74097/ | none stated; belongs to its owner |
 | `sfx/flandre/spell_card`, `sfx/reimu/spell_card` | myinstants "touhou spellcard warning sfx", https://www.myinstants.com/en/instant/touhou-spellcard-warning-sfx-12947/ | none stated; belongs to its owner |
-| `sfx/flandre/sword` | myinstants "Smash Bros Magic Hit", https://www.myinstants.com/en/instant/smash-bros-magic-hit-52951/ | none stated; belongs to its owner |
-| `sfx/freddy_fazbear/bite` | myinstants "Cartoon Bite", https://www.myinstants.com/en/instant/cartoon-bite-38109/ | none stated; belongs to its owner |
 | `sfx/freddy_fazbear/jumpscare` | myinstants "FNAF Jumpscare Scream" | none stated; belongs to its owner |
 | `common/power_down`, `sfx/freddy_fazbear/power_down` | myinstants "Power outage in a horror game", https://www.myinstants.com/en/instant/power-outage-in-a-horror-game-6323/ | none stated; belongs to its owner |
 | `sfx/freddy_fazbear/six_am` | myinstants "[FNAF] 6 AM" | none stated; belongs to its owner |
-| `sfx/freddy_fazbear/vent` | myinstants "Vent Crawl FNAF 2 Sound Effects", https://www.myinstants.com/en/instant/vent-crawl-fnaf-2-sound-effects-30014/ | none stated; belongs to its owner |
-| `sfx/grand_dad/bonk` | myinstants "Caveman bonk.mp3", https://www.myinstants.com/en/instant/caveman-bonk-mp3-7274/ | none stated; belongs to its owner |
 | `sfx/grand_dad/strike` | myinstants "Wii sports Bowling Strike", https://www.myinstants.com/en/instant/wii-sports-bowling-strike-74294/ | none stated; belongs to its owner |
-| `sfx/harambe/slam` | myinstants "Smash bros hit 2", https://www.myinstants.com/en/instant/smash-bros-hit-2-73708/ | none stated; belongs to its owner |
 | `sfx/harambe/wilhelm` | myinstants "Wilhelm Scream", https://www.myinstants.com/en/instant/wilhelm-scream/ | none stated; belongs to its owner |
 | `sfx/jotaro/leap` | myinstants "Star Platinum's voiceline", https://www.myinstants.com/en/instant/star-platinums-voiceline-85133/ | none stated; belongs to its owner |
 | `sfx/jotaro/menacing` | myinstants "Menacing sfx", https://www.myinstants.com/en/instant/menacing-sfx-23632/ | none stated; belongs to its owner |
@@ -143,7 +134,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/jotaro/punch`, `sfx/kira/punch` | myinstants "jojo punch", https://www.myinstants.com/en/instant/jojo-punch-92476/ | none stated; belongs to its owner |
 | `sfx/jotaro/punch` | myinstants "Jotaro's Punching sound effects", https://www.myinstants.com/en/instant/jotaros-punching-sound-effects-13896/ | none stated; belongs to its owner |
 | `sfx/jotaro/stand` | myinstants "JoJo Stand Sound Effect", https://www.myinstants.com/en/instant/jojo-stand-sound-effect-49056/ | none stated; belongs to its owner |
-| `sfx/jotaro/time_resume`, `sfx/jotaro/time_stop` | myinstants "Jotaro Time Stop Sound Effect" | none stated; belongs to its owner |
+| `sfx/jotaro/time_stop` | myinstants "Jotaro Time Stop Sound Effect" | none stated; belongs to its owner |
 | `sfx/kira/boom` | myinstants "Killer Queen Explosion", https://www.myinstants.com/en/instant/killer-queen-explosion-47732/ | none stated; belongs to its owner |
 | `sfx/kira/click` | myinstants "Killer Queen Bomb Trigger", https://www.myinstants.com/en/instant/killer-queen-bomb-trigger-4991/ | none stated; belongs to its owner |
 | `sfx/kira/meow` | myinstants "Stray cat Outside", https://www.myinstants.com/en/instant/stray-cat-outside-46564/ | none stated; belongs to its owner |
@@ -195,33 +186,25 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/steve/place` | myinstants "Minecraft Drop Item/Block Sound Effect", https://www.myinstants.com/en/instant/minecraft-drop-item-block-sound-effect-84300/ | none stated; belongs to its owner |
 | `sfx/steve/sword` | myinstants "minecraft sword swing", https://www.myinstants.com/en/instant/minecraft-sword-swing-84421/ | none stated; belongs to its owner |
 | `sfx/steve/tnt` | myinstants "Minecraft TNT explosion!!!", https://www.myinstants.com/en/instant/minecraft-tnt-explosion-23424/ | none stated; belongs to its owner |
-| `sfx/suika/boulder` | myinstants "Pokemon RBY Boulder Sound", https://www.myinstants.com/en/instant/pokemon-rby-boulder-sound-85947/ | none stated; belongs to its owner |
-| `sfx/suika/chain` | myinstants "Whip", https://www.myinstants.com/en/instant/whip/ | none stated; belongs to its owner |
 | `sfx/suika/charge` | myinstants "Attack Charge ~ Touhou", https://www.myinstants.com/en/instant/attack-charge-touhou-72700/ | none stated; belongs to its owner |
 | `sfx/suika/grow` | myinstants "touhou old powerup sfx", https://www.myinstants.com/en/instant/touhou-old-powerup-sfx-7338/ | none stated; belongs to its owner |
-| `common/gulp`, `sfx/suika/gulp`, `sfx/test_mage_brawler/gulp`, `sfx/yandere_dev/gulp` | myinstants "Gulp Gulp Drinking", https://www.myinstants.com/en/instant/gulp-gulp-drinking-70762/ | none stated; belongs to its owner |
-| `sfx/suika/horn` | myinstants "Fog Horn", https://www.myinstants.com/en/instant/fog-horn-73987/ | none stated; belongs to its owner |
+| `common/gulp`, `sfx/suika/gulp`, `sfx/test_mage_brawler/gulp` | myinstants "Gulp Gulp Drinking", https://www.myinstants.com/en/instant/gulp-gulp-drinking-70762/ | none stated; belongs to its owner |
 | `sfx/surfer/bomb` | myinstants "C4 Explosion Counter-Strike", https://www.myinstants.com/en/instant/c4-explosion-counter-strike/ | none stated; belongs to its owner |
 | `sfx/surfer/deagle`, `sfx/test_gunner/revolver` | myinstants "Desert Eagle", https://www.myinstants.com/en/instant/desert-eagle-cs-82913/ | none stated; belongs to its owner |
 | `sfx/surfer/knife` | myinstants "Knife Slash", https://www.myinstants.com/en/instant/knife-slash-33933/ | none stated; belongs to its owner |
 | `music/ult_surfer`, `sfx/surfer/surf` | myinstants "Subway Surfers", https://www.myinstants.com/en/instant/subway-surfers-48885/ | none stated; belongs to its owner |
 | `sfx/test_mage_brawler/bell` | myinstants "Price is Right ding", https://www.myinstants.com/en/instant/price-is-right-ding-86634/ | none stated; belongs to its owner |
-| `common/splash`, `sfx/test_mage_brawler/splash`, `sfx/yandere_dev/splash_small` | myinstants "Cartoon Splash", https://www.myinstants.com/en/instant/cartoon-splash-94811/ | none stated; belongs to its owner |
+| `common/splash`, `sfx/test_mage_brawler/splash` | myinstants "Cartoon Splash", https://www.myinstants.com/en/instant/cartoon-splash-94811/ | none stated; belongs to its owner |
 | `sfx/trickshot/airhorn` | myinstants "MLG Airhorn" | none stated; belongs to its owner |
 | `sfx/trickshot/airhorn` | myinstants "MLG Airhorn", https://www.myinstants.com/en/instant/mlg-airhorn/ | none stated; belongs to its owner |
 | `sfx/trickshot/care_package` | myinstants "Care Package Inbound", https://www.myinstants.com/en/instant/care-package-inbound/ | none stated; belongs to its owner |
 | `sfx/trickshot/hitmarker` | myinstants "hitmarker.mp3", https://www.myinstants.com/en/instant/hitmarkermp3/ | none stated; belongs to its owner |
-| `sfx/trickshot/sniper` | myinstants "intervention fire", https://www.myinstants.com/en/instant/intervention-fire/ | none stated; belongs to its owner |
-| `sfx/trickshot/tomahawk` | myinstants "Tomahawk chop", https://www.myinstants.com/en/instant/tomahawk-chop-81145/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/bonk` | myinstants "Goofy Bonk", https://www.myinstants.com/en/instant/goofy-bonk-92184/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/bonk` | myinstants "bonk doge", https://www.myinstants.com/en/instant/bonk-doge-81934/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/kentongan` | myinstants "Kentungan SFX", https://www.myinstants.com/en/instant/kentungan-sfx-18926/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/run` | myinstants "Rapid Wooden Run", https://www.myinstants.com/en/instant/rapid-wooden-run-16188/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/tung_one` | myinstants "tung tung 1", https://www.myinstants.com/en/instant/tung-tung-1-46680/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/tung_two` | myinstants "tung tung 2", https://www.myinstants.com/en/instant/tung-tung-2-28803/ | none stated; belongs to its owner |
-| `sfx/tyler1/axe` | myinstants "Draven Passive", https://www.myinstants.com/en/instant/draven-passive-12082/ | none stated; belongs to its owner |
-| `sfx/tyler1/axe_catch` | myinstants "draven passive sound", https://www.myinstants.com/en/instant/draven-passive-sound-95931/ | none stated; belongs to its owner |
-| `sfx/tyler1/keyboard` | myinstants "MAN SMASHING KEYBOARD", https://www.myinstants.com/en/instant/man-smashing-keyboard-63740/ | none stated; belongs to its owner |
 | `sfx/tyler1/mid` | Supplied by the owner (`custom audio/Tyler1/mid.mp3`) | the owner |
 | `sfx/tyler1/ult` | Supplied by the owner (`custom audio/Tyler1/ult.mp3`) | the owner |
 | `sfx/yandere_dev/error` | myinstants "Windows XP Error", https://www.myinstants.com/en/instant/windows-xp-error/ | none stated; belongs to its owner |
@@ -254,27 +237,18 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/wise_old_man/snore` | Old School RuneScape Wiki "File:Troll snoring.wav", https://oldschool.runescape.wiki/w/File%3ATroll_snoring.wav | none stated; belongs to its owner |
 | `sfx/wise_old_man/teleport` | Old School RuneScape Wiki "File:Teleport.ogg", https://oldschool.runescape.wiki/w/File%3ATeleport.ogg | none stated; belongs to its owner |
 | `sfx/wise_old_man/water` | Old School RuneScape Wiki "File:Water Strike.ogg", https://oldschool.runescape.wiki/w/File%3AWater_Strike.ogg | none stated; belongs to its owner |
-| `sfx/yandere_dev/alarm` | myinstants "short alarm clock", https://www.myinstants.com/en/instant/short-alarm-clock-92024/ | none stated; belongs to its owner |
 | `sfx/yandere_dev/aura` | myinstants "Super Saiyan Aura", https://www.myinstants.com/en/instant/super-saiyan-aura/ | none stated; belongs to its owner |
 | `sfx/yandere_dev/lag` | myinstants "Lagging/loading", https://www.myinstants.com/en/instant/lagging-loading-11339/ | none stated; belongs to its owner |
 | `sfx/yandere_dev/school_bell` | myinstants "Yandere Simulator Akademi school bell", https://www.myinstants.com/en/instant/yandere-simulator-akademi-school-bell-45421/ | none stated; belongs to its owner |
-| `sfx/yandere_dev/splash` | myinstants "Heavy Water Splash", https://www.myinstants.com/en/instant/heavy-water-splash-37594/ | none stated; belongs to its owner |
 | `sfx/yandere_dev/toothbrush` | myinstants "Toothbrush", https://www.myinstants.com/en/instant/toothbrush-98757/ | none stated; belongs to its owner |
 | `sfx/yandere_dev/typing` | myinstants "Keyboard Typing Sound", https://www.myinstants.com/en/instant/keyboard-typing-sound-16012/ | none stated; belongs to its owner |
-| `sfx/yani/cough` | myinstants "cough meme", https://www.myinstants.com/en/instant/cough-meme-94709/ | none stated; belongs to its owner |
 | `sfx/yani/smoke` | myinstants "smoke grenade", https://www.myinstants.com/en/instant/smoke-grenade-91271/ | none stated; belongs to its owner |
-| `sfx/jotaro/` ora_big, impact, rush_end, stretch, clock; `voice/jotaro/rush` | Layered from recordings already in this list, with made tones (`tools/import/jotaro_sounds.py`); `rush` is `voice/jotaro/special`, faster | as their sources |
-| `sfx/cyborg/` beam_start, beam_loop, beam_end, ult_spool, ult_launch, ult_grab, ult_slam, ult_boom | Layered from recordings already in this list, with made tones (`tools/import/cyborg_sounds.py`) | as their sources |
-| Basic attacks: `sfx/` miku/tone, leek; ae86/bump, skid, sideswipe; cyborg/; dedede/heave, whack, pound; epic_gamer/; flandre/rip, shred, swipe; flowery/sweep, stamp; freddy_fazbear/servo, mic; harambe/lasso, thwap; koishi/prick, twirl; rat_chef/ding, toss; suika/fling, yank, clunk; grand_dad/tok, knock, seventh; yani/bap, hiss; zangief/thunder | Layered with ffmpeg from recordings already in this list (`tools/import/basic_attack_sounds.sh` names them for each) | as their sources |
-| `sfx/zangief/` arm, clap, clinch, cyclone, jab, knockout, leap, palm, swing | Layered with ffmpeg from this game's own `common/` Kenney recordings (kenney.nl) | CC0 |
-| `sfx/zangief/` chop, crunch, flat | The same, with `common/door_slam` (myinstants "Door slamming hard") | none stated; belongs to its owner |
-| `sfx/zangief/bell` | `common/bell` (Cruelty Squad, Consumer Softproducts) struck three times | belongs to its owner |
-| `sfx/zangief/punch` | myinstants "Smash bros hit 3", https://www.myinstants.com/en/instant/smash-bros-hit-3-76034/ | none stated; belongs to its owner |
+| `voice/jotaro/rush` | `voice/jotaro/special`, faster | as its source |
+| `sfx/koishi/prick`, `sfx/koishi/twirl` | Layered from recordings already in this list (`tools/import/basic_attack_sounds.sh`) | as their sources |
 | `sfx/ae86/crash`, `voice/ae86/death` | myinstants "Car Crash SFX", https://www.myinstants.com/en/instant/car-crash-sfx-87972/ | none stated; belongs to its owner |
 | `sfx/ae86/horn`, `voice/ae86/kill`, `voice/ae86/taunt` | myinstants "La Cucaracha car horn", https://www.myinstants.com/en/instant/la-cucaracha-car-horn-51677/ | none stated; belongs to its owner |
 | `voice/ae86/spawn` | myinstants "DEJA VU Short Sound Initial D", https://www.myinstants.com/en/instant/deja-vu-short-sound-initial-d-/ | none stated; belongs to its owner |
 | `sfx/ae86/nitro`, `voice/ae86/trick` | myinstants "Gas Gas Gas", https://www.myinstants.com/en/instant/gas-gas-gas-manuel-short-31840/ | none stated; belongs to its owner |
-| `voice/ae86/ult` | myinstants "DRIVING IN MY CAR (asgore", https://www.myinstants.com/en/instant/driving-in-my-car-asgore-53069/ | none stated; belongs to its owner |
 | `common/bell`, `sfx/cruelty/boost`, `sfx/cruelty/elevator_bell`, `sfx/cruelty/flesh`, `sfx/cruelty/hook`, `sfx/cruelty/implant`, `sfx/cruelty/jump`, `sfx/cruelty/kick`, `sfx/cruelty/reload`, `sfx/cruelty/shot`, `sfx/cruelty/slots`, `sfx/cruelty/step`, `voice/cruelty/death`, `voice/cruelty/hurt`, `voice/cruelty/kill`, `voice/cruelty/spawn`, `voice/cruelty/taunt` | Cruelty Squad (Consumer Softproducts), the game's sound files, from the owner's folder | none stated; belongs to its owner |
 | `sfx/cruelty/eat`, `voice/cruelty/ult` | Cruelty Squad (Consumer Softproducts), "Cruelty Squad eating sound", "Divine Link Established", myinstants | none stated; belongs to its owner |
 | `voice/dedede/death` | myinstants "Kirby Death Fanfare", https://www.myinstants.com/en/instant/kirby-death-fanfare-40200/ | none stated; belongs to its owner |
@@ -313,7 +287,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/harambe/death` | myinstants "harambe again", https://www.myinstants.com/en/instant/harambe-again-14999/ | none stated; belongs to its owner |
 | `sfx/harambe/monkeys`, `voice/harambe/kill` | myinstants "GORILLA TAG MONKEYS", https://www.myinstants.com/en/instant/gorilla-tag-monkeys-38868/ | none stated; belongs to its owner |
 | `music/ult_harambe`, `voice/harambe/spawn` | myinstants "Dat Harambe", https://www.myinstants.com/en/instant/dat-harambe-72661/ | none stated; belongs to its owner |
-| `sfx/harambe/chest_beat`, `voice/harambe/taunt` | myinstants "Inhale, Beat Chest, and Exhale", https://www.myinstants.com/en/instant/inhale-beat-chest-and-exhale-4346/ | none stated; belongs to its owner |
+| `voice/harambe/taunt` | myinstants "Inhale, Beat Chest, and Exhale", https://www.myinstants.com/en/instant/inhale-beat-chest-and-exhale-4346/ | none stated; belongs to its owner |
 | `voice/harambe/trick` | myinstants "gorilla tag lava tag", https://www.myinstants.com/en/instant/gorilla-tag-lava-tag-62074/ | none stated; belongs to its owner |
 | `sfx/harambe/roar`, `voice/harambe/ult` | myinstants "RAAAAAAAAAAAAAARGH", https://www.myinstants.com/en/instant/raaaaaaaaaaaaaargh-36105/ | none stated; belongs to its owner |
 | `voice/jotaro/death` | myinstants "Jotaro Death OVA" | none stated; belongs to its owner |
@@ -331,7 +305,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/kira/trick` | myinstants "Sheer Heart Attack", https://www.myinstants.com/en/instant/sheer-heart-attack-21510/ | none stated; belongs to its owner |
 | `voice/kira/ult` | myinstants "Killer Queen Bite the dust", https://www.myinstants.com/en/instant/killer-queen-bite-the-dust-50680/ | none stated; belongs to its owner |
 | `voice/kira/ult` | myinstants "Third Bomb: Bites the Dust!", https://www.myinstants.com/en/instant/third-bomb-bites-the-dust-8974/ | none stated; belongs to its owner |
-| `voice/koishi/death`, `voice/reimu/hurt`, `voice/suika/hurt` | myinstants "pichu~n", https://www.myinstants.com/en/instant/pichun/ | none stated; belongs to its owner |
+| `voice/koishi/death`, `voice/reimu/hurt` | myinstants "pichu~n", https://www.myinstants.com/en/instant/pichun/ | none stated; belongs to its owner |
 | `voice/koishi/hurt` | myinstants ""Huh?"(Cute Anime Voice)~MagicalMysticVA", https://www.myinstants.com/en/instant/huh-cute-anime-voice-magicalmysticva-43395/ | none stated; belongs to its owner |
 | `voice/koishi/kill`, `voice/koishi/taunt`, `voice/koishi/ult` | myinstants "Hehe! (Cute anime voiceover)", https://www.myinstants.com/en/instant/hehe-cute-anime-voiceover-39016/ | none stated; belongs to its owner |
 | `voice/koishi/spawn`, `voice/koishi/taunt` | myinstants "*Giggle* Cute Anime Girl Sound Effect", https://www.myinstants.com/en/instant/giggle-cute-anime-girl-sound-effect-86785/ | none stated; belongs to its owner |
@@ -390,7 +364,6 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/trickshot/taunt` | myinstants "MLG INTERVENTION TRIPLE KILL", https://www.myinstants.com/en/instant/mlg-intervention-triple-kill/ | none stated; belongs to its owner |
 | `voice/trickshot/taunt` | myinstants "MLG PWNAGE", https://www.myinstants.com/en/instant/mlg-pwnage/ | none stated; belongs to its owner |
 | `voice/trickshot/trick` | myinstants "360 no-scope...", https://www.myinstants.com/en/instant/360-no-scope-61654/ | none stated; belongs to its owner |
-| `voice/trickshot/ult` | myinstants "tactical nuke incoming!!!", https://www.myinstants.com/en/instant/tactical-nuke-incoming/ | none stated; belongs to its owner |
 | `voice/tung_sahur/death` | myinstants "Sad Tung Tung Tung Sahur", https://www.myinstants.com/en/instant/sad-tung-tung-tung-sahur-91078/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/vine_boom`, `voice/tung_sahur/kill` | myinstants "VINE BOOM SOUND", https://www.myinstants.com/en/instant/vine-boom-sound-70972/ | none stated; belongs to its owner |
 | `voice/tung_sahur/spawn` | myinstants "TUNG TUNG TUNG SAHUR!", https://www.myinstants.com/en/instant/tung-tung-tung-sahur-47349/ | none stated; belongs to its owner |
@@ -428,12 +401,10 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/wise_old_man/trick` | myinstants "Ichigo Bankai", https://www.myinstants.com/en/instant/ichigo-bankai-11188/ | none stated; belongs to its owner |
 | `sfx/wise_old_man/party`, `voice/wise_old_man/ult` | myinstants "osrs random event", https://www.myinstants.com/en/instant/osrs-random-event-81780/ | none stated; belongs to its owner |
 | `music/ult_yandere_dev`, `voice/yandere_dev/death` | myinstants "Red was never heard from again", https://www.myinstants.com/en/instant/red-was-never-heard-from-again/ | none stated; belongs to its owner |
-| `voice/yandere_dev/kill` | myinstants "Yandere Laugh", https://www.myinstants.com/en/instant/yandere-laugh/ | none stated; belongs to its owner |
 | `voice/yandere_dev/spawn` | myinstants "senpaiiiiiii", https://www.myinstants.com/en/instant/senpaiiiiiii/ | none stated; belongs to its owner |
 | `voice/yani/death` | myinstants "sad meow song", https://www.myinstants.com/en/instant/sad-meow-song-88771/ | none stated; belongs to its owner |
-| `sfx/yani/angry_meow`, `voice/yani/hurt` | myinstants "Angry Cat Meow", https://www.myinstants.com/en/instant/angry-cat-meow/ | none stated; belongs to its owner |
 | `voice/yani/kill` | myinstants "UMAINYAA", https://www.myinstants.com/en/instant/umainyaa-72848/ | none stated; belongs to its owner |
-| `sfx/yani/meow`, `voice/yani/spawn`, `voice/yani/taunt` | myinstants "Meow 1", https://www.myinstants.com/en/instant/meow-1-25594/ | none stated; belongs to its owner |
+| `voice/yani/spawn` | myinstants "Meow 1", https://www.myinstants.com/en/instant/meow-1-25594/ | none stated; belongs to its owner |
 | `voice/yani/ult` | myinstants "500 cigarettes (SHORTENED)", https://www.myinstants.com/en/instant/500-cigarettes-shortened-14381/ | none stated; belongs to its owner |
 | `voice/zangief/death` | myinstants "Street Fighter Deadth", https://www.myinstants.com/en/instant/street-fighter-deadth/ | none stated; belongs to its owner |
 | `voice/zangief/kill` | myinstants "ZANGIEF LAUGH", "Zangief - Too Late 2", "Zangief - Too Late" | none stated; belongs to its owner |
@@ -445,3 +416,368 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/zangief/taunt` | myinstants "Zangief", https://www.myinstants.com/en/instant/zangief-ringua-2-22932/ | none stated; belongs to its owner |
 | `voice/zangief/trick` | myinstants "Zangief Hooyah" | none stated; belongs to its owner |
 | `voice/zangief/ult` | myinstants "Zangief - Witness my full might" | none stated; belongs to its owner |
+
+### Sounds of the fighters, redone on 2026-12-28
+Real recordings, cut, evened out and sometimes laid over each other. They replace what was borrowed between fighters, shared, or made from tones.
+
+| Sounds | From | Licence |
+|---|---|---|
+| `sfx/ae86/blip` | youtube VYYWEm3t4ws "Davids AE86 4age engine REV" (Initial Dave Hunt) | none stated; belongs to its owner |
+| `sfx/ae86/boot` | freesound.org (CC0) open & close trunk of car, Car Trunk, freesound.org/s/67148 and /433591 | CC0 (public domain) |
+| `sfx/ae86/bump` | freesound.org (CC0) Clank Car Crash Collision, Car_Door_Hit, Hood Impact, Impact on metal, freesound.org/s/151624 /340539 /329516 /726486 | CC0 (public domain) |
+| `sfx/ae86/chirp` | freesound.org (CC0) Chrysler LHS tire squeal 01 and 02, freesound.org/s/71736 and /71737 | CC0 (public domain) |
+| `sfx/ae86/drift` | freesound.org (CC0) Volvo 740 GLE handbrake turn 01 and 03, freesound.org/s/76804 and /76806 | CC0 (public domain) |
+| `sfx/ae86/drive` | youtube RKKM9hwsOtw "Toyota Corolla AE86 SPRINTER TRUENO GT-APEX Exhaust Note" (jnr1989), two seconds under load evened out and made into a loop | none stated; belongs to its owner |
+| `sfx/ae86/gutter` | freesound.org (CC0) Metal scrape on concrete, freesound.org/s/488901 | CC0 (public domain) |
+| `sfx/ae86/idle` | youtube VYYWEm3t4ws "Davids AE86 4age engine REV" (Initial Dave Hunt), its tick-over made into a loop | none stated; belongs to its owner |
+| `sfx/ae86/land` | freesound.org (CC0) Car_Suspension_Creak over Ignis Door Slam and cardoor-slam, freesound.org/s/86234 /563934 /522332 | CC0 (public domain) |
+| `sfx/ae86/latch` | freesound.org (CC0) open & close trunk of car, freesound.org/s/67148 | CC0 (public domain) |
+| `sfx/ae86/pull` | youtube RKKM9hwsOtw "Toyota Corolla AE86 SPRINTER TRUENO GT-APEX Exhaust Note" (jnr1989) | none stated; belongs to its owner |
+| `sfx/ae86/sideswipe` | freesound.org (CC0) car crash long 1 and Car Crash (with Glass), freesound.org/s/807437 and /592388 | CC0 (public domain) |
+| `sfx/ae86/skid` | freesound.org (CC0) Volvo 740 GLE handbrake turn 02 and Nissan Maxima handbrake turn, freesound.org/s/76805 and /71741 | CC0 (public domain) |
+| `sfx/ae86/splat` | freesound.org (CC0) Wet Splat 2, splat2, waterslap2alt, freesound.org/s/495117 /361030 /511645 | CC0 (public domain) |
+| `sfx/ae86/truck` | youtube f5ND2XYE2qE "Deltarune sound effects: Game Over music theme (car driving-bumper)" (Esperanza Platinum-Soundtrack Keeper), only the car | none stated; belongs to its owner |
+| `sfx/cruelty/bullet_hit` | YouTube 9PX1vqkfqjE, "Cruelty Squad gib sfx" (DeerHearts): sounds of Cruelty Squad (Consumer Softproducts), played faster | none stated; belongs to its owner |
+| `sfx/cruelty/crash`, `sfx/cruelty/gib` | YouTube 9PX1vqkfqjE, "Cruelty Squad gib sfx" (DeerHearts): sounds of Cruelty Squad (Consumer Softproducts) | none stated; belongs to its owner |
+| `sfx/cruelty/dash` | Cruelty Squad (Consumer Softproducts), the game's sound files, from the owner's folder: sfx/cruelty/boost, shorter and faster | none stated; belongs to its owner |
+| `sfx/cruelty/draw` | Cruelty Squad (Consumer Softproducts), the game's sound files, from the owner's folder: the start of sfx/cruelty/reload | none stated; belongs to its owner |
+| `sfx/cyborg/alarm` | freesound.org CC0, layered: Fire Alarm Panel by loganzsound (freesound.org/s/874698) | CC0 (public domain) |
+| `sfx/cyborg/beam_charge` | freesound.org CC0, layered: F16 fighter jet start up by ikbenraar (freesound.org/s/322178); High Voltage Sparks by Kinoton (freesound.org/s/499690) | CC0 (public domain) |
+| `sfx/cyborg/beam_end` | freesound.org CC0, layered: High Voltage Sparks by Kinoton (freesound.org/s/499690); F16 fighter jet start up by ikbenraar (freesound.org/s/322178); Air (or steam) pressure release by brunoboselli (freesound.org/s/457294) | CC0 (public domain) |
+| `sfx/cyborg/beam_loop` | freesound.org CC0, layered: High Voltage Sparks by Kinoton (freesound.org/s/499690); Plasma Cutter 01 by C-V (freesound.org/s/733483); Rocket Boost Engine Loop by qubodup (freesound.org/s/146770) | CC0 (public domain) |
+| `sfx/cyborg/beam_start` | freesound.org CC0, layered: High Voltage Sparks by Kinoton (freesound.org/s/499690); Rocket Launch by Jarusca (freesound.org/s/521377); Clank Car Crash by qubodup (freesound.org/s/151624); Plasma Cutter 01 by C-V (freesound.org/s/733483) | CC0 (public domain) |
+| `sfx/cyborg/blast` | freesound.org CC0, layered: Huge Explosion Part 3 by bevibeldesign (freesound.org/s/366086); Deep Explosion with Falling Debris by Robo9418 (freesound.org/s/841831); Rocket Launch by Jarusca (freesound.org/s/521377) | CC0 (public domain) |
+| `sfx/cyborg/boom` | freesound.org CC0, layered: Deep Explosion with Falling Debris by Robo9418 (freesound.org/s/841831); Huge Explosion Part 3 by bevibeldesign (freesound.org/s/366086); massive explosion by Hugofski (freesound.org/s/177556); Car Crash (with Glass) by magnuswaker (freesound.org/s/592388) | CC0 (public domain) |
+| `sfx/cyborg/burn` | freesound.org CC0, layered: High Voltage Sparks by Kinoton (freesound.org/s/499690); Plasma Cutter 01 by C-V (freesound.org/s/733483) | CC0 (public domain) |
+| `sfx/cyborg/burst` | freesound.org CC0, layered: Rocket Launch by Jarusca (freesound.org/s/521377); Afterburner by TiesWijnen (freesound.org/s/413312) | CC0 (public domain) |
+| `sfx/cyborg/clamp` | freesound.org CC0, layered: Metal Door Slam by Lunardrive (freesound.org/s/48980); Metal Canister Impact Hard by h2p34 (freesound.org/s/650573); Homemade hydraulic hoist by chainsaw_dinner_party (freesound.org/s/403075) | CC0 (public domain) |
+| `sfx/cyborg/clink` | freesound.org CC0, layered: Metal Canister Impact Hard by h2p34 (freesound.org/s/650573) | CC0 (public domain) |
+| `sfx/cyborg/fill` | freesound.org CC0, layered: Air (or steam) pressure release by brunoboselli (freesound.org/s/457294); F16 fighter jet start up by ikbenraar (freesound.org/s/322178) | CC0 (public domain) |
+| `sfx/cyborg/fire` | freesound.org CC0, layered: air_nailer_single_shot by reg7783 (freesound.org/s/131304); Clank Car Crash by qubodup (freesound.org/s/151624); Nail_Gun by tec_studio (freesound.org/s/362329); Air Needle De-scaler by AGFX (freesound.org/s/435141) | CC0 (public domain) |
+| `sfx/cyborg/fuse` | freesound.org CC0, layered: Plasma Cutter 01 by C-V (freesound.org/s/733483); High Voltage Sparks by Kinoton (freesound.org/s/499690); Air (or steam) pressure release by brunoboselli (freesound.org/s/457294) | CC0 (public domain) |
+| `sfx/cyborg/geiger_loop` | freesound.org CC0, layered: Geiger counter (dry) by Sanderboah (freesound.org/s/674113) | CC0 (public domain) |
+| `sfx/cyborg/hit` | freesound.org CC0, layered: Metal Canister Impact Hard by h2p34 (freesound.org/s/650573); door metal big heavy by kyles (freesound.org/s/406197); mech_step by pgi (freesound.org/s/211957) | CC0 (public domain) |
+| `sfx/cyborg/hydraulic` | freesound.org CC0, layered: Homemade hydraulic hoist by chainsaw_dinner_party (freesound.org/s/403075); Hydraulic press by Andriejus (freesound.org/s/866648) | CC0 (public domain) |
+| `sfx/cyborg/jet_loop` | freesound.org CC0, layered: Rocket Boost Engine Loop by qubodup (freesound.org/s/146770); Afterburner (Close, Screamer) by JSK_Productions (freesound.org/s/829068); Rocket Launch by qubodup (freesound.org/s/182794) | CC0 (public domain) |
+| `sfx/cyborg/jet_start` | freesound.org CC0, layered: Afterburner by TiesWijnen (freesound.org/s/413312); Rocket Launch by qubodup (freesound.org/s/182794) | CC0 (public domain) |
+| `sfx/cyborg/jet_stop` | freesound.org CC0, layered: Rocket Launch by Jarusca (freesound.org/s/521377); Air Needle De-scaler by AGFX (freesound.org/s/435141) | CC0 (public domain) |
+| `sfx/cyborg/jump` | freesound.org CC0, layered: Air Needle De-scaler by AGFX (freesound.org/s/435141); Robotic Servo Short Arm Movement by harrisonlace (freesound.org/s/875419) | CC0 (public domain) |
+| `sfx/cyborg/land` | freesound.org CC0, layered: mech_step by pgi (freesound.org/s/211957); Metal Door Slam by Lunardrive (freesound.org/s/48980); Air Needle De-scaler by AGFX (freesound.org/s/435141) | CC0 (public domain) |
+| `sfx/cyborg/online` | freesound.org CC0, layered: Nuclear reactor by Bachsambora (freesound.org/s/749979); F16 fighter jet start up by ikbenraar (freesound.org/s/322178); mech_step by pgi (freesound.org/s/211957); High Voltage Sparks by Kinoton (freesound.org/s/499690) | CC0 (public domain) |
+| `sfx/cyborg/overheat` | freesound.org CC0, layered: Air (or steam) pressure release by brunoboselli (freesound.org/s/457294); F16 fighter jet start up by ikbenraar (freesound.org/s/322178); Metal Door Slam by Lunardrive (freesound.org/s/48980) | CC0 (public domain) |
+| `sfx/cyborg/overload` | freesound.org CC0, layered: Geiger Counter Hotspot by cookies+policy (freesound.org/s/555934); F16 fighter jet start up by ikbenraar (freesound.org/s/322178); High Voltage Sparks by Kinoton (freesound.org/s/499690) | CC0 (public domain) |
+| `sfx/cyborg/plug` | freesound.org CC0, layered: 2lb sledge on anvil by itinerantmonk108 (freesound.org/s/554012); air_nailer_single_shot by reg7783 (freesound.org/s/131304); Clank Car Crash by qubodup (freesound.org/s/151624) | CC0 (public domain) |
+| `sfx/cyborg/press` | freesound.org CC0, layered: Foley_Impact_Metal by Nox_Sound (freesound.org/s/569555); Metal Canister Impact Hard by h2p34 (freesound.org/s/650573) | CC0 (public domain) |
+| `sfx/cyborg/pull` | freesound.org CC0, layered: air_nailer_single_shot by reg7783 (freesound.org/s/131304); Air Canister Short Blasts by Paul368 (freesound.org/s/245974) | CC0 (public domain) |
+| `sfx/cyborg/servo` | freesound.org CC0, layered: Robotic Servo Short Arm Movement by harrisonlace (freesound.org/s/875419) | CC0 (public domain) |
+| `sfx/cyborg/slam` | freesound.org CC0, layered: Metallic Slam (Anvil) by OOF9 (freesound.org/s/841804); mech_step by pgi (freesound.org/s/211957); Huge Explosion Part 3 by bevibeldesign (freesound.org/s/366086) | CC0 (public domain) |
+| `sfx/cyborg/step` | freesound.org CC0, layered: big metallic robot footsteps by gladkiy (freesound.org/s/342235); Foley_Impact_Metal by Nox_Sound (freesound.org/s/569555) | CC0 (public domain) |
+| `sfx/cyborg/take` | freesound.org CC0, layered: Micro-Welder by SoundsofTheMachine (freesound.org/s/790821); Metal Canister Impact Hard by h2p34 (freesound.org/s/650573) | CC0 (public domain) |
+| `sfx/cyborg/ult_boom` | freesound.org CC0, layered: Nuclear Explosion by unfa (freesound.org/s/547802); massive explosion by Hugofski (freesound.org/s/177556); Huge Explosion Part 3 by bevibeldesign (freesound.org/s/366086); Sonic Boom by qubodup (freesound.org/s/182050) | CC0 (public domain) |
+| `sfx/cyborg/ult_grab` | freesound.org CC0, layered: Car Crash (with Glass) by magnuswaker (freesound.org/s/592388); Metal Canister Impact Hard by h2p34 (freesound.org/s/650573); door metal big heavy by kyles (freesound.org/s/406197) | CC0 (public domain) |
+| `sfx/cyborg/ult_launch` | freesound.org CC0, layered: Rocket Launch by qubodup (freesound.org/s/182794); Sonic Boom by qubodup (freesound.org/s/182050); Huge Explosion Part 3 by bevibeldesign (freesound.org/s/366086); Eurofighter afterburner by surrey_film (freesound.org/s/162242) | CC0 (public domain) |
+| `sfx/cyborg/ult_slam` | freesound.org CC0, layered: Car Crash by squareal (freesound.org/s/237375); Metallic Slam (Anvil) by OOF9 (freesound.org/s/841804); Deep Explosion with Falling Debris by Robo9418 (freesound.org/s/841831); Car Crash (with Glass) by magnuswaker (freesound.org/s/592388) | CC0 (public domain) |
+| `sfx/cyborg/ult_spool` | freesound.org CC0, layered: F16 fighter jet start up by ikbenraar (freesound.org/s/322178); Afterburner (Close, Screamer) by JSK_Productions (freesound.org/s/829068); thrusters_loop by DJT4NN3R (freesound.org/s/347576) | CC0 (public domain) |
+| `sfx/dedede/bop` | freesound.org CC0: "thump_thud_slam_fist_heavy" by bouncyballblue (s/529396), "big log on dirt throwing" by KrystianPawlowski (s/584891), "Electric Sparks" by kev_durr (s/396470), "MIG Welding" by unfa (s/264827) | CC0 (public domain) |
+| `sfx/dedede/dash` | freesound.org CC0: "Short Wind/Air Woosh" by NIKOKnecht (s/569109), "Whoosh - Big stick" by Sadiquecat (s/855704), "Woosh (stick swung in the air)" by Dalesome (s/352719) | CC0 (public domain) |
+| `sfx/dedede/gulp` | freesound.org CC0: "A series of Plopp sounds" (s/610756), "thump_thud_slam_fist_heavy" by bouncyballblue (s/529396) | CC0 (public domain) |
+| `sfx/dedede/heave` | freesound.org CC0: "Very Big Whoosh" by Paul368 (s/237980), "Whoosh - Big stick" by Sadiquecat (s/855704), "Woosh (stick swung in the air)" by Dalesome (s/352719) | CC0 (public domain) |
+| `sfx/dedede/inhale` | freesound.org CC0: "Short Wind/Air Woosh" by NIKOKnecht (s/569109), "Creepy Wind Suction" by KatDhamphir (s/186674) | CC0 (public domain) |
+| `sfx/dedede/jet` | freesound.org CC0: "Flamethrower" by LilMati (s/459884), "Basic Fire whoosh" (s/260554) | CC0 (public domain) |
+| `sfx/dedede/jet_swing` | freesound.org CC0: "Basic Fire whoosh" (s/260554), "Flamethrower" by LilMati (s/459884), "Whoosh - Big stick" by Sadiquecat (s/855704) | CC0 (public domain) |
+| `sfx/dedede/land` | freesound.org CC0: "Body - Fall, heavy dangerous" by Vrymaa (s/734629), "thump_thud_slam_fist_heavy" by bouncyballblue (s/529396) | CC0 (public domain) |
+| `sfx/dedede/launch` | freesound.org CC0: "Very Big Whoosh" (s/237980), "thump_thud_slam_fist_heavy" by bouncyballblue (s/529396) | CC0 (public domain) |
+| `sfx/dedede/pound` | freesound.org CC0: "FXSaSc Wood Tree Trunk Impact Ground" by Profispiesser (s/550918), "Wooden-Barrel_One-Hit_5" by cwmcnutt (s/520146), "Wood log impact reverbed" by Sadiquecat (s/659431) | CC0 (public domain) |
+| `sfx/dedede/slam` | freesound.org CC0: "Heavy Slam Impact" (s/879268), "BODY FALL - V HVY - DIRT" by leonelmail (s/504626), "Body - Fall, heavy dangerous" by Vrymaa (s/734629) | CC0 (public domain) |
+| `sfx/dedede/spit` | freesound.org CC0: "Popping the cork off a champagne bottle" by Kate_is_yellow (s/708201), "Wine cork" by HenKonen (s/757257), "Swinging staff whoosh" by Nightflame (s/422513) | CC0 (public domain) |
+| `sfx/dedede/storm` | freesound.org CC0: "Zapping - High Voltage Electricity Buzz" by el_boss (s/740198), "Electric Sparks" by kev_durr (s/396470), "MIG Welding" by unfa (s/264827) | CC0 (public domain) |
+| `sfx/dedede/swing` | freesound.org CC0: "Whoosh - Big stick" by Sadiquecat (s/855704), "Woosh (stick swung in the air)" by Dalesome (s/352719), "Swinging staff whoosh" by Nightflame (s/422513), "Very Big Whoosh" (s/237980) | CC0 (public domain) |
+| `sfx/dedede/whack` | freesound.org CC0: "Wooden-Barrel_One-Hit_5" by cwmcnutt (s/520146), "Wooden mallet" by leo153 (s/535629), "BODY FALL - V HVY - DIRT" by leonelmail (s/504626), "thump_thud_slam_fist_heavy" by bouncyballblue (s/529396) | CC0 (public domain) |
+| `sfx/epic_gamer/bag` | freesound.org CC0, layered: "chip bag hit" 792114, "Chip bag noise" 811920 | CC0 (public domain) |
+| `sfx/epic_gamer/boing` | freesound.org CC0, layered: "large ball bounce" 264127, "Tummy slaps" 717270, "Jelly Wobbling on Plate 2" 181918, "Balloon sloshes" 649324 | CC0 (public domain) |
+| `sfx/epic_gamer/brace` | freesound.org CC0, layered: "Fabric flaps" 580967, "Balloon sloshes" 649324, "Jelly Wobbling on Plate 2" 181918 | CC0 (public domain) |
+| `sfx/epic_gamer/burp` | freesound.org CC0: "The Best Burp Sample On The Internet" 570266 | CC0 (public domain) |
+| `sfx/epic_gamer/burst` | freesound.org CC0, layered: "Mortar" 529239, "goreSplat" 414296, "Gore Impact - LOT OF HEART" 641046 | CC0 (public domain) |
+| `sfx/epic_gamer/crunch` | freesound.org CC0: "Eating Chips MUS 152" 570215, "Eating chips - crunch" 758230, "Eating Chips" 464975, "Picking Ruffles Chips from bag and eating them" 846104 | CC0 (public domain) |
+| `sfx/epic_gamer/flatline` | myinstants "flatline", https://www.myinstants.com/media/sounds/flatline.mp3 | none stated; belongs to its owner |
+| `sfx/epic_gamer/fling` | freesound.org CC0, layered: "Shirt Whoosh 1" 391448, "Fabric flaps" 580967 | CC0 (public domain) |
+| `sfx/epic_gamer/flop` | freesound.org CC0, layered: "Falling body hits the floor" 673424, "Body fall" 417994, "body falling on rug" 514299, "Wet Towel on Body Slap/Hit" 74476, "Tummy slaps" 717270, "Balloon sloshes" 649324 | CC0 (public domain) |
+| `sfx/epic_gamer/gulp` | freesound.org CC0: "Gulp - Hard Swallow" 531755, "heavy_swallow" 368711 | CC0 (public domain) |
+| `sfx/epic_gamer/heart` | freesound.org CC0: "Clean Deep Heartbeat" 595050 | CC0 (public domain) |
+| `sfx/epic_gamer/parried` | ULTRAKILL (New Blood), myinstants "Parry ultrakill", https://www.myinstants.com/media/sounds/parry-ultrakill.mp3 | none stated; belongs to its owner |
+| `sfx/epic_gamer/quake` | freesound.org CC0, layered: "Concrete SMASH 2" 522099, "Foley_Impact_Stones_Strong_Debris" 554148 | CC0 (public domain) |
+| `sfx/epic_gamer/slap` | freesound.org CC0, layered: "Tummy slaps" 717270, "200088_RossJuterbock_Exercise Ball Bounce" 543466, "Meat Slap 1" 540077 | CC0 (public domain) |
+| `sfx/epic_gamer/smack` | freesound.org CC0, layered: "Wet Towel on Body Slap/Hit" 74476, "Meaty Damage Impact" 779805, "Tummy slaps" 717270 | CC0 (public domain) |
+| `sfx/epic_gamer/swing` | freesound.org CC0: "Shirt Whoosh 1" 391448, "Fabric flaps" 580967 | CC0 (public domain) |
+| `sfx/epic_gamer/tumble` | freesound.org CC0, layered: "Body fall_02" 346694, "Body fall" 417994, "Exercise Ball Bounce" 543466, "Meat Slap 1" 540077 | CC0 (public domain) |
+| `sfx/epic_gamer/wheeze` | freesound.org CC0: "Heavy Breathing Man/Boy" 321669 | CC0 (public domain) |
+| `sfx/epic_gamer/zap` | freesound.org CC0: "Civilian Stun Gun 1/2 second zap" 265247 | CC0 (public domain) |
+| `sfx/flandre/bats` | layered from YouTube "Bat Wing Flap Sound Effects" (Steve Myers), https://www.youtube.com/watch?v=g9_uoOBCaxk, and "Bats Flying (Sound Effect)" (SoundFx Channel), https://www.youtube.com/watch?v=WnctbirWj3w | none stated; belongs to its owner |
+| `sfx/flandre/blaze` | YouTube "Fireball Explosion Sound Effect" (ZapSplat Sound Effects), https://www.youtube.com/watch?v=EkAixTSqq08 | none stated; belongs to its owner |
+| `sfx/flandre/claw` | YouTube "Attacking Using Claws Slicing Flesh Sound Effect" (UH Sound), https://www.youtube.com/watch?v=nkVUd9osDrc | none stated; belongs to its owner |
+| `sfx/flandre/danmaku`, `sfx/flandre/eye`, `sfx/flandre/starbow` | Touhou (Team Shanghai Alice), the game sounds as ripped in YouTube "Touhou SFX + DOWNLOAD" (VictimOfTouhou), https://www.youtube.com/watch?v=1G7RFOuzTNI | none stated; belongs to its owner |
+| `sfx/flandre/dash` | YouTube "Bat Wing Flap Sound Effects" (Steve Myers), https://www.youtube.com/watch?v=g9_uoOBCaxk | none stated; belongs to its owner |
+| `sfx/flandre/destroyed` | layered from YouTube "Explosion Glass Sound Effect" (Wave Tube), https://www.youtube.com/watch?v=1mrGL85Biqg, and Touhou (Team Shanghai Alice), the game sounds as ripped in YouTube "Touhou SFX + DOWNLOAD" (VictimOfTouhou), https://www.youtube.com/watch?v=1G7RFOuzTNI | none stated; belongs to its owner |
+| `sfx/flandre/fire_swing` | YouTube "FIRE SWING" (Game Sound Cloud), https://www.youtube.com/watch?v=JhVMHa__qFU | none stated; belongs to its owner |
+| `sfx/flandre/four_of_a_kind` | layered from YouTube "Free crystal sound break" (Itsthestarseekerz), https://www.youtube.com/watch?v=XsFWcO7jpLE, and Touhou (Team Shanghai Alice), the game sounds as ripped in YouTube "Touhou SFX + DOWNLOAD" (VictimOfTouhou), https://www.youtube.com/watch?v=1G7RFOuzTNI | none stated; belongs to its owner |
+| `sfx/flandre/ignite` | YouTube "Fire Sword After effects" (MF Jones), https://www.youtube.com/watch?v=ulwQRrzgnUQ | none stated; belongs to its owner |
+| `sfx/flandre/scorch` | YouTube "Fireball Impacts / Free Sound Effect" (Jochi SFX), https://www.youtube.com/watch?v=u-UoCYyL2tE | none stated; belongs to its owner |
+| `sfx/flandre/shard` | YouTube "Shards of glass dropped slowly onto cement, tinkling" (Soundsnap), https://www.youtube.com/watch?v=aWgCALjRuRA | none stated; belongs to its owner |
+| `sfx/flandre/squeeze` | YouTube "Bone Cracking Sound Effect" (Sound Effects), https://www.youtube.com/watch?v=cCT16CRTt2E | none stated; belongs to its owner |
+| `sfx/flandre/swipe` | YouTube "Claw Sound Effect (Free)" (UPSOUND), https://www.youtube.com/watch?v=AnNmFUoWsig | none stated; belongs to its owner |
+| `sfx/flandre/tear` | layered from YouTube "Ripping Flesh or Tearing Off Meat Sound Effect" (Sound Effects), https://www.youtube.com/watch?v=Rr9R4mkrVu4, and "Attacking Using Claws Slicing Flesh Sound Effect" (UH Sound), https://www.youtube.com/watch?v=nkVUd9osDrc | none stated; belongs to its owner |
+| `sfx/flowery/ankle` | Deltarune: snd_hurt1 (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/ask` | Deltarune: snd_spellcast (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/bloom` | Deltarune: snd_badexplosion (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/burst_hit` | Deltarune: snd_damage (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/bye` | Deltarune: snd_defeatrun (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/coil` | Deltarune: snd_wing (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/creep` | Deltarune: snd_rumble (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/glove_hit` | Deltarune: snd_punchheavythunder | none stated; belongs to its owner |
+| `sfx/flowery/gust` | Deltarune: snd_leaf_dodge (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/hop` | Deltarune: snd_jump (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/kick_hit` | Deltarune: snd_rudebuster_hit | none stated; belongs to its owner |
+| `sfx/flowery/root_hit` | Deltarune: snd_grab (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/stamp` | Deltarune: snd_screenshake (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/sweep` | Deltarune: snd_criticalswing (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/flowery/wind` | Deltarune: snd_bell_bounce_short (from the open source Deltarune engine Kristal, https://github.com/KristalTeam/Kristal/tree/main/assets/sounds) | none stated; belongs to its owner |
+| `sfx/frank/boing` | Freesound CC0 "Jaw Harp", https://freesound.org/s/431985/ | CC0 (public domain) |
+| `sfx/frank/boing_big` | Freesound CC0 "Boing-spring", https://freesound.org/s/361374/ | CC0 (public domain) |
+| `sfx/frank/bullet_hit` | Freesound CC0 "VisceralBulletImpacts", https://freesound.org/s/423301/ | CC0 (public domain) |
+| `sfx/frank/burn` | Freesound CC0 "Combust", https://freesound.org/s/412558/ | CC0 (public domain) |
+| `sfx/frank/chin_blow` | Freesound CC0 "Hits & Fight - Dodge" and "Slap in face Sounds", slowed, https://freesound.org/s/753428/ https://freesound.org/s/654051/ | CC0 (public domain) |
+| `sfx/frank/chin_boom` | Freesound CC0 "Thunder big crack explosive close" and "Big Boom", https://freesound.org/s/574412/ https://freesound.org/s/189779/ | CC0 (public domain) |
+| `sfx/frank/chin_call` | Freesound CC0 "gong_brown_80cm_felt_mallet", https://freesound.org/s/853153/ | CC0 (public domain) |
+| `sfx/frank/chin_charge` | Freesound CC0 "Reverse Crash Cymbal Projection" and "Thunder big crack explosive close", backwards, https://freesound.org/s/383903/ https://freesound.org/s/574412/ | CC0 (public domain) |
+| `sfx/frank/chin_come` | Freesound CC0 "Woosh, Dark, Impact, Deep, Ghost" and "Male Aggressive Growls", slowed, https://freesound.org/s/522691/ https://freesound.org/s/257358/ | CC0 (public domain) |
+| `sfx/frank/chin_go` | Freesound CC0 "throw swish x12" slowed and "Woosh, Dark, Impact, Deep, Ghost", https://freesound.org/s/463763/ https://freesound.org/s/522691/ | CC0 (public domain) |
+| `sfx/frank/chin_grab` | Freesound CC0 "Power Kick", "Jacket Whoosh" and "Male Aggressive Growls", https://freesound.org/s/586841/ https://freesound.org/s/495390/ https://freesound.org/s/257358/ | CC0 (public domain) |
+| `sfx/frank/chin_last` | Freesound CC0 "Power Kick", "indiana-jones-style-punch" and "Thunder big crack", https://freesound.org/s/586841/ https://freesound.org/s/111739/ https://freesound.org/s/574412/ | CC0 (public domain) |
+| `sfx/frank/chin_leave` | Freesound CC0 "Woosh, Dark, Impact, Deep, Ghost" and "gong_brown_80cm", backwards, https://freesound.org/s/522691/ https://freesound.org/s/853153/ | CC0 (public domain) |
+| `sfx/frank/dash` | Freesound CC0 "Foley_Clothes_Jacket_Whoosh_Sequence", https://freesound.org/s/495390/ | CC0 (public domain) |
+| `sfx/frank/empty` | Freesound CC0 "9mmFiringEmptyChamber", https://freesound.org/s/508247/ | CC0 (public domain) |
+| `sfx/frank/fling` | Freesound CC0 "throw swish x12", slowed, https://freesound.org/s/463763/ | CC0 (public domain) |
+| `sfx/frank/flop` | Freesound CC0 "Body fall" and "Body fall_02", https://freesound.org/s/417994/ https://freesound.org/s/346694/ | CC0 (public domain) |
+| `sfx/frank/headbutt` | Freesound CC0 "Bonk" with "Power Kick, Body Impact", https://freesound.org/s/466202/ https://freesound.org/s/586841/ | CC0 (public domain) |
+| `sfx/frank/hip_fire` | Freesound CC0 "Lasers Firing (slinky)" and "Laser Gun (metal slinky in a shower)", https://freesound.org/s/411928/ https://freesound.org/s/570753/ | CC0 (public domain) |
+| `sfx/frank/kick` | Freesound CC0 "Power Kick, Body Impact, 7x" with "Smacks And Thwacks", https://freesound.org/s/586841/ https://freesound.org/s/396345/ | CC0 (public domain) |
+| `sfx/frank/knee` | Freesound CC0 "Smacks And Thwacks", https://freesound.org/s/396345/ | CC0 (public domain) |
+| `sfx/frank/laser_hit` | Freesound CC0 "Taser/High Voltage discharge in glass tube", https://freesound.org/s/403253/ | CC0 (public domain) |
+| `sfx/frank/last_kick` | Freesound CC0 "Power Kick, Body Impact, 7x", "Slap in face Sounds" and "Bonk", https://freesound.org/s/586841/ https://freesound.org/s/654051/ https://freesound.org/s/458572/ | CC0 (public domain) |
+| `sfx/frank/pistol` | Freesound CC0 "9mm pistol shot" over "9mm Pistol Gunshots", https://freesound.org/s/427592/ https://freesound.org/s/731942/ | CC0 (public domain) |
+| `sfx/frank/scratch` | Freesound CC0 "Scratch 4x", https://freesound.org/s/610676/ | CC0 (public domain) |
+| `sfx/frank/shells` | Freesound CC0 "Brass bullet shell casing drop onto concrete", https://freesound.org/s/210102/ | CC0 (public domain) |
+| `sfx/frank/skid` | Freesound CC0 "sneaker squeak rubber", https://freesound.org/s/88502/ | CC0 (public domain) |
+| `sfx/frank/squeak` | Freesound CC0 "sneaker_skid", https://freesound.org/s/68247/ | CC0 (public domain) |
+| `sfx/frank/swish` | Freesound CC0 "throw swish x12", https://freesound.org/s/463763/ | CC0 (public domain) |
+| `sfx/frank/turn_frank` | Freesound CC0 "VCR rewinding a damaged cassette" with a jacket, https://freesound.org/s/751519/ https://freesound.org/s/495390/ | CC0 (public domain) |
+| `sfx/frank/turn_pink` | Freesound CC0 "My Cartoon Cork Pop Sounds Recording" and "FX swanee whistle up", https://freesound.org/s/712046/ https://freesound.org/s/497092/ | CC0 (public domain) |
+| `sfx/frank/turn_salamander` | Freesound CC0 "Slime slapping", "squelching" and "frog croak", https://freesound.org/s/794272/ https://freesound.org/s/547446/ https://freesound.org/s/377109/ | CC0 (public domain) |
+| `sfx/freddy_fazbear/clamp` | freesound.org, all CC0, layered: ldezem "Leg vise - Clang" /s/386196, CaptainYulef "metal-thud" /s/638613, CapsLok "Tools Ratchet" /s/181634 | CC0 (public domain) |
+| `sfx/freddy_fazbear/crunch` | freesound.org, all CC0, layered: fractionalist "Steel Spring Bear Trap" /s/644245, clif_creates "Hard Candy / Bone Crunch" /s/392883, Qvantor "Heavy Slam Impact" /s/879268 | CC0 (public domain) |
+| `sfx/freddy_fazbear/dash` | freesound.org, all CC0, layered: moogy73 "Woosh_Low_Short_01" /s/425704, peridactyloptrix "Servo noises" /s/188821 | CC0 (public domain) |
+| `sfx/freddy_fazbear/duct_in` | freesound.org, CC0: j1987 "Duct impacts" /s/178835 | CC0 (public domain) |
+| `sfx/freddy_fazbear/duct_out` | freesound.org, CC0: j1987 "ductlocked" /s/178837 | CC0 (public domain) |
+| `sfx/freddy_fazbear/gnaw` | freesound.org, all CC0, layered: clif_creates "Hard Candy / Bone Crunch" /s/392883, Breviceps "Horror / Zombie - Biting on bones" /s/445987, ldezem "Leg vise - Clang" /s/386196 | CC0 (public domain) |
+| `sfx/freddy_fazbear/jaws` | freesound.org, all CC0, layered: fractionalist "Steel Spring Bear Trap" /s/644245, CaptainYulef "metal-thud" /s/638613 | CC0 (public domain) |
+| `sfx/freddy_fazbear/land` | freesound.org, all CC0, layered: Artem_Zaitsev "Heavy Robot Footsteps" /s/837389, IENBA "Robot Footsteps" /s/611355 | CC0 (public domain) |
+| `sfx/freddy_fazbear/mic` | freesound.org, all CC0, layered: pfranzen "Dropping the mic" /s/506504, CaptainYulef "metal-thud" /s/638613, Rickplayer "Metal Impact" /s/530486, Johnnyfarmer "Metal Boom" /s/209772 | CC0 (public domain) |
+| `sfx/freddy_fazbear/paw` | freesound.org, all CC0, layered: Qvantor "Heavy Slam Impact" /s/879268, CaptainYulef "metal-thud" /s/638613, Rickplayer "Metal Impact" /s/530486, ani_music "ANI Big Pipe Hit" /s/244983 | CC0 (public domain) |
+| `sfx/freddy_fazbear/servo` | freesound.org, all CC0, layered: CapsLok "Tools Ratchet" /s/181634, peridactyloptrix "Servo noises" /s/188821 | CC0 (public domain) |
+| `sfx/freddy_fazbear/splat` | freesound.org, all CC0, layered: nebulasnails "Wet Splat 1" /s/495118 and "2" /s/495117, qubodup "Punching Dough" /s/172489 | CC0 (public domain) |
+| `sfx/freddy_fazbear/step` | freesound.org, CC0: IENBA "Robot Footsteps" /s/611355 | CC0 (public domain) |
+| `sfx/freddy_fazbear/swing` | freesound.org, CC0: Nightflame "Swinging staff whoosh (strong) 04" /s/422513, moogy73 "Woosh_Low_Short_01" /s/425704, bolkmar "FX - Swoosh - Low Pitch" /s/475135 | CC0 (public domain) |
+| `sfx/freddy_fazbear/toss` | freesound.org, all CC0, layered: Nightflame "Swinging staff whoosh (strong) 04" /s/422513, qubodup "Punching Dough" /s/172489 | CC0 (public domain) |
+| `sfx/grand_dad/big_head` | YouTube "Hanna Barbera's Head Bonk Sound Effect" (Joseph Hemingway), https://www.youtube.com/watch?v=AeIzhpQlrHY | none stated; belongs to its owner |
+| `sfx/grand_dad/bonk` | myinstants "Caveman bonk.mp3", https://www.myinstants.com/en/instant/caveman-bonk-mp3-7274/; YouTube "Cartoon 14 Head Bonks SFX" (Myles Moss), https://www.youtube.com/watch?v=IawrmR7bTXc | none stated; belongs to its owner |
+| `sfx/grand_dad/car` | YouTube "Fred Flintstone's Car Running SFX" (Myles Moss), https://www.youtube.com/watch?v=sSSrKyCKog0 | none stated; belongs to its owner |
+| `sfx/grand_dad/drop` | YouTube "5 Pin Bowling Ball Dropped Hard and Slowly Roll, From Line" (Sound Ideas), https://www.youtube.com/watch?v=9kj8R0gB-IA; myinstants "Bowling Sound", https://www.myinstants.com/en/search/?name=bowling; YouTube "Bowling sound effect ball rolling and pins dropping" (Sound laboratory), https://www.youtube.com/watch?v=n2IG4BdcEvU | none stated; belongs to its owner |
+| `sfx/grand_dad/feet` | myinstants "Bongo Feet", https://www.myinstants.com/en/instant/bongo-feet/ | none stated; belongs to its owner |
+| `sfx/grand_dad/fling` | YouTube "HB Swooshes SFX" (Myles Moss), https://www.youtube.com/watch?v=-jaFh5USxi0 | none stated; belongs to its owner |
+| `sfx/grand_dad/glitch` | YouTube "[Sound Effect] Inserting a Nintendo 64 Cartridge" (ItsTru), https://www.youtube.com/watch?v=ArmuOgt2qH4, with myinstants "Glitch Gameboy #XC", https://www.myinstants.com/en/search/?name=glitch+gameboy | none stated; belongs to its owner |
+| `sfx/grand_dad/knock` | YouTube "Cartoon 14 Head Bonks SFX" (Myles Moss), https://www.youtube.com/watch?v=IawrmR7bTXc | none stated; belongs to its owner |
+| `sfx/grand_dad/note_do`, `sfx/grand_dad/note_fa`, `sfx/grand_dad/note_la`, `sfx/grand_dad/note_mi`, `sfx/grand_dad/note_re`, `sfx/grand_dad/note_so`, `sfx/grand_dad/note_ti` | VSCO 2 Community Edition, xylophone (Sam Gossner, CC0), https://github.com/sgossner/VSCO-2-CE | CC0 (public domain) |
+| `sfx/grand_dad/pin` | YouTube "Bowling pins sound effect" (Mr Roastbeef), https://www.youtube.com/watch?v=14WcHFPaJio; myinstants "bowlingimpact2", https://www.myinstants.com/en/search/?name=bowlingimpact2; YouTube "Sound Effects - Bowling Hitting Pins" (Effecism), https://www.youtube.com/watch?v=gRLybt1s-xM; YouTube "Bowling Ball Travels Down Lane, From Pin Perspective 2" (Sound Ideas), https://www.youtube.com/watch?v=-kwv2TU8mFI | none stated; belongs to its owner |
+| `sfx/grand_dad/roll` | YouTube "H B Fred Flintstone's Bowling SFX" (Myles Moss), https://www.youtube.com/watch?v=j_Xtmjvn6gY, the ball on the lane | none stated; belongs to its owner |
+| `sfx/grand_dad/run_over` | YouTube "Cartoon 14 Head Bonks SFX" (Myles Moss), https://www.youtube.com/watch?v=IawrmR7bTXc, the eleventh | none stated; belongs to its owner |
+| `sfx/grand_dad/seventh` | YouTube "Cartoon 14 Head Bonks SFX" (Myles Moss), https://www.youtube.com/watch?v=IawrmR7bTXc, the last | none stated; belongs to its owner |
+| `sfx/grand_dad/swing` | YouTube "Heavy Swinging Whoosh from a Golf Driver with No Impact 1" (Sound Ideas), https://www.youtube.com/watch?v=H_jPWJMsOIs | none stated; belongs to its owner |
+| `sfx/grand_dad/take` | YouTube "H B's Head Takes SFX" (Myles Moss), https://www.youtube.com/watch?v=mVUdmDz-LeI | none stated; belongs to its owner |
+| `sfx/grand_dad/tiptoe` | YouTube "H B Fred Flintstone's Bowling SFX" (Myles Moss), https://www.youtube.com/watch?v=j_Xtmjvn6gY, his toes | none stated; belongs to its owner |
+| `sfx/grand_dad/wind` | YouTube "H B Fred Flintstone's Bowling SFX" (Myles Moss), https://www.youtube.com/watch?v=j_Xtmjvn6gY, before the throw | none stated; belongs to its owner |
+| `sfx/grand_dad/zip` | YouTube "Hanna Barbera's Heavy Swish with Whistle Zip Out SFX" (Myles Moss), https://www.youtube.com/watch?v=DP539BAWl1w | none stated; belongs to its owner |
+| `sfx/harambe/cage` | "Industrial Cage Door Slam Close", Dr. Sound Effects, YouTube https://www.youtube.com/watch?v=UUkLoM_WwlE; body fall, nathanolson, watch?v=IMIC_Ttf3NU | none stated; belongs to its owner |
+| `sfx/harambe/cage_break` | "Hitting A Wire Cage SOUND Effect", SOUND Effects Public Domain, YouTube https://www.youtube.com/watch?v=V382fHDfpy4 | none stated; belongs to its owner |
+| `sfx/harambe/chest_beat` | myinstants "Inhale, Beat Chest, and Exhale", https://www.myinstants.com/en/instant/inhale-beat-chest-and-exhale-4346/ (only the beating) | none stated; belongs to its owner |
+| `sfx/harambe/grab` | "Body Fall Sound Effects", Celestial SFX, YouTube https://www.youtube.com/watch?v=mVpMtG_n_V0 | none stated; belongs to its owner |
+| `sfx/harambe/grunt`, `voice/harambe/hurt` | "Sound of gorilla grunting" (a real one, at a zoo), Stereograms For Everyone!, YouTube https://www.youtube.com/watch?v=dZtfEBImUrk | none stated; belongs to its owner |
+| `sfx/harambe/land` | "Body Falls Various Sound FX", nathanolson, YouTube https://www.youtube.com/watch?v=IMIC_Ttf3NU | none stated; belongs to its owner |
+| `sfx/harambe/lasso` | "Rope, Twirl - Large, Thick Rope", Sound Effects Library, YouTube https://www.youtube.com/watch?v=DgWs02fNgq8 | none stated; belongs to its owner |
+| `sfx/harambe/slam` | "Body Falls Various Sound FX", nathanolson, YouTube https://www.youtube.com/watch?v=IMIC_Ttf3NU, slowed down | none stated; belongs to its owner |
+| `sfx/harambe/splash` | "Big Water Splash Sound Effect", Health for a Lifetime, YouTube https://www.youtube.com/watch?v=xHN3zSp6Ggg | none stated; belongs to its owner |
+| `sfx/harambe/swing` | "Baseball Bat Swing Whoosh", Sound Ideas, YouTube https://www.youtube.com/watch?v=TQf4FBqK5bo | none stated; belongs to its owner |
+| `sfx/harambe/thud` | "Body Thud Sound Effect (No Copyright)", A & A Studios, YouTube https://www.youtube.com/watch?v=11bxTXllabk; "Body Fall Sound Effects", Celestial SFX, watch?v=mVpMtG_n_V0 | none stated; belongs to its owner |
+| `sfx/harambe/thwap` | a towel hit on a body ("wet towel whip / hit on a body sound effect (royalty free)", NE sounds, YouTube https://www.youtube.com/watch?v=vvWqhrOJgpM) over body falls (nathanolson "Body Falls Various Sound FX", watch?v=IMIC_Ttf3NU; Celestial SFX "Body Fall Sound Effects", watch?v=mVpMtG_n_V0) and a rubber snap (SoundBiter "Rubber Stretch & Snap", watch?v=H0p42_WhNuo) | none stated; belongs to its owner |
+| `sfx/harambe/vine` | "Tree Branch Swish Sound Effects", Motion Array, YouTube https://www.youtube.com/watch?v=ia778emew8Y; "Rope Squeak Sound", justsoundfx, watch?v=X2FBzFY5R-U; bat swing, Sound Ideas, watch?v=TQf4FBqK5bo | none stated; belongs to its owner |
+| `sfx/jotaro/barrage` | YouTube sUmnKwt9uyA, "Jotaro vs High DIO Sound Effects Only#2" by Passione Sound | none stated; belongs to its owner |
+| `sfx/jotaro/clock`, `sfx/jotaro/time_skip` | YouTube YG7zJLc_e3I, "Jotaro's time stop (SFX only)" by I dunno | none stated; belongs to its owner |
+| `sfx/jotaro/dash`, `sfx/jotaro/jump` | YouTube -tqb49MQPUI, "STAND JUMP SFX" by ClearlyEmber | none stated; belongs to its owner |
+| `sfx/jotaro/finger` | YouTube amJseHNGR8A, "Jotaro/Star Platinum Voices/Sound Effects Jojo PS1 Game" by Flavio Augusto | none stated; belongs to its owner |
+| `sfx/jotaro/haul` | myinstants "HFTF Stand Desummon", https://www.myinstants.com/media/sounds/hftf-stand-desummon.mp3 | none stated; belongs to its owner |
+| `sfx/jotaro/impact` | YouTube sUmnKwt9uyA, "Jotaro vs High DIO Sound Effects Only#2" by Passione Sound; YouTube SAMEEl_xVjY, "Star Platinum beats up Hierophant Green SFX Only" by Passione Sound | none stated; belongs to its owner |
+| `sfx/jotaro/ora_big` | YouTube F0E5SQvhXFY, "Star Platinum Sound Effects (JJBA)" by 06fishbate; myinstants "Star Platinum Single ORA"; YouTube bz5Z1yxs8cY, "ORA ORA ORA - Sound effect" | none stated; belongs to its owner |
+| `sfx/jotaro/rush_blow` | YouTube SAMEEl_xVjY, "Star Platinum beats up Hierophant Green SFX Only" by Passione Sound | none stated; belongs to its owner |
+| `sfx/jotaro/rush_end` | YouTube bz5Z1yxs8cY, "ORA ORA ORA - Sound effect" | none stated; belongs to its owner |
+| `sfx/jotaro/snare`, `sfx/jotaro/vine` | YouTube i4vv3aR73z0, "Hermit Purple - Stand Sound Profiles" by Jojo's Bizarre Sound Design | none stated; belongs to its owner |
+| `sfx/jotaro/swing` | YouTube F0E5SQvhXFY, "Star Platinum Sound Effects (JJBA)" by 06fishbate, hurried | none stated; belongs to its owner |
+| `sfx/jotaro/time_resume` | myinstants "Za Warudo Time Resume", https://www.myinstants.com/media/sounds/star-platinum-za-warudo-star-platinum-the-world-time-resume.mp3 | none stated; belongs to its owner |
+| `sfx/koishi/cut_hit` | Touhou 15.5, Antinomy of Common Flowers (Twilight Frontier), from the owner's copy of the game, data/se/common/h005.wav | none stated; belongs to its owner |
+| `sfx/koishi/dash` | Touhou 15.5, Antinomy of Common Flowers (Twilight Frontier), from the owner's copy of the game, data/se/common/801.wav | none stated; belongs to its owner |
+| `sfx/koishi/jump` | Touhou 15.5, Antinomy of Common Flowers (Twilight Frontier), from the owner's copy of the game, data/se/common/800.wav | none stated; belongs to its owner |
+| `sfx/koishi/land` | Touhou fighting games (Twilight Frontier), from the M.U.G.E.N character 'Koishi Komeiji (Chiguma Ver.)' by Ezequiel-TM, https://gamebanana.com/mods/243740 | none stated; belongs to its owner |
+| `sfx/koishi/thorn` | Touhou 15.5, Antinomy of Common Flowers (Twilight Frontier), from the owner's copy of the game, data/se/common/h001.wav and h002.wav | none stated; belongs to its owner |
+| `sfx/master_chief/bubble_block` | Halo 5 (343 Industries), YouTube "Halo 5 Sound Effects / PART 21 / Bullet/Projectile Impact" (Aegis Mind), https://www.youtube.com/watch?v=Oh-xTl78DYc | none stated; belongs to its owner |
+| `sfx/master_chief/grenade_light`, `sfx/master_chief/grenade_toss`, `sfx/master_chief/hammer_grab`, `sfx/master_chief/rifle_back` | Halo 3 (Bungie), sound rip supplied by the owner | none stated; belongs to its owner |
+| `sfx/master_chief/hammer_hit` | Halo 5 (343 Industries), YouTube "Halo 5 Sound Effects / PART 52 / Melee Surface Variation" (Aegis Mind), https://www.youtube.com/watch?v=nIGtqdNFwww | none stated; belongs to its owner |
+| `sfx/master_chief/jump`, `sfx/master_chief/land`, `sfx/master_chief/step`, `sfx/master_chief/thruster` | Halo 5 (343 Industries), YouTube "Halo 5 Sound Effects / PART 20 / Spartan Abilities, Walking, & Punching" (Aegis Mind), https://www.youtube.com/watch?v=HmC9aNrmPTY | none stated; belongs to its owner |
+| `sfx/master_chief/rifle_hit` | Halo 5 (343 Industries), YouTube "Halo 5 Sound Effects / PART 77 / Getting Hit by Bullets" (Aegis Mind), https://www.youtube.com/watch?v=2SrrmdqIwG0 | none stated; belongs to its owner |
+| `sfx/master_chief/shield_pop` | Halo 5 (343 Industries), YouTube "Halo 5 Sound Effects / PART 51 / Shield Pop & Falling Bodies" (Aegis Mind), https://www.youtube.com/watch?v=6iObv0EqDVk | none stated; belongs to its owner |
+| `sfx/miku/beam_end`, `sfx/miku/sparkle` | YouTube "Hatsune Miku: Project DIVA Future Tone - All Note Hit Sound Effects" (TPM), https://www.youtube.com/watch?v=eqkZjj_YXg8, the end of a slide | none stated; belongs to its owner |
+| `sfx/miku/bump` | YouTube "Body Fall Sound Effects" (Celestial SFX), https://www.youtube.com/watch?v=mVpMtG_n_V0 | none stated; belongs to its owner |
+| `sfx/miku/dash` | layered: YouTube "Rustling Clothes Sound Effects" (Celestial SFX), https://www.youtube.com/watch?v=5bwVv0YUHps; "Stick Swing" (Game Sound Cloud), https://www.youtube.com/watch?v=b88QrUkqtD0 | none stated; belongs to its owner |
+| `sfx/miku/drop` | the bass of sfx/miku/bass_drop: myinstants "d-d-d-drop the bass" | none stated; belongs to its owner |
+| `sfx/miku/gulp` | YouTube "Drinking Water / Swallowing" (Jochi SFX), https://www.youtube.com/watch?v=OHSkAq8_-WQ | none stated; belongs to its owner |
+| `sfx/miku/leek` | layered: YouTube "Clap Wet Sound Effect" (No Copyright Sound Effects), https://www.youtube.com/watch?v=9rWNeIlEUhU; "VEGE LEEK Hit Sound Effect" (SFX Frenzy), https://www.youtube.com/watch?v=UABEx98l4bA; "Celery Crunch Sound Effects" (Played N Faved), https://www.youtube.com/watch?v=75wWAEMgiGE | none stated; belongs to its owner |
+| `sfx/miku/note_do` | YouTube "Project DIVA / Ievan Polkka (Acapella / Voice Only)" (Project DIVA Wiki), https://www.youtube.com/watch?v=rtYH6OpGWGE, one sung note (E4) | none stated; belongs to its owner |
+| `sfx/miku/note_mi` | YouTube "Project DIVA / Ievan Polkka (Acapella / Voice Only)" (Project DIVA Wiki), https://www.youtube.com/watch?v=rtYH6OpGWGE, one sung note (G#4) | none stated; belongs to its owner |
+| `sfx/miku/note_re` | YouTube "Project DIVA / Ievan Polkka (Acapella / Voice Only)" (Project DIVA Wiki), https://www.youtube.com/watch?v=rtYH6OpGWGE, one sung note (F#4) | none stated; belongs to its owner |
+| `sfx/miku/note_sol` | YouTube "Project DIVA / Ievan Polkka (Acapella / Voice Only)" (Project DIVA Wiki), https://www.youtube.com/watch?v=rtYH6OpGWGE, one sung note (B4) | none stated; belongs to its owner |
+| `sfx/miku/once_more` | YouTube "Rolling Girl Acapella ( Voice Only )" (3Low1High Gaming), https://www.youtube.com/watch?v=9u0Zjh6NbbI, "mou ikkai" | none stated; belongs to its owner |
+| `sfx/miku/perfect` | YouTube "Hatsune Miku: Project DIVA Future Tone - All Note Hit Sound Effects" (TPM), https://www.youtube.com/watch?v=eqkZjj_YXg8, the button | none stated; belongs to its owner |
+| `sfx/miku/pulse` | the first beat of sfx/miku/drop: myinstants "d-d-d-drop the bass" | none stated; belongs to its owner |
+| `sfx/miku/roll` | layered: YouTube "Clothes Movement" (Jochi SFX), https://www.youtube.com/watch?v=9UJ9VKYSEgE; "Body Fall Sound Effects" (Celestial SFX), https://www.youtube.com/watch?v=mVpMtG_n_V0 | none stated; belongs to its owner |
+| `sfx/miku/shout` | YouTube "Project DIVA / Love is War (Acapella / Voice Only)" (Project DIVA Wiki), https://www.youtube.com/watch?v=OHHBdWuLTKU | none stated; belongs to its owner |
+| `sfx/miku/smack` | layered: YouTube "Clap Wet Sound Effect" (No Copyright Sound Effects), https://www.youtube.com/watch?v=9rWNeIlEUhU; "VEGE LEEK Hit Sound Effect" (SFX Frenzy), https://www.youtube.com/watch?v=UABEx98l4bA; "Celery Crunch Sound Effects" (Played N Faved), https://www.youtube.com/watch?v=75wWAEMgiGE; "Body Fall Sound Effects" (Celestial SFX), https://www.youtube.com/watch?v=mVpMtG_n_V0 | none stated; belongs to its owner |
+| `sfx/miku/swing` | YouTube "Stick Swing" (Game Sound Cloud), https://www.youtube.com/watch?v=b88QrUkqtD0; "SFX: Stick Swoosh Whoosh" (Snax Edits), https://www.youtube.com/watch?v=hSf3HGfZ_-Q | none stated; belongs to its owner |
+| `sfx/rat_chef/burst` | freesound.org (CC0) 415125 "Balloon Pop", 394872 "Various Mushy Impacts or Wet Splats", 288941 "rat-squeak" | CC0 (public domain) |
+| `sfx/rat_chef/dash` | freesound.org (CC0) 463763 "throw swish x12" | CC0 (public domain) |
+| `sfx/rat_chef/ding` | Team Fortress 2 frying pan, youtube puBWf_PUV3I "TF2 SFX Golden Pan/Frying Pan"; freesound.org (CC0) 529567 "Hit with frying pan" | CC0 (public domain) for what is marked so; the rest: none stated, belongs to its owner |
+| `sfx/rat_chef/flambe` | freesound.org (CC0) 534702 "Lighting a Fire", 726563 "Up In Flames", 540080 "Sizzler", 334676 "Intense Sizzling 5" | CC0 (public domain) |
+| `sfx/rat_chef/flap` | freesound.org (CC0) 580967 "Fabric flaps" | CC0 (public domain) |
+| `sfx/rat_chef/flung` | freesound.org (CC0) 875333 "Stylized Melee Miss Sounds 02", slower | CC0 (public domain) |
+| `sfx/rat_chef/giant_behind` | freesound.org (CC0) 830466 "Clawing or Scratching at wood", 483287 "Long Rumble" | CC0 (public domain) |
+| `sfx/rat_chef/giant_hit` | freesound.org (CC0) 679391 "wet thwack", 512243 "Rock Smash" | CC0 (public domain) |
+| `sfx/rat_chef/giant_out` | freesound.org (CC0) 829103 "Smashed/demolished brick wall", 134791 "Rats", slower | CC0 (public domain) |
+| `sfx/rat_chef/giant_step` | freesound.org (CC0) 512243 "Rock Smash" | CC0 (public domain) |
+| `sfx/rat_chef/glug` | freesound.org (CC0) 568471 "Glug Glug", 875333 "Stylized Melee Miss Sounds 02" | CC0 (public domain) |
+| `sfx/rat_chef/oil_fire` | freesound.org (CC0) 534702 "Lighting a Fire", 803552 "Hot pan sizzle" | CC0 (public domain) |
+| `sfx/rat_chef/rumble` | freesound.org (CC0) 483287 "R29-03-Long Rumble for Earthquake or Explosion" | CC0 (public domain) |
+| `sfx/rat_chef/scurry` | freesound.org (CC0) 431535 "ACRYLIC NAILS TAPPING" | CC0 (public domain) |
+| `sfx/rat_chef/singe` | freesound.org (CC0) 334676 "Intense Sizzling 5", 540080 "Sizzler" | CC0 (public domain) |
+| `sfx/rat_chef/slap` | freesound.org (CC0) 700853 "Cheese Slapping Impacts" | CC0 (public domain) |
+| `sfx/rat_chef/splat` | freesound.org (CC0) 394872 "Various Mushy Impacts or Wet Splats" | CC0 (public domain) |
+| `sfx/rat_chef/squeak` | freesound.org (CC0) 288941 "rat-squeak", 134791 "Rats", 536753 "Rat", 463789 "Mouse Squeaks" | CC0 (public domain) |
+| `sfx/rat_chef/swing` | freesound.org (CC0) 875333 "Stylized Melee Miss Sounds 02" | CC0 (public domain) |
+| `sfx/rat_chef/toss` | freesound.org (CC0) 875333 "Stylized Melee Miss Sounds 02", 540080 "Sizzler" | CC0 (public domain) |
+| `sfx/suika/boulder` | YouTube "Rock Crumbling Punch Sound Effect" (BGJS), https://www.youtube.com/watch?v=BhA_pHIUbPI | none stated; belongs to its owner |
+| `sfx/suika/chain`, `sfx/suika/dash`, `sfx/suika/fling`, `sfx/suika/leap`, `sfx/suika/yank` | YouTube "Big Rusty Chain Swing Out" (The Sound Pack Tree), https://www.youtube.com/watch?v=3R4UClsc-Ls | none stated; belongs to its owner |
+| `sfx/suika/clunk` | layered: YouTube "Big Rusty Chain Swing Hits 01" (The Sound Pack Tree), https://www.youtube.com/watch?v=NN58DyHzvrI; YouTube "Giant footsteps Sound Effect" (Sound Effect Database), https://www.youtube.com/watch?v=AD_UygDM5pg | none stated; belongs to its owner |
+| `sfx/suika/fire` | myinstants "Fire Breath", https://www.myinstants.com/en/instant/fire-breath-80491/ | none stated; belongs to its owner |
+| `sfx/suika/grip` | layered: YouTube "Heavy Chain Sound Effect" (Sound Effect Database), https://www.youtube.com/watch?v=EiyYdyRALgI; YouTube "Giant footsteps Sound Effect" (Sound Effect Database), https://www.youtube.com/watch?v=AD_UygDM5pg | none stated; belongs to its owner |
+| `sfx/suika/hic` | YouTube "woman hiccups - sound effect" (touch of sound), https://www.youtube.com/watch?v=D0YL1CuoV04 | none stated; belongs to its owner |
+| `sfx/suika/horn` | YouTube "Horagai" (Antique Tozai), https://www.youtube.com/watch?v=QGeefK-4pNs | none stated; belongs to its owner |
+| `sfx/suika/mist` | layered: YouTube "Magic Puff of Smoke Poof Sound Effect" (UH Sound), https://www.youtube.com/watch?v=poIkFb63uhQ; YouTube "Steam Release - Sound Effect" (Free Sounds Collection), https://www.youtube.com/watch?v=VKJD_IWYLig | none stated; belongs to its owner |
+| `sfx/suika/ooe`, `sfx/suika/quake` | YouTube "Rock Crash Sound Effects" (Celestial SFX), https://www.youtube.com/watch?v=sI2R1mPfPBI | none stated; belongs to its owner |
+| `sfx/suika/reform` | played backwards: YouTube "Magic Puff of Smoke Poof Sound Effect" (UH Sound), https://www.youtube.com/watch?v=poIkFb63uhQ | none stated; belongs to its owner |
+| `sfx/suika/rock` | YouTube "Rock Crumbling Punch Sound Effect" (BGJS), https://www.youtube.com/watch?v=BhA_pHIUbPI; YouTube "Rock Crash Sound Effects" (Celestial SFX), https://www.youtube.com/watch?v=sI2R1mPfPBI | none stated; belongs to its owner |
+| `sfx/suika/scorch`, `sfx/suika/singe` | YouTube "Fire Breathing - Sound Effects" (Jason Leung The Dragon), https://www.youtube.com/watch?v=4IjgotS5Tb0 | none stated; belongs to its owner |
+| `sfx/suika/slam` | YouTube "10 Best Slam Impact - Sound Effect" (Free Sounds Collection), https://www.youtube.com/watch?v=AcoyryrzM5Y | none stated; belongs to its owner |
+| `sfx/suika/stomp` | YouTube "Giant footsteps Sound Effect" (Sound Effect Database), https://www.youtube.com/watch?v=AD_UygDM5pg | none stated; belongs to its owner |
+| `sfx/suika/swig` | YouTube "Big, Single Gulps for Swallowing" (The Hollywood Edge), https://www.youtube.com/watch?v=kIY_Iy2ir5A | none stated; belongs to its owner |
+| `sfx/trickshot/bolt_back`, `sfx/trickshot/bolt_forward` | myinstants "Bolt action (mosin nagant)", https://www.myinstants.com/en/instant/bolt-action-mosin-nagant-76985/ | none stated; belongs to its owner |
+| `sfx/trickshot/can` | myinstants "Soda Can Opening", https://www.myinstants.com/en/instant/soda-can-opening-91251/ | none stated; belongs to its owner |
+| `sfx/trickshot/crunch` | YouTube 3mgd2meZ_AE, "Chips Crunch - Sound Effect (HD)" | none stated; belongs to its owner |
+| `sfx/trickshot/drink` | myinstants "Drinking Slurping", https://www.myinstants.com/en/instant/drinking-slurping-10683/ | none stated; belongs to its owner |
+| `sfx/trickshot/impact` | myinstants "Bullet impact 1", https://www.myinstants.com/en/instant/bullet-impact-1-66325/; myinstants "Bullet Impact", https://www.myinstants.com/en/instant/bullet-impact-18534/ | none stated; belongs to its owner |
+| `sfx/trickshot/impact_heavy` | myinstants "Bullet impact 2", https://www.myinstants.com/en/instant/bullet-impact-2-19514/ | none stated; belongs to its owner |
+| `sfx/trickshot/nuke`, `sfx/trickshot/nuke_siren` | YouTube IXTJlH7g0tw, "Modern Warfare 2 - Tactical Nuke Sound" | none stated; belongs to its owner |
+| `sfx/trickshot/sniper` | myinstants "intervention fire", https://www.myinstants.com/en/instant/intervention-fire/; myinstants "mw2 intervention", https://www.myinstants.com/en/instant/mw2-intervention-76530/ | none stated; belongs to its owner |
+| `sfx/trickshot/spin` | myinstants "6. Whoosh and spinning sound", https://www.myinstants.com/en/instant/6-whoosh-and-spinning-sound-61543/ | none stated; belongs to its owner |
+| `sfx/trickshot/tomahawk`, `sfx/trickshot/tomahawk_hit` | YouTube 9RxX7jr1xEs, "Tomahawk sound effect - Black Ops" | none stated; belongs to its owner |
+| `sfx/trickshot/tube`, `sfx/trickshot/tube_boom` | myinstants "Noob Tube", https://www.myinstants.com/en/instant/noob-tube-31837/ | none stated; belongs to its owner |
+| `sfx/tyler1/axe_catch` | League of Legends, Draven, recorded in the game: FATHER OF DRAVEN "Draven's Axe Spins and More", https://www.youtube.com/watch?v=gJ7Pnxe7Np0 (Spinning Axe caught) | none stated; belongs to its owner |
+| `sfx/tyler1/axe_deep` | League of Legends, Draven, recorded in the game: FATHER OF DRAVEN "Draven's Axe Spins and More", https://www.youtube.com/watch?v=gJ7Pnxe7Np0 (Spinning Axe hits, lower) | none stated; belongs to its owner |
+| `sfx/tyler1/axe_fall` | League of Legends, Draven, recorded in the game: FATHER OF DRAVEN "Draven's Axe Spins and More", https://www.youtube.com/watch?v=gJ7Pnxe7Np0 (axe turning in the air) | none stated; belongs to its owner |
+| `sfx/tyler1/axe_hit` | League of Legends, Draven, recorded in the game: FATHER OF DRAVEN "Draven's Axe Spins and More", https://www.youtube.com/watch?v=gJ7Pnxe7Np0 (Spinning Axe hits) | none stated; belongs to its owner |
+| `sfx/tyler1/axe_throw` | League of Legends, Draven, recorded in the game: FATHER OF DRAVEN "Draven's Axe Spins and More", https://www.youtube.com/watch?v=gJ7Pnxe7Np0 (Spinning Axe thrown) | none stated; belongs to its owner |
+| `sfx/tyler1/blood_rush` | League of Legends, Draven, recorded in the game: FATHER OF DRAVEN "Draven's Axe Spins and More", https://www.youtube.com/watch?v=gJ7Pnxe7Np0 (Blood Rush) | none stated; belongs to its owner |
+| `sfx/tyler1/body` | Sound Effects Nation "Boxing Heavy Bag With Chain Punching Sound Effects", https://www.youtube.com/watch?v=caHic3phuL8 (lower) | none stated; belongs to its owner |
+| `sfx/tyler1/fist` | Sound Effects Nation "Boxing Heavy Bag With Chain Punching Sound Effects", https://www.youtube.com/watch?v=caHic3phuL8 | none stated; belongs to its owner |
+| `sfx/tyler1/giant_hit` | League of Legends, Draven, recorded in the game: FATHER OF DRAVEN "Draven's Axe Spins and More", https://www.youtube.com/watch?v=gJ7Pnxe7Np0 (Whirling Death hits) | none stated; belongs to its owner |
+| `sfx/tyler1/giants` | League of Legends, Draven, recorded in the game: FATHER OF DRAVEN "Draven's Axe Spins and More", https://www.youtube.com/watch?v=gJ7Pnxe7Np0 (Whirling Death rolls) | none stated; belongs to its owner |
+| `sfx/tyler1/headset` | Sound Library "Plastic Object Dropping", https://www.youtube.com/watch?v=6XskzVrFrus | none stated; belongs to its owner |
+| `sfx/tyler1/keyboard` | myinstants "Satisfying keyboard smash", https://www.myinstants.com/media/sounds/satisfying-keyboard-smash.mp3; myinstants "Smashing keyboard", https://www.myinstants.com/media/sounds/smashing-keyboard.mp3 (one blow of each) | none stated; belongs to its owner |
+| `sfx/tyler1/lasso` | myinstants "Swinging rope", https://www.myinstants.com/media/sounds/swinging-rope.mp3 | none stated; belongs to its owner |
+| `sfx/tyler1/lasso_throw` | SM SOUNDFX "Whip Whoosh Sound Effect", https://www.youtube.com/watch?v=sD92OSNWBdY | none stated; belongs to its owner |
+| `sfx/tyler1/powder` | asmrpowderroom "Big scoops, relaxing powder play", https://www.youtube.com/watch?v=HGJWHBwQBpQ | none stated; belongs to its owner |
+| `sfx/tyler1/question` | League of Legends, the "enemy missing" ping: myinstants "missing", https://www.myinstants.com/media/sounds/missing.mp3 | none stated; belongs to its owner |
+| `sfx/tyler1/sneaker` | SOUND Effects Public Domain "Sneaker Squeak Rubber", https://www.youtube.com/watch?v=vtmsGcZIJ6c | none stated; belongs to its owner |
+| `sfx/tyler1/tub` | ftus sound effects "Protein Powder Tub Opening Sound", https://www.youtube.com/watch?v=MXWaNN1tq18 | none stated; belongs to its owner |
+| `sfx/tyler1/yank` | Sound Effect Database "Rope Snap Swish Sound Effect", https://www.youtube.com/watch?v=3bmF-ultmpY | none stated; belongs to its owner |
+| `sfx/yandere_dev/aah` | YouTube "Slurp *Ahhh* Sound Effect" (SoundEffectz), https://www.youtube.com/watch?v=1pLCFb_a_yU | none stated; belongs to its owner |
+| `sfx/yandere_dev/brush_hit`, `sfx/yandere_dev/polygons` | YouTube "Falling plastic pieces sound effect" (Sound Effect Database), https://www.youtube.com/watch?v=rM5GdZlYA9M | none stated; belongs to its owner |
+| `sfx/yandere_dev/clink` | YouTube "Glass Tink" (Sound Effects), https://www.youtube.com/watch?v=g1cgVLpEgEg | none stated; belongs to its owner |
+| `sfx/yandere_dev/code_hit` | YouTube "breaking keyboard rage sound effect" (Volt Racer377), https://www.youtube.com/watch?v=PHQ1VAWEiSg | none stated; belongs to its owner |
+| `sfx/yandere_dev/crash` | YouTube "Real Computer Crash Sound Effect" (Ryan), https://www.youtube.com/watch?v=6tAiepsQONM | none stated; belongs to its owner |
+| `sfx/yandere_dev/ding` | Windows XP exclamation (Microsoft), from myinstants, https://www.myinstants.com/media/sounds/windows-xp-exclamation-sound-by-s1h5.mp3 | none stated; belongs to its owner |
+| `sfx/yandere_dev/enter` | YouTube "Enter button mechanical keyboard" (Sound Treasures), https://www.youtube.com/watch?v=S939w2GrseU | none stated; belongs to its owner |
+| `sfx/yandere_dev/gulp` | myinstants "Gulp Gulp SFX", https://www.myinstants.com/media/sounds/gulp-gulp-sfx.mp3 | none stated; belongs to its owner |
+| `sfx/yandere_dev/keys` | myinstants "Keyboard Click", https://www.myinstants.com/media/sounds/keyboard-click.mp3 | none stated; belongs to its owner |
+| `sfx/yandere_dev/restored` | Windows XP device connect (Microsoft), from myinstants, https://www.myinstants.com/media/sounds/windows-xp-device-connect.mp3 | none stated; belongs to its owner |
+| `sfx/yandere_dev/shatter` | YouTube "Sound Effects - Wine Glass Shatter" (Hush Angel), https://www.youtube.com/watch?v=y7nJQui583Y | none stated; belongs to its owner |
+| `sfx/yandere_dev/slosh` | YouTube "Water Sloshing And Swirling Around In Bowl Effect" (GroundOfSound), https://www.youtube.com/watch?v=7ElZhmglOwg | none stated; belongs to its owner |
+| `sfx/yandere_dev/spill` | YouTube "milk filling glass" (touch of sound), https://www.youtube.com/watch?v=j44orhKf_qY; "Short Heavy Liquid Pour" (Don Larkin Sounds), https://www.youtube.com/watch?v=wd8LMKrWAis | none stated; belongs to its owner |
+| `sfx/yandere_dev/splash` | myinstants "Large Water Splash 1", https://www.myinstants.com/media/sounds/large-water-splash-1.mp3 | none stated; belongs to its owner |
+| `sfx/yandere_dev/splash_small` | YouTube "Slush Watery Splat Sound Effects" (Motion Array), https://www.youtube.com/watch?v=8jaoWujHhd4 | none stated; belongs to its owner |
+| `sfx/yandere_dev/splat` | YouTube "Various Mushy Impacts or Wet Splats" (The Hollywood Edge), https://www.youtube.com/watch?v=fBeoXTDc0po | none stated; belongs to its owner |
+| `sfx/yandere_dev/splat_big` | YouTube "Messy Splat - sound effects" (Hrishi Bhowmik), https://www.youtube.com/watch?v=qCW0fQ_65i8 | none stated; belongs to its owner |
+| `sfx/yandere_dev/swish` | YouTube "Stick Whoosh Fast Sound Effect" (UH Sound), https://www.youtube.com/watch?v=sJm7aExq43U | none stated; belongs to its owner |
+| `sfx/yandere_dev/toss` | YouTube "Water Splash Slosh Sound Effects" (Motion Array), https://www.youtube.com/watch?v=m-llo9NLj08 | none stated; belongs to its owner |
+| `sfx/yani/bap` | layered: YouTube RazendeGijs "Pillow Punches - Sound Effect", https://www.youtube.com/watch?v=RS2qm3LaHBo; Sounds Fx "Soft Punch Sound Effect Fx", https://www.youtube.com/watch?v=ivW8I_0sImM; Mariana Akolt "Cat Scratching Post SFX - Free Download", https://www.youtube.com/watch?v=SivyvamedsI | none stated; belongs to its owner |
+| `sfx/yani/carton` | layered: touch of sound "lighting cigarette - sound effect", https://www.youtube.com/watch?v=1Odrok8qD1U; SOUND Effects Public Domain "Lighting Smoking Cigarette SOUND Effect", https://www.youtube.com/watch?v=EwGDx6DdkCY; Sound laboratory "Striking a match sound effect", https://www.youtube.com/watch?v=3qKgjst4zbE; myinstants "lighter flick", https://www.myinstants.com/en/instant/lighter-flick-80383/ | none stated; belongs to its owner |
+| `sfx/yani/cough` | myinstants "cough meme", https://www.myinstants.com/en/instant/cough-meme-94709/; "Dry Coughing", https://www.myinstants.com/en/instant/dry-coughing-75850/; YouTube SOUNDLAB "Female Cough Sound Effect (HD)", https://www.youtube.com/watch?v=FSODH-VOURg; SOUND BUDDY "Female cough sounds", https://www.youtube.com/watch?v=J09sQGE59uo; Palmside Sound Labs "Female Cough Free Sound Effects", https://www.youtube.com/watch?v=v7QGA3k84FQ | none stated; belongs to its owner |
+| `sfx/yani/drag` | layered: myinstants "inhaleandexhale", https://www.myinstants.com/en/instant/inhaleandexhale-14968/; The Hollywood Edge "Cigarette Burns and Sizzles", https://www.youtube.com/watch?v=52uuV_Ci1Dc | none stated; belongs to its owner |
+| `sfx/yani/exhale` | myinstants "inhaleandexhale", https://www.myinstants.com/en/instant/inhaleandexhale-14968/ | none stated; belongs to its owner |
+| `sfx/yani/flick` | layered: The Hollywood Edge "Cigarette Pack Taken out of the Carton and Tapped", https://www.youtube.com/watch?v=RHP-lv2_qjw; Played N Faved "Cigarette Sizzle Sound Effect", https://www.youtube.com/watch?v=e0O52fiILVo | none stated; belongs to its owner |
+| `sfx/yani/hiss` | myinstants "02 Cat Hiss", https://www.myinstants.com/en/instant/02-cat-hiss-95121/; "Cat hissing", https://www.myinstants.com/en/instant/cat-hissing-98784/; "Mc cat hiss2" (Minecraft), https://www.myinstants.com/en/instant/mc-cat-hiss2-12105/ | none stated; belongs to its owner |
+| `sfx/yani/land` | layered: YouTube RazendeGijs "Pillow Punches - Sound Effect", https://www.youtube.com/watch?v=RS2qm3LaHBo; Mariana Akolt "Cat Scratching Post SFX - Free Download", https://www.youtube.com/watch?v=SivyvamedsI | none stated; belongs to its owner |
+| `sfx/yani/leap`, `sfx/yani/swipe` | YouTube The Hollywood Edge "Grabbing a Napkin with Movement", https://www.youtube.com/watch?v=T4ConKR_DoM | none stated; belongs to its owner |
+| `sfx/yani/lighter` | YouTube SOUND Effects Public Domain "Lighting Smoking Cigarette SOUND Effect", https://www.youtube.com/watch?v=EwGDx6DdkCY; touch of sound "lighting cigarette - sound effect", https://www.youtube.com/watch?v=1Odrok8qD1U | none stated; belongs to its owner |
+| `sfx/yani/pounce` | myinstants "01 Cat Yowl", https://www.myinstants.com/en/instant/01-cat-yowl-76810/; YouTube MasterSoundEffects "Tom Cat, Attacking Strike And Hiss", https://www.youtube.com/watch?v=QJumxylB044; myinstants "Cat Yowl" (SoundBible), https://www.myinstants.com/en/instant/cat-yowl-31455/ | none stated; belongs to its owner |
+| `sfx/yani/rake` | layered: YouTube RazendeGijs "Pillow Punches - Sound Effect", https://www.youtube.com/watch?v=RS2qm3LaHBo; Sounds Fx "Soft Punch Sound Effect Fx", https://www.youtube.com/watch?v=ivW8I_0sImM; All Sounds "Cloth Rip Sound Effects", https://www.youtube.com/watch?v=EhoOjMlRp1U | none stated; belongs to its owner |
+| `sfx/yani/sizzle` | layered: YouTube RazendeGijs "Pillow Punches - Sound Effect", https://www.youtube.com/watch?v=RS2qm3LaHBo; Played N Faved "Cigarette Sizzle Sound Effect", https://www.youtube.com/watch?v=e0O52fiILVo | none stated; belongs to its owner |
+| `sfx/zangief/arm`, `sfx/zangief/clothesline`, `sfx/zangief/shove` | YouTube MbK6H4LFrgE, "Street Fighter IV/ 4 Fighting Sounds" | none stated; belongs to its owner |
+| `sfx/zangief/bell` | myinstants "WWE Ringbell", https://www.myinstants.com/media/sounds/wwe-bell.mp3 | none stated; belongs to its owner |
+| `sfx/zangief/belly` | myinstants "slap hard", and Dr. Sound FX "Wrestling Body Slam to the Mat" (YouTube kJh4vsro0VY) | none stated; belongs to its owner |
+| `sfx/zangief/chalk` | YouTube nLpEM2WEUAc, "Hand Claps Sound Effects" (Motion Array), with YouTube ezWOjBOjmy8, "Cartoon Poofs SFX" | none stated; belongs to its owner |
+| `sfx/zangief/chop` | myinstants "Sound Ideas, HIT, HUMAN - BIG HEAVY FACE SLAP" and "Loud_Slap!!", with YouTube MbK6H4LFrgE, "Street Fighter IV/ 4 Fighting Sounds" | none stated; belongs to its owner |
+| `sfx/zangief/clap` | YouTube nLpEM2WEUAc, "Hand Claps Sound Effects" (Motion Array), with YouTube rH8e8iPgIs0, "WWE SOUND EFFECTS SFX FOR EDITING/STOPMOTION" under it | none stated; belongs to its owner |
+| `sfx/zangief/clinch` | Sound Ideas, a judo throw (YouTube tLYyHgiwSow) | none stated; belongs to its owner |
+| `sfx/zangief/crowd` | YouTube FaBKBl-t6Rg, "Wrestling Crowd Pop/Cheer Sound Effect" (Fan of Sports Lab) | none stated; belongs to its owner |
+| `sfx/zangief/crunch` | Sound Ideas "Slam to Mat in a Large Wrestling Arena" (YouTube xf42r_EFlT0) and "Hard Wrestling Bodyslam" (YouTube wlvPYMl1t2A), with "Rock Crumbling Punch" (YouTube BhA_pHIUbPI, BGJS) | none stated; belongs to its owner |
+| `sfx/zangief/ding` | myinstants "WWE Ringbell (Single)", https://www.myinstants.com/media/sounds/wwe-bell-single.mp3 | none stated; belongs to its owner |
+| `sfx/zangief/flat` | YouTube -ZRs5Zf4PLY, "Street Fighter Alpha 3 - All Zangief Voice Clips / Sound Effects", and wrestling body slams of Sound Ideas (YouTube wlvPYMl1t2A) and Dr. Sound FX (YouTube kJh4vsro0VY) | none stated; belongs to its owner |
+| `sfx/zangief/grunt`, `sfx/zangief/heave`, `sfx/zangief/roar` | YouTube -ZRs5Zf4PLY, "Street Fighter Alpha 3 - All Zangief Voice Clips / Sound Effects" | none stated; belongs to its owner |
+| `sfx/zangief/haul`, `sfx/zangief/swing` | YouTube Psn_Mvmqua0, "Various Swing Sound Effect" (SOUND and IMAGE FX) | none stated; belongs to its owner |
+| `sfx/zangief/jab` | YouTube rH8e8iPgIs0, "WWE SOUND EFFECTS SFX FOR EDITING/STOPMOTION" | none stated; belongs to its owner |
+| `sfx/zangief/land`, `sfx/zangief/leap` | YouTube H-o-PJ8D_KU, "WWE 2K18 Running Ropes sound" | none stated; belongs to its owner |
+| `sfx/zangief/lariat` | YouTube j3zaBhGkny0, "Rope Twirling Overhead Whoosh" (Dr. Sound FX) | none stated; belongs to its owner |
+| `sfx/zangief/palm` | YouTube ezWOjBOjmy8, "Cartoon Poofs SFX", with YouTube Psn_Mvmqua0, "Various Swing Sound Effect" (SOUND and IMAGE FX) | none stated; belongs to its owner |
+| `sfx/zangief/rotor` | Sound Ideas "Heavy Spinning Ripping Whoosh" (YouTube JmJ8kZ6eqRo) and Sound Effects Library "Big Hollow Swirling Whoosh" (YouTube Deq0JfO83oc) | none stated; belongs to its owner |
+| `sfx/zangief/rubble` | YouTube XsiCZCtYu_c, "Ground Crash Sound Effects" (Celestial SFX) | none stated; belongs to its owner |
+| `voice/suika/hurt` | YouTube "Heavy Female Hiccups" (The Hollywood Edge), https://www.youtube.com/watch?v=PjLO_AKlUrU | none stated; belongs to its owner |
+| `voice/trickshot/ult` | myinstants "tactical nuke incoming!!!", https://www.myinstants.com/en/instant/tactical-nuke-incoming/ (the words only) | none stated; belongs to its owner |
+| `voice/yandere_dev/hurt` | Senpai (Taro Yamada) in Yandere Simulator, YouTube "Yandere Simulator - Senpai (Taro Yamada) Voice Clips" (MuqriBlue), https://www.youtube.com/watch?v=VDYU9LmuI_c | none stated; belongs to its owner |
+| `voice/yandere_dev/kill` | myinstants "Yandere Laugh"; Senpai (Taro Yamada) in Yandere Simulator, YouTube (MuqriBlue), https://www.youtube.com/watch?v=VDYU9LmuI_c | none stated; belongs to its owner |
+| `voice/yani/hurt` | myinstants "Angry Cat Meow", https://www.myinstants.com/en/instant/angry-cat-meow/; YouTube The Hollywood Edge "Angry Screech with Hiss from a Domestic Cat", https://www.youtube.com/watch?v=TDXdccAdZx8 | none stated; belongs to its owner |
+| `voice/yani/taunt` | YouTube The World of Sounds "Kitten Chirp, Chirrup, Trill Sound Effect", https://www.youtube.com/watch?v=C7rXsrV6-RM | none stated; belongs to its owner |

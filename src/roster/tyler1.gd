@@ -24,12 +24,13 @@ const STUNNED := [0.9, 3.0] ## The axes stun on the way out until they are due b
 
 func setup() -> void:
 	guest("TYLER1", "Alpha. Draven main. Extremely loud.", "Brawler", Weight.HEAVY, RED, 1.7, 0.5)
+	sounds = {"punch": "sfx/tyler1/fist", "punch_heavy": "sfx/tyler1/body", "launch": "", "dash": "sfx/tyler1/sneaker", "ult_start": ""} # His own song and shout start the ultimate.
 	attack = [_axe(0), _axe(1)]
 	special = _keyboard()
 	trick = _rush()
 	power = _with(Arts.shout(Arts.steer("Run It Down Mid", "Naruto-runs straight down the lane. Aim to steer.", "MID", 7.0, 17.0, 0.95, {"dmg": 11.0, "knock": 17.0}, {"anim": _naruto(), "noise": ""}), "RUN IT DOWN", 0.05, 1.2)).at(0.0, _clip.bind("mid", -2.0))
 	gadget = _grapple()
-	ult = Arts.shout(Arts.tune(Arts.ult(_whirling_death()), "ult_tyler1", 3.0), "WELCOME TO THE LEAGUE OF DRAVEN", 0.0, 1.1).at(0.0, _clip.bind("ult", -6.0))
+	ult = Arts.shout(Arts.tune(Arts.ult(_whirling_death()), "ult_tyler1", 3.0), "WELCOME TO THE LEAGUE OF DRAVEN", 0.0, 0.62).at(0.0, _clip.bind("ult", -6.0))
 
 
 ## Shows one thing in his hands while a move runs, and puts the axes away.
@@ -49,8 +50,17 @@ func _with(m: Move, what := "") -> Move:
 # --- Spinning axes ---------------------------------------------------------------------------------------------------
 
 func _axe(i: int) -> Move:
-	var clip := Clip.make(0.42, [[0.0, {}], [0.1, _KEYS.lash[0][0]], [0.16, _KEYS.lash[0][1], "in"], [0.3, _KEYS.lash[0][1]], [0.42, {}]])
-	return Move.new("Spinning Axe", "Bounces off whoever it hits. Stand in the golden mark to catch it: the next one hits much harder.").time(0.42, 0.34).with({"reach": 12.0, "walk": 0.75, "icon": "AXE", "anim": clip if i == 0 else clip.mirrored()}) \
+	var keys: Array
+	if i == 0: # Over the shoulder with the right, the other hand points at them; it ends down by the left hip.
+		var far := {"spine": [6, 8], "chest": [22, 40], "head": [-18, -34], "arm_r": [62, -26], "fore_r": 12, "hand_r": [28, 0], "arm_l": [-34, 34], "fore_l": 70}
+		keys = [[0.0, {}], [0.1, {"spine": [-8, -6], "chest": [-14, -36], "head": [10, 32], "arm_r": [158, 34], "fore_r": 112, "hand_r": [-24, 0], "arm_l": [84, 4], "fore_l": 12}],
+			[0.15, {"spine": [4, 4], "chest": [10, 26], "head": [-6, -22], "arm_r": [106, -2], "fore_r": 4, "hand_r": [10, 0], "arm_l": [-6, 34], "fore_l": 84}, "in"], [0.22, far], [0.31, far], [0.42, {}]]
+	else: # And the left comes round flat from the side, backhand first, like Draven's.
+		var wide := {"spine": [4, 12], "chest": [4, 38], "head": [-4, -40], "arm_l": [58, 76], "fore_l": 6, "hand_l": [-26, 0], "arm_r": [-26, 40], "fore_r": 88}
+		keys = [[0.0, {}], [0.1, {"spine": [12, -14], "chest": [10, -48], "head": [-12, 50], "arm_l": [74, -38], "fore_l": 96, "hand_l": [26, 0], "arm_r": [-14, 26], "fore_r": 60}],
+			[0.15, {"spine": [6, 2], "chest": [4, 10], "head": [-6, -10], "arm_l": [88, 14], "fore_l": 8, "arm_r": [-10, 40], "fore_r": 88}, "in"], [0.22, wide], [0.31, wide], [0.42, {}]]
+	var hand := "axe_r" if i == 0 else "axe_l"
+	return Move.new("Spinning Axe", "Bounces off whoever it hits. Stand in the golden mark to catch it: the next one hits much harder.").time(0.42, 0.34).with({"reach": 12.0, "walk": 0.75, "icon": "AXE", "anim": Clip.make(0.42, keys)}) \
 		.at(0.0, _faster) \
 		.at(0.14, func(c: Cast) -> void:
 			var hot: bool = int(c.f.mem.get("spin", 0)) > 0
@@ -58,10 +68,17 @@ func _axe(i: int) -> Move:
 				c.f.mem.spin -= 1
 				c.f.mem.spin_left = KEPT
 			c.shoot({"look": "throwing_axe", "color": GOLD if hot else RED, "scale": 2.3 if hot else 1.6, "dmg": 13.0 if hot else 5.0, "knock": 13.0 if hot else 3.0, "speed": 38.0, "life": 0.4, "radius": 0.42, "spin": -1700.0,
-				"tag": "axe", "word": "DRAAAVEN" if hot else "", "sound": "punch_heavy" if hot else "metal_hit"})
-			c.sound("whoosh", 0.0 if hot else -2.0, 0.85 if hot else 1.1)
+				"tag": "axe", "word": "DRAAAVEN" if hot else "", "sound": "sfx/tyler1/axe_deep" if hot else "sfx/tyler1/axe_hit"})
+			(c.f.get_meta(hand) as Node3D).visible = false # It is in the air; the next one comes from his belt.
+			c.sound("axe_throw", 0.0 if hot else -3.0, 0.85 if hot else 1.05)
 			if hot:
-				c.fx().ring(c.f.muzzle(0.7), 1.1, GOLD, 0.2, c.aim()))
+				c.fx().ring(c.f.muzzle(0.7), 1.1, GOLD, 0.2, c.aim())) \
+		.at(0.33, _show.bind(hand)) \
+		.after(_show.bind(hand))
+
+
+static func _show(c: Cast, hand: String) -> void:
+	(c.f.get_meta(hand) as Node3D).visible = true
 
 
 ## The pre-workout is in his arms too.
@@ -100,7 +117,7 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 	match what:
 		"axe":
 			Falling.drop(f, a, b)
-			Sfx.at("sfx/tyler1/axe_catch", a, -9.0, 1.35)
+			Sfx.at("sfx/tyler1/axe_fall", b, 0.0)
 		"caught":
 			for n: Node3D in Falling.of(f):
 				if n.to.distance_to(a) < 0.1:
@@ -112,6 +129,8 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 			f.arena.fx.burst(f.center(), {"count": 16, "speed": 5.0, "color": GOLD, "size": 0.09, "life": 0.45, "gravity": -2.0})
 			f.arena.fx.word("CAUGHT", f.top() + Vector3.UP * 0.3, GOLD, 0.7, 0.5)
 			Sfx.at("sfx/tyler1/axe_catch", f.center(), 1.0)
+			if f.cast == null and f.state == Fighter.S.FREE: # Snatches it out of the air.
+				f.body.play(_snatch())
 		"lasso":
 			_throw(f, a, b)
 		"recall":
@@ -140,6 +159,12 @@ func tick(f: Fighter, dt: float) -> void:
 			f.arena.tell.rpc(f.seat, "recall", Vector3.ZERO, Vector3.ZERO)
 
 
+## One hand up for the axe, and down with it to the chest.
+static func _snatch() -> Clip:
+	var got := {"spine": [8, 0], "chest": [10, 16], "head": [-12, -12], "arm_r": [46, 30], "fore_r": 104, "arm_l": [-16, 34], "fore_l": 76}
+	return Clip.make(0.44, [[0.0, {}], [0.07, {"spine": [-6, 0], "chest": [-12, -18], "head": [-24, 12], "arm_r": [168, 12], "fore_r": 14, "arm_l": [-10, 40], "fore_l": 50}], [0.18, got, "in"], [0.28, got], [0.44, {}]])
+
+
 # --- Blood Rush ------------------------------------------------------------------------------------------------------
 
 func _rush() -> Move:
@@ -155,7 +180,8 @@ func _rush() -> Move:
 	shake.merge({"chest": [-18, 5], "head": [-30, 5]}, true)
 	var anim := Clip.make(1.45, [[0.0, {}], [0.14, lift], [0.2, lift], [0.27, dump], [0.33, jolt], [0.38, dump], [0.44, jolt], [0.5, dump], [0.6, crouch], [0.72, scream, "in"], [0.84, shake], [0.94, scream], [1.04, shake], [1.14, scream], [1.45, {}]])
 	return _with(Move.new("Blood Rush", "Dry-scoops the pre-workout and screams: faster feet, faster and harder axes.").time(1.45, 1.1).with({"cooldown": 14.0, "reach": 14.0, "icon": "RUSH", "walk": 0.45, "tough": true, "anim": anim}), "tub") \
-		.at(0.14, func(c: Cast) -> void: c.sound("whoosh", -8.0, 1.6)) \
+		.at(0.05, func(c: Cast) -> void: c.sound("tub", -3.0)) \
+		.at(0.24, func(c: Cast) -> void: c.sound("powder", 1.0)) \
 		.every(0.24, 0.03, 10, func(c: Cast, i: int) -> void: # Out of the tub, into his mouth; some of it misses.
 			var from: Vector3 = (c.f.get_meta("tub") as Node3D).global_transform * Vector3(0, 0.12, 0)
 			var to := _mouth(c.f)
@@ -166,13 +192,14 @@ func _rush() -> Move:
 			(c.f.get_meta("tub") as Node3D).visible = false) \
 		.at(0.66, func(c: Cast) -> void:
 			c.voice("special")
+			c.sound("blood_rush", -3.0)
 			c.f.buff("rush", RUSH_FOR, {"speed": 1.45, "damage": 1.25, "jump": 1.1, "color": Rush.RED})
 			c.fx().explosion(c.f.global_position + Vector3.UP * 0.4, 1.6, Rush.RED)
 			c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 4.5, Rush.RED, 0.5)
 			c.fx().dust(c.f.global_position, 22)
 			c.fx().light(c.f.center(), Rush.RED, 9.0, 9.0, 0.5)
 			c.fx().word("AAAAAAAH", c.f.top() + Vector3.UP * 0.4, Rush.RED, 1.4, 1.0)
-			c.blast({"at": c.f.center(), "radius": 2.6, "dmg": 3.0, "knock": 9.0, "melee": false, "key": "scream"})
+			c.blast({"at": c.f.center(), "radius": 2.6, "dmg": 3.0, "knock": 9.0, "melee": false, "key": "scream", "sound": ""}) # The scream is all there is to hear.
 			for w: Variant in c.arena.views:
 				w.shake_at(c.f.global_position, 0.4)) \
 		.every(0.76, 0.1, 4, func(c: Cast, _i: int) -> void:
@@ -216,25 +243,24 @@ func _keyboard() -> Move:
 	var up := {"spine": -14, "chest": [-22, -14], "head": [6, 8], "arm_r": [196, 6], "fore_r": 58, "arm_l": [186, 4], "fore_l": 62, "leg_l": [30, 8], "shin_l": 46, "leg_r": [-14, 10], "shin_r": 20, "jaw": [16, 0]}
 	var back := up.duplicate()
 	back.merge({"spine": -20, "chest": [-28, -18], "hips_at": [0, -0.1, 0]}, true)
-	var down := {"spine": 34, "chest": [30, 6], "head": -30, "arm_r": [54, -4], "fore_r": 0, "arm_l": [54, -4], "fore_l": 4, "leg_l": [58, 8], "shin_l": 62, "leg_r": [-26, 8], "shin_r": 26, "hips_at": [0, -0.24, 0], "jaw": [26, 0], "hand_r": [0, 78]}
+	var down := {"spine": 28, "chest": [26, 0], "head": -30, "arm_r": [104, -8], "fore_r": 8, "arm_l": [104, -8], "fore_l": 8, "leg_l": [58, 8], "shin_l": 62, "leg_r": [-26, 8], "shin_r": 26, "hips_at": [0, -0.24, 0], "jaw": [26, 0], "hand_r": [0, 78]}
 	var anim := Clip.make(1.15, [[0.0, {}], [0.22, up], [0.54, back], [0.62, down, "in"], [0.86, down], [1.15, {}]])
 	return _with(Move.new("Keyboard Smash", "Winds up, and somebody pays for a missed skill shot. Slow, and sends them flying.").time(1.15, 0.95).with({"cooldown": 7.0, "reach": 3.2, "lunge": 0.0, "icon": "ALT F4", "walk": 0.45, "tough": true, "anim": anim}), "keyboard") \
 		.at(0.05, func(c: Cast) -> void:
 			c.fx().word("????", c.f.top() + Vector3.UP * 0.35, RED, 1.2, 0.6)
-			c.sound("charge" if Sfx.has("charge") else "whoosh", -4.0, 0.7)) \
+			Sfx.at("sfx/tyler1/question", c.f.top(), 0.0)) \
 		.at(0.5, func(c: Cast) -> void:
 			if c.mine():
 				c.lunge(3.0, 0.1)) \
 		.at(0.6, func(c: Cast) -> void:
 			var at := c.f.global_position + c.flat() * 1.7
-			c.melee({"dmg": 19.0, "knock": 34.0, "lift": 0.42, "reach": 3.4, "arc": 130.0, "sound": "punch_heavy", "word": "ALT F4"})
+			c.melee({"dmg": 19.0, "knock": 34.0, "lift": 0.42, "reach": 3.4, "arc": 130.0, "word": "ALT F4"})
 			c.fx().slash(c.f, RED, 3.4, -70.0, 70.0, 85.0)
 			c.fx().ring(at + Vector3.UP * 0.1, 3.4, RED, 0.35)
 			c.fx().dust(at, 20)
 			c.fx().burst(at + Vector3.UP * 0.4, {"count": 46, "speed": 9.0, "color": Color(0.86, 0.86, 0.83), "add": false, "size": 0.1, "life": 1.0, "gravity": 18.0, "grow": 0.9, "dir": Vector3.UP, "spread": 62.0})
 			c.f.body.squash(-0.3)
 			c.sound("keyboard", 2.0)
-			Sfx.at("slam", at, -1.0, 1.1)
 			for w: Variant in c.arena.views:
 				w.shake_at(at, 0.45))
 
@@ -281,7 +307,7 @@ func _grapple() -> Move:
 	return _with(Move.new("Headset Grapple", "Swings the headset like a lasso and throws it. Whoever it catches is pulled in. It flies where you aim, and nowhere else.") \
 		.time(1.5, 1.2).with({"cooldown": 8.0, "reach": 14.0, "reach_min": 3.0, "icon": "HEADSET", "walk": 0.5, "anim": anim})) \
 		.at(0.18, func(c: Cast) -> void: _lasso(c)) \
-		.every(0.26, 0.12, 3, func(c: Cast, i: int) -> void: c.sound("whoosh", -6.0, 0.9 + 0.12 * i)) \
+		.at(0.24, func(c: Cast) -> void: c.sound("lasso", -2.0)) \
 		.at(0.58, func(c: Cast) -> void:
 			if c.mine():
 				var from := c.f.muzzle(0.5)
@@ -318,10 +344,9 @@ func _throw(f: Fighter, from: Vector3, way: Vector3) -> void:
 	var l: Variant = _lasso(c) if c else null
 	if c == null or not is_instance_valid(l) or l.done or way.length() < 0.1:
 		return
-	c.sound("whoosh", 1.0, 0.8)
-	Sfx.at("sfx/tyler1/axe_catch", from, -8.0, 1.5)
+	c.sound("lasso_throw", 1.0)
 	l.shot = c.shoot({"made": func() -> Node3D: return Node3D.new(), "trail": false, "color": Color("3a8dff"), "from": from, "dir": way, "speed": 38.0, "life": THROW / 38.0, "radius": 0.5, "homing": 0.0,
-		"dmg": 6.0, "knock": 1.0, "hold": PULL + DAZED, "tag": "lasso", "word": "GET OVER HERE", "sound": "punch",
+		"dmg": 6.0, "knock": 1.0, "hold": PULL + DAZED, "tag": "lasso", "word": "GET OVER HERE", "sound": "sfx/tyler1/headset",
 		"on_end": func(c2: Cast, at: Vector3) -> void:
 			var l2: Variant = c2.data.get("lasso")
 			if is_instance_valid(l2) and l2._back < 0.0:
@@ -342,7 +367,7 @@ func _got(f: Fighter, v: Fighter) -> void:
 	f.body.play(Clip.make(PULL + 0.4, [[0.0, {"chest": [12, 32], "arm_r": [92, -4], "fore_r": 0}], [0.1, {"spine": -12, "chest": [-14, -40], "head": [4, 34], "arm_r": [-24, 28], "fore_r": 118, "fist_r": 1, "arm_l": [70, 0], "fore_l": 30, "leg_l": [34, 8], "shin_l": 40, "leg_r": [-16, 10], "hips_at": [0, -0.1, -0.05]}],
 		[PULL, {"spine": -12, "chest": [-14, -44], "head": [4, 36], "arm_r": [-30, 28], "fore_r": 122, "fist_r": 1, "arm_l": [20, 20], "fore_l": 80, "leg_l": [34, 8], "shin_l": 40, "leg_r": [-16, 10], "hips_at": [0, -0.1, -0.05]}, "line"], [PULL + 0.4, {}]]))
 	f.body.clip_rate = 1.0
-	Sfx.at("whoosh", f.center(), 0.0, 1.4)
+	Sfx.at("sfx/tyler1/yank", f.center(), 0.0)
 
 
 ## In the game they are at his feet at once and can't do a thing; what people see is them being dragged there.
@@ -370,12 +395,14 @@ func _reel(c: Cast, dt: float) -> void:
 
 func _whirling_death() -> Move:
 	var back := {"spine": -10, "chest": [-16, 0], "head": [10, 0], "arm_l": [184, 26], "arm_r": [184, 26], "fore_l": 74, "fore_r": 74, "leg_r": [-20, 8], "leg_l": [24, 8], "shin_l": 30}
-	var go := {"spine": 22, "chest": [22, 0], "head": -26, "arm_l": [66, 6], "arm_r": [66, 6], "fore_l": 4, "fore_r": 4, "leg_l": [48, 8], "shin_l": 50, "leg_r": [-26, 8], "hips_at": [0, -0.14, 0], "jaw": [24, 0]}
+	var go := {"spine": 22, "chest": [22, 0], "head": -26, "arm_l": [96, 8], "arm_r": [96, 8], "fore_l": 4, "fore_r": 4, "leg_l": [48, 8], "shin_l": 50, "leg_r": [-26, 8], "hips_at": [0, -0.14, 0], "jaw": [24, 0]}
 	return Move.new("Whirling Death", "Two huge axes roll across the whole map, up and down whatever is in the way, and come back to him, through everybody: stunned on the way out, thrown on the way back. Press again to call them back early.") \
 		.time(0.95, 0.75).with({"reach": 26.0, "icon": "R", "walk": 0.2, "anim": Clip.make(0.95, [[0.0, {}], [0.3, back], [0.4, go, "in"], [0.68, go], [0.95, {}]])}) \
 		.at(0.38, func(c: Cast) -> void:
 			c.f.mem.recall = false
 			c.f.mem.giants = 2
+			for hand: String in ["axe_r", "axe_l"]:
+				(c.f.get_meta(hand) as Node3D).visible = false
 			var way := c.flat()
 			var far: float = Lane.reach(c.arena, c.f.global_position, way)[2]
 			var one := {} # One pass hits everybody once, whichever of the two it is.
@@ -383,19 +410,24 @@ func _whirling_death() -> Move:
 			for i in 2:
 				var side := way.cross(Vector3.UP) * (1.25 if i == 0 else -1.25)
 				var s := c.shoot({"look": "throwing_axe", "color": RED, "scale": 5.0, "trail": false, "dmg": 26.0, "knock": 0.1, "flurry": true, "lift": 0.45, "life": 12.0, "speed": ULT_OUT, "pierce": true, "ghost": true, "spin": -1100.0, "radius": 1.35,
-					"from": c.f.global_position + way * 1.2 + side + Vector3.UP * 1.3, "dir": way, "word": "STUNNED", "sound": "punch_heavy", "tag": "giant", "on_tick": _roll.bind(far, two),
+					"from": c.f.global_position + way * 1.2 + side + Vector3.UP * 1.3, "dir": way, "word": "STUNNED", "sound": "sfx/tyler1/giant_hit", "tag": "giant", "on_tick": _roll.bind(far, two),
 					"on_end": func(c2: Cast, at: Vector3) -> void:
-						c2.f.mem.giants = maxi(int(c2.f.mem.get("giants", 0)) - 1, 0)
 						c2.fx().ring(at, 1.8, RED, 0.3)
 						if is_instance_valid(c2.f):
-							Sfx.at("sfx/tyler1/axe_catch", at, 0.0, 0.8)})
+							c2.f.mem.giants = maxi(int(c2.f.mem.get("giants", 0)) - 1, 0)
+							if c2.f.mem.giants == 0: # Both home.
+								Sfx.at("sfx/tyler1/axe_catch", at, 0.0, 0.8)})
 				s._hits = one
 				var blur := Kit.shape(Kit2.hoop(0.235, 0.29), Kit.glow(RED, 2.4, 0.5))
 				blur.rotation.z = PI * 0.5
 				s._look.add_child(blur)
-				s.sound("sfx/tyler1/axe", 0.0)
+				if i == 0: # One recording of both, as long as they roll.
+					s.sound("sfx/tyler1/giants", 0.0)
 			for w: Variant in c.arena.views:
-				w.shake_at(c.f.global_position, 0.35))
+				w.shake_at(c.f.global_position, 0.35)) \
+		.after(func(c: Cast) -> void:
+			for hand: String in ["axe_r", "axe_l"]:
+				_show(c, hand))
 
 
 ## Along the floor to the edge of the map: up and down slopes, down ledges and up walls, straight on over nothing at all, and through

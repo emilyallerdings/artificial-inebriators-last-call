@@ -1,5 +1,6 @@
 """Cyborg's plasma beam and Terminal Velocity: recordings already in the game, slowed and piled up, over made bass and hum.
   python tools/import/cyborg_sounds.py        (needs numpy, and ffmpeg on the path; writes assets/audio/sfx/cyborg/ and the index)"""
+raise SystemExit("The sounds this made were replaced by real recordings on 2026-12-28 (docs/CREDITS.md); running it would bring the old ones back. Kept to look up how they were made.")
 import json, os, subprocess
 import numpy as np
 R = 44100; A = "assets/audio/"; rng = np.random.default_rng(7)

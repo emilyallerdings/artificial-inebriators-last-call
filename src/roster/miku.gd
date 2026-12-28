@@ -13,17 +13,15 @@ const LEEK := Color("7ed957")
 func setup() -> void:
 	guest("HATSUNE MIKU", "The number one princess in the world.", "Shooter", Weight.LIGHT, Color("39d5cf"), 1.62, 0.38)
 	gait = {"kind": "flow", "stride": 3.3, "leg": 46.0, "knee": 76.0, "lift": 0.05, "lean": 9.0, "twist": 10.0, "sway": 4.5, "arm": 40.0, "elbow": 74.0, "spread": 20.0}
+	sounds = {"punch": "sfx/miku/leek", "punch_heavy": "sfx/miku/smack", "launch": "sfx/miku/perfect", "whoosh": "sfx/miku/swing", "dash": "sfx/miku/dash", "star": "sfx/miku/sparkle", "ult_start": ""} # Her song opens the ultimate.
 	attack = [_beat(0), _beat(1), _beat(2), _beat(3)]
-	special = Arts.cone("Love Is War", "Shouts it through a microphone: a wall of sound in front of her.", "WAR", 5.0, 7.0, 60.0, 6, {"dmg": 1.7, "knock": 14.0}, func(c: Cast, i: int) -> void:
-		c.fx().ring(c.f.get_meta("hands").voice_from() + c.aim() * i * 0.95, 0.35 + i * 0.42, PINK if i % 2 else color, 0.3, c.aim())
-		if i % 3 == 0:
-			c.sound("glitch", -4.0, 1.2), _shouting())
-	trick = Arts.shout(Arts.rush("Rolling Girl", "One more time: rolls through everybody.", "ROLL", 5.5, 19.0, 0.5, {"dmg": 8.0, "knock": 13.0}, {"anim": Clip.make(0.7, _roll(), {"aims": false})}), "ONE MORE TIME!", 0.05, 0.9)
+	special = _war()
+	trick = Arts.shout(Arts.hear(Arts.hear(Arts.rush("Rolling Girl", "One more time: rolls through everybody.", "ROLL", 5.5, 19.0, 0.5, {"dmg": 8.0, "knock": 13.0, "sound": "sfx/miku/bump"}, {"anim": Clip.make(0.7, _roll(), {"aims": false})}), "once_more"), "roll", 0.06), "ONE MORE TIME!", 0.05, 0.9)
 	power = Arts.hear(Arts.spin("Ievan Polkka", "Twirls the leek to the oldest song she knows.", "SPIN", 7.0, 6, 3.0, 1.7, {"icon": "POLKKA", "turn": true, "anim": _twirling()}), "polka") \
 		.every(0.14, 0.16, 6, func(c: Cast, i: int) -> void:
 			c.shoot({"look": "none", "scale": 0.8, "color": color, "from": c.f.center(), "dir": Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 6.0), "speed": 13.0, "life": 0.8, "dmg": 2.0, "knock": 3.0, "on_tick": _note}))
 	power.spans.clear() # The leek goes round, not she.
-	gadget = Arts.shout(Arts.hear(Arts.boost("Po Pi Po", "Vegetable juice: faster feet and faster songs for five seconds.", "JUICE", 12.0, 5.0, {"speed": 1.4, "haste": 1.8}), "note"), "PO PI PO", 0.1, 1.0)
+	gadget = Arts.shout(Arts.hear(Arts.hear(Arts.boost("Po Pi Po", "Vegetable juice: faster feet and faster songs for five seconds.", "JUICE", 12.0, 5.0, {"speed": 1.4, "haste": 1.8}).with({"anim": _drinking()}), "note", 0.0, -2.0), "gulp", 0.12), "PO PI PO", 0.1, 1.0)
 	ult = _miku_beam()
 
 
@@ -46,19 +44,49 @@ func _beat(i: int) -> Move:
 	var last := i == 3
 	var m := blow("Leek", info, "LEEK", [0.4, 0.4, 0.44, 0.64][i], [0.29, 0.29, 0.3, 0.46][i], 2.3, clip)
 	m.at(0.18 if last else 0.12, func(c: Cast) -> void:
-		c.melee({"dmg": [3.6, 3.6, 4.2, 6.6][i], "knock": 13.0 if last else 3.0, "lift": 0.45, "reach": 2.6 if last else 2.5, "arc": 360.0 if i == 2 else 110.0, "sound": "sfx/miku/leek"})
+		c.melee({"dmg": [3.6, 3.6, 4.2, 6.6][i], "knock": 13.0 if last else 3.0, "lift": 0.45, "reach": 2.6 if last else 2.5, "arc": 360.0 if i == 2 else 110.0})
 		var way := -1.0 if i == 1 else 1.0
 		if i == 2:
 			c.fx().slash(c.f, LEEK, 2.4, -170.0, 10.0, 4.0)
 			c.fx().slash(c.f, LEEK, 2.4, 10.0, 190.0, 4.0)
 		else:
 			c.fx().slash(c.f, LEEK, 2.5, -60.0 * way, 60.0 * way, 84.0 if last else 8.0 * way)
-		c.sound("tone", -4.0, [1.0, 1.125, 1.26, 1.5][i]) # do, re, mi, sol
+		_sings(c, ["do", "re", "mi", "sol"][i], -3.0)
+		if last: # All of the chord.
+			_sings(c, "do", -8.0)
+			_sings(c, "mi", -8.0)
 		c.sound("whoosh", -9.0, 1.2)
 		c.f.body.squash(0.12 if last else -0.05)
 		for k in 3 if last else 0: # The end of the bar: the chord flies off.
 			c.shoot({"look": "none", "scale": 0.8, "color": [LEEK, color, PINK][k], "from": c.f.muzzle(1.0, 0.0), "dir": c.aim().rotated(Vector3.UP, deg_to_rad(16.0 * (k - 1))), "speed": 17.0, "life": 0.45, "dmg": 0.8, "knock": 1.0, "trail": false, "on_tick": _note}))
 	return pirouette(m, 0.03, 0.28) if i == 2 else m
+
+
+## One sung note. Sfx.at() bends every sound a little up or down, which puts a tune out of tune.
+static func _sings(c: Cast, note: String, db: float) -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = Sfx.clip("sfx/miku/note_" + note)
+	p.bus = &"Sfx"
+	p.volume_db = db
+	p.unit_size = 14.0
+	p.max_distance = 90.0
+	p.attenuation_filter_cutoff_hz = 20500.0
+	c.arena.add_child(p)
+	p.global_position = c.f.center()
+	p.play()
+	p.finished.connect(p.queue_free)
+
+
+## One long note through the microphone: rings of it roll out in front of her, the last throws whoever is there.
+func _war() -> Move:
+	return Move.new("Love Is War", "Shouts it through a microphone: a wall of sound in front of her.").time(0.95, 0.76) \
+		.with({"cooldown": 5.0, "reach": 7.0, "icon": "WAR", "anim": _shouting(), "walk": 0.5}) \
+		.at(0.13, func(c: Cast) -> void: c.sound("shout")) \
+		.every(0.16, 0.1, 6, func(c: Cast, i: int) -> void:
+			var last := i == 5
+			c.melee({"dmg": 1.7, "knock": 14.0 if last else 0.8, "reach": 7.0, "arc": 60.0, "stun": 0.2, "melee": false, "key": "c%d" % i, "flurry": not last,
+				"sound": "sfx/miku/drop" if last else ("sfx/miku/pulse" if i % 2 == 0 else "")})
+			c.fx().ring(c.f.get_meta("hands").voice_from() + c.aim() * i * 0.95, 0.35 + i * 0.42, PINK if i % 2 else color, 0.3, c.aim()))
 
 
 ## A breath, then all of it into the microphone, one arm flung out.
@@ -79,6 +107,14 @@ static func _twirling() -> Clip:
 		keys.append([0.215 + i * 0.19, step.merged({"hips_at": [0.05 * way, 0.0, 0], "leg_l": [4, 8, 8], "leg_r": [2, 8, 10], "shin_l": 8, "shin_r": 8}), "line"])
 	keys.append([1.31, {}])
 	return Clip.make(1.31, keys, {"aims": false})
+
+
+## Head back, the carton at her mouth and a fist on her hip, all of it in one go; then a hop, because it is so good.
+static func _drinking() -> Clip:
+	var sip := {"hips": [0, 0, 5], "hips_at": [0.03, -0.03, 0], "spine": [-4, 0, -4], "chest": [-8, 6, -3], "head": [-16, 6, 4], "arm_l": [-14, 46], "fore_l": 100, "fist_l": 0.9, "leg_l": [8, 8, 8], "leg_r": [4, 8, 10], "shin_l": 14, "shin_r": 8}
+	var deep := sip.merged({"hips_at": [0.03, 0.0, 0], "spine": [-7, 0, -4], "chest": [-12, 6, -3], "head": [-24, 6, 4], "foot_l": 14, "foot_r": 14}, true)
+	var ah := {"hips_at": [0, 0.05, 0], "spine": [2, 0, 4], "chest": [-4, -6, 4], "head": [4, -4, -12], "arm_l": [30, 30], "fore_l": 118, "fist_l": 1.0, "leg_l": [30, 6, 6], "leg_r": [-4, 6, 8], "shin_l": 66, "shin_r": 4, "foot_r": 24}
+	return Clip.make(0.8, [[0.0, {}], [0.12, sip], [0.28, deep, "line"], [0.44, deep, "line"], [0.6, ah], [0.8, {}]], {"aims": false})
 
 
 static func _roll() -> Array:
@@ -102,7 +138,13 @@ func _miku_beam() -> Move:
 	var fire := {"spine": [10, 0], "chest": [6, 0], "head": [-8, 0], "hips_at": [0, -0.12, 0.05], "leg_l": [42, 10, 6], "leg_r": [-26, 12, 12], "shin_l": 46, "shin_r": 20, "foot_l": -4, "foot_r": -4, "fist_l": 0.0, "fist_r": 0.0}
 	var kick := fire.merged({"spine": [2, 0], "chest": [-2, 0], "hips_at": [0, -0.1, -0.02]}, true)
 	var secs := Hands.FIRES + Hands.BEAM + 0.3
-	var clip := Clip.make(secs, [[0.0, {}], [0.25, gather], [Hands.FIRES - 0.6, gather, "line"], [Hands.FIRES - 0.1, full], [Hands.FIRES + 0.03, fire, "in"], [Hands.FIRES + 0.12, kick], [Hands.FIRES + 0.4, fire], [secs - 0.3, fire, "line"], [secs, {}]])
+	var keys := [[0.0, {}], [0.25, gather]]
+	for i in 13: # Nods along with the song until it is time.
+		var way := 1.0 if i % 2 else -1.0
+		var beat := (i + 1) * 0.3125
+		keys.append([beat + 0.1, gather.merged({"head": [12, 6, 5 * way], "chest": [7, -6, 2 * way], "hips_at": [0.015 * way, -0.085, 0], "leg_l": [33, 10, 6], "leg_r": [-11, 12, 12], "shin_l": 42, "shin_r": 32, "foot_l": -7, "foot_r": -13}, true)])
+		keys.append([beat + 0.3, gather, "line"])
+	var clip := Clip.make(secs, keys + [[Hands.FIRES - 0.6, gather, "line"], [Hands.FIRES - 0.1, full], [Hands.FIRES + 0.03, fire, "in"], [Hands.FIRES + 0.12, kick], [Hands.FIRES + 0.4, fire], [secs - 0.3, fire, "line"], [secs, {}]])
 	var from := Hands.FIRES
 	var till := Hands.FIRES + Hands.BEAM
 	return Move.new("Miku Miku Beam", "Sings herself full of light, then: BEEEEAAAM. Keep them in it.").time(secs, secs) \
@@ -125,7 +167,8 @@ func _miku_beam() -> Move:
 				w.shake_at(c.f.center(), 0.7)) \
 		.during(from, till, func(c: Cast, dt: float) -> void: _shines(c, dt, from)) \
 		.at(till - 0.02, func(c: Cast) -> void: # The end of the note throws whoever is still in it.
-			_burn(c, {"dmg": 5.0, "knock": 19.0, "lift": 0.45, "key": "last", "word": "MIKU'D"})) \
+			_burn(c, {"dmg": 5.0, "knock": 19.0, "lift": 0.45, "key": "last", "word": "MIKU'D", "sound": "sfx/miku/drop"})
+			c.sound("beam_end")) \
 		.after(func(c: Cast) -> void:
 			if is_instance_valid(c.data.get("beam")):
 				c.data.beam.go()
@@ -198,5 +241,5 @@ func _burn(c: Cast, o: Dictionary) -> void:
 
 func dress(f: Fighter, body: Body) -> void:
 	var leek := body.attach(Props.leek(), "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO, 0.75)
-	f.set_meta("hands", Hands.give(f, body, special.anim, power.anim, leek, Props.leek(), Props.microphone(), ult.anim))
+	f.set_meta("hands", Hands.give(f, body, special.anim, power.anim, leek, Props.leek(), Props.microphone(), ult.anim, gadget.anim))
 	Hair.grow(f, body, ["DEF-hair_La", "DEF-hair_Lb", "DEF-hair_Ra", "DEF-hair_Rb"])

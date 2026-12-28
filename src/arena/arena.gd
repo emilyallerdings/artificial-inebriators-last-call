@@ -332,6 +332,8 @@ func _judge(h: Dictionary) -> void:
 	elif hp <= 0.0:
 		knock = (knock.normalized() + Vector3.UP * 0.5).normalized() * 28.0
 		launch = true
+	if hp > 0.0: # Heavy on their feet, but not for the blow that ends it.
+		knock *= v.stat("push")
 	if hp <= 0.0 and h.get("o", 0.0) > 0.0: # "orbit": whoever this kills is gone, up and away at this speed.
 		var away := Vector3(knock.x, 0, knock.z)
 		away = away.normalized() if away.length() > 0.5 else Vector3.ZERO
@@ -424,6 +426,7 @@ func _parry(h: Dictionary, v: Fighter) -> void:
 
 ## Host: a hit on somebody time stands still for. Nothing happens to them yet; damage and knockback pile up.
 func _keep(h: Dictionary) -> void:
+	var v := by_seat(h.v)
 	var k: Dictionary = _kept.get_or_add(h.v, {"d": 0.0, "way": Vector3.ZERO, "far": 0.0, "last": Vector3.UP, "st": 0.0, "by": {}, "a": -1})
 	var knock: Vector3 = h.k
 	k.d += h.d
@@ -438,7 +441,12 @@ func _keep(h: Dictionary) -> void:
 	for key: String in ["b", "t", "w", "o"]: # Of these the last one counts.
 		if h.has(key):
 			k[key] = h[key]
-	show_kept.rpc(h.v, h.a, h.k, h.get("melee", true), h.get("fl", false))
+	var weight := _weigh(h, v)
+	var show := {"a": h.a, "v": h.v, "k": knock, "d": h.d * v.stat("taken"), "melee": h.get("melee", true), "q": h.get("q", false), "l": weight == Blow.LAUNCH, "g": weight == Blow.STAGGER and knock.length() >= 10.0, "held": true}
+	for key: String in ["t", "w", "snd"]:
+		if h.has(key):
+			show[key] = h[key]
+	show_kept.rpc(show)
 
 
 ## Host: time goes on, and everything lands at once.
@@ -465,22 +473,22 @@ func forget_kept() -> void:
 	_kept.clear()
 
 
-## A blow on somebody standing still in time: it is seen and heard, and that is all.
+## A blow on somebody standing still in time: seen, heard and felt like any other, but nothing happens to them yet.
 @rpc("authority", "call_local", "reliable")
-func show_kept(seat: int, by: int, knock: Vector3, melee: bool, small: bool) -> void:
-	var v := by_seat(seat)
-	var a := by_seat(by)
+func show_kept(h: Dictionary) -> void:
+	var v := by_seat(h.v)
+	var a := by_seat(h.a)
 	if v == null:
 		return
-	var dir := knock.normalized() if knock.length() > 0.1 else Vector3.UP
-	var at := v.center() - dir * v.radius() * 0.8
-	fx.sparks(at, -dir, a.def.color if a else Color.WHITE, 5 if small else 12, 8.0)
-	v.body.flash(a.def.color if a else Color.WHITE, 0.7)
-	Sfx.at("punch", at, -8.0 if small else -4.0, 0.85)
-	if a and melee and a.cast:
-		a.freeze = maxf(a.freeze, 0.04)
+	fx.hit(v, a, h)
+	if not h.q:
+		v.body.flash(Color.WHITE if h.l else Color(1, 0.8, 0.7), 1.0)
+	if a:
+		a.def.struck(a, v, h.get("t", ""))
+		if h.melee and not h.q and a.cast:
+			a.freeze = maxf(a.freeze, clampf(0.035 + h.d * 0.0055, 0.03, 0.16) * 0.85)
 	for w: Variant in views:
-		w.shake_at(at, 0.03 if small else 0.12)
+		w.on_hit(h)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -819,7 +827,7 @@ func show_jump(seat: int, second: bool) -> void:
 		return
 	var f := by_seat(seat)
 	f.body.squash(0.28)
-	Sfx.at("jump", f.global_position, -9.0, 1.15 if second else 1.0)
+	Sfx.at(f.def.noise("jump"), f.global_position, -9.0, 1.15 if second else 1.0)
 	fx.dust(f.global_position, 6)
 
 
@@ -894,7 +902,8 @@ func bat_shot(key: String, seat: int, dir: Vector3) -> void:
 	if shots.has(key) and by_seat(seat) and (_from(seat) or _from(shots[key].owner_f.seat)) and dir.is_finite():
 		shots[key].batted(by_seat(seat), dir)
 		if by_seat(seat).flag("parry"):
-			by_seat(seat).def.told(by_seat(seat), "bounced", shots[key].global_position, dir)
+			by_seat(seat).def.told(by_seat(seat), "bounced", shots[key].global_position, dir) # A belly has a sound of its own for that.
+			return
 		Sfx.at("metal_hit", shots[key].global_position)
 
 

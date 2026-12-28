@@ -9,29 +9,69 @@ const BORES := 2.51
 const BLOOD := Color(0.5, 0.0, 0.015)
 const Pistol := preload("res://src/roster/parts/pistol.gd")
 const Rope := preload("res://src/roster/parts/rope.gd")
+const Gut := preload("res://src/roster/parts/foxtrot_gut.gd")
 ## The Grappendix: how far it reaches (m), how hard it pulls (m/s2), top speed (m/s), how long it lasts (s).
 const FAR := 250.0 ## From one end of any map to the other.
 const REEL := 48.0
 const FAST := 26.0
 const FASTEST := 62.0 ## The farther away it holds, the faster he goes: he is there in about two seconds.
 const LONGEST := 6.0
+const OUT := 0.06 ## How long the Grappendix takes to be out (s), and to go back in.
+const BACK := 0.24
+
+# The pistol stays in the right hand, so most of these are told by the left arm and the back.
+static var _UP := Clip.make(0.6, [[0.0, {}], [0.07, {"hips_at": [0, -0.24, 0], "spine": 20, "chest": 10, "head": -18, "arm_l": [-24, 34], "fore_l": 40, "leg_l": [62, 10], "leg_r": [48, 12], "shin_l": 96, "shin_r": 92}],
+	[0.15, {"spine": -6, "chest": -8, "head": 16, "arm_l": [16, 66], "fore_l": 18, "fist_l": 0.1, "leg_l": [8, 9], "leg_r": [-6, 9], "shin_l": 6, "shin_r": 12, "foot_l": 44, "foot_r": 44}],
+	[0.44, {"spine": -4, "chest": -6, "head": 20, "arm_l": [10, 74], "fore_l": 24, "fist_l": 0.1, "leg_l": [12, 12], "leg_r": [-10, 12], "shin_l": 12, "shin_r": 24, "foot_l": 40, "foot_r": 40}, "line"], [0.6, {}]], {"aims": false})
+## Points at the top of the chart, and follows the line down to where it lands (0.93).
+static var _CRASH := Clip.make(1.3, [[0.0, {}], [0.16, {"spine": -8, "chest": [-10, -16], "head": [-22, 8], "arm_l": [166, 14], "fore_l": 6, "two_l": 1}],
+	[0.74, {"spine": -9, "chest": [-11, -18], "head": [-24, 8], "arm_l": [170, 12], "fore_l": 4, "two_l": 1}, "line"],
+	[0.93, {"spine": 12, "chest": [12, -22], "head": [2, 18], "arm_l": [52, 4], "fore_l": 2, "two_l": 1}, "in"], [1.1, {"spine": 11, "chest": [10, -20], "head": [0, 18], "arm_l": [48, 4], "fore_l": 6, "two_l": 1}], [1.3, {}]], {"aims": false})
+## Both palms up: he lifts the whole room.
+static var _LIFT := Clip.make(0.72, [[0.0, {}], [0.13, {"spine": 14, "chest": 12, "head": 10, "arm_l": [26, 18], "arm_r": [26, 18], "fore_l": 48, "fore_r": 48, "fist_l": 0.1, "fist_r": 0.1}],
+	[0.22, {"spine": -10, "chest": -14, "head": -14, "arm_l": [58, 62], "arm_r": [58, 62], "fore_l": 62, "fore_r": 62, "fist_l": 0, "fist_r": 0}, "in"],
+	[0.52, {"spine": -12, "chest": -15, "head": -18, "arm_l": [64, 66], "arm_r": [64, 66], "fore_l": 66, "fore_r": 66, "fist_l": 0, "fist_r": 0}, "line"], [0.72, {}]], {"aims": false})
+## Leans into the big gun, and it throws him back.
+static var _BORE := Clip.make(0.8, [[0.0, {}], [0.2, {"spine": 14, "chest": [6, 10], "head": [-8, -20]}], [0.27, {"spine": 14, "chest": [6, 10], "head": [-8, -20]}, "line"],
+	[0.33, {"spine": -12, "chest": [-8, 4], "head": [10, -14]}], [0.5, {"spine": -5, "chest": [-2, 8], "head": [2, -18]}], [0.8, {}]], {"aims": false})
+## The gut comes out of the belly, so the belly goes first and the left hand guides it.
+static var _SPIT := Clip.make(0.5, [[0.0, {}], [0.04, {"spine": 10, "chest": 8, "arm_l": [18, -6], "fore_l": 96, "fist_l": 0.4}], [0.09, {"spine": -14, "chest": -10, "head": 8, "arm_l": [50, -10], "fore_l": 40, "fist_l": 0.5}],
+	[0.3, {"spine": -12, "chest": -8, "head": 6, "arm_l": [48, -10], "fore_l": 44, "fist_l": 0.6}], [0.5, {}]])
+static var _YANK := Clip.make(0.62, [[0.0, {"spine": -14, "chest": -10, "head": 8, "arm_l": [50, -10], "fore_l": 40, "fist_l": 0.7}], [0.09, {"spine": -4, "chest": [0, -14], "arm_l": [70, -8], "fore_l": 14, "fist_l": 1}],
+	[0.22, {"spine": -12, "chest": [-8, 34], "head": [4, -30], "arm_l": [-30, 20], "fore_l": 104, "fist_l": 1}, "in"], [0.42, {"spine": -10, "chest": [-6, 32], "head": [4, -28], "arm_l": [-26, 20], "fore_l": 104, "fist_l": 1}], [0.62, {}]])
+static var _REEL := Clip.make(0.9, [[0.0, _reeled(0.0)], [0.45, _reeled(1.0), "line"], [0.9, _reeled(0.0), "line"]], {"loop": true})
+static var _FLING := Clip.make(0.55, [[0.0, _reeled(0.0)], [0.14, {"spine": 18, "chest": 10, "head": -20, "arm_l": [-20, 50], "fore_l": 30, "leg_l": [58, 8], "leg_r": [40, 10], "shin_l": 88, "shin_r": 84}], [0.55, {}]], {"aims": false})
+
+
+## Pulled along by the belly, arm and legs trailing; k sways him from one side to the other.
+static func _reeled(k: float) -> Dictionary:
+	return {"spine": -12, "chest": [-8, 6.0 * k - 3.0], "head": 10, "arm_l": [50, -8.0 - 4.0 * k], "fore_l": 42.0 + 8.0 * k, "fist_l": 0.8,
+		"leg_l": [-14.0 - 12.0 * k, 7], "leg_r": [-28.0 + 12.0 * k, 9], "shin_l": 34.0 + 12.0 * k, "shin_r": 52.0 - 12.0 * k, "foot_l": 34, "foot_r": 34}
 
 
 func setup() -> void:
 	guest("MT FOXTROT", "The gig economy has a body count.", "Shooter", Weight.MEDIUM, Color("ff3fd0"), 1.8, 0.42)
 	stance = GUN
+	# The game's own: what a round, a jet or a line does to a body, his feet, and his boosters when he dodges. "launch" and "slam" would only lie on top.
+	sounds = {"punch": S + "bullet_hit", "punch_heavy": S + "gib", "launch": "", "slam": "", "dash": S + "dash", "whoosh": "", "jump": S + "jump", "land": S + "kick", "step": S + "step", "ult_start": S + "implant"}
 	attack = [_pistol()]
 	special = _grappendix()
 	trick = Arts.hear(Arts.rise("Gunkboosters", "Jumps on a jet of biological waste. Don't stand under it.", "GUNK", 5.5, 16.0, {"dmg": 8.0}), S + "boost") \
 		.every(0.1, 0.06, 6, func(c: Cast, _i: int) -> void: c.fx().burst(c.f.global_position, {"count": 7, "dir": Vector3.DOWN, "spread": 24.0, "speed": 9.0, "color": Color(0.5, 0.85, 0.2, 0.9), "add": false, "size": 0.26, "life": 0.6, "gravity": 14.0, "grow": 0.6}))
-	power = Arts.hear(Arts.fall("Stock Market Crash", "The line goes down, onto somebody.", "CRASH", 8.0, {"made": _graph, "color": Color("ff2f3f"), "radius": 3.4, "lead": 0.75, "far": 16.0, "noise": S + "sad_trombone"},
-		{"dmg": 12.0, "knock": 15.0, "word": "BANKRUPT", "buff": ["broke", 3.0, {"damage": 0.75}]}), S + "elevator_bell", 0.1)
+	trick.anim = _UP
+	power = Arts.hear(Arts.fall("Stock Market Crash", "The line goes down, onto somebody.", "CRASH", 8.0, {"made": _graph, "color": Color("ff2f3f"), "radius": 3.4, "lead": 0.75, "far": 16.0, "noise": S + "crash",
+		"after": func(_c: Cast, place: Vector3) -> void: Sfx.at(S + "sad_trombone", place, -3.0)},
+		{"dmg": 12.0, "knock": 15.0, "word": "BANKRUPT", "sound": "", "buff": ["broke", 3.0, {"damage": 0.75}]}), S + "elevator_bell", 0.1)
+	power.anim = _CRASH
 	gadget = Arts.wield(_cerebral_bore(), "bore_gun", "pistol_gun")
-	ult = Arts.shout(Arts.tune(Arts.ult(Arts.pulse("CEO Mindset", "Gravity is for employees: everybody floats, and he hits harder.", "CEO", 0.0, 13.0, {"through": true, "dmg": 16.0, "knock": 13.0, "lift": 0.95,
+	ult = Arts.shout(Arts.tune(Arts.ult(Arts.pulse("CEO Mindset", "Gravity is for employees: everybody floats, and he hits harder.", "CEO", 0.0, 13.0, {"through": true, "dmg": 16.0, "knock": 13.0, "lift": 0.95, "sound": S + "kick",
 		"buff": ["weightless", 5.0, {"gravity": 0.2, "speed": 0.7, "color": Color("ff3fd0")}]})), "ult_cruelty", 6.0), "CEO MINDSET", 0.0, 1.4) \
 		.at(0.2, func(c: Cast) -> void:
 			c.f.buff("mindset", 6.0, {"damage": 1.5, "haste": 2.0, "speed": 1.3, "color": Color("ffe04a")})
-			c.sound(S + "jackpot"))
+			c.sound(S + "jackpot")) \
+		.at(0.0, func(c: Cast) -> void: (c.f.get_meta("pistol_gun") as Node3D).visible = false) \
+		.after(func(c: Cast) -> void: (c.f.get_meta("pistol_gun") as Node3D).visible = true)
+	ult.anim = _LIFT
 
 
 ## One pull of the trigger, one round, out of the end of the silencer.
@@ -55,7 +95,8 @@ const BORE_OUT := 0.26
 ## A ball that smells brains: it flies at somebody's head, goes in and drills. Damage all the while, but they can still move.
 func _cerebral_bore() -> Move:
 	return Move.new("Security Systems Cerebral Bore", "A ball that hunts for heads, climbs inside and drills.").time(0.8, 0.6) \
-		.with({"cooldown": 8.0, "reach": 20.0, "reach_min": 2.0, "walk": 0.55, "icon": "BORE"}) \
+		.with({"cooldown": 8.0, "reach": 20.0, "reach_min": 2.0, "walk": 0.55, "icon": "BORE", "anim": _BORE}) \
+		.at(0.0, func(c: Cast) -> void: c.sound(S + "draw", -3.0)) \
 		.at(BORE_OUT, func(c: Cast) -> void:
 			var from: Vector3 = c.f.get_meta("bore").muzzle()
 			var s := c.shoot({"from": from, "made": _bore_ball, "color": FLESH, "dmg": 1.0, "knock": 0.0, "stun": 0.5, "speed": 14.0, "life": FLIES, "homing": 200.0, "spin": 900.0, "radius": 0.3,
@@ -84,8 +125,14 @@ static func _drills(s: Shot, dt: float) -> void:
 		return
 	if is_instance_valid(s._look):
 		s._look.rotate_object_local(Vector3.RIGHT, dt * 30.0)
-	var n: int = s.get_meta("n", 0) + 1
-	s.set_meta("n", n)
+	var age: float = s.get_meta("age", 0.0) + dt # By the clock, not by counting ticks: in slow motion there are more of those.
+	s.set_meta("age", age)
+	for n in range(s.get_meta("n", 0) + 1, int(age * 60.0 + 0.01) + 1):
+		s.set_meta("n", n)
+		_drill(s, v, n)
+
+
+static func _drill(s: Shot, v: Fighter, n: int) -> void:
 	var fx := s.cast.arena.fx
 	var at := s.global_position
 	var out: Vector3 = s.get_meta("way_in", Vector3.UP)
@@ -116,13 +163,15 @@ static func _drills(s: Shot, dt: float) -> void:
 func _grappendix() -> Move:
 	return Move.new("Grappendix", "Hooks a surface, however far away, and flies there while held; let go or jump to fling off. Hook a person and they come to you.") \
 		.time(0.2, 0.08).with({"cooldown": 9.0, "reach": 16.0, "reach_min": 4.0, "walk": 1.0, "hold": 0.1, "hold_max": LONGEST, "icon": "GRAPPEN",
-			"anim": Clip.make(LONGEST + 0.4, [[0.0, {}], [0.05, {"chest": [4, 24], "arm_l": [92, -4], "fore_l": 6, "fist_l": 0.3}], [LONGEST + 0.3, {"chest": [4, 24], "arm_l": [100, -4], "fore_l": 6, "fist_l": 0.6}, "line"], [LONGEST + 0.4, {}]])}) \
+			"anim": _SPIT}) \
 		.at(0.05, _hook) \
 		.after(func(c: Cast) -> void:
 			c.f.cooldowns[c.slot] = c.move.cooldown if c.data.get("caught", false) else 0.4 # A miss costs next to nothing.
 			c.f.cooldown_full[c.slot] = c.f.cooldowns[c.slot]
+			if c.data.get("flew", false):
+				c.f.body.play(_FLING)
 			if is_instance_valid(c.data.get("rope")):
-				c.data.rope.queue_free())
+				_swallow(c.data.rope, c.data.out, 0.2 if c.data.get("yanked", false) else 0.0))
 
 
 func _hook(c: Cast) -> void:
@@ -138,29 +187,56 @@ func _hook(c: Cast) -> void:
 			who = v
 	c.sound(S + "hook")
 	c.data.caught = who != null or not stop.is_empty()
-	var hand := Rope.follow(f.body, "DEF-hand.L", f.body.poser.sk.get_bone_global_rest(f.body.poser._find("DEF-hand.L")).origin)
-	var rope := Rope.make(_gut(), 26, 0.1)
-	rope.from = hand
-	rope.taut = true
-	rope.to = func() -> Vector3: return who.center() if is_instance_valid(who) else end
-	c.arena.fx.add_child(rope)
-	c.data.rope = rope
+	c.data.out = {"x": 1.0, "who": who, "body": f.body, "last": f.center()} # In a dictionary: whoever leaves the match may be gone before the rope is.
+	c.data.rope = _spit(c.data.out, end)
+	c.arena.fx.add_child(c.data.rope)
+	var lumps: MultiMesh = c.data.rope.multimesh # One after the other, from the belly on: the line itself hangs straight from the start.
+	c.data.rope.create_tween().tween_property(lumps, "visible_instance_count", lumps.instance_count, OUT).from(1)
 	if not c.data.caught:
 		_let_go(f)
 		return
 	if who:
-		c.sound(S + "flesh")
+		c.data.yanked = true
+		f.body.play(_YANK)
 		var back := f.global_position - who.global_position
 		c.hit(who, {"dmg": 0.0, "knock": clampf(back.length() * 1.7, 11.0, 30.0), "lift": 0.34, "dir": back, "melee": false, "sound": S + "flesh"})
 		c.fx().burst(who.center(), {"count": 12, "speed": 5.0, "color": FLESH, "add": false, "size": 0.12, "life": 0.5, "gravity": 12.0})
 		_let_go(f)
 		return
+	c.data.flew = true
+	f.body.play(_REEL)
 	c.fx().burst(end, {"count": 14, "speed": 5.0, "color": FLESH, "add": false, "size": 0.14, "life": 0.5, "gravity": 12.0})
 	if c.mine():
 		f.mem.hook = end
 		f.mem.reel = clampf(f.center().distance_to(end) / 2.0, FAST, FASTEST)
 		if f.is_on_floor():
 			f.velocity.y = 4.0
+
+
+## The gut itself, from his belly to `end` or to whoever is on it. out.x: how far out it is, 0-1.
+func _spit(out: Dictionary, end: Vector3) -> MultiMeshInstance3D:
+	var body: Body = out.body
+	var at := body.poser.sk.get_bone_global_rest(body.poser._find("DEF-spine.001")).origin + Vector3(0, 0.02, 0.12)
+	var belly := Rope.follow(body, "DEF-spine.001", at)
+	var rope := Gut.grow(_gut(), 26, 0.1)
+	rope.from = func() -> Vector3:
+		if is_instance_valid(out.body) and out.body.is_inside_tree():
+			out.last = belly.call()
+		return out.last
+	rope.to = func() -> Vector3:
+		if is_instance_valid(out.who):
+			out.end = out.who.center()
+		return (out.last as Vector3).lerp(out.get("end", end), out.x)
+	return rope
+
+
+## And back in, after `wait` seconds: somebody hooked is still on their way.
+static func _swallow(rope: Node, out: Dictionary, wait: float) -> void:
+	var tw := rope.create_tween()
+	tw.tween_interval(wait)
+	tw.tween_method(func(x: float) -> void: out.x = x, 1.0, 0.0, BACK).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func() -> void: Sfx.at(S + "hook", out.last, -9.0, 0.8))
+	tw.tween_callback(rope.queue_free)
 
 
 func _let_go(f: Fighter) -> void:
@@ -238,5 +314,5 @@ func dress(f: Fighter, body: Body) -> void:
 	var bore := Pistol.arm(f, body, "cerebral_bore", Vector3(0, 0.106, 0.39), {"fire": [5], "free_left": [], "fires_at": BORE_OUT, "jump": 2.2})
 	f.set_meta("bore", bore)
 	tuck_away(f, "bore_gun", bore.piece)
-	f.set_meta("pistol", Pistol.arm(f, body, "parasonic_d2", Vector3(0, 0.071, 0.514), {"free_left": [1, 2, 3, 4, 5]}))
+	f.set_meta("pistol", Pistol.arm(f, body, "parasonic_d2", Vector3(0, 0.071, 0.514), {"free_left": [1, 2, 3, 4, 5], "loose": [_CRASH, _SPIT, _YANK, _REEL, _FLING]}))
 	f.set_meta("pistol_gun", f.get_meta("pistol").piece)

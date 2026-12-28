@@ -25,6 +25,16 @@ func setup() -> void:
 	power = _string()
 	gadget = _briar()
 	ult = Arts.tune(Arts.ult(_phone_call()), "ult_koishi", CUT + 0.8)
+	trick.anim = _hide()
+	# Her own sounds say it all: nothing shared under them.
+	sounds = {"dash": "sfx/koishi/dash", "jump": "sfx/koishi/jump", "land": "sfx/koishi/land", "whoosh": "", "launch": "", "power_down": "", "ult_start": "",
+		"punch": "sfx/koishi/thorn", "punch_heavy": "sfx/koishi/cut_hit"}
+
+
+## Subconscious: the knife goes behind her back, her other hand over the third eye, and under the hat she is gone.
+static func _hide() -> Clip:
+	var shut := {"spine": [10, 6], "chest": [8, 8], "head": [16, -8, 10], "arm_l": [34, -12], "fore_l": 112, "fist_l": 0.1, "arm_r": [-38, 10], "fore_r": 42}
+	return Clip.make(0.45, [[0.0, {}], [0.12, shut], [0.3, shut, "line"], [0.45, {}]], {"aims": false})
 
 
 const EXACT := 1000000
@@ -88,7 +98,7 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 # --- Right + Z (right click) -------------------------------------------------------------------------------------------------------
 
 const BACK := {"spine": [-2, -14], "chest": [-4, -34], "head": [2, 38], "arm_r": [-30, 50], "fore_r": 96, "arm_l": [52, 26], "fore_l": 40, "fist_l": 0.2}
-const OUT := {"spine": [14, 10], "chest": [10, 30], "head": [-16, -34], "arm_r": [92, -4], "fore_r": 4, "arm_l": [84, -10], "fore_l": 14, "fist_l": 0.4}
+const OUT := {"spine": [14, 10], "chest": [10, 30], "head": [-16, -34], "arm_r": [114, -4], "fore_r": 4, "arm_l": [106, -10], "fore_l": 14, "fist_l": 0.4}
 
 
 const FAR := [2.9, 7.0, 11.5] ## How far each of the three goes.
@@ -108,7 +118,7 @@ static var _FINISH := Clip.make(1.0, [[0.0, OUT], [0.12, PULL, "in"], [REEL, PUL
 ## along: `hold` keeps them, holds() draws them in, a rose closes there, and it is blown up.
 func _cord(i: int) -> Move:
 	var over: float = [0.5, 0.62, 1.9][i]
-	var arm := OUT if i != 1 else {"spine": [14, -10], "chest": [10, -30], "head": [-16, 34], "arm_l": [92, -4], "fore_l": 4, "arm_r": [84, -10], "fore_r": 14, "fist_l": 0.4}
+	var arm := OUT if i != 1 else {"spine": [14, -10], "chest": [10, -30], "head": [-16, 34], "arm_l": [114, -4], "fore_l": 4, "arm_r": [106, -10], "fore_r": 14, "fist_l": 0.4}
 	var clip := Clip.make(over, [[0.0, {}], [0.1, BACK], [0.15, arm, "in"], [minf(over - 0.15, 0.6), arm, "line"], [minf(over, 0.9), {}], [over + 0.01, {}]])
 	var o := {"lunge": [1.0, 0.4, 0.0][i], "walk": [0.75, 0.65, 0.5][i]}
 	o.cooldown = 4.5
@@ -266,7 +276,7 @@ const NEXT := 0.05
 ## A thorny vine that grows wherever she looks, the way Jotaro's does. When it is done it flowers, and the flowers burst one after the other.
 func _briar() -> Move:
 	var wait := {"spine": [-6, -10], "chest": [-6, -30], "head": [4, 34], "arm_r": [-24, 40], "fore_r": 110, "arm_l": [30, 50], "fore_l": 70, "fist_l": 0.0}
-	var throw := {"spine": [12, 8], "chest": [10, 26], "head": [-14, -30], "arm_r": [92, 0], "fore_r": 4, "arm_l": [-24, 40], "fore_l": 30, "fist_l": 0.0}
+	var throw := {"spine": [12, 8], "chest": [10, 26], "head": [-14, -30], "arm_r": [114, 0], "fore_r": 4, "arm_l": [-24, 40], "fore_l": 30, "fist_l": 0.0}
 	var clip := Clip.make(1.0, [[0.0, {}], [0.07, wait], [0.11, throw, "in"], [0.8, throw, "line"], [1.0, {}]])
 	return Move.new("Fiery Briar", "A thorny vine shoots across the room. Steer it by looking around while it shines. Whoever it touches is slowed until the roses along it have burst.") \
 		.time(1.0, 0.82).with({"cooldown": 6.5, "reach": 11.0, "icon": "BRIAR", "walk": 0.6, "anim": clip}) \
@@ -293,7 +303,7 @@ func _creep(c: Cast, t: Thing, dt: float, vine: Node3D) -> void:
 		var left: float = t.life if vine.grown else (VINE - vine.length()) / vine.speed + BURSTS + NEXT * 12.0
 		for v in c.arena.enemies(c.f):
 			if not t.mem.has("in%d" % v.seat) and vine.nearest(v.center())[0] < 0.65 + v.radius():
-				t.mem["in%d" % v.seat] = c.hit(v, {"dmg": 3.0, "knock": 0.5, "stun": 0.2, "dir": vine.way, "melee": false, "flurry": true, "key": "thorns", "buff": ["thorns%d" % c.f.seat, left + 0.1, {"speed": 0.4, "color": Color("7bd84a")}], "sound": "sfx/koishi/prick"})
+				t.mem["in%d" % v.seat] = c.hit(v, {"dmg": 3.0, "knock": 0.5, "stun": 0.2, "dir": vine.way, "melee": false, "flurry": true, "key": "thorns", "buff": ["thorns%d" % c.f.seat, left + 0.1, {"speed": 0.4, "color": Color("7bd84a")}], "sound": "sfx/koishi/thorn"})
 	if not vine.grown or not t.mem.has("from"):
 		return
 	var age: float = t.age - t.mem.from
@@ -307,7 +317,8 @@ func _creep(c: Cast, t: Thing, dt: float, vine: Node3D) -> void:
 		elif r.visible:
 			r.visible = false
 			var s: float = t.mem.at[i]
-			_pop(c, r.global_position, (vine.at(s + 0.3) - vine.at(s - 0.3)).normalized(), "%s-%d" % [t.key, i])
+			var along: Vector3 = vine.at(s + 0.3) - vine.at(s - 0.3)
+			_pop(c, r.global_position, along.normalized() if along.length() > 0.01 else vine.way, "%s-%d" % [t.key, i]) # Up against a wall there is hardly any of it.
 
 
 ## It has blown up, or she is gone.
@@ -453,19 +464,20 @@ const CUTS := "Hearts cut into the air with the knife: one half, the other half,
 
 ## Her basic attack, four blows: the pink half of a heart, the blue half, a turn with a heart on either side, and a big one at the end.
 func _heart(i: int) -> Move:
-	var up := {"spine": [-8, -10], "chest": [-10, -20], "head": [0, 20], "arm_r": [168, 30], "fore_r": 30, "arm_l": [40, 60], "fore_l": 30}
+	var up := {"spine": [-8, -10], "chest": [-10, -20], "head": [0, 20], "arm_r": [140, 46], "fore_r": 6, "arm_l": [40, 60], "fore_l": 30}
 	var across := {"spine": [12, 20], "chest": [12, 36], "head": [-12, -36], "arm_r": [70, -46], "fore_r": 10, "arm_l": [-10, 60], "fore_l": 20}
 	var low := {"spine": [16, 26], "chest": [14, 40], "head": [-20, -40], "arm_r": [30, -30], "fore_r": 40, "arm_l": [50, 30], "fore_l": 50}
 	var back := {"spine": [6, -24], "chest": [4, -40], "head": [-6, 44], "arm_r": [60, 80], "fore_r": 6, "arm_l": [70, 0], "fore_l": 50}
 	var wide := {"spine": [2, 0], "chest": [4, 0], "head": [-4, 0], "arm_r": [78, 78], "fore_r": 4, "arm_l": [60, 70], "fore_l": 20, "leg_r": [44, 8], "shin_r": 92, "hips_at": [0, 0.05, 0]}
-	var high := {"spine": [-12, -10], "chest": [-14, -20], "head": [4, 20], "arm_r": [176, 24], "fore_r": 40, "arm_l": [60, 50], "fore_l": 40, "leg_r": [34, 6], "shin_r": 80, "foot_r": 24, "hips_at": [0, 0.16, 0]}
+	var high := {"spine": [-12, -10], "chest": [-14, -20], "head": [4, 20], "arm_r": [146, 44], "fore_r": 8, "arm_l": [60, 50], "fore_l": 40, "leg_r": [34, 6], "shin_r": 80, "foot_r": 24, "hips_at": [0, 0.16, 0]}
 	var down := {"spine": [22, 14], "chest": [16, 30], "head": [-26, -26], "arm_r": [40, -20], "fore_r": 6, "arm_l": [20, 60], "fore_l": 40, "leg_l": [58, 6], "shin_l": 80, "leg_r": [-10, 8], "shin_r": 56, "hips_at": [0, -0.22, 0]}
 	var secs: float = [0.42, 0.42, 0.56, 0.82][i]
+	# The knife has to be through before the blow lands: a hit holds her still for a moment, just as she is.
 	var keys: Array = [
-		[[0.0, {}], [0.07, up], [0.12, across, "in"], [0.26, low], [secs, {}]],
-		[[0.0, across], [0.06, low], [0.12, back, "in"], [0.26, back], [secs, {}]],
+		[[0.0, {}], [0.05, up], [0.09, across, "line"], [0.26, low], [secs, {}]],
+		[[0.0, across], [0.04, low], [0.09, back, "line"], [0.26, back], [secs, {}]],
 		[[0.0, {}], [0.08, wide], [0.4, wide, "line"], [secs, {}]],
-		[[0.0, {}], [0.16, high], [0.22, across, "in"], [0.32, down, "in"], [0.52, down, "line"], [secs, {}]]][i]
+		[[0.0, {}], [0.13, high], [0.18, across, "line"], [0.29, down, "in"], [0.52, down, "line"], [secs, {}]]][i]
 	var m := blow("Catch and Rose", CUTS, "HEART", secs, [0.27, 0.27, 0.4, 0.62][i], 2.8, Clip.make(secs, keys, {"aims": false}), {"lunge": 3.0 if i < 3 else 3.4})
 	match i:
 		0, 1:
@@ -489,7 +501,7 @@ func _heart(i: int) -> Move:
 			c.melee({"dmg": 6.0, "knock": 13.0, "lift": 0.4, "reach": 3.1, "arc": 110.0, "height": 2.8, "key": "blue", "sound": "sfx/koishi/aocf_heart_hit"})
 			Shapes.petals(c, c.f.center() + c.flat() * 1.35, 16, 8.0)
 			c.f.body.squash(-0.15)
-			c.sound("petals", -5.0, 1.15))
+			c.sound("aocf_rose_pop", -3.0, 1.1))
 
 
 # --- Last Word -------------------------------------------------------------------------------------------------------
@@ -499,7 +511,7 @@ func _phone_call() -> Move:
 	var over := CUT + 0.95
 	var open := {"spine": -8, "chest": -10, "head": -6, "arm_l": [20, 80], "arm_r": [20, 80], "fore_l": 14, "fore_r": 14, "fist_l": 0.0}
 	var phone := {"spine": [2, 0], "chest": [2, 0], "head": [4, 0, 14], "arm_l": [58, 20], "fore_l": 142, "fist_l": 0.9, "arm_r": [4, 8], "fore_r": 10}
-	var high := {"spine": [-10, -8], "chest": [-12, -24], "head": [6, 26, 10], "arm_r": [170, 34], "fore_r": 40, "arm_l": [58, 20], "fore_l": 142, "fist_l": 0.9}
+	var high := {"spine": [-10, -8], "chest": [-12, -24], "head": [6, 26, 10], "arm_r": [146, 44], "fore_r": 8, "arm_l": [58, 20], "fore_l": 142, "fist_l": 0.9}
 	var down := {"spine": [22, 16], "chest": [18, 34], "head": [-24, -34], "arm_r": [40, -30], "fore_r": 0, "arm_l": [20, 50], "fore_l": 60, "leg_l": [50, 6], "shin_l": 60, "leg_r": [-20, 6], "shin_r": 40, "hips_at": [0, -0.2, 0]}
 	var clip := Clip.make(over, [[0.0, {}], [0.3, phone], [CATCH, open, "over"], [0.95, open, "line"], [1.2, phone], [CUT - 0.35, phone, "line"], [CUT - 0.1, high], [CUT, down, "in"], [CUT + 0.45, down], [over, {}]], {"aims": false})
 	var m := Move.new("I'm Going to Call You Now", "\"So answer the phone!\" Whoever stands close is alone with her in the black, where nobody else can reach them. She keeps calling. Then she is behind them.") \
@@ -659,7 +671,7 @@ static func _cut(c: Cast) -> void:
 		return
 	c.data.room.burst()
 	for v: Fighter in them:
-		c.hit(v, {"dmg": 40.0, "knock": 24.0, "lift": 0.45, "dir": c.data.get("way", c.flat()), "key": "cut", "word": "FOUND YOU", "sound": "sfx/koishi/knife"})
+		c.hit(v, {"dmg": 40.0, "knock": 24.0, "lift": 0.45, "dir": c.data.get("way", c.flat()), "key": "cut", "word": "FOUND YOU", "sound": "sfx/koishi/cut_hit"})
 		c.data.room.put(func() -> void: c.fx().explosion(v.center(), 3.0, Shapes.BLOOD), true)
 	c.f.body.squash(-0.2)
 	for view: View in c.arena.views:

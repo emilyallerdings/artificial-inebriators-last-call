@@ -36,6 +36,7 @@ var _grip := Vector3.ZERO
 var _struck := {}
 var _lap := 0 ## Times round in one swing: everybody can be hit once in each.
 var _cast: Cast
+var _whacked := 0.0 ## Seconds until he can hit props and walls again: not on every tick he is in them.
 var _tubes: Array[MeshInstance3D] = []
 var _joints: Array[MeshInstance3D] = []
 var _torso: Node3D
@@ -187,6 +188,7 @@ func _physics_process(dt: float) -> void:
 	if c != _cast:
 		_cast = c
 		_struck.clear()
+		_whacked = 0.0
 		_lap = 0
 	var to := _arc(c, hand, size)
 	var swinging := to.is_finite() and c.t >= float(c.move.get_meta("kid").t0)
@@ -324,7 +326,9 @@ func _strike(c: Cast, k: Dictionary, dt: float) -> void:
 			h.word = "%s FIRST" % part
 		f.set_meta("kid_hit", [part, best, h.dmg]) # For checks.
 		c.hit(v, h)
-	c.arena.whack(f, _p[FOOT_R], 0.5, {"dmg": 6.0, "dir": _p[FOOT_R] - _drawn[FOOT_R]})
+	_whacked -= dt
+	if _whacked <= 0.0 and c.arena.whack(f, _p[FOOT_R], 0.5, {"dmg": 6.0, "dir": _p[FOOT_R] - _drawn[FOOT_R]}):
+		_whacked = 0.2
 
 
 # --- Looks -----------------------------------------------------------------------------------------------------------

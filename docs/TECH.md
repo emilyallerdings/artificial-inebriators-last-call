@@ -37,6 +37,7 @@ Rules that keep online play right:
 - `c.f.buff(id, secs, fields)` from a timeline runs on every machine, so it just works.
 - Moving other people only through hits (knock, `dir`, `hold`). Never set another fighter's position.
 - Guest fighters are themed on their source. They build on `src/roster/parts/guest.gd`: move shapes in `guest_arts.gd` (on top of `arts.gd`), objects made of shapes in `props.gd`. A shot can fly as any object: `{"made": Props.pizza}`.
+- A fighter's sounds are their own: `sounds = {"punch": "sfx/<id>/fist", "launch": ""}` in `setup()` swaps the shared ones (hits, dash, jump, landing, steps, the start of the ultimate, everything `c.sound()` plays); `""` is silence. `Sfx.at` bends every pitch a little at random: for music use a player of your own.
 - Chains, cords and hooks with physics: `src/roster/parts/rope.gd` (looks only; each machine works out its own).
 - Demo: after a minute without input in the main menu (no other screen), `src/ui/menus.gd` starts four bots on a random map (`--demo=5` shortens the wait and also counts without focus). A key or button goes back; moving the mouse or a stick does not.
 - Only bots: "MAKE CPU" on a seat (`Net.make_cpu`), "PLAY" on a bot takes the seat back. `Split` then follows the bots; a click looks at the next one.
@@ -57,7 +58,7 @@ Rules that keep online play right:
 - A buff with `vanish` (and `unseen`) hides a fighter from everybody but the person playing them: `Body.vanish()` moves the body to a render layer of its own, and `Body.eyes(seat)` is the cull mask for a camera. Any new camera needs that mask.
 - A buff called `ghosting` smears the picture of whoever has it (`src/fx/ghosting.gd`). Spilled milk (`parts/milk.gd`) feels out the floor with rays, so it lies on steps and ends at walls.
 - Stopped time: a buff with `stopped` (Jotaro's ult) holds a fighter, their shots and their things exactly where they are. The host keeps every hit on them
-  (`Arena._keep`) and lands the sum as one when the buff ends (`_let_go`). `frozen` only roots them and stops their pose; hits land as usual.
+  (`Arena._keep`) and lands the sum as one when the buff ends (`_let_go`). Until then each is shown like any other hit (`show_kept`); what a fighter adds to the look of theirs goes in `FighterDef.struck()`, since `on_hit()` only comes with the sum. `frozen` only roots them and stops their pose; hits land as usual.
 - Check `is_instance_valid()` in anything that runs later than the cast.
 
 Budget and feel: see the table in DESIGN.md. Knock 16 and up launches from a special, 10 and up from an ultimate or a throw, never from a basic attack; 10-15 staggers (`tools/check/flow.tscn` tests all of this); 19-22 the biggest special, up to 26 for an
@@ -97,5 +98,8 @@ tools/check/play.sh last_call jotaro,miku,sans,dedede 90,300 <outdir>           
 tools/check/play.sh bazaar jotaro,miku 60,300 <outdir> --cam=x,y,z,tx,ty,tz                  # free camera, no interface
 tools/check/play.sh last_call jotaro,miku 40,60,80 <outdir> --drill=miku:special                  # first seat uses one move over and over on a dummy
 godot --headless --path . -- --match --map=last_call --seats=a,b,c,d --time=120 --speed=4         # RESULT line: knockouts, damage
+godot --headless --path . --fixed-fps 60 res://tools/check/hear.tscn -- --nosteam [--only=id]            # every sound each move really plays, and when
+godot --headless --path . --fixed-fps 60 res://tools/check/hush.tscn -- --nosteam [--only=id]            # nothing sounds on after a knockout; what dash, jump, landing and steps play
+godot --path . res://tools/check/running.tscn -- --windowed --shy --nosteam --out=folder [--only=id]      # everybody standing, walking, running, as strips
 godot --headless --path . --import                                                          # after adding files or classes; must print no ERROR
 ```

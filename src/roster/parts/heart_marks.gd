@@ -29,7 +29,7 @@ static func on(f_: Fighter, body_: Body) -> void:
 
 
 func _process(dt: float) -> void:
-	if not is_instance_valid(f) or not body.is_inside_tree():
+	if not is_instance_valid(f) or not f.is_inside_tree() or not body.is_inside_tree(): # In the menus nobody is there but her body.
 		return
 	_t += dt
 	var level := int(f.mem.get("cord", 0)) if f.alive() else 0

@@ -13,6 +13,8 @@ const FOOT: Array[Vector2] = [Vector2(0.0, -0.125), Vector2(0.074, -0.125), Vect
 const BOWL: Array[Vector2] = [Vector2(0.03, 0.064), Vector2(0.056, 0.078), Vector2(0.074, 0.1), Vector2(0.086, 0.13), Vector2(0.092, 0.165), Vector2(0.094, 0.2), Vector2(0.097, 0.235)]
 const FLOOR := 0.068 ## Inside of the bowl...
 const BRIM := 0.222 ## ...and how high the milk stands when it is full.
+const MOUTH := Vector3(0, 0.05, -0.125) ## From the bottom of his head.
+const LIP := Vector3(0, 0.235, 0.095) ## The place on the rim he drinks from.
 
 static var _meshes := {}
 
@@ -133,13 +135,16 @@ func _follow(dt: float) -> void:
 	var hand := sk.get_bone_global_pose(_hand)
 	var at := hand.origin + hand.basis.y.normalized() * 0.08
 	var yaw := Basis(Vector3.UP, body.global_rotation.y)
-	var up := yaw * Basis(Vector3.RIGHT, 1.75 * tip) # He tips it toward himself.
-	if tip > 0.01: # To his mouth, by the rim.
+	var slant := lerpf(1.28, 0.95, _level) * smoothstep(0.0, 1.0, tip) # He tips it toward himself, further the less there is in it.
+	var up := yaw * Basis(Vector3.RIGHT, slant)
+	if tip > 0.01: # To his mouth, by the rim. His head leans back, so the bowl stands off from his face.
 		var head := body.poser._find("DEF-head")
 		var h := sk.get_bone_global_pose(head)
-		var mouth := h.origin + h.basis.y.normalized() * 0.055 + (sk.global_basis.inverse() * (yaw * Vector3.FORWARD)).normalized() * 0.13
-		var held := mouth - (sk.global_basis.orthonormalized().inverse() * up) * Vector3(0, 0.235, 0.09) * BIG
-		at = at.lerp(held, tip * 0.9)
+		var turned_by := h.basis.orthonormalized() * sk.get_bone_global_rest(head).basis.orthonormalized().inverse()
+		var level := body.poser.sk.global_basis.orthonormalized().inverse()
+		var mouth := h.origin + turned_by * (level * (yaw * MOUTH))
+		var held := mouth - (level * up) * LIP * BIG
+		at = at.lerp(held, smoothstep(0.0, 1.0, tip))
 	transform = Transform3D((sk.global_basis.orthonormalized().inverse() * up).scaled(Vector3.ONE * BIG), at)
 	# The milk leans against whatever the cup does.
 	var now := sk.global_transform * at
@@ -154,8 +159,12 @@ func _follow(dt: float) -> void:
 	if is_instance_valid(f):
 		full = clampf(float(f.mem.get("milk", 60.0)) / 100.0, 0.0, 1.0)
 	_level = lerpf(_level, full, 1.0 - exp(-dt * 10.0))
-	_milk.set_shader_parameter("level", lerpf(FLOOR - 0.004, BRIM, _level))
-	_milk.set_shader_parameter("tilt", _lean * (1.0 - tip))
+	# Tipped, the milk stays level and runs to his mouth: never higher than the rim there, and gone when the cup is empty.
+	var steep := tan(slant)
+	var high := lerpf(FLOOR - 0.004, BRIM, _level)
+	high = lerpf(high, minf(high, LIP.y - LIP.z * steep) - 0.3 * (1.0 - smoothstep(0.0, 0.12, _level)), clampf(slant * 4.0, 0.0, 1.0))
+	_milk.set_shader_parameter("level", high)
+	_milk.set_shader_parameter("tilt", _lean * (1.0 - tip) + Vector2(0, steep))
 
 
 ## It breaks: every piece flies off, bounces and stays for a moment.
@@ -180,7 +189,7 @@ class Pieces extends Node3D:
 				var line: Array = BOWL.slice(ring * 3, ring * 3 + 4)
 				var p := Kit.shape(me.turned("piece%d_%d" % [ring, i], line, false, i / 9.0, (i + 0.96) / 9.0, 4), glass)
 				_throw(p, Vector3(cos(TAU * (i + 0.5) / 9.0), 0, sin(TAU * (i + 0.5) / 9.0)))
-		_throw(Kit2.part(me.turned("foot", FOOT), me.gold()), Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)))
+		_throw(Kit2.part(me.turned("foot", FOOT), me.gold()), Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)) # Well away, not up into his face.
 		_throw(Kit2.part(Kit2.hoop(0.093, 0.102), me.gold()), Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)))
 
 	func _throw(p: Node3D, way: Vector3) -> void:

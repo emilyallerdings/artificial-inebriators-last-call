@@ -17,6 +17,9 @@ var speed := 8.5
 var ult_time := Fighter.ULT_TIME ## Seconds until the ultimate is full.
 var stance := {} ## Changes to Body.STANCE
 var gait := {} ## Changes to Body.GAIT
+## Their own sound in place of a shared one, by its short name: {"punch": "sfx/suika/fist", "launch": ""}; "" is silence. Theirs to replace are the
+## hits they land (punch, punch_heavy, launch), dash, whoosh, jump, land, step, ult_start, and every shared name their moves play with Cast.sound().
+var sounds := {}
 var orbit_fire := true ## Whoever they knock out of the map (see "orbit" in Cast) burns on the way. Otherwise only smoke.
 var ult_ring := true ## The coloured ring on the floor when the ultimate starts. Off: it brings a look of its own.
 var changes := false ## E, R and F turn them into somebody with other attacks. Who they are stands in Fighter.mem.who.
@@ -27,6 +30,11 @@ var trick: Move
 var power: Move
 var gadget: Move
 var ult: Move
+
+
+## The shared sound of this name, or their own in its place (see sounds).
+func noise(event: String) -> String:
+	return sounds.get(event, event)
 
 
 ## Whether they have to get close to hit anybody with the basic attack.
@@ -81,6 +89,11 @@ func drive(_f: Fighter, _dt: float) -> bool:
 
 ## Every machine, when one of this fighter's hits lands. tag is what the hit carried.
 func on_hit(_f: Fighter, _victim: Fighter, _tag: String) -> void:
+	pass
+
+
+## Every machine: a hit on somebody time stands still for, which only counts later (on_hit comes then, once for all of them). Only looks.
+func struck(_f: Fighter, _victim: Fighter, _tag: String) -> void:
 	pass
 
 

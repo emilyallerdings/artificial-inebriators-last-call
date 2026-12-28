@@ -221,7 +221,7 @@ func fx() -> Fx:
 func sound(event: String, db := 0.0, pitch := 1.0) -> void:
 	if "/" not in event and Sfx.has("sfx/%s/%s" % [f.def.id, event]):
 		event = "sfx/%s/%s" % [f.def.id, event]
-	Sfx.at(event, f.center(), db, pitch)
+	Sfx.at(f.def.noise(event), f.center(), db, pitch)
 
 
 func voice(event: String) -> AudioStreamPlayer3D:

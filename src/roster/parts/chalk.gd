@@ -2,7 +2,6 @@ extends RefCounted
 ## What the strongman's strength looks like: gym chalk. It comes off his hands with every blow, hangs in the air where a swing went,
 ## and is whirled up when he spins. Nothing glows. Looks and sounds only; hits belong to the moves.
 
-const Kit2 := preload("res://src/roster/parts/roster2_kit.gd")
 const WIND := preload("res://src/fx/shaders/chalk_wind.gdshader")
 const PUFF := preload("res://src/fx/shaders/chalk_puff.gdshader")
 
@@ -187,12 +186,3 @@ static func sweep(c: Cast, radius: float) -> void:
 		var out := Vector3(cos(a + i * TAU / 3.0), 0, -sin(a + i * TAU / 3.0))
 		c.fx().burst(c.f.global_position + out * radius + Vector3.UP * 0.1, {"count": 3, "dir": Vector3.UP.cross(out) + Vector3.UP * 0.35, "spread": 14.0, "speed": 7.0,
 			"color": Color(0.74, 0.69, 0.63, 0.36), "add": false, "size": 0.45, "life": 0.55, "gravity": -0.8, "drag": 4.0, "grow": 2.2})
-
-
-## Shows somebody he holds at a place seen from him. ahead and high (their middle) in metres, turned: degrees round him,
-## pitch: 0 upright, 90 on their back, 180 upside down. facing_him: they look at him.
-static func place(c: Cast, v: Fighter, ahead: float, high: float, turned: float, pitch: float, facing_him := false) -> void:
-	var yaw := c.f.facing + deg_to_rad(turned)
-	var want := Basis(Vector3.UP, yaw) * Vector3(0, 0, -ahead) + Vector3.UP * (high - v.def.height * 0.5)
-	var hold := c.f.hold_point() - c.f.global_position
-	Kit2.carry(c, v, want - hold, Vector3(-pitch, rad_to_deg(yaw) + 180.0, 0) if facing_him else Vector3(pitch, rad_to_deg(yaw), 0))

@@ -80,15 +80,16 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if over:
 		return
+	if not is_instance_valid(f) or not f.alive():
+		end(false)
+		return
 	age += dt
 	var k := minf(age / AIR, 1.0)
 	_axe.global_position = from.lerp(to + Vector3.UP * 0.55, k) + Vector3.UP * HIGH * 4.0 * k * (1.0 - k)
 	if k < 1.0:
 		_axe.global_basis = (Basis(Vector3.UP, f.facing) * Basis(Vector3.RIGHT, -age * 24.0)).scaled(Vector3.ONE * 1.7)
 	_mat.set_shader_parameter("fill", k * k)
-	if not is_instance_valid(f) or not f.alive():
-		end(false)
-	elif age >= AIR and f.is_local and age < AIR + LATE and stands_in(f):
+	if age >= AIR and f.is_local and age < AIR + LATE and stands_in(f):
 		f.arena.tell.rpc(f.seat, "caught", to, Vector3.ZERO)
 	elif age > AIR + LATE + (0.0 if f.is_local else 0.5): # Elsewhere the word that it was caught may still be on its way.
 		end(false)

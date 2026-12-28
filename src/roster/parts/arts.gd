@@ -25,11 +25,11 @@ static func _move(label: String, info: String, icon: String, cd: float, secs: fl
 	return m.with(more)
 
 
-## Makes a move an ultimate: hits don't interrupt it, and it starts with a fanfare.
+## Makes a move an ultimate: hits don't interrupt it. (Fx.ult plays the fanfare.)
 static func ult(m: Move) -> Move:
 	m.cooldown = 0.0
 	m.tough = true
-	return m.at(0.0, func(c: Cast) -> void: c.sound("ult_start", -2.0))
+	return m
 
 
 ## Shots. o: Shot fields. count and fan (degrees across), or count and every (seconds between).
@@ -98,6 +98,10 @@ static func leap(label: String, info: String, icon: String, cd: float, up: float
 			if c.mine() and c.t > 0.5:
 				c.f.velocity.y -= 34.0 * dt
 			if not c.f.grounded():
+				var fell: float = c.data.get("fell", 0.0) # Off a ledge it takes longer: the move waits for the floor, but not for ever.
+				if c.t > 1.5 and fell < 3.0:
+					c.data.fell = fell + dt
+					c.t = 1.5
 				return
 			c.data.down = true
 			c.blast(h)

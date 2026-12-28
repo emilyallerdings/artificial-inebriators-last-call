@@ -80,6 +80,7 @@ var _reach := 1.0
 var _t := 0.0
 var _cold := -1.0 ## Seconds since go().
 var _eye: Node3D
+var who: Fighter ## Whose beam. When they leave the match it goes out.
 var _deep := Vector3.ONE
 
 
@@ -268,7 +269,9 @@ func go(eye: Node3D = null) -> void:
 
 func _physics_process(dt: float) -> void:
 	if _cold < 0.0:
-		return
+		if is_instance_valid(who):
+			return
+		go()
 	_cold += dt
 	_t += dt
 	if _cold >= DIES:

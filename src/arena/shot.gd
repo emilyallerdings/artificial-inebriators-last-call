@@ -137,7 +137,7 @@ func _touch(from: Vector3, to: Vector3) -> void:
 			h.melee = false
 			var far := clampf((_flown - 25.0) / 25.0, 0.0, 0.6)
 			h.dmg = float(o.dmg) * (1.0 - far)
-			cast.arena.report_hit(owner_f, v, h, velocity, cast.slot)
+			cast.arena.report_hit(owner_f, v, h, velocity, cast.slot, cast.id)
 			cast.landed += 1
 		if o.has("fuse"):
 			var out := near[0] - near[1]

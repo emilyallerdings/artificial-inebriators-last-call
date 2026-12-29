@@ -306,7 +306,7 @@ func _leak(f: Fighter, dt: float) -> void:
 		f.arena.fx.burst(v.center(), {"count": 9, "speed": 1.6, "box": 0.45, "color": Color(0.2, 1.3, 1.6, 0.8), "size": 0.13, "life": 0.6, "gravity": -3.0})
 		f.arena.fx.smoke(v.center() + Vector3.UP * 0.3, 0.4, Color(0.15, 0.7, 0.8, 0.22), 3, 0.7)
 		if f.is_local and not v.untouchable():
-			f.arena.report_hit(f, v, {"dmg": LEAK / f.stat("damage"), "knock": 0.0, "stun": 0.0, "quiet": true, "flurry": true, "melee": false}, v.center() - f.center())
+			f.arena.report_hit(f, v, {"dmg": LEAK / f.stat("damage"), "knock": 0.0, "stun": 0.0, "quiet": true, "flurry": true, "melee": false}, v.center() - f.center(), -1, f.mem.get("leak_id", 0))
 
 
 # --- Built in --------------------------------------------------------------------------------------------------------
@@ -369,7 +369,7 @@ func _piston(i: int) -> Move:
 	var side := "L" if i == 1 else "R"
 	return blow("Piston Fists", "Puts a fist on somebody. Then the piston behind it goes off.", "PISTON", 0.62, 0.46, 2.5, clip.mirrored() if i == 1 else clip) \
 		.at(0.13, func(c: Cast) -> void:
-			c.melee({"dmg": 2.6, "knock": 0.5, "lift": 0.0, "reach": 2.6, "arc": 90.0, "key": "press", "sound": "sfx/cyborg/press"})
+			c.melee({"dmg": 2.6, "knock": 0.5, "lift": 0.0, "reach": 2.6, "arc": 90.0, "key": "press", "more": true, "sound": "sfx/cyborg/press"})
 			c.sound("servo", -8.0)) \
 		.during(FIRES - 0.05, FIRES + 0.1, func(c: Cast, _dt: float) -> void:
 			var elbow := _bone(c.f, "DEF-forearm." + side)
@@ -628,6 +628,7 @@ func _fent_reactor() -> Move:
 				c.fx().burst(_port(c.f), {"count": 4, "dir": Vector3.UP, "spread": 60.0, "speed": 2.4, "color": Color(0.4, 1.3, 3.0), "size": 0.07, "life": 0.3, "gravity": 4.0})) \
 		.at(PLUGS + 0.08, func(c: Cast) -> void: c.sound("fill", -2.0)) \
 		.at(FUSED, func(c: Cast) -> void:
+			c.f.mem.leak_id = c.id
 			c.f.buff("fent", FENT_FOR, {"damage": 1.3, "speed": 1.35, "jump": 1.3, "quick": 1.4, "color": Reactor.BLUE})
 			c.fx().word("REACTOR ONLINE", c.f.top() + Vector3.UP * 0.35, Reactor.BLUE, 1.1, 0.9)
 			c.fx().light(c.f.center(), Reactor.BLUE, 10.0, 9.0, 0.5)

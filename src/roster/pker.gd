@@ -26,7 +26,7 @@ func setup() -> void:
 		_gear(c.f, true)).every(0.36, 0.07, 6, func(c: Cast, _i: int) -> void:
 		var top := (c.f.get_meta("staff") as Node3D).get_node("Wheel") as Node3D
 		c.fx().burst(top.global_position, {"count": 5, "speed": 2.2, "color": Color("8fdcff"), "size": 0.1, "life": 0.35, "gravity": -1.0}))
-	trick = Arts.shout(Arts.hear(Arts.counter("Vengeance", "Takes the next hits and gives them back.", "VENG", 8.0, {"dmg": 9.0}), "prayer"), "TASTE VENGEANCE!", 0.74, 1.0)
+	trick = Arts.shout(Arts.hear(_vengeance(), "prayer"), "TASTE VENGEANCE!", 0.74, 1.0)
 	trick.at(0.02, _skull)
 	gadget = Arts.wield(_maul(), "maul")
 	ult = Arts.shout(Arts.wield(Arts.ult(_ags()), "ags"), "ARMADYL GODSWORD SPEC", 0.0, 0.85)
@@ -69,6 +69,54 @@ static func _freeze(c: Cast, at: Vector3) -> void:
 		for p: Node3D in th.look.get_children():
 			p.position.y = fposmod(p.position.y - dt * 2.6, 2.7)})
 
+## Short, but an attack that gets to him while it is up comes back to whoever sent it, with everything it goes on to do: see Arena._avenge.
+## In the end a small burst makes room.
+static func _vengeance() -> Move:
+	return Arts._move("Vengeance", "Whatever hits or grabs you now does the same damage to its owner, right to the end of that attack.", "VENG", 8.0, 1.0, 3.0, Arts._GUARD, {"walk": 0.1, "tough": true}) \
+		.at(0.02, func(c: Cast) -> void:
+			c.f.buff("guard", 1.0, {"taken": 0.25, "tough": true, "vengeance": true, "color": c.f.def.color})
+			c.data.hp = c.f.health
+			c.sound("metal_hit", -6.0, 0.7)) \
+		.at(0.74, func(c: Cast) -> void:
+			_make_room(c, false)
+			c.fx().explosion(c.f.center(), 1.8, c.f.def.color)
+			c.f.body.squash(0.3)
+			c.sound("explosion", -5.0, 1.2)) \
+		.at(0.98, func(c: Cast) -> void: _make_room(c, true))
+
+
+## The burst comes before the spell is over: whoever is about to hit him isn't pushed out of it, or their blow would come too late to be caught.
+## They get it at the end instead (all).
+static func _make_room(c: Cast, all: bool) -> void:
+	if not c.mine():
+		return
+	var hurt := c.f.health < float(c.data.hp) - 0.1
+	for v in c.arena.enemies(c.f):
+		if v.center().distance_to(c.f.center()) - v.radius() > 3.2 or c.arena.wall_between(c.f.center() + Vector3.UP * 0.3, v.center()):
+			continue
+		if v.cast and not hurt and not all:
+			continue
+		c.hit(v, {"dmg": 9.0, "knock": 16.0, "dir": v.center() - c.f.center()})
+	if not all:
+		c.arena.whack(c.f, c.f.center(), 3.2, {"dmg": 9.0})
+
+
+const BLOOD := Color("e0302a")
+
+
+## A hit comes back: red at his skull, and on whoever sent it. An attack that hits many times shows it now and then.
+static func _bite(f: Fighter, victim: Fighter) -> void:
+	var fx := f.arena.fx
+	if f.arena.clock - float(f.get_meta("bit", -9.0)) < 0.25:
+		return
+	f.set_meta("bit", f.arena.clock)
+	var from := f.top() + Vector3.UP * 0.4
+	fx.burst(from, {"count": 10, "speed": 3.0, "color": BLOOD, "size": 0.12, "life": 0.4, "gravity": 0.0})
+	fx.burst(victim.center(), {"count": 22, "speed": 6.0, "color": BLOOD, "size": 0.14, "life": 0.5, "gravity": 4.0})
+	fx.ring(victim.center(), 1.4, BLOOD, 0.3)
+	Sfx.at("explosion", victim.center(), -8.0, 1.5)
+
+
 ## The spell's skull: fades in over his head with its jaw hanging, rises and turns bright, bites and looks down as the hits come
 ## back out, then sinks into his head and is gone.
 static func _skull(c: Cast) -> void:
@@ -105,7 +153,7 @@ func _maul() -> Move:
 			"anim": Clip.make(0.78, [[0.0, {}], [0.09, back], [0.2, front, "in"], [0.27, front, "line"], [0.36, back], [0.47, front, "in"], [0.56, front, "line"], [0.66, rest], [0.78, {}]], {"aims": false})})
 	for i in 2:
 		m.at([0.2, 0.47][i], func(c: Cast) -> void:
-			c.melee({"dmg": [11.0, 20.0][i], "knock": [4.0, 27.0][i], "stun": [0.5, 0.4][i], "lift": 0.45, "reach": 2.8, "arc": 120.0, "key": "p%d" % i, "sound": "punch_heavy"})
+			c.melee({"dmg": [11.0, 20.0][i], "knock": [4.0, 27.0][i], "stun": [0.5, 0.4][i], "lift": 0.45, "reach": 2.8, "arc": 120.0, "key": "p%d" % i, "more": i == 0, "sound": "punch_heavy"})
 			c.f.body.squash(-0.15)
 			c.sound("maul", [0.0, 4.0][i], [1.0, 0.85][i])
 			var at := c.f.global_position + c.flat() * 1.7 * c.f.size()
@@ -308,6 +356,8 @@ static func _whip(f: Fighter, out: bool) -> void:
 ## Attacking somebody gets him skulled until he dies, as in the Wilderness. Only a hit that lands counts.
 func on_hit(f: Fighter, victim: Fighter, tag: String) -> void:
 	super(f, victim, tag)
+	if tag == "venged":
+		_bite(f, victim)
 	if victim != f and f.alive():
 		f.mem.skulled = true
 

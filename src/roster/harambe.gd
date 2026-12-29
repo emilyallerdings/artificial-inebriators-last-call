@@ -242,6 +242,7 @@ func on_hit(f: Fighter, victim: Fighter, tag: String) -> void:
 		f.mem.ammo = victim
 		f.mem.ammo_t = 0.9
 		f.mem.ammo_hit = []
+		f.mem.ammo_id = f.cast.id if f.cast else 0
 
 
 func tick(f: Fighter, dt: float) -> void:
@@ -258,7 +259,7 @@ func tick(f: Fighter, dt: float) -> void:
 	for o in f.arena.enemies(f):
 		if o != v and o.seat not in f.mem.ammo_hit and not o.untouchable() and o.center().distance_to(v.center()) < o.radius() + v.radius() + 0.7:
 			f.mem.ammo_hit.append(o.seat)
-			f.arena.report_hit(f, o, {"dmg": 10.0, "knock": 16.0, "lift": 0.45, "melee": false, "word": "BOTH OF YOU", "sound": "sfx/harambe/thud"}, v.velocity)
+			f.arena.report_hit(f, o, {"dmg": 10.0, "knock": 16.0, "lift": 0.45, "melee": false, "word": "BOTH OF YOU", "sound": "sfx/harambe/thud"}, v.velocity, -1, f.mem.get("ammo_id", 0))
 
 
 ## Black fur swallows the light of the darker maps: lift it so his face and muscles can be read.

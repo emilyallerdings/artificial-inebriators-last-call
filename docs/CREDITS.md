@@ -46,7 +46,6 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `npc/gopnik` | G o p n i k - Rigged- Low poly | VertexVendingMachine | CC Attribution | https://sketchfab.com/3d-models/g-o-p-n-i-k-rigged-low-poly-3ce345aeb369419c9f8da17ee78e4287 |
 | `npc/reimu` | Reimu for Touhou Multi Scroll Shooting 2. | SriSkydash | CC Attribution | https://sketchfab.com/3d-models/reimu-for-touhou-multi-scroll-shooting-2-a9c6da55c9684ee5b50cf75b4700373a |
 | `assets/maps/valhalla.glb` | Shapes of the Valhalla map from the first Artificial Inebriators (`tools/import/fit_valhalla.py`) | the owner's own project | own work | the owner's earlier game, brought over at their request, 2026-12-27 |
-| `assets/maps/memekit/*` | memekitpvp_realistic.glb, split in three (`tools/import/fit_memekit.py`) | not known | not stated | supplied by the owner, 2026-12-27 |
 | `assets/maps/memekit_blocks/world.glb` | memekitpvp_minecraft.glb, unchanged | not known | not stated | supplied by the owner, 2026-12-27 |
 | `assets/maps/meme2/world_a.glb`, `world_b.glb` | meme2_minecraft.glb split in two, eleven sign texts and two swastikas removed | not known | not stated | supplied by the owner, 2026-12-27 |
 | `assets/maps/pharmacokinetics/*` | Level1.map and 72 textures of Cruelty Squad (`tools/import/fit_pharmacokinetics.py`) | Ville Kallio / Consumer Softproducts | commercial game, no licence for reuse known: ask before releasing | map supplied by the owner, textures from their installed copy, 2026-12-27 |

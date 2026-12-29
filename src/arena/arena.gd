@@ -42,6 +42,7 @@ var views: Array = []
 var _cast_id := 0
 var _back := {} ## seat -> seconds until it returns (host)
 var _steady := {} ## seat -> until when nothing staggers them again (host)
+var _caught := {} ## seat -> {cast id: {a, sum, paid, until}}: the attacks Vengeance gives back (host, see _catch)
 var _kept := {} ## seat -> the hits that wait for time to go on, added up (host)
 var _drink_wait := 9.0
 var _king_left := 20.0
@@ -140,6 +141,19 @@ func _host_tick(dt: float) -> void:
 		_second = 0.0
 		if multiplayer.get_peers().size() > 0:
 			sync_clock.rpc(clock, left)
+	for f in fighters:
+		if f.alive() and f.flag("vengeance"):
+			_catch(f)
+	for seat: int in _caught:
+		for id: int in _caught[seat]:
+			var one: Dictionary = _caught[seat][id]
+			var a := by_seat(one.a)
+			if a.cast and a.cast.id == id: # Still at it.
+				one.until = maxf(one.until, clock + 1.0)
+			if one.wait and not _goes_on(a, by_seat(seat), id, clock - one.seen):
+				one.wait = false
+			if one.sum > one.paid:
+				_pay(seat, one)
 	for seat: int in _kept.keys():
 		if not by_seat(seat).flag("stopped"):
 			_let_go(seat)
@@ -218,8 +232,8 @@ func aim_point(f: Fighter) -> Vector3:
 # --- Hits ------------------------------------------------------------------------------------------------------------
 
 ## From the machine that owns the attacker.
-## slot: the button of the move it comes from (see Intent.SLOTS), -1 for anything else.
-func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1) -> void:
+## slot: the button of the move it comes from (see Intent.SLOTS), -1 for anything else. id: of the cast it comes from.
+func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1, id := 0) -> void:
 	var flat := Vector3(dir.x, 0, dir.z)
 	flat = flat.normalized() if flat.length() > 0.05 else -a.global_basis.z
 	var lift: float = o.get("lift", 0.38)
@@ -234,6 +248,9 @@ func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1)
 			h[pair[1]] = o[pair[0]]
 	if o.get("fire", false) or (o.has("buff") and o.buff[0] == "burn"):
 		h.f = true
+	h.c = id if id != 0 or a.cast == null else a.cast.id
+	if o.has("last") or o.has("more"):
+		h.m = -1 if o.get("last", false) else int(o.get("more", false))
 	if o.get("quiet", false): # Only takes health: no flinch, no bang.
 		h.q = true
 	if host():
@@ -258,7 +275,8 @@ func _clean_hit(h: Dictionary) -> Dictionary:
 		return {}
 	var out := {"a": h.a, "v": h.v, "d": clampf(h.d, 0.0, 90.0), "k": (h.k as Vector3).limit_length(80.0), "st": clampf(h.st, 0.0, 3.0),
 		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true, "q": h.get("q", false) == true, "f": h.get("f", false) == true,
-		"n": clampi(h.n, -1, Intent.SLOTS.size() - 1) if h.get("n") is int else -1, "r": h.get("r", false) == true}
+		"n": clampi(h.n, -1, Intent.SLOTS.size() - 1) if h.get("n") is int else -1, "r": h.get("r", false) == true,
+		"c": h.c if h.get("c") is int else 0, "m": clampi(h.m, -1, 1) if h.get("m") is int else 0}
 	for key: String in ["t", "w", "snd"]:
 		if h.get(key) is String:
 			out[key] = (h[key] as String).left(60)
@@ -296,16 +314,16 @@ func _from(seat: int) -> bool:
 ## Host: what a hit really does.
 func _judge(h: Dictionary) -> void:
 	var v := by_seat(h.v)
-	if v == null or not v.alive() or v.safe > 0.0 or phase != Phase.FIGHT or not (h.k as Vector3).is_finite():
+	if v == null or not v.alive() or (v.safe > 0.0 and h.get("t", "") != "venged") or phase != Phase.FIGHT or not (h.k as Vector3).is_finite():
 		return
-	if v.shut_in() >= 0 and (h.a != v.shut_in() or h.get("how", "") == "map"): # Nobody and nothing else gets at them.
+	if v.shut_in() >= 0 and h.get("t", "") != "venged" and (h.a != v.shut_in() or h.get("how", "") == "map"): # Nobody and nothing else gets at them.
 		return
 	if h.get("f", false):
 		h.d *= v.stat("fire")
 	if v.flag("stopped"):
 		_keep(h)
 		return
-	if v.flag("parry") and h.a >= 0 and h.a != h.v and not (h.get("q", false) or h.has("kept") or h.get("t", "") == "parried" or h.get("how", "") == "map"):
+	if v.flag("parry") and h.a >= 0 and h.a != h.v and not (h.get("q", false) or h.has("kept") or h.get("t", "") in ["parried", "venged"] or h.get("how", "") == "map"):
 		_parry(h, v)
 		return
 	var d: float = h.d * v.stat("taken")
@@ -360,6 +378,7 @@ func _judge(h: Dictionary) -> void:
 	apply_hit.rpc(h)
 	if hp <= 0.0:
 		_ko(h.v, h.a, knock, h.get("how", "hit"))
+	_avenge(h, v)
 
 
 enum Blow { LIGHT, STAGGER, LAUNCH }
@@ -375,7 +394,7 @@ func _weigh(h: Dictionary, v: Fighter) -> Blow:
 	var slot: int = h.get_or_add("n", -1)
 	var far: bool = h.get("r", not h.get("melee", true)) and h.get("how", "") != "map"
 	var knock := (h.k as Vector3).length()
-	if v.ulting():
+	if v.ulting() and not h.get("x", false):
 		return Blow.LIGHT
 	if v.state == Fighter.S.HELD: # Thrown.
 		return Blow.LAUNCH if knock >= 10.0 else Blow.STAGGER
@@ -424,10 +443,104 @@ func _parry(h: Dictionary, v: Fighter) -> void:
 		"st": 0.3, "melee": true, "fl": true, "t": "parried"})
 
 
+const VENGEANCE_FOR := 8.0 ## Seconds after Vengeance in which an attack it caught is still given back; a move that goes on longer than that, until it is over.
+const VENGEANCE_KNOCK := Vector2(10.5, 42.0) ## How hard the least and the most damage throws them, in m/s.
+const VENGEANCE := Vector2(9.0, 60.0) ## The least and the most damage that comes back for one attack.
+
+
+## Host: somebody has Vengeance up (a buff with "vengeance"). It is short, and many attacks go on long after it, so every attack that gets to
+## them while it is up is remembered, and all it does later comes back as well. What only gets there afterwards is not: that was too early.
+## Hits are noted in _avenge and _keep; here is what has hold of them without hitting: hands, shots stuck in them, a room to themselves.
+func _catch(v: Fighter) -> void:
+	for a in enemies(v):
+		if a.cast and _has_hold(a, v):
+			_note(v, a.seat, a.cast.id)
+	for s: Shot in shots.values():
+		if s.host == v and s.owner_f != v and is_instance_valid(s.owner_f):
+			_note(v, s.owner_f.seat, s.cast.id)
+
+
+func _note(v: Fighter, a: int, id: int) -> void:
+	var all: Dictionary = _caught.get_or_add(v.seat, {})
+	var one: Dictionary = all.get_or_add(id, {"a": a, "sum": 0.0, "paid": 0.0, "wait": false, "seen": 0.0, "until": 0.0})
+	one.until = clock + VENGEANCE_FOR
+
+
+## Host: what a caught attack does to them, it does to whoever sent it, at once and however far away they are. In full, also when Vengeance
+## softened the blow. It throws them back, the harder the more it is. An ultimate goes on, but they are shoved (see Fighter.take).
+## An attack that hits many times is paid back in one blow, with its last hit.
+func _avenge(h: Dictionary, v: Fighter) -> void:
+	if h.a < 0 or h.a == h.v or h.get("t", "") == "venged" or h.get("how", "") == "map":
+		return
+	var shares: Dictionary = h.get("cs", {h.get("c", 0): [h.a, 1.0]}) # "cs": many attacks in one, see _let_go.
+	var up := v.flag("vengeance")
+	for id: int in shares:
+		var a := by_seat(shares[id][0])
+		if up:
+			_note(v, a.seat, id)
+		var one: Dictionary = _caught.get(h.v, {}).get(id, {})
+		if one.is_empty() or one.a != a.seat or one.until < clock:
+			continue
+		one.sum += h.d * float(shares[id][1]) / (float(v.buffs.guard.fields.get("taken", 1.0)) if up else 1.0)
+		one.seen = clock
+		one.wait = _more(h, a, v, id)
+		_pay(h.v, one)
+
+
+const LULL := 0.6 ## Seconds without a hit after which an attack that hits many times is taken to be over.
+
+
+## Whether an attack goes on hitting after this hit. Moves say so: all but the last of many hits are "flurry" or "quiet", or have "more"
+## (see Cast). Otherwise it does while it has hold of him or sticks in him.
+func _more(h: Dictionary, a: Fighter, v: Fighter, id: int) -> bool:
+	if h.get("kept", false) or h.get("m", 0) < 0:
+		return false
+	return (h.get("m", 0) > 0 or h.get("fl", false) or h.get("q", false) or _has_hold(a, v) or _sticks(v, id)) and _goes_on(a, v, id, 0.0)
+
+
+## Whether anything of an attack that is not over yet can still get at him, so long after its last hit.
+func _goes_on(a: Fighter, v: Fighter, id: int, quiet: float) -> bool:
+	if _has_hold(a, v) or _sticks(v, id):
+		return true
+	for s: Shot in shots.values():
+		if s.cast.id == id and (quiet < LULL or s.o.get("pierce", false)): # It may come back.
+			return true
+	if quiet >= LULL:
+		return false
+	return (a.cast != null and a.cast.id == id) or things.values().any(func(t: Thing) -> bool: return t.cast.id == id)
+
+
+func _sticks(v: Fighter, id: int) -> bool:
+	return shots.values().any(func(s: Shot) -> bool: return s.host == v and s.cast.id == id)
+
+
+## Whether v is in a's hands, or alone in a room with them.
+func _has_hold(a: Fighter, v: Fighter) -> bool:
+	return v.alive() and ((v.state == Fighter.S.HELD and v.held_by == a) or v.shut_in() == a.seat)
+
+
+## Host: gives back what is still owed for an attack. Nobody gets out of it by being out of reach for a moment.
+func _pay(seat: int, one: Dictionary) -> void:
+	var a := by_seat(one.a)
+	var due := clampf(one.sum, VENGEANCE.x, VENGEANCE.y) - float(one.paid)
+	if one.wait or one.sum <= 0.0 or due <= 0.0 or not a.alive():
+		return
+	var way := (a.global_position - by_seat(seat).global_position) * Vector3(1, 0, 1)
+	way = way.normalized() if way.length() > 0.05 else by_seat(seat).global_basis.z
+	var hard := remap(due, VENGEANCE.x, VENGEANCE.y, VENGEANCE_KNOCK.x, VENGEANCE_KNOCK.y) if due >= VENGEANCE.x else VENGEANCE_KNOCK.x * due / VENGEANCE.x
+	var k := (way + Vector3.UP * 0.4).normalized() * hard
+	one.paid += due
+	# An ultimate that has only its last moments left is as good as over: then it doesn't keep them on their feet.
+	var spent := a.ulting() and a.cast.move.duration - a.cast.t < 0.65
+	_judge({"x": spent, "a": seat, "v": a.seat, "d": due, "k": k, "st": 0.0, "melee": false, "r": true, "fl": true, "t": "venged"})
+
+
 ## Host: a hit on somebody time stands still for. Nothing happens to them yet; damage and knockback pile up.
 func _keep(h: Dictionary) -> void:
 	var v := by_seat(h.v)
-	var k: Dictionary = _kept.get_or_add(h.v, {"d": 0.0, "way": Vector3.ZERO, "far": 0.0, "last": Vector3.UP, "st": 0.0, "by": {}, "a": -1})
+	if v.flag("vengeance") and h.a >= 0 and h.a != h.v:
+		_note(v, h.a, h.get("c", 0))
+	var k: Dictionary = _kept.get_or_add(h.v, {"d": 0.0, "way": Vector3.ZERO, "far": 0.0, "last": Vector3.UP, "st": 0.0, "by": {}, "cs": {}, "a": -1})
 	var knock: Vector3 = h.k
 	k.d += h.d
 	k.way += knock
@@ -438,6 +551,8 @@ func _keep(h: Dictionary) -> void:
 	if h.a >= 0:
 		k.a = h.a
 		k.by[h.a] = float(k.by.get(h.a, 0.0)) + h.d
+		var share: Array = k.cs.get_or_add(h.get("c", 0), [h.a, 0.0])
+		share[1] += h.d
 	for key: String in ["b", "t", "w", "o"]: # Of these the last one counts.
 		if h.has(key):
 			k[key] = h[key]
@@ -459,6 +574,10 @@ func _let_go(seat: int) -> void:
 	for key: String in ["b", "t", "w", "o"]:
 		if k.has(key):
 			h[key] = k[key]
+	if k.d > 0.0:
+		h.cs = {}
+		for id: int in k.cs:
+			h.cs[id] = [k.cs[id][0], k.cs[id][1] / k.d]
 	var before := dealt.duplicate()
 	_judge(h)
 	if k.a >= 0 and k.d > 0.0: # Everybody gets their own share of the damage.
@@ -471,6 +590,7 @@ func _let_go(seat: int) -> void:
 ## Host: hits that wait are dropped.
 func forget_kept() -> void:
 	_kept.clear()
+	_caught.clear()
 
 
 ## A blow on somebody standing still in time: seen, heard and felt like any other, but nothing happens to them yet.
@@ -626,6 +746,10 @@ func knocked(seat: int, by: int, vel: Vector3, how: String, scores_: Array, live
 func call_off(f: Fighter) -> void:
 	_kept.erase(f.seat)
 	_steady.erase(f.seat)
+	for all: Dictionary in _caught.values(): # A new life owes nothing.
+		for id: int in all.keys():
+			if all[id].a == f.seat:
+				all.erase(id)
 	for t: Thing in things.values():
 		if t.cast.f == f:
 			t.call_off()

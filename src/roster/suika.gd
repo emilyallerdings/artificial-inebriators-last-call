@@ -35,7 +35,7 @@ func _yoyo() -> Move:
 	return blow("Oni Chain", "Throws the weight, then pulls it back through them. It comes with company.", "CHAIN", 0.8, 0.58, 3.2, Clip.make(0.8, [[0.0, {}], [0.12, back], [0.2, out, "in"], [0.38, out, "line"], [0.46, pull, "in"], [0.62, pull], [0.8, {}]]), {"lunge": 2.4}) \
 		.at(0.12, func(c: Cast) -> void: c.sound("fling", -3.0)) \
 		.at(0.22, func(c: Cast) -> void:
-			c.melee({"dmg": 4.8, "knock": 2.0, "lift": 0.2, "reach": 3.5, "arc": 50.0, "key": "out", "sound": "sfx/suika/clunk"})
+			c.melee({"dmg": 4.8, "knock": 2.0, "lift": 0.2, "reach": 3.5, "arc": 50.0, "key": "out", "more": true, "sound": "sfx/suika/clunk"})
 			c.f.body.squash(0.08)) \
 		.at(0.38, func(c: Cast) -> void: c.sound("yank", -3.0)) \
 		.at(0.44, func(c: Cast) -> void:

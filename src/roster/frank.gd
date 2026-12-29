@@ -285,7 +285,7 @@ func _spread_shot() -> Move:
 		.every(FIRST, NEXT, ROUNDS, func(c: Cast, i: int) -> void:
 			var from: Vector3 = c.f.get_meta("guns").muzzle("R" if i % 2 == 0 else "L")
 			var last := i == ROUNDS - 1
-			c.shoot({"from": from, "dmg": 3.0 if last else 1.6, "knock": 8.0 if last else 0.7, "stun": 0.1, "speed": 95.0, "life": 0.3, "spread": 1.3, "scale": 0.45, "color": Color("ffd257"), "sound": "sfx/frank/bullet_hit"})
+			c.shoot({"from": from, "dmg": 3.0 if last else 1.6, "knock": 8.0 if last else 0.7, "more": not last, "stun": 0.1, "speed": 95.0, "life": 0.3, "spread": 1.3, "scale": 0.45, "color": Color("ffd257"), "sound": "sfx/frank/bullet_hit"})
 			c.fx().burst(from, {"count": 6, "dir": c.aim(), "spread": 24.0, "speed": 9.0, "color": Color("ffb648"), "size": 0.04, "stretch": 3.0, "life": 0.09, "gravity": 0.0})
 			c.fx().light(from, Color("ffc66a"), 1.3, 3.0, 0.05)
 			var side := c.aim().cross(Vector3.UP).normalized() * (1.0 if i % 2 == 0 else -1.0) # Out of the right one to the right, out of the left one to the left.

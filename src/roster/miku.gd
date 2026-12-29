@@ -167,7 +167,7 @@ func _miku_beam() -> Move:
 				w.shake_at(c.f.center(), 0.7)) \
 		.during(from, till, func(c: Cast, dt: float) -> void: _shines(c, dt, from)) \
 		.at(till - 0.02, func(c: Cast) -> void: # The end of the note throws whoever is still in it.
-			_burn(c, {"dmg": 5.0, "knock": 19.0, "lift": 0.45, "key": "last", "word": "MIKU'D", "sound": "sfx/miku/drop"})
+			_burn(c, {"dmg": 5.0, "knock": 19.0, "lift": 0.45, "key": "last", "last": true, "word": "MIKU'D", "sound": "sfx/miku/drop"})
 			c.sound("beam_end")) \
 		.after(func(c: Cast) -> void:
 			if is_instance_valid(c.data.get("beam")):

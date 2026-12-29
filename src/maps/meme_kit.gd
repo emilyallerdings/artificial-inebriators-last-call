@@ -1,14 +1,14 @@
 extends MapKit
-## Meme Kit PvP, a map the owner supplied (memekitpvp_realistic.glb, see tools/import/fit_memekit.py): a whole world of halls, gardens and
-## stranger places, built of metre-wide blocks. Everything in it is there and open; the fight starts in the hall where its paths cross.
-## Its light is painted on, so nothing of it throws a shadow, only the fighters do. Where bots walk is in paths.res (memekit_paths.gd).
+## Meme Kit PVP, a map the owner supplied (memekitpvp_minecraft.glb): a whole world of halls, gardens and stranger places, built of metre-wide
+## blocks with pixel pictures. Everything in it is there and open; the fight starts in the hall where its paths cross. Its light is painted
+## on, so nothing of it throws a shadow, only the fighters do. Where bots walk is in paths.res (memekit_paths.gd). meme2.gd builds on this.
 
-var folder := "res://assets/maps/memekit/" ## meme_kit_blocks.gd is the same world with another model.
-var parts := ["walls", "things_west", "things_east"]
+var folder := "res://assets/maps/memekit_blocks/"
+var parts := ["world"]
 ## These shine by themselves.
 const BRIGHT := ["mkp_lamp", "mkp_skyday", "mkp_skydusk", "mkp_skynight", "mkp_screen", "mkp_lava", "mkp_flame", "Glowing"]
 const Vines := preload("res://src/maps/parts/meme_kit_vines.gd")
-var vines: Array = Vines.REAL
+var vines: Array = Vines.BLOCKS
 ## Where its [Warp] signs lead (the points come from the original world, three of them moved out of the wall).
 const PLACES := {
 	"HOME": Vector3(-10.73, 142.1, -89.2), "DOWN": Vector3(-45.5, 20.1, -97.9), "MID": Vector3(-44.4, 108.6, -96.5), "UP": Vector3(59.4, 121.1, -20.6),
@@ -39,7 +39,7 @@ const LADDERS := [
 
 
 func build() -> void:
-	title = "Meme Kit PvP"
+	title = "Meme Kit PVP"
 	info = "A whole world of halls and gardens. The fight starts in the middle. Don't get lost."
 	size = 40.0
 	kill_y = 1.0
@@ -90,3 +90,9 @@ func _paint(m: BaseMaterial3D) -> void:
 	m.roughness = 0.85
 	m.metallic_specular = 0.25
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if BRIGHT.has(m.resource_name) else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS # Sharp pixels.
+	if m.resource_name in ["Blocks", "Cutout"]: # Its painted light leaves the gardens pitch dark: nobody could see who hits them.
+		m.emission_enabled = true
+		m.emission = Color.BLACK
+		m.emission_texture = m.albedo_texture
+		m.emission_energy_multiplier = 0.14

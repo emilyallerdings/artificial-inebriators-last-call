@@ -671,10 +671,10 @@ static func _cut(c: Cast) -> void:
 		return
 	c.data.room.burst()
 	for v: Fighter in them:
-		c.hit(v, {"dmg": 40.0, "knock": 24.0, "lift": 0.45, "dir": c.data.get("way", c.flat()), "key": "cut", "word": "FOUND YOU", "sound": "sfx/koishi/cut_hit"})
+		c.hit(v, {"dmg": 40.0, "knock": 24.0, "lift": 0.45, "dir": c.data.get("way", c.flat()), "key": "cut", "last": true, "word": "FOUND YOU", "sound": "sfx/koishi/cut_hit"})
 		c.data.room.put(func() -> void: c.fx().explosion(v.center(), 3.0, Shapes.BLOOD), true)
 	c.f.body.squash(-0.2)
-	for view: View in c.arena.views:
+	for view: Variant in c.arena.views:
 		view.shake_at(c.f.center(), 0.6)
 
 

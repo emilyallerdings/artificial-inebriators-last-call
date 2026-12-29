@@ -10,6 +10,7 @@ var folder := ""
 var edge: Array[Vector2] = [] ## Where people can be: corners, clockwise seen from above, no inward ones.
 var stage := Rect2() ## Round that, with room to spare.
 var lid := 26.0
+var foot := -6.0 ## How deep the boundary goes.
 
 var _d: Dictionary
 var _step: float
@@ -101,7 +102,7 @@ func _ground(textures: Dictionary, fields := {}) -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var p: Array = _d.picture
-	var look := shader("park_ground", {"where": load(folder + "ground.png"), "area": Vector4(p[0], p[1], p[2] - p[0], p[3] - p[1])})
+	var look := shader("park_ground", {"where": null if fields.has("where") else load(folder + "ground.png"), "area": Vector4(p[0], p[1], p[2] - p[0], p[3] - p[1])})
 	for t: String in textures:
 		look.set_shader_parameter(t + "_tex", load(DIR + textures[t] + "_color.jpg"))
 	look.set_shader_parameter("grass_nm", load(DIR + textures.grass + "_normal.jpg"))
@@ -275,9 +276,9 @@ func _close() -> void:
 		var b := edge[(i + 1) % edge.size()]
 		var d := (b - a).normalized()
 		var mid := (a + b) * 0.5 - Vector2(-d.y, d.x)
-		unseen(Vector3(mid.x, -6.0, mid.y), Vector3(a.distance_to(b) + 3.0, lid + 8.0, 2.0), rad_to_deg(-d.angle()))
+		unseen(Vector3(mid.x, foot, mid.y), Vector3(a.distance_to(b) + 3.0, lid + 2.0 - foot, 2.0), rad_to_deg(-d.angle()))
 		ends.append([a, b])
-	_wall = SeeWall.new(ends, -6.0, lid, func(p: Vector2) -> float: return h(p.x, p.y))
+	_wall = SeeWall.new(ends, foot, lid, func(p: Vector2) -> float: return h(p.x, p.y))
 	add_child(_wall)
 
 

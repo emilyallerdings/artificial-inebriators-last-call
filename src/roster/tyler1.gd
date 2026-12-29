@@ -349,7 +349,7 @@ func _throw(f: Fighter, from: Vector3, way: Vector3) -> void:
 		return
 	c.sound("lasso_throw", 1.0)
 	l.shot = c.shoot({"made": func() -> Node3D: return Node3D.new(), "trail": false, "color": Color("3a8dff"), "from": from, "dir": way, "speed": 38.0, "life": THROW / 38.0, "radius": 0.5, "homing": 0.0,
-		"dmg": 6.0, "knock": 1.0, "hold": PULL + DAZED, "tag": "lasso", "word": "GET OVER HERE", "sound": "sfx/tyler1/headset",
+		"dmg": 6.0, "knock": 1.0, "hold": PULL + DAZED, "last": true, "tag": "lasso", "word": "GET OVER HERE", "sound": "sfx/tyler1/headset",
 		"on_end": func(c2: Cast, at: Vector3) -> void:
 			var l2: Variant = c2.data.get("lasso")
 			if is_instance_valid(l2) and l2._back < 0.0:

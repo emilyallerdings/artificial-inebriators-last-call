@@ -1,21 +1,18 @@
 extends Node3D
-## Works out where bots can walk in Meme Kit PvP, once, because the map is far too large to do it at the start of every match.
-##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--blocks | --meme2 | --pharma | --rift | --wild | --lum | --rat | --park | --gorilla | --yandere]
+## Works out where bots can walk in Meme Kit PVP, once, because the map is far too large to do it at the start of every match.
+##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--meme2 | --pharma | --rift | --wild | --lum | --rat | --park | --gorilla | --yandere | --hakurei]
 
 
 func _ready() -> void:
 	var t := Time.get_ticks_msec()
-	var blocks := Game.args.has("blocks")
-	var folder := "res://assets/maps/memekit%s/" % ("_blocks" if blocks else "")
+	var folder := "res://assets/maps/memekit_blocks/"
 	if Game.args.has("meme2"):
-		blocks = true
 		folder = "res://assets/maps/meme2/"
 	if Game.args.has("pharma"):
-		blocks = true
 		folder = "res://assets/maps/pharmacokinetics/"
 	var root := Node3D.new()
 	add_child(root)
-	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else ""
+	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else "hakurei_shrine" if Game.args.has("hakurei") else ""
 	if built != "": # As the map puts itself together, because of what it adds to the model.
 		folder = "res://assets/maps/%s/" % built
 		var map: ArenaMap = (load("res://src/maps/%s.gd" % built) as GDScript).new()
@@ -23,7 +20,7 @@ func _ready() -> void:
 		map.build()
 		for n in map.find_children("lava*", "", true, false) + map.find_children("lid*", "", true, false):
 			n.free()
-	for part: String in ([] if built != "" else ["world_a", "world_b"] if Game.args.has("meme2") else ["world"] if blocks else ["walls", "things_west", "things_east"]):
+	for part: String in ([] if built != "" else ["world_a", "world_b"] if Game.args.has("meme2") else ["world"]):
 		root.add_child((load(folder + part + ".glb") as PackedScene).instantiate())
 	var m := Arena.walking()
 	if built == "yandere_high" or Game.args.has("pharma") or Game.args.has("wild") or Game.args.has("lum"):

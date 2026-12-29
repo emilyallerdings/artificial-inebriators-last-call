@@ -10,8 +10,8 @@ const FIGHTERS: Array[String] = [
 	"foxtrot", "frank", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
 ]
 const MAPS: Array[String] = [
-	"last_call", "bazaar", "pier", "midnight_slice", "lantern_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
-	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme_kit_blocks", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "square_one",
+	"last_call", "bazaar", "pier", "midnight_slice", "hakurei_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
+	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "square_one",
 ]
 ## Fighters whose moves were made anew: the script they play with now, and the one with their old moves (kit 1), which is kept but not offered.
 const REMADE := {"koishi": ["koishi_heart", "koishi"]}

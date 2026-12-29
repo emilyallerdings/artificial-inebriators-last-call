@@ -11,6 +11,11 @@ var gap := 0.3 ## The left hand is this far behind the right one.
 ## right hand carries it the way Body.socket() would.
 var paths := {}
 var _carry := Transform3D.IDENTITY ## From the hand bone to the weapon.
+## For a weapon too big to follow the hand, where it would get into his head: where it rests between moves instead, and the right hand
+## goes to it. [hand (left, up, forward) in metres for a body of 1.8 m, which way its head points, which way its striking face looks].
+## It goes with his chest.
+var rest: Array = []
+var _chest := -1
 
 
 static func swing(f_: Fighter, body_: Body, what: Node3D, slot_: int, path_: Array) -> SkeletonModifier3D:
@@ -30,10 +35,12 @@ static func swing(f_: Fighter, body_: Body, what: Node3D, slot_: int, path_: Arr
 	return g
 
 
-static func carry(f_: Fighter, body_: Body, what: Node3D, paths_: Dictionary) -> SkeletonModifier3D:
+static func carry(f_: Fighter, body_: Body, what: Node3D, paths_: Dictionary, rest_ := []) -> SkeletonModifier3D:
 	var g := swing(f_, body_, what, -1, [])
 	g.paths = paths_
 	g._carry = body_.socket().transform
+	g.rest = rest_
+	g._chest = body_.poser._find("DEF-spine.003")
 	return g
 
 
@@ -45,6 +52,18 @@ func _process_modification_with_delta(dt: float) -> void:
 	if not paths.is_empty():
 		var hand := sk.get_bone_global_pose(_bones.handR)
 		carried = Transform3D(hand.basis.orthonormalized() * _carry.basis.orthonormalized(), hand * _carry.origin).scaled_local(Vector3.ONE * body.height / 1.8)
+		if not rest.is_empty():
+			var way := (rest[1] as Vector3).normalized()
+			var side := (rest[2] as Vector3).cross(way).normalized()
+			var big := body.height / 1.8
+			var chest := sk.get_bone_global_pose(_chest) * sk.get_bone_global_rest(_chest).affine_inverse()
+			carried = chest.orthonormalized() * Transform3D(Basis(side, way.cross(side), way), Vector3.ZERO)
+			carried.origin = chest * (rest[0] * big)
+			var shaft := carried.basis.z
+			var knuckles := (chest.basis * Vector3(0.3, -0.25, 1.0))
+			knuckles = (knuckles - shaft * knuckles.dot(shaft)).normalized()
+			_reach(sk, "R", carried.origin, Basis(knuckles, shaft.cross(knuckles), shaft), Vector3(-0.7, -1.0, -0.2), 1.0)
+			carried = carried.scaled_local(Vector3.ONE * big)
 		var now := -1
 		if f.cast:
 			now = f.cast.slot * 10 + (f.cast.step % maxi(f.def.attack.size(), 1) if f.cast.slot == 0 else f.cast.step)

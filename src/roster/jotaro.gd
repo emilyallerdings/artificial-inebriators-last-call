@@ -300,7 +300,7 @@ func _star_grab() -> Move:
 			c.data.vine.closed = true
 			for v: Fighter in c.data.get("touched", []): # Only filled where he is played.
 				if is_instance_valid(v) and v.alive() and c.data.vine.nearest(v.center())[0] < 4.5:
-					c.hit(v, {"dmg": 4.0, "knock": 1.0, "stun": PULL + 0.12, "lift": 0.0, "melee": false, "flurry": true, "key": "yank", "tag": "yank", "word": "YARE YARE", "sound": ""})) \
+					c.hit(v, {"dmg": 4.0, "knock": 1.0, "stun": PULL + 0.12, "lift": 0.0, "melee": false, "flurry": true, "last": true, "key": "yank", "tag": "yank", "word": "YARE YARE", "sound": ""})) \
 		.during(YANK, GRAB_END, _haul) \
 		.after(func(c: Cast) -> void:
 			if is_instance_valid(c.data.get("vine")):

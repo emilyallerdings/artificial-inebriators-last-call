@@ -23,9 +23,13 @@
 		"Glass Ceiling",
 		"Rooftop offices in the rain. Cracked glass holds for two seconds."
 	],
-	"lantern_shrine": [
-		"Lantern Shrine",
-		"A shrine in the clouds. When the bell tolls, jump the light."
+	"hakurei_shrine": [
+		"Hakurei Shrine",
+		"Cherry blossoms at the edge of Gensokyo. Donations welcome. Mind the hot spring."
+	],
+	"knockoff_quarry": [
+		"Knockoff Quarry",
+		"A stone-age town where everything is fake. When it won't load, hold on to something."
 	],
 	"last_call": [
 		"Last Call Bar",
@@ -40,12 +44,8 @@
 		"The sequel, and far too large. The fight starts inside a tree the size of a hill."
 	],
 	"meme_kit": [
-		"Meme Kit PvP",
+		"Meme Kit PVP",
 		"A whole world of halls and gardens. The fight starts in the middle. Don't get lost."
-	],
-	"meme_kit_blocks": [
-		"Meme Kit PvP Blocks",
-		"The same world of halls and gardens, one block at a time."
 	],
 	"midnight_slice": [
 		"Midnight Slice",

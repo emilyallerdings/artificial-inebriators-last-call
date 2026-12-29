@@ -1,6 +1,6 @@
 extends Node3D
 ## Last Call Bar, Rat Chef's Kitchen, Koyo Nishi Park, Gorilla World, Pharmacokinetics, Summoners Rift, Wilderness and Lumbridge: can every place be walked to, and does anybody get out, or get stuck, when they are thrown about?
-##   godot --headless --fixed-fps 60 --path . res://tools/check/enclosed.tscn -- --nosteam [--bar | --rat | --park | --gorilla | --yandere | --rift | --wild | --lum] [--walk | --throw=1 | --edge (Rift) | --lava | --fire (Wilderness) | --fence | --ladders (Wilderness, Lumbridge)]
+##   godot --headless --fixed-fps 60 --path . res://tools/check/enclosed.tscn -- --nosteam [--bar | --rat | --park | --gorilla | --yandere | --hakurei | --rift | --wild | --lum] [--walk | --throw=1 | --edge (Rift) | --lava | --fire (Wilderness) | --fence | --ladders (Wilderness, Lumbridge)]
 
 const ROOMS := {
 	"street": Vector3(-26, 0, -6), "alley": Vector3(14, 0, 37), "end of alley": Vector3(48, 0, 34.5), "hall upstairs": Vector3(-9, 12, 9), "hall north": Vector3(0, 12, -23),
@@ -65,6 +65,17 @@ const SCHOOL := {
 	"roof north": Vector3(0, 12.1, -24), "roof west": Vector3(-24, 12.1, 0), "roof east": Vector3(24, 12.1, 0), "roof south": Vector3(0, 12.1, 28),
 }
 const SCHOOL_BOX := AABB(Vector3(-72.9, -3, -142.4), Vector3(145.8, 38, 241.7))
+const HAKUREI := {
+	"gate": Vector3(0, 0, 22), "approach": Vector3(0, 0, 6), "foot of the stair": Vector3(0, 0, 53), "stair": Vector3(0, 0, 38), "slope west": Vector3(-14, 0, 38), "slope east": Vector3(14, 0, 38), "offering box": Vector3(1.6, 1.1, -5), "hall": Vector3(2, 1.1, -8.5),
+	"living room": Vector3(4.5, 1.1, -16.5), "kitchen": Vector3(-5, 0.1, -14.5), "veranda left": Vector3(-7.9, 1.1, -8), "veranda right": Vector3(7.9, 1.1, -14), "veranda back": Vector3(0, 1.1, -18.9), "storehouse": Vector3(-13, 0, -17), "behind the storehouse": Vector3(-23, 0, -17), "long building": Vector3(23, 0, -18),
+	"behind it": Vector3(29.5, 0, -20), "little shrine": Vector3(14.6, 0, -8), "pond": Vector3(-1, 0, -37), "hot spring": Vector3(-17, 0, -35), "oak": Vector3(15.5, 0, -40), "behind the oak": Vector3(20, 0, -50), "white storehouse": Vector3(-23, 0, -41.6), "behind the white one": Vector3(-23.5, 0, -51),
+	"plum": Vector3(12, 0, -31), "north": Vector3(1, 0, -48), "west": Vector3(-31, 0, 0), "east": Vector3(31, 0, 0), "south-west": Vector3(-28, 0, 24), "south-east": Vector3(28, 0, 24), "blossom party": Vector3(-13.5, 0, 6.5), "north-east": Vector3(27, 0, -40),
+}
+const HAKUREI_BOX := AABB(Vector3(-34.5, -11.5, -54.5), Vector3(69, 38, 113))
+const QUARRY := {
+	"pit": Vector3(6, 0, 2), "behind a stall": Vector3(13.6, 0, 0), "terrace east": Vector3(19, 2.2, 0), "terrace west": Vector3(-19, 2.2, 0), "fire": Vector3(0, 2.2, 17.4), "cave": Vector3(1.8, 2.2, -20), "south-east": Vector3(16, 2.2, 14), "north-west": Vector3(-16, 2.2, -14),
+}
+const QUARRY_BOX := AABB(Vector3(-26, -1, -26), Vector3(52, 26, 52))
 const RIFT_BOX := AABB(Vector3(-86, -2.6, -86), Vector3(172, 40, 172))
 
 var arena: Arena
@@ -96,6 +107,12 @@ func _ready() -> void:
 	if Game.args.has("yandere"):
 		rooms = SCHOOL.duplicate()
 		box = SCHOOL_BOX
+	if Game.args.has("hakurei"):
+		rooms = HAKUREI.duplicate()
+		box = HAKUREI_BOX
+	if Game.args.has("quarry"):
+		rooms = QUARRY
+		box = QUARRY_BOX
 	if Game.args.has("rift"):
 		rift = true
 		rooms = RIFT
@@ -108,7 +125,7 @@ func _ready() -> void:
 		lum = true
 		rooms = LUM.duplicate()
 		box = LUM_BOX
-	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "last_call" if Game.args.has("bar") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else "summoners_rift" if rift else "wilderness" if wild else "lumbridge" if lum else "pharmacokinetics", "minutes": 9999, "drinks": false, "hazards": false}, true)
+	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "last_call" if Game.args.has("bar") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "hakurei_shrine" if Game.args.has("hakurei") else "knockoff_quarry" if Game.args.has("quarry") else "yandere_high" if Game.args.has("yandere") else "summoners_rift" if rift else "wilderness" if wild else "lumbridge" if lum else "pharmacokinetics", "minutes": 9999, "drinks": false, "hazards": false}, true)
 	Game.seats.assign(["epic_gamer", "foxtrot", "jotaro", "miku", "tyler1", "suika", "dedede", "zangief"].map(func(id: String) -> Dictionary: return Game.seat(Game.Kind.BOT, id)))
 	arena = Arena.new()
 	add_child(arena)
@@ -124,7 +141,7 @@ func _ready() -> void:
 		for k: String in rooms:
 			if rooms[k].y == 0.0:
 				rooms[k] = arena.map._on(rooms[k].x, rooms[k].z, 0.1)
-	if Game.args.has("park") or Game.args.has("gorilla"):
+	if Game.args.has("park") or Game.args.has("gorilla") or Game.args.has("hakurei"):
 		for k: String in rooms:
 			if rooms[k].y == 0.0:
 				rooms[k] = arena.map.on(rooms[k].x, rooms[k].z, 0.1)

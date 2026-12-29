@@ -1,4 +1,4 @@
-extends "res://src/maps/meme_kit_blocks.gd"
+extends "res://src/maps/meme_kit.gd"
 ## Meme Kit PvP 2 (meme2_minecraft.glb, supplied by the owner): halls, arenas and a tree as large as a hill on 460 x 500 m of grass. The fight
 ## starts inside the tree. Eleven of its signs have no text any more
 ## (slurs) and two swastikas are gone, see tools/import/blank_signs.py. Bots' paths:

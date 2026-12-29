@@ -73,7 +73,7 @@ func _tear() -> Move:
 	var torn := {"spine": -4, "chest": -14, "head": [-10, 0, -14], "arm_l": [78, 96], "arm_r": [78, 96], "fore_l": 6, "fore_r": 6, "fist_l": 0.6, "fist_r": 0.6, "hips_at": [0, 0.1, 0.14], "leg_l": [30, 14, 0], "shin_l": 54, "leg_r": [-14, 14, 0], "shin_r": 50, "foot_l": 30, "foot_r": 36}
 	return blow("Rough Play", TOYS, "CLAW", 0.72, 0.5, 2.5, Clip.make(0.72, [[0.0, {}], [0.12, back], [0.17, closed, "in"], [0.25, closed, "line"], [0.3, torn, "in"], [0.52, torn], [0.72, {}]])) \
 		.at(0.16, func(c: Cast) -> void:
-			c.melee({"dmg": 2.5, "knock": 0.5, "lift": 0.0, "reach": 2.7, "key": "in", "sound": "sfx/flandre/claw"})
+			c.melee({"dmg": 2.5, "knock": 0.5, "lift": 0.0, "reach": 2.7, "key": "in", "more": true, "sound": "sfx/flandre/claw"})
 			c.sound("swipe", -4.0, 1.4)) \
 		.at(0.29, func(c: Cast) -> void:
 			c.melee({"dmg": 7.0, "knock": 15.0, "lift": 0.5, "reach": 2.9, "arc": 130.0, "key": "out", "sound": "sfx/flandre/tear"})

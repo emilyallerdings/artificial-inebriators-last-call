@@ -11,6 +11,8 @@ const BAT := [[0.0, -50, Vector3(-0.2, 1.0, 0.5), 80], [0.11, -115, Vector3(-0.3
 const JET := [[0.0, -50, Vector3(-0.2, 0.9, 0.5), 80], [0.18, -135, Vector3(-0.36, 0.8, 0.3), 84], [0.21, -138, Vector3(-0.36, 0.8, 0.3), 84], [0.26, 0, Vector3(-0.06, 0.86, 0.64), 84], [0.31, 95, Vector3(0.22, 0.98, 0.46), 74], [0.5, 110, Vector3(0.24, 1.0, 0.4), 74], [0.7, 60, Vector3(0.0, 0.9, 0.5), 60]]
 ## Both hands high on the way up, then the hammer held out ahead like a surfboard on the way down.
 const FLOP := [[0.0, 60, Vector3(-0.1, 1.0, 0.5), 10], [0.12, 100, Vector3(-0.06, 1.5, 0.3), 6], [0.5, 96, Vector3(-0.06, 1.54, 0.3), 6], [0.75, 6, Vector3(-0.05, 0.7, 0.72), 4], [1.5, 6, Vector3(-0.05, 0.62, 0.72), 4], [1.8, 60, Vector3(-0.1, 1.0, 0.5), 10]]
+## Between moves: over his right shoulder, clear of his head.
+const OVER_SHOULDER := [Vector3(-0.42, 0.86, 0.36), Vector3(-0.42, 0.64, -0.64), Vector3(0, 0.8, 1)]
 const ROUND := [[0.0, -50, Vector3(-0.2, 0.9, 0.5), 84], [0.12, -8, Vector3(-0.06, 0.9, 0.62), 88], [1.96, -8, Vector3(-0.06, 0.9, 0.62), 88], [2.2, 50, Vector3(-0.1, 0.9, 0.5), 60]]
 
 
@@ -147,7 +149,7 @@ func dress(f: Fighter, body: Body) -> void:
 	hammer.scale = Vector3.ONE * 0.81
 	var held := Node3D.new()
 	held.add_child(hammer)
-	TwoHander.carry(f, body, held, {0: AROUND, 1: DOWN, 10: BAT, 30: ROUND, 40: FLOP, 50: JET})
+	TwoHander.carry(f, body, held, {0: AROUND, 1: DOWN, 10: BAT, 30: ROUND, 40: FLOP, 50: JET}, OVER_SHOULDER)
 	f.set_meta("hammer", held)
 	var steel := Kit.matte(Color("8d95a5"), 0.35)
 	var mask := Kit2.group([Kit.bar(Vector3(0.62, 0.46, 0.08), steel)])

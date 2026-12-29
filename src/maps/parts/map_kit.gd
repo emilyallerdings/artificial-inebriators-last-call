@@ -703,7 +703,7 @@ func pack(root: Node3D = self, sun_splits := true) -> void:
 			var shade: int = mi.cast_shadow
 			if b.get_longest_axis_size() < 0.5:
 				shade = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var key := [mi.material_override, floori(mid.x / cell), floori(mid.z / cell), cell, shade, mi.layers, mi.mesh is PrimitiveMesh]
+			var key := [mi.material_override, floori(mid.x / cell), floori(mid.z / cell), cell, shade, mi.layers, mi.mesh is PrimitiveMesh or (mi.mesh as ArrayMesh).surface_get_array_index_len(0) > 0, mi.mesh is PrimitiveMesh] # Mixed, those without an index get lost.
 			if not groups.has(key):
 				groups[key] = []
 			groups[key].append([mi, x])

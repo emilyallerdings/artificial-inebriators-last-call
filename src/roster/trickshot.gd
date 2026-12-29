@@ -9,6 +9,7 @@ const Streaks := preload("res://src/roster/parts/trickshot_streaks.gd")
 const Montage := preload("res://src/roster/parts/montage.gd")
 const Lens := preload("res://src/roster/parts/streak_lens.gd")
 const Show := preload("res://src/roster/parts/trickshot_show.gd")
+const Magnet := preload("res://src/roster/parts/trickshot_magnet.gd")
 const Marks := preload("res://src/roster/parts/trickshot_marks.gd")
 
 const FUEL := "Dew and Doritos"
@@ -461,6 +462,7 @@ func camera(f: Fighter, v: View, dt: float) -> void:
 		var eye := f.get_global_transform_interpolated().origin + Vector3.UP * f.def.height * f.size() * 0.93
 		v.cam.global_position = v.cam.global_position.lerp(eye, into)
 		v.cam.fov = lerpf(v.cam.fov, 65.0, into)
+	Magnet.lean(f, v, dt)
 	Streaks.camera(f, v, dt)
 
 
@@ -537,7 +539,9 @@ func habits(f: Fighter, b: Bot) -> void:
 	b.keep = Vector2(5.0, 11.0) # Close enough to find a head.
 	if b.near < 4.0:
 		b.go = b.away()
-	b.want = {0: 1.0, 1: 2.0 if b.far > 4.0 else 0.6, 2: 1.0, 4: 0.0, 5: 2.0 if f.has_buff(FUEL) or b.busy(b.goal) and b.far > 8.0 else (1.1 if b.far > 6.0 else 0.3)} # A second to draw it, unless he has had his Dew.
+	var fuelled := f.has_buff(FUEL) or f.cast != null and f.cast.slot == 4
+	# In reach of a turn, rifle and tomahawk are only ever fired from further down; the rifle without the Dew turns on its own (_bot_spins).
+	b.want = {0: 1.0, 1: 0.0 if fuelled and b.far < 20.0 else (2.0 if b.far > 4.0 else 0.6), 2: 0.0 if b.far < 16.0 else 1.0, 4: 0.0, 5: 2.0 if f.has_buff(FUEL) or b.busy(b.goal) and b.far > 8.0 else (1.1 if b.far > 6.0 else 0.3)} # A second to draw it, unless he has had his Dew.
 	b.from[1] = Vector2(3.0, 26.0) # Farther away it hardly ever hits.
 	b.want[3] = 3.0
 	b.from[3] = Vector2(0.0, 60.0)
@@ -576,7 +580,7 @@ func habits(f: Fighter, b: Bot) -> void:
 		b.want = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0}
 		b._buttons = 0
 		b.stick()
-		if b.memo.turn.get("air", 0.0) >= TURN:
+		if f.mem.get("spun", false) or b.memo.turn.get("air", 0.0) > TURN + 0.14:
 			b.hold |= Intent.SLOTS[b.memo.turn.slot]
 
 
@@ -612,7 +616,7 @@ static func _at_the_head(f: Fighter, v: Fighter, speed: float) -> Vector3:
 ## All the way round, so that he looks at their head again just when it goes off.
 static func _whirl(f: Fighter, x: float, speed := 0.0) -> void:
 	var to := _at_the_head(f, f.bot.goal, speed) - (f.global_position + Vector3.UP * f.def.height * f.size() * 0.93)
-	f.intent.yaw = wrapf(atan2(-to.x, -to.z) + TAU * clampf(x, 0.0, 1.0), -PI, PI)
+	f.intent.yaw = wrapf(atan2(-to.x, -to.z) + (0.0 if f.mem.get("spun", false) else TAU * clampf(x, 0.0, 1.35)), -PI, PI) # They run round him: on until it counts.
 	f.intent.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 
 
@@ -646,7 +650,7 @@ func _bot_spins(f: Fighter, dt: float) -> void:
 		if not f.grounded():
 			c.data.shows_off = false
 			return
-		f._buffer[Intent.JUMP] = 0.1
+		f.velocity.y = Fighter.JUMP
 	if c.data.has("hopped") and not f.grounded():
 		c.data.air = c.data.get("air", 0.0) + dt
 		_whirl(f, c.data.air / TURN)

@@ -140,7 +140,7 @@ func _physics_process(dt: float) -> void:
 			f.arena.fx.smoke(end + wall.normal * 0.15, 0.35, Color(0.12, 0.1, 0.08, 0.5), 3, 0.8)
 		if not f.is_local:
 			continue
-		for v in f.arena.enemies(f):
+		for v in f.arena.targets(f):
 			var near := Geometry3D.get_closest_point_to_segment(v.center(), from, end)
 			if near.distance_to(v.center()) < v.radius() + 0.45 and not v.untouchable():
 				f.arena.report_hit(f, v, {"dmg": DAMAGE, "knock": 4.0, "lift": 0.2, "stun": 0.12, "melee": false, "flurry": true, "sound": "sfx/epic_gamer/zap", "tag": "eyes"}, way)

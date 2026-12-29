@@ -305,7 +305,7 @@ static func zone(label: String, info: String, icon: String, cd: float, o: Dictio
 				c.arena.fx.ring(th.global_position + Vector3.UP * 0.05, r, col, 0.3)
 				if not c.mine():
 					return
-				for v in c.arena.enemies(c.f):
+				for v in c.arena.targets(c.f):
 					var d := v.global_position - th.global_position
 					if absf(d.y) > 2.4 or Vector2(d.x, d.z).length() > r + v.radius():
 						continue
@@ -377,7 +377,7 @@ static func orbit(label: String, info: String, icon: String, cd: float, count: i
 					th.finish()
 					return
 				if c.mine():
-					for v in c.arena.enemies(c.f):
+					for v in c.arena.targets(c.f):
 						for b: Node3D in look.get_children():
 							if b.global_position.distance_to(v.center()) < 0.75 + v.radius():
 								c.hit(v, {"dmg": dmg, "knock": 7.0, "melee": false, "flurry": true, "key": "%s/%d" % [th.key, int(th.age / 0.5)]})

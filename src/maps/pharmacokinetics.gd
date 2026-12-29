@@ -12,6 +12,7 @@ const GLASS := {"base_glass1": Color(0.95, 0.35, 0.95, 0.22), "base_glass_green"
 func build() -> void:
 	title = "Pharmacokinetics"
 	info = "The head office of a drug company. Every door is open. Nobody gets out."
+	indoors = true
 	size = 34.0
 	kill_y = -12.0
 	slim = true

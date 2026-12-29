@@ -48,6 +48,7 @@ var _iron: Material
 func build() -> void:
 	title = "Last Call Bar"
 	info = "The bar where it all started. When the bell rings, stay off the counter."
+	indoors = true
 	size = 26.0
 	orbit = Vector3(3, 7.6, 16.5)
 	spawns = [Vector3(-14, 0.1, 2.5), Vector3(14, 0.1, 2.5), Vector3(-15, 0.1, -14.5), Vector3(15, 0.1, -14.5), Vector3(-9, UPPER + 0.1, 15.5), Vector3(9, UPPER + 0.1, 15.5),

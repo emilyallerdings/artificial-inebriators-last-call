@@ -27,6 +27,7 @@ var _typed := "" ## The last of those pressed.
 var _typed_at := 0
 var _code_done := false
 var slow := 0.0 ## 1 while a target is under the reticle: the stick turns slower then.
+var fine := 1.0 ## How fast looking around goes just now: less than 1 behind the camera of a streak.
 var blocked := false
 var intent := Intent.new()
 
@@ -57,6 +58,7 @@ func turn_stick(dt: float) -> void:
 func _turn(look: Vector2) -> void:
 	if Game.settings.invert_y:
 		look.y = -look.y
+	look *= fine
 	intent.yaw = wrapf(intent.yaw - look.x, -PI, PI)
 	intent.pitch = clampf(intent.pitch - look.y, -1.2, 1.05)
 

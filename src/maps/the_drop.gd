@@ -17,6 +17,7 @@ var _hooks: Array[Node3D] = []
 func build() -> void:
 	title = "The Drop"
 	info = "A floor on chains over a furnace. Red plates are about to leave."
+	indoors = true
 	size = 17.0
 	kill_y = -13.0
 	orbit = Vector3(8, 9, 17)

@@ -226,7 +226,7 @@ static func _facing(p: Vector3, way: Vector3, size: float) -> Transform3D:
 
 
 func _touch(from: float, to: float) -> void:
-	for v in cast.arena.enemies(cast.f):
+	for v in cast.arena.targets(cast.f):
 		var d := v.center() - global_position
 		var far := Vector2(d.x, d.z).length()
 		var wide: float = maxf(o.size, o.get("rose_size", 0.0)) + v.radius()

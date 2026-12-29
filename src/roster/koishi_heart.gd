@@ -195,7 +195,7 @@ func _fly(c: Cast, dt: float, i: int, from: Vector3) -> void:
 		b = wall.position
 	var first: Fighter = null
 	var near := INF
-	for v in c.arena.enemies(c.f):
+	for v in c.arena.targets(c.f):
 		var p := Geometry3D.get_closest_point_to_segment(v.center(), a, b)
 		if p.distance_to(v.center()) <= 0.5 + v.radius() and p.distance_to(from) < near and not c.arena.wall_between(from, v.center()):
 			near = p.distance_to(from)
@@ -301,7 +301,7 @@ func _creep(c: Cast, t: Thing, dt: float, vine: Node3D) -> void:
 				c.arena.whack(c.f, vine.tip(), 0.2, {"dmg": 3.0, "dir": vine.way})
 	if c.mine(): # Whoever touches it, also while it lies there, is slow until it is over.
 		var left: float = t.life if vine.grown else (VINE - vine.length()) / vine.speed + BURSTS + NEXT * 12.0
-		for v in c.arena.enemies(c.f):
+		for v in c.arena.targets(c.f):
 			if not t.mem.has("in%d" % v.seat) and vine.nearest(v.center())[0] < 0.65 + v.radius():
 				t.mem["in%d" % v.seat] = c.hit(v, {"dmg": 3.0, "knock": 0.5, "stun": 0.2, "dir": vine.way, "melee": false, "flurry": true, "key": "thorns", "buff": ["thorns%d" % c.f.seat, left + 0.1, {"speed": 0.4, "color": Color("7bd84a")}], "sound": "sfx/koishi/thorn"})
 	if not vine.grown or not t.mem.has("from"):
@@ -356,7 +356,7 @@ func _pop(c: Cast, at: Vector3, way: Vector3, key: String) -> void:
 	if not c.mine():
 		return
 	var caught: Dictionary = c.data.get_or_add("caught", {})
-	for v in c.arena.enemies(c.f):
+	for v in c.arena.targets(c.f):
 		if v.center().distance_to(at) - v.radius() > 1.9 or c.arena.wall_between(at, v.center()):
 			continue
 		var second := int(caught.get(v.seat, 0)) == 1
@@ -446,7 +446,7 @@ func _swing(c: Cast, th: Thing, dt: float, halo: Node3D, line: MeshInstance3D, s
 	th.mem.wait = maxf(float(th.mem.get("wait", 0.0)) - dt, 0.0)
 	if th.mem.wait > 0.0: # It has just touched somebody; whether that counted is on its way.
 		return
-	for v in c.arena.enemies(c.f):
+	for v in c.arena.targets(c.f):
 		var d := v.center() - from
 		var along := Vector3(d.x, 0, d.z).dot(way)
 		if v.state == Fighter.S.HELD and v.held_by == c.f:

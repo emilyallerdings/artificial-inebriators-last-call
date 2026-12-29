@@ -242,7 +242,7 @@ static func _wave(c: Cast, i: int, k: int, jungle: bool) -> void:
 			s[1].set_shader_parameter("fade", smoothstep(1.3, 2.6, on) * pow(clampf(1.0 - on / reach, 0.0, 1.0), 0.6) * (0.95 if s[2] == 0.0 else 0.35))
 		if not c.mine():
 			return
-		for v in c.arena.enemies(c.f):
+		for v in c.arena.targets(c.f):
 			var d := v.center() - mouth
 			var near := d.length() - v.radius()
 			if near > front or near < front - 1.6 or (d.length() > 1.2 and way.angle_to(d) > angle + atan(v.radius() / d.length())):
@@ -345,6 +345,9 @@ func _gas() -> Move:
 				if beat <= int(t.mem.get("beat", 0)):
 					return
 				t.mem.beat = beat
+				var child := c.arena.bystander
+				if c.mine() and child and child.here and absf(child.global_position.y - at.y) < 2.5 and Vector2(child.global_position.x - at.x, child.global_position.z - at.z).length() < GAS:
+					c.hit(child, {"key": "gas%d" % beat})
 				for v in c.arena.fighters:
 					var d := v.global_position - at
 					if not v.alive() or Vector2(d.x, d.z).length() > GAS + v.radius() * 0.5 or d.y < -1.5 or d.y > 3.0:
@@ -770,7 +773,7 @@ static func _run(c: Cast, t: Thing, men: Array, looks: Array[ShaderMaterial], wa
 		FilmBody.turn_to(looks[i], film, "run", int(t.age * 24.0 + i * 3) % 12)
 	FilmBody.turn_to(_small, film, "run", int(t.age * 34.0) % 12) # Shorter legs.
 	var tick := Engine.get_physics_frames()
-	var folk := c.arena.enemies(c.f) if c.mine() else []
+	var folk := c.arena.targets(c.f) if c.mine() else []
 	for i in men.size():
 		var m: Dictionary = men[i]
 		if not m.on:

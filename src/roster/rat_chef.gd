@@ -411,7 +411,7 @@ static func _send_rat(c: Cast, way: PackedVector3Array) -> void:
 				return
 			var from := _along(way, before / length) + Vector3.UP * 1.3
 			var to := at + dir * 2.4 + Vector3.UP * 1.3 # Its nose.
-			for v in a.enemies(c.f):
+			for v in a.targets(c.f):
 				var near := Geometry3D.get_closest_point_to_segment(v.center(), from, to)
 				var gap := v.center() - near
 				if Vector2(gap.x, gap.z).length() < Lane.HALF + v.radius() and absf(gap.y) < 2.6:

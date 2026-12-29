@@ -4,12 +4,14 @@ extends Node
 ##   --people=N on this machine   --machines=N to wait for (host)   --bots=N (host)   --time=seconds   --map=id
 ##   --lag=ms --loss=percent   a bad line between this machine and the host
 ##   --leave=N   this machine is gone after N seconds of fighting    --slow=N   takes N seconds longer to load
+##   --child   on Gorilla World: this machine's fighter hits the child 3 s after he has come
 ##   --rude   sends nonsense and speaks for other people's fighters; nobody fights in this one
 
 var a: Dictionary
 var menus: Menus
 var log_ := {"id": "", "samples": [], "kos": [], "results": [], "final": {}, "closed": ""}
 var _second := -1
+var _kid_there := 0
 var _line: BadLine
 
 
@@ -63,6 +65,7 @@ func _host() -> void:
 	Net.set_rule("minutes", float(a.get("time", "30")) / 60.0)
 	Net.set_rule("map", a.get("map", "last_call"))
 	Net.set_rule("mode", int(a.get("mode", "0")))
+	Net.set_rule("cutscene", not a.has("live"))
 	print("TABLE ", _table())
 	Net.start_match()
 	if not Net.playing:
@@ -102,6 +105,16 @@ func _physics_process(_dt: float) -> void:
 	if s == _second:
 		return
 	_second = s
+	var kid := arena.bystander
+	if kid and kid.here:
+		_kid_there += 1
+		print("CHILD at %d s: %.1v, wrath %s %s" % [s / 2, kid.global_position, kid.wrath.on, kid.wrath._foot])
+		if a.has("child") and _kid_there == 6:
+			for f in arena.fighters:
+				if f.is_local and f.alive():
+					print("HITS THE CHILD: seat %d, last hurt by %d" % [f.seat, f.last_hit_by])
+					arena.report_hit(f, kid, {"dmg": 1.0, "knock": 1.0}, Vector3.FORWARD)
+					break
 	log_.samples.append([s, arena.fighters.map(func(f: Fighter) -> Array:
 		return [snappedf(f.global_position.x, 0.01), snappedf(f.global_position.y, 0.01), snappedf(f.global_position.z, 0.01), snappedf(f.health, 0.01), f.state])])
 	if a.has("leave") and arena.clock > float(a.leave):
@@ -139,6 +152,7 @@ func _done(results: Array) -> void:
 	log_.final = {"health": arena.fighters.map(func(f: Fighter) -> float: return snappedf(f.health, 0.01)), "scores": arena.scores, "falls": arena.falls, "lives": arena.lives,
 		"fighters": arena.fighters.map(func(f: Fighter) -> String: return f.def.id + str(f.mem.get("who", "")))}
 	_write()
+	print("KNOCKOUTS ", log_.kos)
 	print("DONE ", log_.id)
 	if a.has("host"):
 		await get_tree().create_timer(2.0).timeout

@@ -4,7 +4,7 @@ extends Node3D
 ## hits only count on the owner's machine (Cast takes care of that).
 ## Fields: at (Vector3), life (s), look (model name, or a ready Node3D), scale, tick (callable: thing, dt),
 ##   end (callable: thing), gone (callable: thing; tidies up when it is called off), stays (true: goes on when its owner is knocked out),
-##   health (attacks can break it), solid (Vector3 size of a wall it makes), sync (true: the owner's
+##   health (attacks can break it), wide (how far from its middle they still hit it, 0.6), sky (true: flies up there and wants shooting down, see bot.gd), solid (Vector3 size of a wall it makes), sync (true: the owner's
 ##   position is sent to the others; for things that chase).
 
 var cast: Cast

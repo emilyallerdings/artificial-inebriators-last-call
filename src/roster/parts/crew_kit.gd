@@ -28,7 +28,7 @@ static func aim_floor(c: Cast, far: float) -> Vector3:
 static func quake(c: Cast, at: Vector3, inner: float, outer: float, o: Dictionary) -> void:
 	if not c.mine():
 		return
-	for v in c.arena.enemies(c.f):
+	for v in c.arena.targets(c.f):
 		var d := v.global_position - at
 		var far := Vector2(d.x, d.z).length()
 		if absf(d.y) > 0.9 or far > outer + v.radius() or far < inner - v.radius():

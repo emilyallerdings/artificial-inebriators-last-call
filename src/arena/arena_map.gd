@@ -9,6 +9,7 @@ var title := "Map"
 var info := "" ## One sentence for the map list.
 var music := "match"
 var size := 24.0 ## Rough radius, for cameras and bots.
+var indoors := false ## A room with a ceiling, or the idea of one: nothing can come in from the sky.
 var kill_y := -14.0 ## Below this you are out.
 var paths := "" ## A NavigationMesh made beforehand, for maps too large to work it out at the start.
 var spawns: Array[Vector3] = []

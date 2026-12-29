@@ -183,12 +183,13 @@ func _rules() -> void:
 	var names := _maps.map(func(id: String) -> String: return map_name(id))
 	var y := 340.0
 	for e: Array in [["map", "Map", names, _maps, 0.24], ["mode", "Mode", Game.MODE_NAMES, [0, 1, 2, 3], 0.3], ["minutes", "Minutes", ["2", "3", "4", "6", "10"], [2, 3, 4, 6, 10], 0.5],
-			["lives", "Lives", ["1", "2", "3", "5"], [1, 2, 3, 5], 0.5], ["drinks", "Drinks", ["OFF", "ON"], [false, true], 0.5], ["hazards", "Map tricks", ["OFF", "ON"], [false, true], 0.5]]:
+			["lives", "Lives", ["1", "2", "3", "5"], [1, 2, 3, 5], 0.5], ["drinks", "Drinks", ["OFF", "ON"], [false, true], 0.5], ["hazards", "Map tricks", ["OFF", "ON"], [false, true], 0.5],
+			["cutscene", "Cutscene", ["OFF", "ON"], [false, true], 0.5]]: # Only shown for Gorilla World.
 		var r := PickRow.choice(e[1], e[2], 0, func(v: Variant) -> void: Net.set_rule(e[0], v), e[3])
 		r.split_at = e[4]
-		put(r, 1488, y, 388, 60)
+		put(r, 1488, y, 388, 54)
 		_rows[e[0]] = r
-		y += 70.0
+		y += 60.0
 
 
 static var _map_names := {}
@@ -265,6 +266,8 @@ func refresh() -> void:
 		var r: PickRow = _rows[k]
 		r.set_enabled(host and (k != "lives" or Net.rules.mode == Game.Mode.LAST_CALL))
 		r.show_index(maxi(r.values.find(Net.rules[k]), 0))
+	_rows.cutscene.visible = Net.rules.map in ["gorilla_world", "random"]
+	_rows.cutscene.set_enabled(host and Net.rules.hazards) # Without map tricks the child never comes.
 	_map.show_map(Net.rules.map)
 	_mode_info.text = Game.MODE_INFO[Net.rules.mode]
 	_mode_info.add_theme_font_size_override("font_size", Look.fit(Type.semi(), _mode_info.text, 26, 386))

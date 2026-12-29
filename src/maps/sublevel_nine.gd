@@ -21,6 +21,7 @@ var _floaty := false
 func build() -> void:
 	title = "Sublevel Nine"
 	info = "Do not touch the reactor. When gravity fails, come down somewhere high."
+	indoors = true
 	size = 21.0
 	orbit = Vector3(11, 8, 15)
 	spawns = [Vector3(-16, 0.1, 8), Vector3(16, 0.1, 8), Vector3(-16, 0.1, -8), Vector3(16, 0.1, -8), Vector3(-8, UP + 0.1, -13), Vector3(8, UP + 0.1, -13),

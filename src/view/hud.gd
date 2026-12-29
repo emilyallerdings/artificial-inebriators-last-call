@@ -45,17 +45,17 @@ func say(text: String, color: Color) -> void:
 
 
 func _ko(v: Fighter, a: Fighter, how: String) -> void:
-	var verb: String = {"fall": "threw out", "wall": "flattened", "map": "fed to the bar", "heart": "gave a heart attack to"}.get(how, "knocked out")
+	var verb: String = {"fall": "threw out", "wall": "flattened", "map": "fed to the bar", "heart": "gave a heart attack to", "nuke": "nuked", "child": "gets the credit: a child was hit by"}.get(how, "knocked out")
 	if a and a != v:
 		_feed.append([_who(a), a.color(), verb, _who(v), v.color(), 0.0])
 	else:
-		_feed.append(["", Color.WHITE, "", _who(v) + " knocked themselves out", v.color(), 0.0])
+		_feed.append(["", Color.WHITE, "", _who(v) + (" hit a child" if how == "child" else " knocked themselves out"), v.color(), 0.0])
 	if _feed.size() > 4:
 		_feed.pop_front()
 	if a == f and v != f:
 		say("KNOCKOUT", f.def.color)
 	elif v == f:
-		say("KNOCKED OUT", Color("ff4d5e"))
+		say("YOU HIT A CHILD" if how == "child" else "KNOCKED OUT", Color("ff4d5e"))
 
 
 func _who(x: Fighter) -> String:
@@ -119,8 +119,10 @@ func _draw() -> void:
 	if _hurt > 0.01:
 		for i in 6:
 			draw_rect(Rect2(Vector2.ZERO, size).grow(-_u(9.0) * i), Color(0.9, 0.05, 0.1, _hurt * 0.13 * (6 - i) / 3.0), false, _u(10.0))
-	_names()
-	_reticle()
+	var own := f.def.sights(f, self) if f.alive() else 0
+	if own < 2:
+		_names()
+	_reticle(own == 0)
 	_words()
 
 
@@ -141,7 +143,7 @@ func _draw_panel() -> void:
 	if not pool.is_empty(): # What they carry, above the health.
 		var r := Rect2(m + _u(9), hp.position.y - _u(84), _u(250), _u(17))
 		_bar(r, pool[1], pool[2])
-		_label(SEMI, r.position + Vector2(r.size.x + _u(16), _u(17)), "%s %d" % [pool[0], roundi(pool[1] * 100.0)], 24, pool[2])
+		_label(SEMI, r.position + Vector2(r.size.x + _u(16), _u(17)), "%s %s" % [pool[0], pool[3] if pool.size() > 3 else str(roundi(pool[1] * 100.0))], 24, pool[2])
 	_moves(m)
 	_top()
 	_on = self
@@ -219,12 +221,13 @@ func _center(at: Vector2, text: String, px: float, color: Color) -> void:
 	_on.draw_string(BOLD, at + Vector2(-w.x * 0.5, s * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)
 
 
-func _reticle() -> void:
+func _reticle(dot := true) -> void:
 	var at := size * 0.5
 	var on := is_instance_valid(f.target) and f._on_reticle(f.target)
 	var c := Color("ff5a5a") if on else Color(1, 1, 1, 0.9)
-	draw_circle(at, _u(5.0), Color(0, 0, 0, 0.45))
-	draw_circle(at, _u(3.2), c)
+	if dot:
+		draw_circle(at, _u(5.0), Color(0, 0, 0, 0.45))
+		draw_circle(at, _u(3.2), c)
 	var left := f.def.steering(f)
 	if left >= 0.0: # Looking around moves something: a ring round the reticle, for as long as it does.
 		draw_arc(at, _u(30.0), 0.0, TAU, 40, Color(0, 0, 0, 0.4), _u(8.0), true)

@@ -101,7 +101,7 @@ func _inhale() -> Move:
 	return m.at(0.1, func(c: Cast) -> void: c.sound("inhale", 0.0)) \
 		.every(0.12, 0.08, 8, func(c: Cast, i: int) -> void:
 			if c.mine():
-				for v in c.arena.enemies(c.f):
+				for v in c.arena.targets(c.f):
 					var d := v.global_position - c.f.global_position
 					if d.length() < REACH and absf(d.y) < 2.5 and c.flat().angle_to(d * Vector3(1, 0, 1)) < 0.75 and not c.arena.wall_between(c.f.center(), v.center()):
 						c.hit(v, {"dmg": 0.3, "knock": 6.0, "lift": 0.1, "stun": 0.2, "dir": -d, "melee": false, "flurry": true, "key": "in%d" % i, "sound": ""})

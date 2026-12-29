@@ -190,6 +190,11 @@ func _tick(dt: float) -> void:
 	_mat.set_shader_parameter("reach", maxf(far, 0.05))
 	_mat.set_shader_parameter("dry", dry)
 	_mat.set_shader_parameter("wave", (0.55 if wave > 0.0 else 0.06) * clampf((runs * 1.25 - age) / runs * 1.6, 0.0, 1.0))
+	var child := c.arena.bystander
+	if (wave > 0.0 or bites) and c.mine() and child and child.here:
+		var to := child.global_position - global_position
+		if absf(to.y) < 2.0 and Vector2(to.x, to.z).length() < far * (1.0 - dry):
+			c.hit(child, {"key": "soak%.2f" % age})
 	var feet := PackedVector4Array()
 	for v in c.arena.fighters:
 		if not v.alive():

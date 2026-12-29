@@ -191,7 +191,7 @@ func _run_in(c: Cast, _dt: float) -> void:
 	if c.mine() and c.landed == 0 and c.t < WINDUP + c.data.far / DASH_SPEED + 0.04:
 		var best: Fighter = null
 		var near := 1.5
-		for v in c.arena.enemies(c.f):
+		for v in c.arena.targets(c.f):
 			var d := v.global_position - c.f.global_position
 			var far := Vector2(d.x, d.z).length() - v.radius() - c.f.radius()
 			if absf(d.y) < 1.9 and far < near and (far < 0.3 or c.data.way.angle_to(Vector3(d.x, 0, d.z)) < 0.9) and not c.arena.wall_between(c.f.center(), v.center()):
@@ -316,7 +316,7 @@ func _creep(c: Cast, dt: float) -> void:
 	if not c.mine():
 		return
 	var touched: Array = c.data.get_or_add("touched", [])
-	for v in c.arena.enemies(c.f):
+	for v in c.arena.targets(c.f):
 		if v not in touched and vine.nearest(v.center())[0] < 0.75 + v.radius() and c.hit(v, {"dmg": 2.0, "knock": 0.4, "melee": false, "flurry": true, "key": "touch", "tag": "touch", "sound": "sfx/jotaro/snare",
 				"buff": ["tangled", YANK - c.t + 0.15, {"speed": 0.35, "jump": 0.5, "color": PURPLE}]}):
 			touched.append(v)

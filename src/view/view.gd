@@ -2,6 +2,7 @@ class_name View
 extends SubViewportContainer
 ## One person's window onto the arena: camera, shake, and their interface.
 
+const Ring := preload("res://src/roster/parts/storm_stage.gd")
 const BACK := 5.0
 const UP := 0.62
 const SIDE := 0.62
@@ -86,10 +87,17 @@ func _process(dt: float) -> void:
 		return
 	Ghosting.keep(self)
 	Drowsy.keep(self)
+	f.def.screen(f, self)
 	cam.cull_mask = Body.eyes(own.seat if is_instance_valid(own) else -1)
 	BlackRoom.look(cam, own)
 	if _turns():
 		f.pad.turn_stick(dt)
+	if Ring.frame(self, dt):
+		return
+	if arena.director and arena.director.frame(self, dt):
+		cam.far = 260.0
+		_hide_body(f, f.get_global_transform_interpolated().origin, f.def.height * f.size())
+		return
 	var who := f
 	var pos := who.get_global_transform_interpolated().origin
 	var tall := who.def.height * who.size()
@@ -132,7 +140,6 @@ func _process(dt: float) -> void:
 	var s := _shake * _shake
 	var jitter := Vector3(sin(_t * 71.0), sin(_t * 83.0 + 1.0), sin(_t * 59.0 + 2.0)) * s
 	cam.global_transform = Transform3D(b, shoulder + b.z * _far + _free(shoulder + b.z * _far, _kick))
-	_hide_body(who, pos, tall)
 	var drop := cam.global_position.y - pos.y
 	if who.state != Fighter.S.DEAD and drop > 5.0:
 		var down := cam.global_transform.looking_at(pos, Vector3.UP).basis if Vector2(pos.x - cam.global_position.x, pos.z - cam.global_position.z).length() > 0.5 else cam.global_transform.basis
@@ -144,6 +151,11 @@ func _process(dt: float) -> void:
 	var fast := Vector2(who.velocity.x, who.velocity.z).length()
 	_fov = lerpf(_fov, 74.0 + clampf(fast - 9.0, 0.0, 16.0) * 0.8, 1.0 - exp(-dt * 7.0))
 	cam.fov = _fov
+	if f.pad:
+		f.pad.fine = 1.0
+	if who.state != Fighter.S.DEAD:
+		who.def.camera(who, self, dt)
+	_hide_body(who, pos, tall)
 
 
 ## As much of that way as the camera can go without touching the map.

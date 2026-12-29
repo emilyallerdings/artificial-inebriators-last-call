@@ -12,3 +12,11 @@ Then:
     godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam --gorilla
 
 The last line makes the bots' paths. It is needed again after every change to what is solid on the map.
+
+The child's ways (`child.json`), also after every change to what is solid:
+
+    godot --headless --path . res://tools/import/gorilla_world/child_paths.tscn -- --nosteam
+
+The demon he turns into (`demon.glb`), then `--import`:
+
+    blender -b --factory-startup -P tools/import/make_demon_child.py -- <game>/assets/maps/gorilla_world/demon.glb

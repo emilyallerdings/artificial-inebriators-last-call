@@ -23,6 +23,7 @@ var _flame_t := 0.0
 func build() -> void:
 	title = "Rat Chef's Kitchen"
 	info = "Order up! You are the size of a rat, the griddle is on, and there are guests next door."
+	indoors = true
 	size = 34.0
 	kill_y = -12.0
 	paths = FOLDER + "paths.res"

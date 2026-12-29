@@ -182,7 +182,22 @@ func think(dt_: float) -> void:
 	it.move = move.limit_length(walk)
 	if now & Intent.DODGE and _way != Vector3.ZERO:
 		it.move = _way
+	if _child_in_the_way():
+		now &= ~ALL_ATTACKS
+		hold = 0
 	it.set_buttons(now | hold | f.def.bot_holds(f))
+
+
+const ALL_ATTACKS := Intent.ATTACK | Intent.SPECIAL | Intent.TRICK | Intent.ULT | Intent.POWER | Intent.GADGET
+
+## Whoever hits him is out (see ZooChild), so nobody starts anything with him close by or before them. Beginners don't think of it.
+func _child_in_the_way() -> bool:
+	var c := f.arena.bystander
+	if c == null or not c.here or brain.has("slow"):
+		return false
+	var there := c.center() - f.center()
+	var gap := there.length()
+	return gap < 4.0 or (gap < minf(to.length() + 5.0, 30.0) and f.aim().angle_to(there) < atan2(1.6, gap))
 
 
 ## Works out what habits go by, and asks for them. Beginners have none.
@@ -208,6 +223,13 @@ func _consider() -> void:
 		memo = {"fell": f.arena.falls[f.seat]}
 	if goal and not brain.has("slow"):
 		f.def.habits(f, self)
+	if near > 7.0 and level > Game.VEGETABLE + 1 and not brain.has("slow") and look == Vector3.INF and (f.cast == null or f.cast.slot == 0): # Something of theirs up there: down with it.
+		var m := f.def.pick(f, 0, 0)
+		for t: Thing in f.arena.things.values():
+			if t.o.get("sky", false) and t.health > 0.0 and m and m.reach >= 15.0 and t.cast.f != f and (f.team < 0 or t.cast.f.team != f.team):
+				look = t.global_position + t.velocity * 0.3
+				tilt = 1.2
+				hold |= Intent.ATTACK
 
 
 # --- For habits ------------------------------------------------------------------------------------------------------

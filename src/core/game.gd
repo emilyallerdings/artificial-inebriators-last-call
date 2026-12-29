@@ -5,7 +5,7 @@ enum Kind { EMPTY, HUMAN, BOT }
 enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 
 const FIGHTERS: Array[String] = [
-	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "jerma", "kira", "koishi",
+	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "jerma", "kira", "kled", "koishi",
 	"marisa_bot", "rat_chef", "suika", "surfer", "trickshot",
 	"foxtrot", "frank", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
 ]
@@ -46,7 +46,7 @@ var settings := {
 }
 ## Up to eight of {kind, peer, device, fighter, kit, name, level, team}. "random" picks a fighter at the start.
 var seats: Array[Dictionary] = []
-var rules := {"mode": Mode.BRAWL, "map": "last_call", "minutes": 4, "lives": 3, "drinks": true, "hazards": true}
+var rules := {"mode": Mode.BRAWL, "map": "last_call", "minutes": 4, "lives": 3, "drinks": true, "hazards": true, "cutscene": true} ## cutscene: whether Gorilla World's child takes the camera (child_wrath.gd).
 var args := {} ## Command line after "--": key=value or plain flags.
 
 var _defs := {}

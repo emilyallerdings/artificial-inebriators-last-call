@@ -7,7 +7,7 @@ extends Node3D
 ##   spread (degrees), from (Vector3), source (Vector3: who throws it, if that isn't the shooter), dir (Vector3), blast ({radius, dmg, knock...} when it ends), stick (stays where it lands
 ##   until its life ends), fuse (s: sticks to whatever it touches, people too, goes along with them, and ends that long afterwards;
 ##   on_stick: callable: shot, the fighter it sticks to or null), bores (with fuse: flies at people's heads and goes inside; walls
-##   stop it), ghost (goes through walls), bat (can be hit back), on_end (callable: cast, position), on_tick.
+##   stop it), steady (does as much from afar), judge (callable: shot, fighter, from, to, hit; the last look at a hit before it counts, to change it), ghost (goes through walls), bat (can be hit back), on_end (callable: cast, position), on_tick.
 
 var cast: Cast
 var key := ""
@@ -118,7 +118,7 @@ func _physics_process(dt: float) -> void:
 
 func _touch(from: Vector3, to: Vector3) -> void:
 	var r: float = o.get("radius", 0.35)
-	for v in cast.arena.enemies(owner_f):
+	for v in cast.arena.targets(owner_f):
 		if _hits.has(v.seat):
 			continue
 		var tall := Vector3.UP * v.def.height * 0.38 * v.size()
@@ -128,6 +128,10 @@ func _touch(from: Vector3, to: Vector3) -> void:
 		_hits[v.seat] = true
 		if v.untouchable():
 			continue
+		if v == cast.arena.bystander: # Nothing sticks to him or goes on through him.
+			cast.arena.report_hit(owner_f, v, o, velocity)
+			cast.arena.end_shot.rpc(key, near[0], -velocity.normalized())
+			return
 		if v.flag("parry") and o.has("dmg") and not o.has("fuse"): # Back where it came from.
 			cast.arena.bat_shot.rpc(key, v.seat, owner_f.center() - v.center())
 			return
@@ -135,8 +139,10 @@ func _touch(from: Vector3, to: Vector3) -> void:
 			var h := o.duplicate()
 			h.dir = velocity
 			h.melee = false
-			var far := clampf((_flown - 25.0) / 25.0, 0.0, 0.6)
+			var far := clampf((_flown - 25.0) / 25.0, 0.0, 0.6) if not o.get("steady", false) else 0.0
 			h.dmg = float(o.dmg) * (1.0 - far)
+			if o.has("judge"):
+				o.judge.call(self, v, from, to, h)
 			cast.arena.report_hit(owner_f, v, h, velocity, cast.slot, cast.id)
 			cast.landed += 1
 		if o.has("fuse"):

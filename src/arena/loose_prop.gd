@@ -129,7 +129,7 @@ func _physics_process(dt: float) -> void:
 	var to := from + velocity * dt
 	var wall := a.ray(from, to)
 	if by.is_local:
-		for v in a.enemies(by):
+		for v in a.targets(by):
 			if not v.untouchable() and v.center().distance_to(to) < 0.75 + v.radius():
 				a.report_hit(by, v, {"dmg": 12.0, "knock": 15.0, "lift": 0.4, "melee": false, "word": "KEGGED" if look == "keg" else ""}, velocity)
 				smash()

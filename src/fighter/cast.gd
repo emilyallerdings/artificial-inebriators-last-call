@@ -93,7 +93,7 @@ func melee(o: Dictionary) -> Array[Fighter]:
 	var ahead := flat()
 	if not mine():
 		return out
-	for v in arena.enemies(f):
+	for v in arena.targets(f):
 		var d := v.global_position - f.global_position
 		var flat_d := Vector3(d.x, 0.0, d.z)
 		if absf(d.y) > tall or flat_d.length() - v.radius() > reach:
@@ -108,19 +108,20 @@ func melee(o: Dictionary) -> Array[Fighter]:
 	return out
 
 
-## Everybody within radius of a point (default: the fighter's middle).
+## Everybody within radius of a point (default: the fighter's middle). skip: a fighter it leaves alone.
 func blast(o: Dictionary) -> Array[Fighter]:
 	var out: Array[Fighter] = []
 	var at: Vector3 = o.get("at", f.center())
 	var radius: float = o.get("radius", 3.0)
 	if not mine():
 		return out
-	for v in arena.enemies(f):
-		if v.center().distance_to(at) - v.radius() > radius:
+	for v in arena.targets(f):
+		if v == o.get("skip") or v.center().distance_to(at) - v.radius() > radius:
 			continue
 		if not o.get("through", false) and arena.wall_between(at + Vector3.UP * 0.3, v.center()):
 			continue
 		var h := o.duplicate()
+		h.erase("skip")
 		if not h.has("dir"):
 			h.dir = v.center() - at
 		if hit(v, h):
@@ -142,7 +143,7 @@ func line(o: Dictionary) -> Array[Fighter]:
 	data.line_end = from + dir * length
 	if not mine():
 		return out
-	for v in arena.enemies(f):
+	for v in arena.targets(f):
 		var p := Geometry3D.get_closest_point_to_segment(v.center(), from, from + dir * length)
 		if p.distance_to(v.center()) <= width + v.radius():
 			var h := o.duplicate()

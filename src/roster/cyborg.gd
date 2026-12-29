@@ -300,7 +300,7 @@ func _leak(f: Fighter, dt: float) -> void:
 	if f.mem.leak < LEAKS:
 		return
 	f.mem.leak -= LEAKS
-	for v in f.arena.enemies(f):
+	for v in f.arena.targets(f):
 		if v.global_position.distance_to(f.global_position) - v.radius() > Cloud.RADIUS or f.arena.wall_between(f.center(), v.center()):
 			continue
 		f.arena.fx.burst(v.center(), {"count": 9, "speed": 1.6, "box": 0.45, "color": Color(0.2, 1.3, 1.6, 0.8), "size": 0.13, "life": 0.6, "gravity": -3.0})
@@ -436,7 +436,7 @@ func _reactor_bomb() -> Move:
 			return
 		var best: Fighter = null
 		var near := 1.35
-		for v in c.arena.enemies(c.f):
+		for v in c.arena.targets(c.f):
 			var d := v.global_position - c.f.global_position
 			var far := Vector2(d.x, d.z).length() - v.radius() - c.f.radius()
 			if absf(d.y) < 1.7 and far < near and (far < 0.2 or c.data.way.angle_to(Vector3(d.x, 0, d.z)) < 0.95) and v.state != Fighter.S.HELD and not c.arena.wall_between(c.f.center(), v.center()):
@@ -720,7 +720,7 @@ func _plasma_beam() -> Move:
 		if not c.mine() or not c.data.has("path"):
 			return
 		var last := i == 24
-		for v in c.arena.enemies(c.f):
+		for v in c.arena.targets(c.f):
 			if _off_path(c.data.path, v.center()) > 0.32 + v.radius():
 				continue
 			# It shoves them a little now and then; the rest only burns.
@@ -843,7 +843,7 @@ static func _smoulder(th: Thing, dt: float) -> void:
 		if places.is_empty():
 			Sfx.at("sfx/cyborg/blast", v.center(), 1.0)
 	if c.mine():
-		for v in c.arena.enemies(c.f):
+		for v in c.arena.targets(c.f):
 			var near := INF
 			var from := v.center()
 			for s: Vector3 in trail.spots:

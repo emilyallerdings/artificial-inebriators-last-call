@@ -356,6 +356,9 @@ func _flames(e: Dictionary) -> Node3D:
 
 
 func _touch() -> void:
+	var child := c.arena.bystander
+	if c.mine() and child and child.here and under(child.global_position, 0.25, true, 1.4):
+		c.hit(child, {"key": "oil%.2f" % age})
 	for v in c.arena.fighters:
 		if not v.alive():
 			continue

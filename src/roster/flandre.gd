@@ -125,7 +125,7 @@ func _bat_swarm() -> Move:
 			var wall := c.arena.ray(from, from + way * (FAR + 0.8))
 			var go := FAR if wall.is_empty() else maxf(from.distance_to(wall.position) - 0.9, 0.0)
 			Bats.fly(c, from, from + way * go, 0.09)
-			for v in c.arena.enemies(c.f): # Everybody on the way. The burst at the end leaves them alone, so nobody is pushed by both.
+			for v in c.arena.targets(c.f): # Everybody on the way. The burst at the end leaves them alone, so nobody is pushed by both.
 				var tall := Vector3.UP * v.def.height * 0.38 * v.size()
 				var near := Geometry3D.get_closest_points_between_segments(from, from + way * go, v.center() - tall, v.center() + tall)
 				if near[0].distance_to(near[1]) <= BITE + v.radius():
@@ -294,7 +294,7 @@ static func _sweep(c: Cast) -> void:
 	sword.scale = size
 	if not c.mine():
 		return
-	for v in c.arena.enemies(c.f):
+	for v in c.arena.targets(c.f):
 		var d := v.global_position - c.f.global_position
 		var flat_d := Vector3(d.x, 0.0, d.z)
 		var far := flat_d.length()

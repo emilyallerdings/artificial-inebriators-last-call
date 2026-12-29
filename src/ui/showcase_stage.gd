@@ -24,6 +24,7 @@ var bag: Fighter
 var cam := Camera3D.new()
 var tour := false ## Nobody picks the attacks: after turning into somebody else, both attacks of that one are shown as well.
 
+var _screen: Control ## What the fighter sees through a camera of theirs, in a corner of the picture.
 var _run := 0 ## Counts moves, so one that was replaced stops.
 var _look := Vector3.ZERO
 var _eye := Vector3.ZERO
@@ -61,6 +62,7 @@ func swaps(slot: int) -> bool:
 ## Puts another fighter in the ring.
 func enter(id: String) -> void:
 	_run += 1
+	_show_eye(false)
 	if arena:
 		remove_child(arena)
 		arena.free()
@@ -101,6 +103,9 @@ func play(slot: int) -> void:
 	if slot == 0:
 		if await _string(run):
 			return
+	elif slot == 3 and me.def.has_method("demo"):
+		if await _demo(run):
+			return
 	else:
 		if m.name == "Time Skip": # It goes to whoever Star Finger has marked.
 			arena.tell.rpc(0, "mark", Vector3(1, 0, 0), Vector3.ZERO)
@@ -117,6 +122,46 @@ func play(slot: int) -> void:
 			return
 	if not await _wait(0.6, run):
 		done.emit()
+
+
+## An ultimate that has to be steered: the fighter's own file knows how, and says when it is over.
+func _demo(run: int) -> bool:
+	me.def.demo(me)
+	_cast(3, 0)
+	var left := 40.0
+	while left > 0.0:
+		if await _tick(run):
+			return true
+		var dt := get_process_delta_time()
+		left -= dt
+		if not me.def.demo_goes_on(me, bag, dt):
+			break
+		_show_eye(me.def.demo_eye(me))
+	_show_eye(false)
+	return false
+
+
+## A real player's window, small, at the bottom left of the ring.
+func _show_eye(on: bool) -> void:
+	if on == is_instance_valid(_screen):
+		return
+	if not on:
+		_screen.queue_free()
+		_screen = null
+		return
+	var u := get_viewport().get_visible_rect().size / Vector2(1920, 1080)
+	_screen = Panel.new()
+	_screen.add_theme_stylebox_override("panel", Look.panel(Color.BLACK))
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_screen)
+	_screen.position = Vector2(500, 588) * u
+	_screen.size = Vector2(496, 280) * u
+	var v := View.new()
+	_screen.add_child(v)
+	v.setup(arena, me)
+	v.port.audio_listener_enable_3d = false
+	v.position = Vector2(8, 9) * u
+	v.size = Vector2(480, 262) * u
 
 
 ## The sandbag gets hooked, then the light rig.
@@ -200,6 +245,7 @@ func _fly(run: int) -> bool:
 
 
 func _reset(far: float) -> void:
+	_show_eye(false)
 	arena.forget_kept()
 	for t: Variant in arena.things.values():
 		if is_instance_valid(t):

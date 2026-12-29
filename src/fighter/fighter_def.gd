@@ -150,12 +150,28 @@ func steering(_f: Fighter) -> float:
 	return -1.0
 
 
+## Every picture of whoever follows them, after the camera has its place: puts it somewhere else (into a scope, into something that flies).
+func camera(_f: Fighter, _v: View, _dt: float) -> void:
+	pass
+
+
+## Every picture of whoever follows them: the moment to put something over their screen (see Ghosting.keep).
+func screen(_f: Fighter, _v: View) -> void:
+	pass
+
+
+## Their own crosshair and marks, drawn with the draw_ functions of the interface. 0: none, 1: in place of the usual dot, 2: the names over
+## people go as well.
+func sights(_f: Fighter, _hud: Hud) -> int:
+	return 0
+
+
 ## Whether they have what a move needs besides its cooldown (see pool). False: the button does nothing yet and shows it.
 func ready(_f: Fighter, _slot: int) -> bool:
 	return true
 
 
-## Something they carry that fills and empties, for the interface: [name, 0-1, colour]. Empty: nothing.
+## Something they carry that fills and empties, for the interface: [name, 0-1, colour, words in place of the percentage (may be left out)]. Empty: nothing.
 func pool(_f: Fighter) -> Array:
 	return []
 

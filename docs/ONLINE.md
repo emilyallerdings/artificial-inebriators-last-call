@@ -39,7 +39,7 @@ fighter. **If the host leaves**, everybody is back in the menu with a message.
 
 ## Checks
 ```bash
-tools/check/net.sh plain|bad|leave|hostgone|late|build|rude   # two or three real copies on this PC, bots as players; prints what differs
+tools/check/net.sh plain|bad|leave|hostgone|late|build|child|rude   # two or three real copies on this PC, bots as players; prints what differs
 tools/check/steam.sh                                          # Steam starts as app 480 and a lobby opens, then closes again
 tools/check/menus.sh <outdir>                                 # pictures of every menu; --views=2,3,4 for split screen with frame rates
 ```

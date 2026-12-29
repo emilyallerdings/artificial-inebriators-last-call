@@ -4,6 +4,7 @@ extends RealPlace
 ## Heights, paths, house and outlines come from public maps (tools/import/gorilla_world/README.md), the looks from photos and a panorama.
 ## Ours: ways across for everybody, that is, two fallen trunks over the moat, ramps out of it at both ends, a door in the glass, and the cave leads through.
 ## Bots' paths are in paths.res (memekit_paths.tscn -- --gorilla).
+## Gimmick: a child runs about now and then, and whoever hits him is out (parts/zoo_child.gd).
 
 const FOLDER := "res://assets/maps/gorilla_world/"
 const EDGE: Array[Vector2] = [Vector2(-19.5, -8), Vector2(0.8, -28.8), Vector2(14, -31), Vector2(61, 0.5), Vector2(62.5, 22), Vector2(54, 34), Vector2(40, 38.5), Vector2(20, 38.5), Vector2(-6.5, 9.6), Vector2(-10, 4)]
@@ -54,9 +55,15 @@ func build() -> void:
 	_water()
 	_visitors()
 	_round_about()
+	_border()
 	_lay_rocks()
 	_close()
 	pack()
+
+
+## A little boy gets loose now and then.
+func start() -> void:
+	ZooChild.let_in(arena)
 
 
 # --- Light -----------------------------------------------------------------------------------------------------------
@@ -361,24 +368,49 @@ func _palisade(a: Vector2, b: Vector2, tall: float) -> void:
 	unseen(on(mid.x, mid.y, -0.3), Vector3(a.distance_to(b), tall + 0.3, 0.3), rad_to_deg(-d.angle()))
 
 
+## A board between two posts, under a little roof. The same on both sides.
 func _sign(p: Vector3, yaw: float, big: String, small: String) -> void:
+	const WIDE := 2.32 ## Between the posts.
+	const LOW := 1.22
+	const HIGH := 2.36
 	var turn := Basis(Vector3.UP, deg_to_rad(yaw))
+	var side := turn.x
 	for x: float in [-1.25, 1.25]:
-		cyl(p + turn * Vector3(x, -0.2, 0), 0.09, 2.5, _log, 0.08, true, 10)
-	box(p + Vector3.UP * 1.25, Vector3(2.7, 0.85, 0.08), paint(Color("37502c"), 0.7), yaw, Vector3.ZERO, true, 0.03)
-	for t: Array in [[big, 1.78, 96, Color("f2e6c4")], [small, 1.43, 44, Color("d8c890")]]:
-		var l := Label3D.new()
-		l.text = t[0]
-		l.font = load("res://assets/fonts/BarlowCondensed-Bold.ttf")
-		l.font_size = t[2]
-		l.pixel_size = 0.0042
-		l.modulate = t[3]
-		l.outline_size = 0
-		l.shaded = true
-		l.double_sided = false
-		add_child(l)
-		l.position = p + turn * Vector3(0, t[1], 0.05)
-		l.rotation_degrees.y = yaw
+		cyl(p + turn * Vector3(x, -0.2, 0), 0.09, 2.78, _log, 0.08, true, 12)
+		cyl(p + turn * Vector3(x, -0.05, 0), 0.15, 0.2, _stone, 0.12, false, 12)
+	unseen(p + Vector3.UP * 1.25, Vector3(2.7, 0.85, 0.08), yaw)
+	box(p + Vector3.UP * LOW, Vector3(WIDE + 0.06, HIGH - LOW, 0.07), paint(Color("2f4a2a"), 0.75), yaw, Vector3.ZERO, false, 0.01)
+	for y: float in [LOW, HIGH]:
+		bar(p + Vector3.UP * y - side * 1.3, p + Vector3.UP * y + side * 1.3, 0.055, _log)
+	var planks := mat("Wood095", Color("8a6440"), 1.4)
+	for z: float in [-1.0, 1.0]:
+		box(p + Vector3.UP * 2.6 + turn * Vector3(0, 0, z * 0.17), Vector3(3.0, 0.05, 0.46), planks, yaw, Vector3(z * 32.0, 0, 0), false, 0.012)
+	bar(p + Vector3.UP * 2.75 - side * 1.53, p + Vector3.UP * 2.75 + side * 1.53, 0.05, _log)
+	var cream := paint(Color("e9dcb8"), 0.8)
+	for f: float in [0.0, 180.0]:
+		var face := Basis(Vector3.UP, deg_to_rad(yaw + f))
+		for y: float in [LOW + 0.12, LOW + 0.44, HIGH - 0.12]: # Lines above, between and below.
+			box(p + Vector3.UP * y + face * Vector3(0, 0, 0.037), Vector3(WIDE - 0.2, 0.014, 0.006), cream, yaw, Vector3.ZERO, false, 0.001)
+		_line_of_text(big, p + face * Vector3(0, 1.955, 0.042), yaw + f, Vector2(WIDE - 0.34, 0.44), Color("f6ecd0"))
+		_line_of_text(small, p + face * Vector3(0, 1.5, 0.042), yaw + f, Vector2(WIDE - 0.34, 0.2), Color("e3cf8c"))
+
+
+## Text as large as it can be in a field so wide and high (metres).
+func _line_of_text(text: String, at_: Vector3, yaw: float, field: Vector2, color: Color) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = load("res://assets/fonts/BarlowCondensed-Bold.ttf")
+	l.font_size = 128
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var is_ := l.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size)
+	l.pixel_size = minf(field.x / is_.x, field.y / (l.font_size * 0.72)) # Capitals are 0.7 of the size high.
+	l.modulate = color
+	l.outline_size = 0
+	l.shaded = true
+	l.double_sided = false
+	add_child(l)
+	l.position = at_
+	l.rotation_degrees.y = yaw
 
 
 # --- The house -------------------------------------------------------------------------------------------------------
@@ -661,8 +693,12 @@ func _plants() -> void:
 	var bush_tints := []
 	for s: Array in _d.shrubs:
 		var r: float = s[2]
-		bushes.append(at(on(s[0], s[1], r * 0.42), rng.randf() * 360.0, Vector3(r, r * rng.randf_range(0.7, 1.1), r)))
-		bush_tints.append(Color(0.7, 1.0, 0.55).lerp(Color(1.15, 1.25, 0.6), rng.randf()))
+		var bush := at(on(s[0], s[1], r * 0.42), rng.randf() * 360.0, Vector3(r, r * rng.randf_range(0.7, 1.1), r))
+		var bush_tint := Color(0.7, 1.0, 0.55).lerp(Color(1.15, 1.25, 0.6), rng.randf())
+		if _off(Vector2(s[0], s[1]), EDGE + [EDGE[0]]) < r + 0.5: # The fence stands there.
+			continue
+		bushes.append(bush)
+		bush_tints.append(bush_tint)
 	_scatter(_ball_of_leaves(330, 0.07, 0.13, 5), _ball_of_leaves(80, 0.16, 0.28, 6), shader("leaves", {"tint": Color(0.24, 0.40, 0.13), "tint2": Color(0.42, 0.58, 0.22), "sway": 0.03, "thin_from": 1.2, "thin_to": 3.0}), bushes, bush_tints)
 	# Bamboo east of the yard and by the house.
 	var stalks := []
@@ -708,30 +744,112 @@ func _plants() -> void:
 
 # --- Round about -----------------------------------------------------------------------------------------------------
 
-## The zoo's other houses near by, plainly.
+## A fence of bamboo between posts all along where the map ends, to be seen from afar. What stops people is the same as before (_close), just inside it.
+func _border() -> void:
+	const RISE := 3.3
+	const OVER_ROCKS := 8.2 ## Behind the hill's rock wall it has to look over that.
+	var dice := RandomNumberGenerator.new() # Its own, so that the rest of the map stays as it is.
+	dice.seed = 11
+	var rocks := [[Vector2(-7.6, 3.0), Vector2(-7.2, 6.4), Vector2(-5.2, 9.0), Vector2(0.8, 14.2), Vector2(5.2, 18.6), Vector2(9.0, 21.8), Vector2(11.2, 25.0), Vector2(12.2, 29.4), Vector2(19.8, 36.4), Vector2(23.9, 34.2), Vector2(27.4, 35.4)]]
+	for i in EDGE.size():
+		var d := (EDGE[(i + 1) % EDGE.size()] - EDGE[i]).normalized()
+		var out := Vector2(d.y, -d.x) * 0.12
+		var a := EDGE[i] + out
+		var b := EDGE[(i + 1) % EDGE.size()] + out
+		var canes := []
+		var tints := []
+		var n := maxi(roundi(a.distance_to(b) / 3.4), 1)
+		for k in n:
+			var p := a.lerp(b, float(k) / n)
+			var q := a.lerp(b, float(k + 1) / n)
+			if _in_house((p + q) * 0.5):
+				continue
+			var tall := OVER_ROCKS if _off((p + q) * 0.5, rocks[0]) < 6.5 else RISE
+			for e: Vector2 in [p, q]:
+				if e == q and k < n - 1 and not _in_house(a.lerp(b, (k + 1.5) / n)):
+					continue # The next stretch sets that post.
+				cyl(on(e.x, e.y, -0.4), 0.14, tall + 0.85, _log, 0.12, false, 12)
+				cyl(on(e.x, e.y, tall + 0.45), 0.19, 0.12, _log, 0.03, false, 12)
+			for y: float in [0.5, tall * 0.5, tall - 0.35]:
+				bar(on(p.x, p.y, y) - Vector3(out.x, 0, out.y) * 0.6, on(q.x, q.y, y) - Vector3(out.x, 0, out.y) * 0.6, 0.065, _log)
+			var m := maxi(int(p.distance_to(q) / 0.15), 1)
+			for c in m:
+				var at_ := p.lerp(q, (c + 0.5) / m)
+				# Between the posts, not from the ground under each cane: the rails are straight too.
+				var y := lerpf(h(p.x, p.y), h(q.x, q.y), (c + 0.5) / m)
+				var foot_ := minf(y, h(at_.x, at_.y)) - 0.25
+				var top := y + tall + dice.randf_range(-0.09, 0.09)
+				canes.append(Transform3D(Basis.IDENTITY.scaled_local(Vector3(1.85, top - foot_, 1.85)), Vector3(at_.x, (foot_ + top) * 0.5, at_.y)))
+				tints.append(Color(1.0, 0.95, 0.86) * dice.randf_range(0.82, 1.12))
+		if not canes.is_empty():
+			_canes(canes, tints)
+
+
+func _in_house(p: Vector2) -> bool:
+	var l := Basis(Vector3.UP, deg_to_rad(-HOUSE_YAW)) * (Vector3(p.x, 0, p.y) - Vector3(-17.7, 0, -7.9))
+	return l.x > -0.4 and l.x < 28.4 and l.z > -0.4 and l.z < 14.4 or l.x > -0.4 and l.x < 5.4 and l.z >= 14.4 and l.z < 18.0
+
+
+## The zoo's other houses near by: brick below, plaster and windows above, a flat roof that stands out a little.
 func _round_about() -> void:
+	const EAVES := 0.4
+	const THICK := 0.4
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ours: PackedVector2Array = Geometry2D.offset_polygon(PackedVector2Array(EDGE), 1.2)[0]
 	for b: Dictionary in _d.buildings:
-		var line := PackedVector2Array((b.line as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
-		var foot := INF
+		var whole := PackedVector2Array((b.line as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
+		var foot_ := INF
 		var high := -INF
-		for p in line:
-			foot = minf(foot, h(p.x, p.y))
+		for p in whole:
+			foot_ = minf(foot_, h(p.x, p.y))
 			high = maxf(high, h(p.x, p.y))
-		foot -= 0.4
-		var tall: float = high + b.tall - foot
-		var c := Color("8f7f6a").lerp(Color("a39a8a"), b.tone).srgb_to_linear()
-		c.a = 0.99 # Without windows.
-		for i in line.size():
-			var j := (i + 1) % line.size()
-			_quad(st, [Vector3(line[i].x, foot, line[i].y), Vector3(line[j].x, foot, line[j].y)], tall, c)
-		_flat(st, line, foot + tall - 0.3, Color(0.36, 0.35, 0.33, 0.99))
+		foot_ -= 0.4
+		var top: float = high + b.tall
+		var c := Color("b09a7c").lerp(Color("c9bda6"), b.tone).srgb_to_linear()
+		var trim := Color("5b4a3a").srgb_to_linear()
+		var roof := Color("8f8c86").srgb_to_linear()
+		c.a = 0.0
+		trim.a = 0.5
+		roof.a = 1.0
+		for line in Geometry2D.clip_polygons(whole, ours): # None of them reaches over the fence.
+			_ring(st, line, foot_, top - THICK, c)
+			for wide in Geometry2D.offset_polygon(line, EAVES):
+				_ring(st, wide, top - THICK, top, trim)
+				_lid(st, wide, top, roof, true)
+				_lid(st, wide, top - THICK, trim, false)
 	var n := MeshInstance3D.new()
 	n.mesh = st.commit()
-	var plain := StandardMaterial3D.new()
-	plain.vertex_color_use_as_albedo = true
-	plain.roughness = 0.9
-	n.material_override = plain
+	n.material_override = shader("zoo_house", {"plaster": load(DIR + "Plaster003_color.jpg"), "brick": load(DIR + "Bricks104_color.jpg"), "gravel": load(DIR + "Gravel043_color.jpg")})
 	n.name = "Houses"
 	add_child(n)
+
+
+## Walls round an outline, to be seen from outside, whichever way round it goes.
+static func _ring(st: SurfaceTool, line: PackedVector2Array, low: float, top: float, c: Color) -> void:
+	var twice := 0.0
+	for i in line.size():
+		twice += line[i].cross(line[(i + 1) % line.size()])
+	for i in line.size():
+		var p := line[i]
+		var q := line[(i + 1) % line.size()]
+		if twice > 0.0: # _quad() shows its face to the right of the way from p to q.
+			var x := p
+			p = q
+			q = x
+		_quad(st, [Vector3(p.x, low, p.y), Vector3(q.x, low, q.y)], top - low, c)
+
+
+## A flat piece in an outline, seen from above or from below. UV in metres.
+static func _lid(st: SurfaceTool, line: PackedVector2Array, y: float, c: Color, up: bool) -> void:
+	var t := Geometry2D.triangulate_polygon(line)
+	for i in range(0, t.size(), 3):
+		var three := [line[t[i]], line[t[i + 1]], line[t[i + 2]]]
+		if ((three[1] - three[0]).cross(three[2] - three[0]) < 0.0) == up:
+			three.reverse()
+		for v: Vector2 in three:
+			st.set_color(c)
+			st.set_normal(Vector3.UP if up else Vector3.DOWN)
+			st.set_uv(v)
+			st.set_uv2(Vector2.ONE)
+			st.add_vertex(Vector3(v.x, y, v.y))

@@ -454,7 +454,7 @@ func _parry_heart(f: Fighter) -> void:
 	fx.explosion(f.center(), 3.0, HeartAttack.YELLOW)
 	Sfx.at("sfx/epic_gamer/parried", f.center(), 5.0)
 	if f.is_local:
-		for v in f.arena.enemies(f): # Out of his way.
+		for v in f.arena.targets(f): # Out of his way.
 			if v.global_position.distance_to(f.global_position) < 4.5 and not v.untouchable():
 				f.arena.report_hit(f, v, {"dmg": 6.0, "knock": 16.0, "lift": 0.5, "melee": false, "flurry": true}, v.global_position - f.global_position)
 
@@ -471,7 +471,7 @@ func _burst(f: Fighter, at: Vector3) -> void:
 	fx.burst(mid, {"count": 60, "dir": Vector3.UP, "spread": 95.0, "speed": 18.0, "color": CHIP, "add": false, "size": 0.15, "life": 1.5, "gravity": 14.0, "grow": 0.8})
 	Sfx.at("sfx/epic_gamer/burst", mid, 7.0)
 	if f.is_local:
-		for v in f.arena.enemies(f):
+		for v in f.arena.targets(f):
 			var far := v.center().distance_to(mid)
 			if far < 9.0 and not v.untouchable() and not f.arena.wall_between(mid, v.center()):
 				f.arena.report_hit(f, v, {"dmg": lerpf(38.0, 16.0, far / 9.0) / f.stat("damage"), "knock": 26.0 / f.stat("knock"), "lift": 0.6, "melee": false, "sound": "punch_heavy"}, v.center() - mid)

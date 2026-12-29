@@ -54,14 +54,14 @@ static func give(f_: Fighter, body_: Body) -> Node3D:
 	k.top_level = true
 	k.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	k._build()
+	var sk := body_.poser.sk
+	k._bone = body_.poser._find("DEF-hand.R")
+	k._grip = sk.get_bone_global_rest(k._bone).affine_inverse() * (sk.get_bone_global_rest(k._bone).origin + Vector3(-0.1, -0.02, 0.02))
 	body_.add_child(k)
 	return k
 
 
 func _build() -> void:
-	var sk := body.poser.sk
-	_bone = body.poser._find("DEF-hand.R")
-	_grip = sk.get_bone_global_rest(_bone).affine_inverse() * (sk.get_bone_global_rest(_bone).origin + Vector3(-0.1, -0.02, 0.02))
 	var skin := Kit.matte(Color("e9b48f"), 0.7)
 	var shirt := Kit.matte(Color("f2c53d"), 0.85)
 	var stripe := Kit.matte(Color("3f9e8f"), 0.85)
@@ -100,6 +100,7 @@ func _build() -> void:
 		_head.add_child(Kit2.part(Kit2.ball(0.015), dark, Vector3(0.054 * s, -0.004, 0.153)))
 	var mouth := Kit2.part(Kit2.ball(0.04), dark, Vector3(0, -0.072, 0.128)) # Having the time of his life.
 	mouth.scale = Vector3(1.25, 0.8, 0.5)
+	mouth.name = "Mouth"
 	_head.add_child(mouth)
 	_head.add_child(Kit2.part(Kit2.tube(0.008, 0.008, 0.07, 6), dark, Vector3(0, 0.215, -0.012))) # A propeller on his cap.
 	for s: float in [-1.0, 1.0]:
@@ -291,7 +292,7 @@ func _strike(c: Cast, k: Dictionary, dt: float) -> void:
 	if lap != _lap:
 		_lap = lap
 		_struck.clear()
-	for v in c.arena.enemies(f):
+	for v in c.arena.targets(f):
 		if _struck.has(v.seat):
 			continue
 		var tall := Vector3.UP * v.def.height * 0.38 * v.size()
@@ -344,6 +345,16 @@ func _process(_dt: float) -> void:
 	var off := _hand(true) - q[0] # The picture of the hand is a little ahead of or behind the last tick.
 	for i in COUNT:
 		q[i] += off
+	_show(q, size)
+	visible = body.is_visible_in_tree()
+	if not is_equal_approx(_pale, body._ghost):
+		_pale = body._ghost
+		for m: MeshInstance3D in _meshes:
+			m.transparency = _pale
+
+
+## Puts all of him where his points are.
+func _show(q: PackedVector3Array, size: float) -> void:
 	for i in LIMBS.size():
 		var l: Array = LIMBS[i]
 		_tube(_tubes[i], q[l[0]], q[l[1]], float(l[2]) * size, size * _usual(l[0], l[1]))
@@ -365,11 +376,6 @@ func _process(_dt: float) -> void:
 		var foot: Vector3 = q[FOOT_R if i == 0 else FOOT_L]
 		var b := _frame(knee - foot, frame.x)
 		_shoes[i].global_transform = Transform3D(b.scaled(Vector3.ONE * size), foot)
-	visible = body.is_visible_in_tree()
-	if not is_equal_approx(_pale, body._ghost):
-		_pale = body._ghost
-		for m: MeshInstance3D in _meshes:
-			m.transparency = _pale
 
 
 static func _usual(a: int, b: int) -> float:

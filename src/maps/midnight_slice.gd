@@ -23,6 +23,7 @@ var _hit := {}
 func build() -> void:
 	title = "Midnight Slice"
 	info = "The oven is hungry. When the lights go out, get away from it."
+	indoors = true
 	size = 21.0
 	orbit = Vector3(5, 8, 13.5)
 	spawns = [Vector3(-16, 0.1, 10), Vector3(16, 0.1, 10), Vector3(-17, 0.1, -3), Vector3(17, 0.1, -3), Vector3(-17, UP + 0.1, 6), Vector3(17, UP + 0.1, 6),

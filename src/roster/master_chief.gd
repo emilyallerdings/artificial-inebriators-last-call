@@ -137,7 +137,7 @@ func _hammer() -> Move:
 			var mid := at + Vector3.UP * 0.8
 			var blow := {"dmg": 40.0, "knock": 34.0, "lift": 0.55, "sound": "sfx/master_chief/hammer_hit"}
 			if c.mine(): # Like blast(), but away from him: whoever stands close must not fly back over his head.
-				for v in c.arena.enemies(c.f):
+				for v in c.arena.targets(c.f):
 					if v.center().distance_to(mid) - v.radius() <= 4.6 and not c.arena.wall_between(mid, v.center()):
 						c.hit(v, blow)
 				c.arena.whack(c.f, mid, 4.6, blow)

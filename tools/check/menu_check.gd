@@ -73,6 +73,8 @@ func _screens() -> void:
 		menus.back()
 	if _want("lobby"):
 		menus.versus_cpu()
+		if Game.args.has("map"):
+			Net.set_rule("map", Game.args.map)
 		await _shot("lobby_cpu", 0.4)
 		Net.choose(0, ids[1])
 		(menus.top() as LobbyScreen).look_at_fighter(ids[1])

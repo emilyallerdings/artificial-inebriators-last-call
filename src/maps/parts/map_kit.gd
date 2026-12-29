@@ -493,6 +493,7 @@ func unseen(at_: Vector3, s: Vector3, yaw := 0.0) -> StaticBody3D:
 	c.shape = _box_shape(s)
 	b.add_child(c)
 	add_child(b)
+	b.set_meta("unseen", true)
 	b.position = at_ + Vector3.UP * s.y * 0.5
 	b.rotation_degrees.y = yaw
 	return b

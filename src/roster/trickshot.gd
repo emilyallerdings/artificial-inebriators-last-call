@@ -1,17 +1,42 @@
 extends "res://src/roster/parts/guest.gd"
-## A 2009 montage: quickscopes, 360s, a tomahawk across the map, and a killstreak that ends the game.
+## A 2009 montage: two machine pistols, a sniper rifle that only counts if you spin, a tomahawk across the map, and whatever the crate has in it.
+## Shots of the rifle and the tomahawk look for heads, and after a full turn in the air they do SPUN times as much. The streaks are in
+## parts/trickshot_streaks.gd, what goes on his screen in parts/montage.gd and parts/streak_lens.gd, what he holds in parts/trickshot_arms.gd.
 
-const Rifle := preload("res://src/roster/parts/trickshot_rifle.gd")
+const Arms := preload("res://src/roster/parts/trickshot_arms.gd")
+const Arsenal := preload("res://src/roster/parts/arsenal.gd")
+const Streaks := preload("res://src/roster/parts/trickshot_streaks.gd")
+const Montage := preload("res://src/roster/parts/montage.gd")
+const Lens := preload("res://src/roster/parts/streak_lens.gd")
+const Show := preload("res://src/roster/parts/trickshot_show.gd")
+const Marks := preload("res://src/roster/parts/trickshot_marks.gd")
+
+const FUEL := "Dew and Doritos"
+const FUEL_FOR := 5.0
+const FUELLED := {"speed": 2.0, "quick": 1.6, "color": Color("7dff3a")} ## quick: the pistols.
+
+const CLIP := 40 ## Rounds, both pistols together.
+const RELOAD := 1.7
+const EVERY := 0.072 ## Between two shots; the pistols take turns.
+
+const ZOOM := 1.5 ## Seconds from behind his shoulder into first person; then the rifle goes off.
+const REST := 2.6 ## Seconds between two shots of the rifle.
+const HEAD := 30.0
+const BODY := 10.0
+const SPUN := 3.6 ## How much more everything does after a whole turn in the air.
+const WHOLE := 345.0 ## Degrees that count as one.
+const HIP := 3.2 ## How far off the rifle may shoot in degrees; nobody ever looks through its scope. Exactly what the crosshair shows.
+const LOOSE := 1.9 ## The same for the pistols.
+const DRAW := 1.0 ## The M16 comes out.
 const LOB := 18.0 ## How hard the grenade falls.
+const PARTY := 3.8 ## Seconds of celebration.
 
-# The arms are mostly the rifle's business (parts/trickshot_rifle.gd); these are for the rest of the body.
-## Snaps into the scope, is pushed back by the shot, then rolls the gun over a little to work the bolt.
+# The arms are mostly trickshot_arms.gd's business; these are for the rest of the body.
+## Cheek to the rifle, for as long as it takes.
+static var _AIMS := Clip.make(9.0, [[0.0, {}], [0.14, {"spine": [9, -14], "chest": [7, -18], "head": [6, 27, 9]}], [8.8, {"spine": [9, -14], "chest": [7, -18], "head": [6, 27, 9]}, "line"], [9.0, {}]])
+## Is pushed back by the shot, then rolls the gun over a little to work the bolt.
 static var _SCOPE := Clip.make(1.14, [[0.0, {}], [0.05, {"spine": [9, -14], "chest": [7, -18], "head": [6, 27, 9]}], [0.1, {"spine": [0, -18], "chest": [-7, -24], "head": [-4, 34, 5]}],
 	[0.28, {"spine": [6, -14], "chest": [5, -17], "head": [4, 27, 7]}], [0.56, {"spine": [5, -20], "chest": [3, -24, 5], "head": [8, 34, 3]}], [0.82, {"spine": [7, -13], "chest": [6, -16], "head": [5, 27, 6]}], [1.14, {}]])
-## Down, up with the knees pulled in, a hard stop with the shot, legs out for the landing.
-static var _SPIN := Clip.make(0.75, [[0.0, {}], [0.07, {"spine": [14, -20], "chest": [8, -22], "head": [-6, 30], "leg_l": [50, 8], "leg_r": [30, 8], "shin_l": 70, "shin_r": 70, "hips_at": [0, -0.16, 0]}],
-	[0.2, {"spine": [12, -8], "chest": [8, -10], "head": [2, 22, 8], "leg_l": [74, 6], "leg_r": [36, 10], "shin_l": 104, "shin_r": 88, "foot_l": 30, "foot_r": 30}], [0.4, {"spine": [8, -12], "chest": [6, -14], "head": [4, 25, 8], "leg_l": [58, 12], "leg_r": [4, 14], "shin_l": 80, "shin_r": 60, "foot_l": 26, "foot_r": 30}, "line"],
-	[0.46, {"spine": [-6, -18], "chest": [-10, -24], "head": [-2, 36, 4], "leg_l": [44, 18], "leg_r": [-14, 18], "shin_l": 40, "shin_r": 40, "foot_r": 34}], [0.62, {"spine": [4, -14], "chest": [2, -16], "head": [0, 27], "leg_l": [26, 12], "leg_r": [-8, 12], "shin_l": 30, "shin_r": 24}], [0.75, {}]])
 ## Over the left shoulder and out, with a step of the whole trunk behind it.
 static var _HATCHET := Clip.make(0.5, [[0.0, {}], [0.11, {"spine": [-8, 16], "chest": [-12, 34], "head": [2, -30], "arm_l": [176, 28], "fore_l": 84, "fist_l": 1}],
 	[0.17, {"spine": [12, -18], "chest": [16, -30], "head": [-10, 34], "arm_l": [98, 0], "fore_l": 6, "fist_l": 0.6}, "in"], [0.3, {"spine": [16, -22], "chest": [18, -36], "head": [-14, 42], "arm_l": [48, -18], "fore_l": 10, "fist_l": 0.2}], [0.5, {}]])
@@ -20,55 +45,212 @@ static var _DEW := Clip.make(0.45, [[0.0, {}], [0.08, {"head": [4, 22]}], [0.18,
 ## Calls it in over the radio, ducked, and looks up at what is coming.
 static var _CALL := Clip.make(0.7, [[0.0, {}], [0.13, {"spine": [10, -10], "chest": [10, -10], "head": [8, 16, 8]}], [0.4, {"spine": [11, -10], "chest": [11, -10], "head": [6, 16, 8]}, "line"], [0.54, {"spine": [-2, -14], "chest": [-6, -14], "head": [-24, 26]}], [0.7, {}]])
 ## Leans into the tube, is shoved back, brings it down to reload.
-static var _TUBE := Clip.make(0.6, [[0.0, {}], [0.12, {"spine": [2, -16], "chest": [-4, -18], "head": [2, 28, 6]}], [0.18, {"spine": [-6, -22], "chest": [-12, -28], "head": [-2, 38, 4]}], [0.34, {"spine": [8, -16], "chest": [8, -20], "head": [12, 28, 4]}], [0.6, {}]])
+static var _TUBE := Clip.make(1.46, [[0.0, {}], [0.25, {"spine": [10, 10], "chest": [6, 12], "head": [8, -8]}], [0.7, {"spine": [6, -8], "chest": [4, -12], "head": [4, 20, 6]}], [0.98, {"spine": [2, -16], "chest": [-4, -18], "head": [2, 28, 6]}], [1.04, {"spine": [-6, -22], "chest": [-12, -28], "head": [-2, 38, 4]}], [1.2, {"spine": [8, -16], "chest": [8, -20], "head": [12, 28, 4]}], [1.46, {}]])
+
+
 
 
 func setup() -> void:
 	guest("xX_360_N0SC0PE_Xx", "Only counts if you spin.", "Shooter", Weight.MEDIUM, Color("9fd33f"), 1.83, 0.42)
-	stance = RIFLE
+	stance = {"spine": Vector3(5, 0, 0), "chest": Vector3(4, 0, 0), "head": Vector3(-4, 0, 0)}
 	sounds = {"punch": "sfx/trickshot/impact", "punch_heavy": "sfx/trickshot/impact_heavy", "launch": "", "star": "", "ult_start": ""}
-	attack = [Arts.gun("Quickscope", "One shot from the Intervention, scoped for a tenth of a second.", "SCOPE", {"dmg": 5.0, "knock": 6.0, "speed": 120.0, "life": 0.4, "scale": 0.9, "color": Color("fff0b0"), "shot_sound": "sniper", "shot_db": -5.0, "barrel": 0.65}, 1, 0.1, 1.087, 24.0)] # A shot a second.
-	attack[0].anim = _SCOPE
-	attack[0].at(0.42, func(c: Cast) -> void: c.sound("bolt_back", -3.0)).at(0.54, _brass).at(0.68, func(c: Cast) -> void: c.sound("bolt_forward", -3.0))
-	special = Arts.shout(_no_scope(), "360 NO SCOPE", 0.42, 1.2)
-	trick = Arts.shots("Cross-Map Tomahawk", "Bounces off three walls and still counts.", "TOMA", 5.5, {"made": Props.tomahawk, "color": Color("c8d0d8"), "dmg": 10.0, "knock": 12.0, "speed": 38.0, "up": 1.5, "gravity": 7.0, "life": 2.4, "bounces": 3, "bounce": 0.95, "spin": -1400.0, "shot_sound": "tomahawk", "sound": "sfx/trickshot/tomahawk_hit"})
-	trick.anim = _HATCHET
-	power = Arts.shout(Arts.boost("Dew and Doritos", "Gamer fuel: faster, and everything reloads faster.", "DEW", 12.0, 5.0, {"speed": 1.35, "haste": 1.8, "jump": 1.25}), "GAMER FUEL", 0.1, 0.9)
-	power.anim = _DEW
+	attack = [_scorpions()]
+	special = _intervention()
+	trick = _tomahawk()
+	power = Arts.shout(Move.new(FUEL, "Gamer fuel: twice as fast on his feet, nothing takes time to aim, and the pistols fire and reload faster.") \
+		.time(0.45, 0.34).with({"cooldown": 12.0, "reach": 9.0, "icon": "DEW", "walk": 0.8, "anim": _DEW}) \
+		.at(0.15, func(c: Cast) -> void: fuel(c.f)), "GAMER FUEL", 0.1, 0.9)
 	Arts.hear(Arts.hear(Arts.hear(power, "can", 0.0, -2.0), "drink", 0.14, -3.0), "crunch", 0.34)
 	power.at(0.34, _crumbs)
-	gadget = Arts.shout(_noob_tube(), "NOOB TUBE", 0.12, 0.9)
-	ult = Arts.shout(Arts.tune(Arts.ult(Arts.fall("Tactical Nuke", "Twenty-five kills in a row. Two seconds to get away from the ring. Whoever it finishes off leaves the map.", "NUKE", 0.0, {"made": Props.bomb.bind(2.2), "color": Color("ffd23a"), "radius": 7.5, "lead": 2.0, "far": 18.0, "noise": "sfx/trickshot/nuke", "after": _airhorn}, {"dmg": 42.0, "knock": 27.0, "through": true, "orbit": 130.0, "word": "GET REKT", "sound": ""})), "ult_trickshot", 3.0), "TACTICAL NUKE INCOMING", 0.0, 1.3)
-	ult.anim = _CALL
-	Arts.hear(ult, "nuke_siren", 0.18, -5.0) # Two beats of it, and then it lands.
+	gadget = Arts.shout(_noob_tube(), "NOOB TUBE", DRAW, 0.9)
+	ult = Streaks.package(_CALL)
 
 
-func _no_scope() -> Move:
-	var m := Move.new("360 No Scope", "Jumps, spins once all the way round, and fires without looking.").time(0.75, 0.65).with({"cooldown": 6.7, "reach": 24.0, "reach_min": 2.0, "icon": "360", "walk": 0.7, "hover": false, "anim": _SPIN})
-	return m.at(0.0, func(c: Cast) -> void:
-			c.hop(9.0)
-			c.sound("spin", 1.0)) \
-		.during(0.0, 0.42, func(c: Cast, _dt: float) -> void: Kit2.twirl(c.f, 360.0 * c.t / 0.42)) \
-		.at(0.42, func(c: Cast) -> void:
-			Kit2.twirl(c.f, 0.0)
-			var from := c.f.muzzle(0.95, 0.2)
-			var way := c.arena.aim_point(c.f) - from
-			if is_instance_valid(c.target) and c.target.alive() and (way * Vector3(1, 0, 1)).angle_to((c.target.center() - from) * Vector3(1, 0, 1)) < 0.2:
-				way = c.target.center() - from # He is above them by now.
-			c.line({"from": from, "dir_line": way, "length": 45.0, "width": 0.3, "dmg": 12.5, "knock": 11.0, "melee": false})
-			c.fx().beam(from, c.data.line_end, Color("fff0b0"), 0.06, 0.25)
-			c.fx().light(from, Color("ffd27a"), 6.0, 7.0, 0.1)
-			c.sound("sniper")) \
-		.after(func(c: Cast) -> void: Kit2.twirl(c.f, 0.0))
+static func fuel(f: Fighter) -> void:
+	f.buff(FUEL, FUEL_FOR, FUELLED)
+	f.arena.fx.ring(f.global_position + Vector3.UP * 0.1, 2.2, f.def.color, 0.4)
+	f.arena.fx.burst(f.center(), {"count": 20, "speed": 4.0, "color": f.def.color, "size": 0.12, "life": 0.7, "gravity": -4.0})
 
 
-## The launcher under the barrel. The grenade goes up and over and comes down where he aims, later the farther away that is.
+static func _arms(f: Fighter) -> Arms:
+	return f.get_meta("arms")
+
+
+# --- What is under the crosshair --------------------------------------------------------------------------------------
+
+## How far off a shot may go right now, in degrees: the crosshair opens this far.
+static func spread(f: Fighter) -> float:
+	var moves := clampf(Vector2(f.velocity.x, f.velocity.z).length() / 9.0, 0.0, 1.0)
+	if f.mem.get("wonder", 0) > 0 and not (f.cast and f.cast.slot in [1, 5]):
+		return 0.5
+	if f.cast and f.cast.slot == 1:
+		return HIP + 0.8 * moves
+	return LOOSE + 0.7 * moves
+
+
+## Where he looks from and which way. For a person that is the very line through the middle of their screen.
+static func _line_of_sight(f: Fighter) -> Array:
+	var chest := f.center()
+	if f.pad:
+		for w: Variant in f.arena.views:
+			if w is View and w.f == f:
+				var ahead: Vector3 = -w.cam.global_basis.z
+				return [w.cam.global_position + ahead * maxf((chest - w.cam.global_position).dot(ahead), 0.0), ahead]
+	return [f.global_position + Vector3.UP * f.def.height * f.size() * 0.93, f.aim()]
+
+
+## The first thing a bullet meets that leaves `off` (radians, right and up) beside the middle of the crosshair:
+## {from, at, v (null: nobody), head (whether it is their head)}. help: how much of the usual aim help counts.
+static func under_sight(f: Fighter, off := Vector2.ZERO, help := 1.0, head_too := false) -> Dictionary:
+	var line := _line_of_sight(f)
+	var from: Vector3 = line[0]
+	var way: Vector3 = line[1]
+	if is_instance_valid(f.target) and f.target.alive():
+		var goal := f.target.head_point() if head_too else f.target.center()
+		if way.angle_to(goal - from) < deg_to_rad(f.intent.assist * help):
+			way = (goal - from).normalized()
+	var side := way.cross(Vector3.UP).normalized()
+	way = (way + side * tan(off.x) + side.cross(way) * tan(off.y)).normalized()
+	var far := 160.0
+	var wall := f.arena.ray(from, from + way * far)
+	if not wall.is_empty():
+		far = from.distance_to(wall.position)
+	var out := {"from": from, "at": from + way * far, "v": null, "head": false}
+	for v in f.arena.enemies(f):
+		var tall := v.def.height * v.size()
+		var near := Geometry3D.get_closest_points_between_segments(from, from + way * far, v.global_position + Vector3.UP * v.radius() * 0.8, v.global_position + Vector3.UP * maxf(tall * 0.94 - v.radius() * 0.6, v.radius()))
+		var skull := v.head_point()
+		var by := Geometry3D.get_closest_point_to_segment(skull, from, from + way * far)
+		var head := by.distance_to(skull) < skull_size(v)
+		if not head and near[0].distance_to(near[1]) > v.radius() * 0.95:
+			continue
+		var there := by if head else near[0]
+		if from.distance_to(there) < from.distance_to(out.at) or out.v == null:
+			out.merge({"at": there, "v": v, "head": head}, true)
+			if from.distance_to(there) < far:
+				far = from.distance_to(there) + 0.4
+	return out
+
+
+static func skull_size(v: Fighter) -> float:
+	return v.def.height * v.size() * 0.115 + 0.02
+
+
+## Somewhere inside the crosshair. The same on every machine.
+static func _stray(c: Cast, degrees: float) -> Vector2:
+	if c.f.mem.has("dead_on"): # For checks.
+		return Vector2.ZERO
+	return Vector2.from_angle(c.rng.randf() * TAU) * sqrt(c.rng.randf()) * deg_to_rad(degrees)
+
+
+# --- The moves -------------------------------------------------------------------------------------------------------
+
+func _scorpions() -> Move:
+	var m := Move.new("Akimbo Scorpions", "A machine pistol in each hand, forty rounds between them. They reload by themselves when he stops or runs dry.") \
+		.time(EVERY * 2.0, EVERY * 2.0).with({"reach": 16.0, "walk": 0.85, "icon": "AKIMBO"})
+	for i in 2:
+		m.at(EVERY * i, func(c: Cast) -> void: _spit(c, "R" if i == 0 else "L"))
+	return m
+
+
+static func _spit(c: Cast, side: String) -> void:
+	var f := c.f
+	if int(f.mem.get("rounds", CLIP)) <= 0:
+		return
+	f.mem.rounds = int(f.mem.get("rounds", CLIP)) - 1
+	f.mem.idle = 0.0
+	var arms := _arms(f)
+	arms.kick[side] = 1.0
+	var from := f.muzzle(0.75, 0.24 if side == "R" else -0.24)
+	var to: Vector3 = under_sight(f, _stray(c, spread(f))).at
+	c.shoot({"from": from, "dir": to - from, "dmg": 1.5, "knock": 1.0, "speed": 130.0, "life": 0.32, "radius": 0.1, "scale": 0.42, "color": Color("ffe2a0"), "trail": false, "tag": "spit"})
+	c.fx().burst(arms.muzzle(side), {"count": 2, "dir": c.aim(), "spread": 14.0, "speed": 4.0, "color": Color(3.0, 2.0, 0.8), "size": 0.16, "life": 0.05, "gravity": 0.0})
+	var out := Basis(Vector3.UP, f.intent.yaw) * Vector3(1 if side == "R" else -1, 0.9, 0)
+	c.fx().burst(from - c.aim() * 0.25, {"count": 1, "dir": out, "spread": 14.0, "speed": 3.0, "color": Color("d9a441"), "add": false, "size": 0.035, "life": 0.5, "gravity": 14.0})
+	c.sound("scorpion", -5.0, 1.04 if side == "L" else 1.0)
+	if f.mem.rounds == 0:
+		_reload(f)
+
+
+static func _reload(f: Fighter) -> void:
+	if f.mem.get("reload", 0.0) > 0.0 or f.mem.get("rounds", CLIP) >= CLIP:
+		return
+	f.mem.reload = RELOAD
+	f.mem.reload_full = RELOAD
+	Sfx.at("sfx/trickshot/clip_out", f.center(), -2.0)
+
+
+## The rifle. Never scoped: the wait is his way into first person. A tap goes off as soon as he is there, a held button when it is let go.
+func _intervention() -> Move:
+	var m := Move.new("Intervention", "Tap: into first person, and it goes off the moment he is there. Hold: he fires when you let go. Always a no scope, so it lands anywhere in the crosshair. Heads count three times as much, and after a full turn in the air everything counts %.1f times." % SPUN) \
+		.time(ZOOM + 1.0, ZOOM + 0.36).with({"cooldown": REST, "reach": 34.0, "reach_min": 3.0, "icon": "360", "walk": 0.75, "tough": true, "light": true, "hold": ZOOM, "hold_max": 7.0, "anim": _AIMS})
+	return m.at(0.02, func(c: Cast) -> void: c.sound("scope", -3.0)) \
+		.during(0.0, ZOOM, func(c: Cast, _dt: float) -> void:
+			if c.f.has_buff(FUEL) and c.t >= 0.04 and not c.data.has("go"):
+				c.data.go = true
+				c.released = true
+				c.t = ZOOM) \
+		.at(ZOOM + 0.03, func(c: Cast) -> void:
+			c.f.cooldowns[1] = REST
+			c.f.cooldown_full[1] = REST
+			var off := _stray(c, spread(c.f))
+			if c.mine():
+				_bang(c, off)
+			c.data.shot = true
+			c.f.body.play(_SCOPE)) \
+		.at(ZOOM + 0.45, func(c: Cast) -> void: c.sound("bolt_back", -3.0)).at(ZOOM + 0.57, _brass).at(ZOOM + 0.71, func(c: Cast) -> void: c.sound("bolt_forward", -3.0))
+
+
+## Owner's machine: where the bullet goes and whom it hits.
+static func _bang(c: Cast, off: Vector2) -> void:
+	var f := c.f
+	var lucky := f.bot != null and randf() < (0.5 if f.mem.get("spun", false) else 0.12) + 0.5 * float(f.bot.brain.get("skill", 0.0))
+	var hit := under_sight(f, off, 1.0 if f.bot else 0.6, lucky)
+	var spun: bool = f.mem.get("spun", false)
+	var way: Vector3 = hit.at - hit.from
+	if hit.v and not hit.v.untouchable():
+		var o := {"dmg": (HEAD if hit.head else BODY) * (SPUN if spun else 1.0), "knock": 12.0 if hit.head or spun else 8.0, "lift": 0.3, "melee": false, "tag": "snipe" + ("_head" if hit.head else "") + ("_360" if spun else "")}
+		if hit.head:
+			o.word = "HEADSHOT"
+		f.arena.report_hit(f, hit.v, o, way, 1, c.id)
+		c.landed += 1
+	f.arena.whack(f, hit.at, 0.4, {"dmg": BODY, "dir": way, "from_shot": true})
+	for t: Thing in f.arena.things.values(): # On the way there, too.
+		if t.health > 0.0 and t.cast.f != f and Geometry3D.get_closest_point_to_segment(t.global_position, hit.from, hit.at).distance_to(t.global_position) < float(t.o.get("wide", 0.6)) and t.global_position.distance_to(hit.at) > 0.4 + float(t.o.get("wide", 0.6)):
+			f.arena.hurt_thing.rpc(t.key, BODY)
+	f.arena.tell.rpc(f.seat, "bang", hit.at, Vector3(1.0 if spun else 0.0, 0, 0))
+
+
+func _tomahawk() -> Move:
+	return Move.new("Cross-Map Tomahawk", "Bounces off three walls and still counts. Aim for the head; a full turn in the air first counts here as well.") \
+		.time(0.5, 0.36).with({"cooldown": 5.5, "reach": 26.0, "reach_min": 2.0, "icon": "TOMA", "walk": 0.8, "anim": _HATCHET}) \
+		.at(0.15, func(c: Cast) -> void:
+			var spun: bool = c.f.mem.get("spun", false)
+			var from := c.f.muzzle(0.7, -0.2)
+			var to: Vector3 = under_sight(c.f, Vector2.ZERO, 0.0 if spun and c.f.bot else 1.0).at # They have thought of where the others are going.
+			c.shoot({"from": from, "dir": to - from, "made": Props.tomahawk, "color": Color("ffd23a") if spun else Color("c8d0d8"), "dmg": 7.0, "knock": 12.0, "speed": 38.0, "up": 1.5, "gravity": 7.0, "life": 2.4,
+				"bounces": 3, "bounce": 0.95, "spin": -1400.0, "steady": true, "sound": "sfx/trickshot/tomahawk_hit", "judge": func(_s: Shot, v: Fighter, a: Vector3, b: Vector3, h: Dictionary) -> void:
+					var skull := v.head_point()
+					var head := Geometry3D.get_closest_point_to_segment(skull, a, b + (b - a).normalized() * v.radius()).distance_to(skull) < skull_size(v) + 0.12
+					h.dmg = (15.0 if head else 7.0) * (SPUN if spun else 1.0)
+					h.tag = "toma" + ("_head" if head else "") + ("_360" if spun else "")
+					if head:
+						h.word = "HEADSHOT"})
+			c.sound("tomahawk"))
+
+
+## He pulls out an M16, and that takes as long as it takes. The grenade goes up and over and comes down where he aims, later the farther away that is.
 func _noob_tube() -> Move:
 	var o := {"made": _grenade, "color": Color("ffb03a"), "gravity": LOB, "life": 5.0, "radius": 0.3,
 		"blast": {"radius": 3.6, "dmg": 14.5, "knock": 18.0, "lift": 0.55, "word": "TUBED", "sound": ""}, "on_end": func(_c: Cast, at: Vector3) -> void: Sfx.at("sfx/trickshot/tube_boom", at, 1.0)}
-	return Move.new("Noob Tube", "A grenade out of the launcher under his rifle. It flies in a high arc, a long way, and blows up on whatever it hits.") \
-		.time(0.6, 0.45).with({"cooldown": 7.0, "reach": 24.0, "reach_min": 4.5, "icon": "TUBE", "walk": 0.6, "anim": _TUBE}) \
-		.at(0.14, func(c: Cast) -> void:
+	return Move.new("Noob Tube", "Pulls out an M16 with a launcher under the barrel. The grenade flies in a high arc, a long way, and blows up on whatever it hits.") \
+		.time(DRAW + 0.46, DRAW + 0.31).with({"cooldown": 7.0, "reach": 24.0, "reach_min": 4.5, "icon": "TUBE", "walk": 0.6, "anim": _TUBE}) \
+		.at(0.0, func(c: Cast) -> void:
+			if c.f.has_buff(FUEL):
+				c.t = DRAW - 0.04
+			else:
+				c.sound("m16_out", -2.0)) \
+		.at(DRAW, func(c: Cast) -> void:
 			var from := c.f.muzzle(0.95, 0.2)
 			var way := (_lands(c) - from).limit_length(55.0)
 			var secs := 0.3 + way.length() / 38.0
@@ -85,7 +267,9 @@ func _noob_tube() -> Move:
 ## Where the grenade should come down: on whoever is in the crosshair, or else on what is behind it. A bullet would hit them on
 ## the way there, but this goes over their heads.
 static func _lands(c: Cast) -> Vector3:
-	var at := c.arena.aim_point(c.f)
+	if c.f.bot and is_instance_valid(c.f.bot.goal) and c.f.bot.goal.alive():
+		return _will_be(c.f, c.f.bot.goal, 0.0)
+	var at: Vector3 = under_sight(c.f).at
 	var eye := c.f.global_position + Vector3.UP * (c.f.def.height * 0.95 * c.f.size() + 0.25)
 	var near := 0.1
 	for v in c.arena.enemies(c.f):
@@ -101,11 +285,6 @@ static func _grenade() -> Node3D:
 	return Kit2.group([Kit2.part(Kit2.tube(0.055, 0.055, 0.13, 14), Kit.matte(Color("4d5a34"), 0.5), Vector3(0, 0, -0.05), Vector3(90, 0, 0)),
 		Kit2.part(Kit2.ball(0.055), Kit.matte(Color("d9a441"), 0.4), Vector3(0, 0, 0.02))])
 
-
-static func _airhorn(c: Cast, at: Vector3) -> void:
-	c.arena.create_tween().tween_callback(func() -> void: Sfx.at("sfx/trickshot/airhorn", at, 2.0)).set_delay(0.5) # Once the bang is over.
-	for i in 5: # The mushroom.
-		c.arena.fx.smoke(at + Vector3.UP * (1.0 + i * 1.6), 1.6 if i < 4 else 4.5, Color(1.0, 0.62, 0.25, 0.55), 14, 1.8)
 
 
 ## The empty case flies out to the right.
@@ -126,28 +305,208 @@ static func _crumbs(c: Cast) -> void:
 	c.fx().burst(c.f.head_point() + ahead * 0.22 + Vector3.DOWN * 0.1, {"count": 12, "dir": ahead + Vector3.UP * 0.5, "spread": 60.0, "speed": 3.0, "color": Color("ffa51e"), "add": false, "size": 0.07, "life": 0.6, "gravity": 12.0, "grow": 0.7})
 
 
-## Every hit ticks.
-func on_hit(f: Fighter, victim: Fighter, _tag: String) -> void:
-	Sfx.at("sfx/trickshot/hitmarker", f.center(), 0.0)
-	f.arena.fx.word("X", victim.center(), Color.WHITE, 0.7, 0.18)
 
+## Three shots, one more set of them, and then the pistols come back out.
+static var _wonder: Move
+static func wonder_waffle() -> Move:
+	if _wonder == null:
+		_wonder = Move.new("Wunderwaffle", "A bolt of lightning that goes through everybody in its way. Three in the gun, three more in his pocket.") \
+			.time(0.85, 0.8).with({"reach": 34.0, "walk": 0.7, "icon": "WAFFLE", "semi": true}) \
+			.at(0.05, func(c: Cast) -> void:
+				var f := c.f
+				if f.mem.get("wonder", 0) <= 0:
+					return
+				f.mem.wonder -= 1
+				var hit := under_sight(f, _stray(c, spread(f)))
+				var way: Vector3 = (hit.at - hit.from).normalized()
+				c.line({"from": hit.from, "dir_line": way, "length": 90.0, "width": 0.25, "dmg": 15.0, "knock": 9.0, "lift": 0.3, "melee": false, "word": "ZAP", "tint": Color("8fd6ff"), "tag": "wonder"})
+				if c.mine():
+					var end: Vector3 = c.data.line_end
+					for t: Thing in f.arena.things.values():
+						if t.health > 0.0 and t.cast.f != f and Geometry3D.get_closest_point_to_segment(t.global_position, hit.from, end).distance_to(t.global_position) < float(t.o.get("wide", 0.6)) + 0.3:
+							f.arena.hurt_thing.rpc(t.key, 15.0)
+				Streaks.lightning(f.arena, _arms(f).muzzle("gun"), c.data.line_end)
+				f.body.squash(-0.08)
+				c.sound("wonder")
+				if f.mem.wonder == 3 or f.mem.wonder == 0:
+					f.mem.wonder_wait = 1.5 if f.mem.wonder == 3 else 0.0) \
+			.at(0.5, func(c: Cast) -> void:
+				if c.f.mem.get("wonder_wait", 0.0) > 0.0:
+					c.sound("wonder_up", -3.0))
+	return _wonder
+
+
+func pick(f: Fighter, slot: int, step: int) -> Move:
+	if slot == 0 and f.mem.get("wonder", 0) > 0:
+		return wonder_waffle()
+	return super(f, slot, step)
+
+
+func ready(f: Fighter, slot: int) -> bool:
+	if slot != 0:
+		return true
+	if f.mem.get("wonder", 0) > 0:
+		return f.mem.get("wonder_wait", 0.0) <= 0.0
+	return f.mem.get("reload", 0.0) <= 0.0
+
+
+## What is in the clips.
+func pool(f: Fighter) -> Array:
+	if f.mem.get("wonder", 0) > 0:
+		var left: int = f.mem.wonder
+		var here := (left - 1) % 3 + 1 if f.mem.get("wonder_wait", 0.0) <= 0.0 else 0
+		return ["WAFFLE", here / 3.0, Color("8fd6ff"), "%d / %d" % [here, left - here]]
+	if f.mem.get("reload", 0.0) > 0.0:
+		return ["RELOADING", 1.0 - f.mem.reload / RELOAD, Color(1, 1, 1, 0.6), ""]
+	var have: int = f.mem.get("rounds", CLIP)
+	return ["AMMO", have / float(CLIP), Color("ffd23a") if have > 10 else Color("ff5a3a"), "%d | %d" % [have / 2, have - have / 2]]
+
+
+# --- Every tick ------------------------------------------------------------------------------------------------------
+
+func tick(f: Fighter, dt: float) -> void:
+	super(f, dt)
+	var m := f.mem
+	var fast := 2.2 if f.has_buff(FUEL) else 1.0
+	m.idle = m.get("idle", 0.0) + dt
+	if m.get("reload", 0.0) > 0.0:
+		m.reload -= dt * fast
+		if m.reload <= 0.0:
+			m.rounds = CLIP
+			Sfx.at("sfx/trickshot/clip_in", f.center(), -2.0)
+	elif m.idle > 1.1 and m.get("rounds", CLIP) < CLIP and f.cast == null:
+		_reload(f)
+	m.wonder_wait = maxf(m.get("wonder_wait", 0.0) - dt * fast, 0.0)
+	m.party = maxf(m.get("party", 0.0) - dt, 0.0)
+	# His eyes take the whole wait to get behind the rifle, and are back over his shoulder much sooner.
+	var c := f.cast if f.cast and f.cast.slot == 1 else null
+	if c and not c.data.has("shot") and not c.data.has("go"):
+		m.first = clampf(c.t / ZOOM, 0.0, 1.0)
+	else:
+		var looks := c != null and c.t < ZOOM + 0.5
+		m.first = move_toward(m.get("first", 0.0), 1.0 if looks else 0.0, dt * (6.5 if looks else 4.5))
+	if f.is_local:
+		_bot_spins(f, dt)
+		_count_turns(f, dt)
+
+
+## Once all the way round in the air, by hand, either way. It counts until he has landed.
+func _count_turns(f: Fighter, dt: float) -> void:
+	var m := f.mem
+	var yaw := f.intent.yaw
+	var by := angle_difference(m.get("yaw", yaw), yaw)
+	m.yaw = yaw
+	if f.grounded() or f.state != Fighter.S.FREE or f.cast != null and f.cast.slot == 3:
+		m.turned = 0.0
+		m.landed = m.get("landed", 0.0) + dt
+		if m.landed > 0.2:
+			m.spun = false
+		return
+	m.landed = 0.0
+	m.turned = m.get("turned", 0.0) + by
+	if absf(m.turned) >= deg_to_rad(WHOLE) and not m.get("spun", false):
+		m.spun = true
+		f.arena.tell.rpc(f.seat, "spun", Vector3.ZERO, Vector3.ZERO)
+
+
+func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
+	match what:
+		"bang":
+			var from := _arms(f).muzzle("gun") if f.mem.get("first", 0.0) < 0.5 or f.pad == null else f.global_position + Vector3.UP * f.def.height * 0.84 + f.aim() * 0.8 + Basis(Vector3.UP, f.intent.yaw).x * 0.12
+			f.arena.fx.beam(from, a, Color("ffd23a") if b.x > 0.0 else Color("fff0b0"), 0.06, 0.25)
+			f.arena.fx.light(from, Color("ffd27a"), 6.0, 7.0, 0.1)
+			f.arena.fx.sparks(a, (from - a).normalized(), Color("ffe2a0"), 6)
+			Sfx.at("sfx/trickshot/sniper", f.center())
+		"spun":
+			f.mem.spun_at = f.arena.clock
+			Sfx.at("sfx/trickshot/spin", f.center(), 1.0)
+			f.arena.fx.word("360", f.top() + Vector3.UP * 0.3, f.def.color, 0.9, 0.6)
+		_:
+			Streaks.told(f, what, a, b)
+
+
+## Every hit ticks. Heads fill the ultimate, and some kills are worth a celebration.
+func on_hit(f: Fighter, victim: Fighter, tag: String) -> void:
+	Sfx.at("sfx/trickshot/hitmarker", f.center(), 0.0)
+	if tag != "spit":
+		f.arena.fx.word("X", victim.center(), Color.WHITE, 0.7, 0.18)
+	var snipe := tag.begins_with("snipe")
+	var head := "head" in tag
+	if snipe and head:
+		f.gain_ult(30.0)
+	if victim.health > 0.0 or victim == f:
+		return
+	var grand := head and tag.ends_with("360") and (snipe or tag.begins_with("toma"))
+	if grand:
+		_party(f)
+	elif snipe:
+		Sfx.at("sfx/trickshot/airhorns", f.center(), 2.0)
+		if head:
+			Sfx.at("sfx/trickshot/crowd", f.center(), 3.0)
+
+
+static func _party(f: Fighter) -> void:
+	f.mem.party = PARTY
+	Sfx.at("sfx/trickshot/airhorns_long", f.center(), 2.0)
+	Sfx.at("sfx/trickshot/crowd", f.center(), 3.0)
+	Sfx.at("sfx/trickshot/cat", f.center(), -2.0)
+	fuel(f)
+
+
+# --- His screen ------------------------------------------------------------------------------------------------------
+
+func camera(f: Fighter, v: View, dt: float) -> void:
+	var into := smoothstep(0.0, 1.0, f.mem.get("first", 0.0))
+	if into > 0.0: # From behind his shoulder to his own eyes. Never through the scope.
+		var eye := f.get_global_transform_interpolated().origin + Vector3.UP * f.def.height * f.size() * 0.93
+		v.cam.global_position = v.cam.global_position.lerp(eye, into)
+		v.cam.fov = lerpf(v.cam.fov, 65.0, into)
+	Streaks.camera(f, v, dt)
+
+
+func screen(f: Fighter, v: View) -> void:
+	Montage.keep(f, v)
+	Lens.keep(f, v)
+
+
+func sights(f: Fighter, hud: Hud) -> int:
+	return Marks.draw(f, hud, spread(f))
+
+
+## For the attack showcase, see ShowcaseStage: he opens a crate and uses what is in it.
+func demo(f: Fighter) -> void:
+	Show.open(f)
+
+
+func demo_goes_on(f: Fighter, v: Fighter, dt: float) -> bool:
+	return Show.go(f, v, dt)
+
+
+## Whether he looks through something else than his own eyes.
+func demo_eye(f: Fighter) -> bool:
+	return Streaks.eye(f) != ""
+
+
+func wiped(f: Fighter) -> void:
+	Streaks.put_away(f)
+
+
+# --- How he looks ----------------------------------------------------------------------------------------------------
 
 func dress(f: Fighter, body: Body) -> void:
-	var rifle := Props.sniper_rifle()
-	var g := Rifle.new()
-	g.bolt.assign(rifle.get_children().slice(-2))
-	var dark := Kit.matte(Color("1b1d22"), 0.5)
-	for part: Array in [[0.034, 0.4, 0.72], [0.04, 0.05, 0.9]]: # The noob tube.
-		g.tube.append(Kit2.part(Kit2.tube(part[0], part[0], part[1], 14), dark, Vector3(0, 0.05, part[2]), Vector3(90, 0, 0)))
-		rifle.add_child(g.tube[-1])
-	g.butt = Vector3(0, 0.07, -0.29)
-	g.fore = Vector3(0, -0.02, 0.4)
-	g.fire = [0, 1, 5]
-	g.free_left = [2, 3, 4]
+	var g := Arms.new()
+	g.zoom = ZOOM
+	g.draw = DRAW
+	g.sniper = Props.sniper_rifle()
+	g.bolt.assign(g.sniper.get_children().slice(-2))
+	g.m16 = Arsenal.m16()
+	g.wonder = Arsenal.wonder()
 	g.can = body.attach(_can(), "DEF-hand.L", "blade", Vector3(0, -0.03, 0), Vector3.ZERO, 1.25)
 	g.radio = body.attach(_radio(), "DEF-hand.L", "blade", Vector3(0, -0.03, 0.03))
+	g.remote = body.attach(Arsenal.remote(), "DEF-hand.L", "blade", Vector3(-0.08, 0.02, 0.05))
 	g.hawk = body.attach(Props.tomahawk(), "DEF-hand.L", "blade", Vector3(0, -0.03, 0.12), Vector3(0, 180, 90))
-	g.put_on(f, body, rifle)
+	g.put_on(f, body)
+	f.set_meta("arms", g)
 
 
 static func _can() -> Node3D:
@@ -164,14 +523,133 @@ static func _radio() -> Node3D:
 
 # --- As a computer player --------------------------------------------------------------------------------------------
 
-## A rifle wants room.
+func bot_holds(f: Fighter) -> int:
+	return f.mem.get("bot_holds", 0)
+
+
+## How often somebody of this level goes for the whole turn, whenever there is a shot to be had.
+const TRIES := [0.0, 0.0, 0.3, 0.6, 0.85, 0.95, 1.0, 1.0]
+const TURN := 0.42 ## Seconds a computer player needs to go round.
+
+
+## Drinks first, then shoots. Rifle and tomahawk are for turning in the air, the launcher for where they are going to be, the pistols for the rest.
 func habits(f: Fighter, b: Bot) -> void:
-	b.keep = Vector2(11.0, 18.0)
-	if b.near < 8.0:
+	b.keep = Vector2(5.0, 11.0) # Close enough to find a head.
+	if b.near < 4.0:
 		b.go = b.away()
-	b.want = {1: 1.6 if b.far < 9.0 else 0.8, 2: 1.0, 4: 2.0 if b.sight and not f.has_buff("Dew and Doritos") else 0.0, 5: 2.0 if b.around(16.0) > 1 or b.busy(b.goal) else 0.8}
-	b.from[4] = Vector2(0.0, 22.0)
-	b.want[3] = 0.0 if b.far < 6.0 else (4.0 if b.busy(b.goal) else 0.5) # Not on his own head.
+	b.want = {0: 1.0, 1: 2.0 if b.far > 4.0 else 0.6, 2: 1.0, 4: 0.0, 5: 2.0 if f.has_buff(FUEL) or b.busy(b.goal) and b.far > 8.0 else (1.1 if b.far > 6.0 else 0.3)} # A second to draw it, unless he has had his Dew.
+	b.from[1] = Vector2(3.0, 26.0) # Farther away it hardly ever hits.
+	b.want[3] = 3.0
+	b.from[3] = Vector2(0.0, 60.0)
+	b.anywhere = [3]
+	Streaks.habits(f, b)
+	if f.cast and f.cast.slot == 5 and not f.cast.data.has("streak"):
+		b.look = _will_be(f, b.goal)
+	if f.cast and f.cast.slot == 3 or f.mem.get("wonder", 0) > 0:
+		b.memo.erase("turn")
+		return
+	var free := (f.cast == null or f.cast.slot == 0) and f.state == Fighter.S.FREE and b.sight
+	if free and f.cooldowns[4] <= 0.0 and not f.has_buff(FUEL) and b.far < 22.0 and b.near > 2.5 and not b.memo.has("turn"):
+		b.want = {0: 0.0, 1: 0.0, 2: 0.0, 3: 3.0, 4: 0.0, 5: 0.0}
+		b._buttons = 0
+		if b.chance(1.5 + 16.0 * float(b.brain.skill)):
+			b.hold |= Intent.POWER
+		return
+	# The turn comes before the button here: with the Dew the rifle goes off at once, and the tomahawk always does.
+	if free and not b.memo.has("turn"):
+		var slot := 0
+		if f.has_buff(FUEL) and b.wait_for(1) <= 0.0 and b.far > 2.5 and b.far < 20.0:
+			slot = 1
+		elif b.wait_for(2) <= 0.0 and b.wait_for(1) > 0.8 and b.far > 3.5 and b.far < 16.0:
+			slot = 2
+		if slot > 0:
+			b.want[0] = 0.0 # The pistols down first.
+			b.want[slot] = 0.0
+			b._buttons = 0
+			if f.cast == null and f.grounded() and b.chance(12.0):
+				if randf() < TRIES[b.level]:
+					b.memo.turn = {"slot": slot, "t": 0.0}
+					f._buffer[Intent.JUMP] = 0.1
+				else:
+					b.hold |= Intent.SLOTS[slot]
+	if b.memo.has("turn"):
+		b.want = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0}
+		b._buttons = 0
+		b.stick()
+		if b.memo.turn.get("air", 0.0) >= TURN:
+			b.hold |= Intent.SLOTS[b.memo.turn.slot]
+
+
+## Where somebody will be when a grenade fired now comes down: on along the floor, but not through walls, and down again if they are in the air.
+static func _will_be(f: Fighter, v: Fighter, waits := -1.0) -> Vector3:
+	var b := f.bot
+	if waits < 0.0: # It isn't even out of the gun yet.
+		waits = maxf(DRAW - f.cast.t, 0.0) if f.cast else 0.0
+	var from := v.global_position
+	var go := v.velocity * Vector3(1, 0, 1)
+	go = go.limit_length(14.0) * (1.0 if b.level >= 3 else 0.5)
+	var at := from
+	for i in 3:
+		at = from + go * (minf(waits, 0.35) + 0.3 + f.global_position.distance_to(at) / 38.0)
+	var chest := Vector3.UP * v.def.height * 0.5
+	var wall := f.arena.ray(from + chest, at + chest)
+	if not wall.is_empty():
+		at = wall.position - chest - go.normalized() * 0.4
+	var floor_ := f.arena.ray(at + Vector3.UP * 0.8, at + Vector3.DOWN * 9.0)
+	if not floor_.is_empty():
+		at = floor_.position
+	return at + Vector3.UP * 0.3 + b._off * 0.6
+
+
+## The head of whoever he is after, as far as his level can tell. Ahead of them for what has to fly there.
+static func _at_the_head(f: Fighter, v: Fighter, speed: float) -> Vector3:
+	var at := v.head_point()
+	if speed > 0.0:
+		at += v.velocity * Vector3(1, 0, 1) * (f.global_position.distance_to(at) / speed)
+	return at + f.bot._off * clampf(f.global_position.distance_to(at) / 10.0, 0.2, 1.0) * 0.6
+
+
+## All the way round, so that he looks at their head again just when it goes off.
+static func _whirl(f: Fighter, x: float, speed := 0.0) -> void:
+	var to := _at_the_head(f, f.bot.goal, speed) - (f.global_position + Vector3.UP * f.def.height * f.size() * 0.93)
+	f.intent.yaw = wrapf(atan2(-to.x, -to.z) + TAU * clampf(x, 0.0, 1.0), -PI, PI)
+	f.intent.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+
+
+func _bot_spins(f: Fighter, dt: float) -> void:
+	if f.bot == null:
+		return
+	var b := f.bot
+	if not is_instance_valid(b.goal) or not b.goal.alive() or f.state != Fighter.S.FREE:
+		b.memo.erase("turn")
+		return
+	if b.memo.has("turn"):
+		var s: Dictionary = b.memo.turn
+		s.t += dt
+		if not f.grounded(): # Only what he turns in the air counts.
+			s.air = s.get("air", 0.0) + dt
+		_whirl(f, s.get("air", 0.0) / TURN, 38.0 if s.slot == 2 else 0.0)
+		var gone: bool = f.cast != null and f.cast.slot == s.slot and (f.cast.data.has("shot") or s.slot == 2 and f.cast.t > 0.17)
+		if gone or s.t > 1.2 or s.t > 0.3 and f.grounded() and f.cast == null:
+			b.memo.erase("turn")
+		return
+	if f.cast == null or f.cast.slot != 1:
+		return
+	# Without the Dew: the button first, and the turn just before the rifle goes off.
+	var c := f.cast
+	if not c.data.has("shows_off"):
+		c.data.shows_off = randf() < TRIES[b.level]
+	if not c.data.shows_off or c.data.has("shot") or c.data.has("go"):
+		return
+	if c.t >= ZOOM - TURN - 0.12 and not c.data.has("hopped"):
+		c.data.hopped = true
+		if not f.grounded():
+			c.data.shows_off = false
+			return
+		f._buffer[Intent.JUMP] = 0.1
+	if c.data.has("hopped") and not f.grounded():
+		c.data.air = c.data.get("air", 0.0) + dt
+		_whirl(f, c.data.air / TURN)
 
 
 func fancies(_f: Fighter, v: Fighter) -> float:

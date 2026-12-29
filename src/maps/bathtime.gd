@@ -22,6 +22,7 @@ var _plug: Node3D
 func build() -> void:
 	title = "Bathtime"
 	info = "You are very small and the bath is very full. Somebody pulls the plug."
+	indoors = true
 	size = 22.0
 	kill_y = -7.0
 	orbit = Vector3(10, 10, 21)

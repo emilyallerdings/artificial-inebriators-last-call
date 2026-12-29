@@ -1,0 +1,418 @@
+extends "res://tools/check/flow.gd"
+## The 360 noscoper: pistols, rifle (tap, hold, let go early, heads, a turn in the air), tomahawk, launcher, Dew, and every streak. Prints OK or BAD.
+##   godot --headless --path . --fixed-fps 60 res://tools/check/trickshot.tscn -- --nosteam      add --out=folder without --headless for pictures
+##   --part=1 guns, 2 streaks on the ground, 3 streaks from the sky, 4 nuke, 5 the lightning gun
+
+const Shot_ := preload("res://src/arena/shot.gd")
+const Trick := preload("res://src/roster/trickshot.gd")
+const Streaks := preload("res://src/roster/parts/trickshot_streaks.gd")
+
+var out := ""
+var part := 0
+var third: Fighter
+var view: View
+
+
+func _ready() -> void:
+	var map := "square_one"
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--out="):
+			out = x.trim_prefix("--out=")
+		elif x.begins_with("--part="):
+			part = x.trim_prefix("--part=").to_int()
+		elif x.begins_with("--map="):
+			map = x.trim_prefix("--map=")
+	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": map, "minutes": 9999, "drinks": false, "hazards": false}, true)
+	Game.seats = [Game.seat(Game.Kind.BOT, "trickshot"), Game.seat(Game.Kind.BOT, "zangief"), Game.seat(Game.Kind.BOT, "miku")]
+	arena = Arena.new()
+	add_child(arena)
+	arena.setup()
+	a = arena.fighters[0]
+	v = arena.fighters[1]
+	third = arena.fighters[2]
+	for f in arena.fighters:
+		f.bot = null
+	arena.phase = Arena.Phase.FIGHT
+	if out != "":
+		var layer := CanvasLayer.new()
+		add_child(layer)
+		view = View.new()
+		layer.add_child(view)
+		view.setup(arena, a)
+		view.size = view.get_viewport_rect().size
+		view.hud.size = view.size
+	await ticks(60)
+	if part in [0, 1]:
+		await _guns()
+	if part in [0, 2]:
+		await _ground()
+	if part in [0, 3]:
+		await _sky()
+	if part in [0, 4]:
+		await _nuke()
+	if part in [0, 5]:
+		await _lightning()
+	print("DONE")
+	get_tree().quit()
+
+
+func shot(name_: String) -> void:
+	if out == "":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(out + "/%s.jpg" % name_)
+
+
+func ready_(far := 8.0) -> void:
+	for k in 2:
+		for f in arena.fighters:
+			f.intent.set_buttons(0)
+			if f.state == Fighter.S.DEAD or not f.alive():
+				f.spawn(Vector3(0, 0.1, 0), 0.0)
+		await fresh()
+	a.mem.clear()
+	a.mem.dead_on = true
+	a.ult = 0.0
+	arena._back.clear()
+	a.global_position = Vector3(0, 0.1, far * 0.5)
+	v.global_position = Vector3(0, 0.1, -far * 0.5)
+	third.global_position = Vector3(9, 0.1, 9)
+	a.velocity = Vector3.ZERO
+	a.intent.move = Vector3.ZERO
+	await ticks(12)
+	aim(v.center())
+
+
+func aim(at: Vector3) -> void:
+	var d := at - (a.global_position + Vector3.UP * a.def.height * 0.93)
+	a.intent.yaw = atan2(-d.x, -d.z)
+	a.intent.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+
+
+func lost(f: Fighter) -> float:
+	return f.def.max_health() - f.health
+
+
+## A hand on the button for so many ticks.
+func press(slot: int, held: int) -> void:
+	a.intent.held = Intent.SLOTS[slot]
+	start(a, slot)
+	await ticks(held)
+	a.intent.held = 0
+	arena.release.rpc(0)
+
+
+func start(f: Fighter, slot: int) -> void:
+	arena.cast_move.rpc(f.seat, slot, 0, f.global_position, f.intent.yaw, f.intent.pitch, v.seat, 5)
+
+
+func _guns() -> void:
+	await ready_(6.0)
+	a.intent.held = Intent.ATTACK
+	a.intent.pressed = Intent.ATTACK
+	await ticks(30)
+	await shot("pistols")
+	await ticks(30)
+	var left: int = a.mem.rounds
+	say("pistols: %d shots in a second, %.1f damage" % [40 - left, lost(v)], 40 - left >= 12 and absf(fmod(lost(v) + 0.01, 1.5)) < 0.05 and lost(v) > 9.0)
+	await ticks(130)
+	say("they reload when empty", a.mem.get("reload", 0.0) > 0.0 or a.mem.rounds > 30, a.mem.rounds)
+	await shot("reload")
+	a.intent.held = 0
+	a.intent.pressed = 0
+	await ticks(190)
+	say("and are full again", a.mem.rounds == 40, a.mem.rounds)
+	for head: bool in [false, true]:
+		await ready_(10.0)
+		aim(v.head_point() if head else v.global_position + Vector3.UP * 0.95)
+		press(1, 4)
+		await ticks(12)
+		await shot("hip")
+		await ticks(66)
+		await shot("zooming")
+		say("a tap doesn't fire before he is in first person", lost(v) == 0.0)
+		if head:
+			aim(v.head_point())
+		await ticks(9)
+		await shot("scope")
+		await ticks(8)
+		say("a tap: %.1f damage to the %s, ult %.0f" % [lost(v), "head" if head else "body", a.ult], absf(lost(v) - (30.0 if head else 10.0)) < 0.1 and (a.ult > 30.0) == head)
+		await ticks(60)
+		say("the next one has to wait", a.cooldowns[1] > 1.0, a.cooldowns[1])
+	await ready_(10.0)
+	aim(v.global_position + Vector3.UP * 0.95)
+	press(1, 150)
+	await ticks(140)
+	say("held: it waits", lost(v) == 0.0)
+	await shot("held")
+	await ticks(16)
+	say("let go: it fires, %.1f" % lost(v), absf(lost(v) - 10.0) < 0.1)
+	var hits := 0
+	for i in 12:
+		await ready_(16.0)
+		a.mem.erase("dead_on")
+		aim(v.global_position + Vector3.UP * 0.95)
+		arena.cast_move.rpc(0, 1, 0, a.global_position, a.intent.yaw, a.intent.pitch, 1, i * 77)
+		a.intent.held = Intent.SPECIAL
+		await ticks(20)
+		a.intent.held = 0
+		arena.release.rpc(0)
+		await ticks(6)
+		if i == 0:
+			say("let go early: it still waits", not a.cast.data.has("shot"))
+		await ticks(72)
+		hits += int(lost(v) > 0.0)
+	say("never scoped: hits %d of 12 at 16 m" % hits, hits > 0 and hits < 12)
+	for slot: int in [1, 2]:
+		for head: bool in [false, true]:
+			await ready_(10.0)
+			v.health = 125.0
+			aim(v.head_point() if head else v.global_position + Vector3.UP * 0.95)
+			var yaw := a.intent.yaw
+			if slot == 1:
+				start(a, 1)
+				a.cast.released = true
+				await ticks(56)
+			a.velocity.y = 11.2
+			await ticks(3)
+			for i in 26:
+				a.intent.yaw = wrapf(yaw + TAU * (i + 1) / 26.0, -PI, PI)
+				await ticks(1)
+			a.intent.yaw = yaw
+			say("a turn in the air counts", a.mem.get("spun", false))
+			if slot == 2:
+				start(a, 2)
+			for i in 9 if slot == 2 else 1000:
+				aim(v.head_point() if head else v.global_position + Vector3.UP * 0.95)
+				if slot == 2: # It falls on its way.
+					a.intent.pitch += 0.01
+				await ticks(1)
+				if lost(v) > 0.0 or i > 60:
+					break
+			await ticks(4 if slot == 1 else 26)
+			var want: float = {1: [36.0, 108.0], 2: [25.2, 54.0]}[slot][int(head)]
+			say("360 with move %d to the %s: %.1f damage" % [slot, "head" if head else "body", lost(v)], absf(lost(v) - want) < 0.2, want)
+	for head: bool in [false, true]:
+		await ready_(8.0)
+		aim(v.head_point() if head else v.global_position + Vector3.UP * 0.95)
+		start(a, 2)
+		await ticks(45)
+		say("tomahawk to the %s: %.1f" % ["head" if head else "body", lost(v)], absf(lost(v) - (15.0 if head else 7.0)) < 0.1)
+	await ready_(12.0)
+	start(a, 5)
+	await ticks(50)
+	await shot("m16")
+	say("the launcher takes a second", arena.shots.is_empty())
+	await ticks(14)
+	await shot("m16_fires")
+	say("then it fires", not arena.shots.is_empty())
+	await ticks(70)
+	say("tube: %.1f" % lost(v), absf(lost(v) - 14.5) < 0.1)
+	await ready_(12.0)
+	start(a, 4)
+	await ticks(40)
+	say("Dew: twice as fast", a.has_buff("Dew and Doritos") and a.stat("speed") == 2.0)
+	await shot("dew")
+	start(a, 5)
+	await ticks(6)
+	say("Dew: the tube at once", not arena.shots.is_empty())
+	await ticks(30)
+	v.health = 125.0
+	aim(v.global_position + Vector3.UP * 0.95)
+	start(a, 1)
+	await ticks(8)
+	say("Dew: the rifle at once", a.cast.data.has("shot"))
+	await shot("dew_noscope")
+	await ready_(10.0)
+	v.health = 30.0
+	a.velocity.y = 11.0
+	arena.report_hit(a, v, {"dmg": 108.0, "knock": 12.0, "melee": false, "tag": "snipe_head_360"}, Vector3(0, 0, -1), 1)
+	await ticks(45)
+	say("a 360 headshot that kills: a party and the Dew", a.mem.get("party", 0.0) > 2.0 and a.has_buff("Dew and Doritos") and not v.alive())
+	await shot("party")
+	await ticks(50)
+	await shot("party2")
+
+
+func crate(what: int, far := 10.0) -> void:
+	await ready_(far)
+	a.mem.in_the_crate = what
+	aim(v.center())
+	start(a, 3)
+	await ticks(2)
+	say("in the crate: " + Streaks.NAMES[what], a.cast != null and a.cast.move.name != "Care Package")
+
+
+func _ground() -> void:
+	seed(4)
+	for indoors: bool in [false, true]:
+		var rng := RandomNumberGenerator.new()
+		var got := {}
+		arena.map.indoors = indoors
+		for i in 400:
+			await fresh() if i == 0 else await ticks(1)
+			a.stop_cast()
+			a.mem.clear()
+			rng.seed = i
+			arena.cast_move.rpc(0, 3, 0, a.global_position, 0.0, 0.0, -1, i * 991 + 3)
+			await ticks(2)
+			got[a.cast.data.streak] = got.get(a.cast.data.streak, 0) + 1
+		say("the nuke is in %.1f%% of them" % (got.get(5, 0) / 4.0), got.get(5, 0) in range(8, 36))
+		say("crates %s: %s" % ["indoors" if indoors else "outdoors", got], got.size() == (4 if indoors else 6) and not (indoors and (got.has(1) or got.has(2))))
+	arena.map.indoors = false
+	for t: Thing in arena.things.values(): # Nukes on their way.
+		t.call_off()
+	await crate(Streaks.SENTRY)
+	await ticks(50)
+	await shot("sentry_ghost")
+	a.intent.held = Intent.ATTACK
+	await ticks(3)
+	a.intent.held = 0
+	say("placed", a.cast == null and arena.things.size() == 1)
+	a.global_position += Vector3(-2.5, 0, 3)
+	await ticks(100)
+	await shot("sentry")
+	await ticks(60)
+	say("the sentry gun shoots: %.1f" % lost(v), lost(v) > 20.0)
+	var had := v.health
+	v.global_position = Vector3(0, 0.1, 12)
+	v.health = had
+	await ticks(60)
+	say("but not behind it", absf(v.health - had) < 6.1, had - v.health)
+	arena.hurt_thing.rpc(arena.things.keys()[0], 100.0)
+	await ticks(2)
+	say("and it can be broken", arena.things.is_empty())
+	await crate(Streaks.CAR, 9.0)
+	a.intent.move = Vector3(0, 0, -1)
+	await ticks(50)
+	await shot("car")
+	var car: Thing = a.cast.data.get("car")
+	say("the car drives", car != null and car.global_position.z < 2.0, car.global_position if car else null)
+	await ticks(12)
+	a.intent.held = Intent.ATTACK
+	await ticks(3)
+	await shot("car_boom")
+	say("the car: %.1f" % lost(v), absf(lost(v) - 80.0) < 0.1)
+	a.intent.held = 0
+	a.intent.move = Vector3.ZERO
+	await ticks(4)
+	say("his own eyes again", a.cast == null)
+	await crate(Streaks.CAR, 9.0)
+	await ticks(40)
+	v.global_position = a.cast.data.car.global_position + Vector3(0, 0, -2)
+	arena.hurt_thing.rpc(a.cast.data.car.key, 10.0)
+	await ticks(3)
+	say("a broken car goes off: %.1f" % lost(v), absf(lost(v) - 80.0) < 0.1)
+
+
+## What is in his hands, from his left and from his right.
+func sides(name_: String) -> void:
+	if out == "" or view == null:
+		return
+	for side: float in [-1.0, 1.0]:
+		var eye := Camera3D.new()
+		view.port.add_child(eye)
+		eye.fov = 40.0
+		eye.look_at_from_position(a.global_position + Vector3(side * 2.1, 1.7, -1.5), a.global_position + Vector3(0, 1.3, -0.5))
+		eye.make_current()
+		await shot(name_ + ("_left" if side < 0.0 else "_right"))
+		view.cam.make_current()
+		eye.queue_free()
+
+
+func _lightning() -> void:
+	await crate(Streaks.WONDER)
+	third.global_position = Vector3(0, 0.1, -9)
+	await ticks(110)
+	aim(v.center())
+	await sides("wonder_low")
+	for i in 2:
+		start(a, 0)
+		await ticks(5)
+		if i == 0:
+			await sides("wonder")
+			await shot("wonder")
+		await ticks(55)
+	say("lightning goes through: %.1f and %.1f" % [lost(v), lost(third)], absf(lost(v) - 30.0) < 0.1 and absf(lost(third) - 30.0) < 0.1)
+	start(a, 0)
+	await ticks(20)
+	say("three, then one reload", a.mem.wonder == 3 and not a.def.ready(a, 0))
+	await ticks(110)
+	for i in 3:
+		start(a, 0)
+		await ticks(60)
+	say("then the pistols are back", a.mem.wonder == 0 and a.def.pick(a, 0, 0).name == "Akimbo Scorpions")
+
+
+func _sky() -> void:
+	for far: float in [0.0, 5.0]:
+		await crate(Streaks.MISSILE, 14.0)
+		third.global_position = Vector3(18, 0.1, 18)
+		for i in 400:
+			await ticks(1)
+			if a.cast == null:
+				break
+			var m: Variant = a.cast.data.get("missile")
+			if is_instance_valid(m):
+				var d: Vector3 = v.global_position + Vector3(far + (v.radius() if far > 0.0 else 0.0), 0, 0) - m.global_position
+				a.intent.yaw = atan2(-d.x, -d.z)
+				a.intent.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+				if i == 90:
+					await shot("missile")
+				if i == 170:
+					await shot("missile_low")
+		say("missile %.0f m away: %.1f" % [far, lost(v)], absf(lost(v) - (65.0 if far == 0.0 else 20.0)) < 0.1)
+		await shot("missile_hit")
+	await crate(Streaks.CHOPPER, 10.0)
+	await ticks(30)
+	await shot("chopper_first")
+	await ticks(270)
+	var th: Thing = a.cast.data.chopper
+	say("up there: %.0f m" % th.global_position.y, absf(th.global_position.y - 50.0) < 3.0)
+	say("he can't be hit", a.shut_in() == 0 and a not in arena.enemies(v))
+	a.intent.held = Intent.ATTACK
+	for i in 180:
+		var d := v.center() - Streaks.gun_at(th)
+		a.intent.yaw = atan2(-d.x, -d.z)
+		a.intent.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+		await ticks(1)
+		if i == 60:
+			await shot("chopper")
+	say("the cannon: %.1f in 3 s" % lost(v), lost(v) > 40.0)
+	a.intent.held = 0
+	if view:
+		view.f = v
+		v.intent.pitch = 0.9
+		var d := th.global_position - v.global_position
+		v.intent.yaw = atan2(-d.x, -d.z)
+		await ticks(4)
+		await shot("chopper_seen")
+		view.f = a
+	arena.whack(v, th.global_position + Vector3(3, 0, 0), 0.6, {"dmg": 30.0, "dir": Vector3.UP, "from_shot": true})
+	await ticks(2)
+	say("somebody hits it", is_instance_valid(th) and absf(th.health - 35.0) < 0.1)
+	arena.hurt_thing.rpc(th.key, 40.0)
+	await ticks(3)
+	say("shot down: he is back", a.cast == null and not a.flag("unseen") and a.shut_in() < 0)
+	await shot("chopper_down")
+	await ticks(180)
+
+
+func _nuke() -> void:
+	await crate(Streaks.NUKE)
+	var score := arena.scores[0]
+	await ticks(290)
+	say("not yet", a.alive() and v.alive())
+	await ticks(20)
+	say("everybody", not a.alive() and not v.alive() and not third.alive())
+	say("for him %d" % (arena.scores[0] - score), arena.scores[0] - score == 2)
+	say("slow", Engine.time_scale < 0.3 or DisplayServer.get_name() == "headless" and Engine.time_scale < 1.0, Engine.time_scale)
+	await shot("nuke_0")
+	await ticks(12)
+	await shot("nuke_1")
+	await ticks(20)
+	await shot("nuke_2")
+	for i in 200:
+		await ticks(1)
+	await ticks(200)
+	say("as fast as before", Engine.time_scale == 1.0, Engine.time_scale)

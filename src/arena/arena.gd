@@ -27,6 +27,8 @@ var fighters: Array[Fighter] = []
 var shots := {}
 var things := {}
 var loose: Array[LooseProp] = []
+var bystander: ZooChild ## Somebody in the way who is nobody's enemy. Null on most maps.
+var director: ChildWrath ## Takes the cameras of some people for a while (its frame(), see View). Null on most maps.
 var phase := Phase.INTRO
 var clock := 0.0 ## Seconds since the fight began.
 var left := 240.0
@@ -184,10 +186,32 @@ func enemies(f: Fighter) -> Array[Fighter]:
 	return fighters.filter(func(v: Fighter) -> bool: return v != f and v.alive() and (f.team < 0 or v.team != f.team) and v.shut_in() in [-1, f.seat])
 
 
+## Everybody an attack can meet: the enemies, and whoever just happens to be there. For working out whom a blow lands on; whom to aim at,
+## follow or fear is enemies().
+func targets(f: Fighter) -> Array[Fighter]:
+	var all := enemies(f)
+	if bystander and bystander.here:
+		all.append(bystander)
+	return all
+
+
 func ray(from: Vector3, to: Vector3) -> Dictionary:
 	if from.is_equal_approx(to):
 		return {}
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+
+
+## Down from the sky: past the walls nobody sees, which only keep people in (see "unseen" in map_kit.gd).
+func ray_from_above(from: Vector3, to: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var past: Array[RID] = []
+	for i in 8:
+		var hit := {} if from.is_equal_approx(to) else get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty() or not (hit.collider as Node).has_meta("unseen"):
+			return hit
+		past.append(hit.rid)
+		q.exclude = past
+	return {}
 
 
 func wall_between(a: Vector3, b: Vector3) -> bool:
@@ -234,6 +258,9 @@ func aim_point(f: Fighter) -> Vector3:
 ## From the machine that owns the attacker.
 ## slot: the button of the move it comes from (see Intent.SLOTS), -1 for anything else. id: of the cast it comes from.
 func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1, id := 0) -> void:
+	if v == bystander and v != null:
+		bystander.hit_by(a)
+		return
 	var flat := Vector3(dir.x, 0, dir.z)
 	flat = flat.normalized() if flat.length() > 0.05 else -a.global_basis.z
 	var lift: float = o.get("lift", 0.38)
@@ -273,7 +300,7 @@ func _clean_hit(h: Dictionary) -> Dictionary:
 		return {}
 	if by_seat(h.a) == null or by_seat(h.v) == null or h.a == h.v or not (h.k as Vector3).is_finite():
 		return {}
-	var out := {"a": h.a, "v": h.v, "d": clampf(h.d, 0.0, 90.0), "k": (h.k as Vector3).limit_length(80.0), "st": clampf(h.st, 0.0, 3.0),
+	var out := {"a": h.a, "v": h.v, "d": clampf(h.d, 0.0, 120.0), "k": (h.k as Vector3).limit_length(80.0), "st": clampf(h.st, 0.0, 3.0),
 		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true, "q": h.get("q", false) == true, "f": h.get("f", false) == true,
 		"n": clampi(h.n, -1, Intent.SLOTS.size() - 1) if h.get("n") is int else -1, "r": h.get("r", false) == true,
 		"c": h.c if h.get("c") is int else 0, "m": clampi(h.m, -1, 1) if h.get("m") is int else 0}
@@ -311,6 +338,17 @@ static func _number(x: Variant) -> bool:
 func _from(seat: int) -> bool:
 	var who := multiplayer.get_remote_sender_id()
 	return by_seat(seat) != null and (who <= 1 or who == multiplayer.get_unique_id() or who == _owner_of(seat))
+
+
+func is_from(seat: int) -> bool:
+	return _from(seat)
+
+
+## Host: out, whatever protects them. It counts for whoever hurt them last in this life.
+func punish(v: Fighter, vel := Vector3.UP * 9.0) -> void:
+	if host() and v.alive() and phase == Phase.FIGHT:
+		set_health.rpc(v.seat, 0.0)
+		_ko(v.seat, v.last_hit_by if v.last_hit_by != v.seat else -1, vel, "child")
 
 
 ## Host: somebody's own doing. It hurts like a hit, but nobody gets anything for it, except the knockout: that is for whoever hit them last
@@ -642,7 +680,7 @@ func whack(f: Fighter, at: Vector3, reach: float, o: Dictionary) -> bool:
 			throw_prop.rpc(i, f.seat, dir.normalized())
 			any = true
 	for t: Thing in things.values():
-		if t.health > 0.0 and t.cast.f != f and t.global_position.distance_to(at) < reach + 0.6:
+		if t.health > 0.0 and t.cast.f != f and t.global_position.distance_to(at) < reach + float(t.o.get("wide", 0.6)):
 			hurt_thing.rpc(t.key, float(o.get("dmg", 5.0)))
 			any = true
 	if not o.get("from_shot", false):
@@ -733,6 +771,22 @@ func _ko(seat: int, by: int, vel: Vector3, how: String) -> void:
 		_back[seat] = RESPAWN
 	elif _standing().size() <= 1:
 		_finish()
+
+
+## Host: the end of everybody, whatever protects them. Those on other sides first, so that it still counts for whoever did it.
+func wipe_out(by: Fighter, at: Vector3) -> void:
+	if not host() or phase != Phase.FIGHT:
+		return
+	var foes := fighters.filter(func(v: Fighter) -> bool: return v != by and (by.team < 0 or v.team != by.team))
+	for v: Fighter in foes + fighters.filter(func(v: Fighter) -> bool: return v not in foes and v != by) + [by]:
+		if not v.alive():
+			continue
+		var away := (v.global_position - at) * Vector3(1, 0, 1)
+		away = away.normalized() if away.length() > 0.3 else Basis(Vector3.UP, randf() * TAU) * Vector3.FORWARD
+		if v in foes:
+			dealt[by.seat] += v.health
+		set_health.rpc(v.seat, 0.0)
+		_ko(v.seat, by.seat if v in foes else -1, away * 30.0 + Vector3.UP * 13.0, "nuke")
 
 
 func _standing() -> Array:
@@ -1017,7 +1071,7 @@ func touching(at: Vector3, r: float, by: Fighter) -> String:
 		if loose[i].ready_to_fly() and loose[i].global_position.distance_to(at) < r + 0.55:
 			return "p%d" % i
 	for t: Thing in things.values():
-		if t.health > 0.0 and t.cast.f != by and t.global_position.distance_to(at) < r + 0.6:
+		if t.health > 0.0 and t.cast.f != by and t.global_position.distance_to(at) < r + float(t.o.get("wide", 0.6)):
 			return "t" + t.key
 	return ""
 

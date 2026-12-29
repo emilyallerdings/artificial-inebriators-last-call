@@ -105,7 +105,7 @@ func _draw(t: float) -> void:
 func _touch(from: float, to: float) -> void:
 	var last: Dictionary = cast.data.get_or_add("burnt", {}) # seat -> when, for all rows of this swing.
 	var now := Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
-	for v in cast.arena.enemies(cast.f):
+	for v in cast.arena.targets(cast.f):
 		if now - float(last.get(v.seat, -9.0)) < EVERY:
 			continue
 		var d := v.center() - global_position

@@ -181,7 +181,7 @@ func _hook(c: Cast) -> void:
 	var stop := c.arena.ray(eye, eye + way * FAR)
 	var end: Vector3 = stop.position if not stop.is_empty() else eye + way * FAR
 	var who: Fighter = null
-	for v in c.arena.enemies(f):
+	for v in c.arena.targets(f):
 		var near := Geometry3D.get_closest_point_to_segment(v.center(), eye, end)
 		if near.distance_to(v.center()) < v.radius() + 0.45 and (who == null or v.global_position.distance_to(eye) < who.global_position.distance_to(eye)):
 			who = v

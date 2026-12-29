@@ -12,6 +12,7 @@ var cancel := 0.3 ## After this many seconds another move or a jump may cut it s
 var walk := 0.35 ## How much of the walking speed is left meanwhile.
 var turn := true ## Keeps turning toward the aim.
 var tough := false ## Hits don't interrupt it (damage still counts, launches above 16 still break it).
+var light := false ## Never ties them down (see heavy), whatever the rest says.
 var hold := 0.0 ## If above 0: waits here (seconds on the timeline) until the button is let go...
 var hold_max := 1.0 ## ...or this long. Cast.charge runs 0-1.
 var lunge := 0.0 ## Slides up to this far to the aimed target at the start.
@@ -42,7 +43,7 @@ func time(total: float, cancel_after := -1.0) -> Move:
 ## Whether it ties the fighter down: no jumping out of it, and a dodge ends it. Everything else goes on while jumping and dodging.
 ## Heavy are ultimates, charged moves, whatever flies or plants the feet, and tough moves that aren't made for walking about.
 func heavy(slot: int) -> bool:
-	return slot == 3 or (slot != 0 and (hold > 0.0 or hover or walk <= 0.3 or (tough and walk < 0.8)))
+	return slot == 3 or (slot != 0 and not light and (hold > 0.0 or hover or walk <= 0.3 or (tough and walk < 0.8)))
 
 
 ## The walking speed left while it is used in this slot: light moves never bring anybody to a halt.

@@ -23,6 +23,10 @@
 		"Glass Ceiling",
 		"Rooftop offices in the rain. Cracked glass holds for two seconds."
 	],
+	"gorilla_world": [
+		"Gorilla World",
+		"The gorilla habitat of the Cincinnati Zoo. Mind the moat."
+	],
 	"hakurei_shrine": [
 		"Hakurei Shrine",
 		"Cherry blossoms at the edge of Gensokyo. Donations welcome. Mind the hot spring."
@@ -30,6 +34,10 @@
 	"knockoff_quarry": [
 		"Knockoff Quarry",
 		"A stone-age town where everything is fake. When it won't load, hold on to something."
+	],
+	"koyo_nishi_park": [
+		"Kōyō Nishi Park",
+		"A quiet park in Kobe. Meet at the pergola. Someone left the bins out."
 	],
 	"last_call": [
 		"Last Call Bar",
@@ -59,18 +67,6 @@
 		"Last Ride Pier",
 		"The funfair closes tonight. Listen for the coaster, and mind the sea."
 	],
-	"yandere_high": [
-		"Yandere High",
-		"Class is out, the doors are open. Three floors, a roof, a pool and a maze."
-	],
-	"gorilla_world": [
-		"Gorilla World",
-		"The gorilla habitat of the Cincinnati Zoo. Mind the moat."
-	],
-	"koyo_nishi_park": [
-		"Kōyō Nishi Park",
-		"A quiet park in Kobe. Meet at the pergola. Someone left the bins out."
-	],
 	"rat_chefs_kitchen": [
 		"Rat Chef's Kitchen",
 		"Order up! You are the size of a rat, the griddle is on, and there are guests next door."
@@ -98,5 +94,9 @@
 	"wilderness": [
 		"Wilderness",
 		"The real one, from the ditch to level 56. Mind the lava, and don't bring anything you can't lose."
+	],
+	"yandere_high": [
+		"Yandere High",
+		"Class is out, the doors are open. Three floors, a roof, a pool and a maze."
 	]
 }

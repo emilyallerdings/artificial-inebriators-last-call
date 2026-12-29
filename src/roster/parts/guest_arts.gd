@@ -114,7 +114,7 @@ static func inhale(label: String, info: String, icon: String, cd: float, reach: 
 			[1.12, {"spine": 18, "chest": 20, "head": -14, "arm_l": [-20, 40], "arm_r": [-20, 40]}, "in"], [1.45, {}]]), {"walk": 0.35, "tough": true}) \
 		.every(0.12, 0.08, 8, func(c: Cast, i: int) -> void:
 			if c.mine():
-				for v in c.arena.enemies(c.f):
+				for v in c.arena.targets(c.f):
 					var d := v.global_position - c.f.global_position
 					if d.length() < reach and absf(d.y) < 2.5 and c.flat().angle_to(d * Vector3(1, 0, 1)) < 0.75 and not c.arena.wall_between(c.f.center(), v.center()):
 						c.hit(v, {"dmg": 0.3, "knock": 6.0, "lift": 0.1, "stun": 0.2, "dir": -d, "melee": false, "flurry": true, "key": "in%d" % i})
@@ -295,7 +295,7 @@ static func cage(label: String, info: String, icon: String, cd: float, count: in
 					(look.get_child(i) as Node3D).position = Vector3(cos(TAU * i / count), 0, sin(TAU * i / count)) * r
 				if not c.mine() or th.age < 0.35:
 					return
-				for v in c.arena.enemies(c.f):
+				for v in c.arena.targets(c.f):
 					var d := v.global_position + Vector3.UP * 0.9 - th.global_position
 					if absf(d.y) < 1.3 and absf(Vector2(d.x, d.z).length() - r) < 0.4 + v.radius():
 						var h := {"dmg": 9.0, "knock": 11.0, "lift": 0.5, "melee": false, "dir": -d, "key": th.key}
@@ -371,7 +371,7 @@ static func field(label: String, info: String, icon: String, cd: float, o: Dicti
 					c.arena.fx.ring(th.global_position + Vector3.UP * 0.05, r, col, 0.3)
 				if not c.mine():
 					return
-				for v in c.arena.enemies(c.f):
+				for v in c.arena.targets(c.f):
 					var d := v.global_position - th.global_position
 					if absf(d.y) > 2.4 or Vector2(d.x, d.z).length() > r + v.radius():
 						continue

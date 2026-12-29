@@ -34,6 +34,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `fighters/jotaro` | JotaroPart3 | KonoDioDaD | CC Attribution | https://sketchfab.com/3d-models/jotaropart3-28ec2506857f48f2bfd3079fc0cad015 |
 | `fighters/jerma`, `ui/faces/jerma`, `voice/jerma/*`, `sfx/jerma/*` | "Jerma Green Screen" footage, cut out by `tools/import/film_jerma.py` and `jerma_sounds.py` (`gush`, `squelch`, `sip` and `munch` are layered from other sounds of the game instead; `laugh` is freesound.org (CC0) 383207 "Sitcom Laughter 9x, Small Audience" by Kinoton; `aa`, `ee`, `oo`, `coffee`, `cheetos`, `chicken`, `blood` are clips the owner gave, 2026-12-28) | Jerma985 | free to use in projects, as the owner tells it | supplied by the owner, 2026-12-28 |
 | `fighters/kira_killer_queen` | killer_queen.glb | not known | not stated | supplied by the owner, 2026-11-08 |
+| `fighters/kled` | kled.glb: Kled and Skaarl from League of Legends (Riot Games), made light and taken apart by `tools/import/fit_kled.py` | not known | not stated; belongs to its owner | supplied by the owner, 2026-12-29 |
 | `fighters/kira` | yoshikage_kira.glb | not known | not stated | supplied by the owner, 2026-11-08 |
 | `fighters/koishi` | "Miy式 古明地こいし Ver1.0", an MMD model, put on the game's bones by `tools/import/fit_koishi.py` | Miy (Twitter @miy_001) | its readme allows edits that stay Miy's Koishi, for MMD videos and pictures only; **no redistribution, also not modified**, no commercial use | supplied by the owner, 2026-12-27 |
 | `fighters/marisa_bot` | nekurodayo's Marisa T-Pose | ibuki123 | CC Attribution | https://sketchfab.com/3d-models/nekurodayos-marisa-t-pose-a9b32b9f056446f995a2f4fd2245da51 |
@@ -141,6 +142,8 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/jotaro/punch` | myinstants "Jotaro's Punching sound effects", https://www.myinstants.com/en/instant/jotaros-punching-sound-effects-13896/ | none stated; belongs to its owner |
 | `sfx/jotaro/stand` | myinstants "JoJo Stand Sound Effect", https://www.myinstants.com/en/instant/jojo-stand-sound-effect-49056/ | none stated; belongs to its owner |
 | `sfx/jotaro/time_stop` | myinstants "Jotaro Time Stop Sound Effect" | none stated; belongs to its owner |
+| `sfx/kled/*`, `voice/kled/death` | League of Legends, Kled's sound effects, https://wiki.leagueoflegends.com/en-us/Category:Kled_sound_effects (`tools/import/kled_sounds.py`; which is which stands in `assets/audio/index.json`) | none stated; belongs to Riot Games |
+| `voice/kled/*` | League of Legends, Kled's lines, from SkinSpotlights "Voice - Kled, The Cantankerous Cavalier - English", https://www.youtube.com/watch?v=QsCTnM9m5eM | none stated; belongs to Riot Games |
 | `sfx/kira/boom` | myinstants "Killer Queen Explosion", https://www.myinstants.com/en/instant/killer-queen-explosion-47732/ | none stated; belongs to its owner |
 | `sfx/kira/click` | myinstants "Killer Queen Bomb Trigger", https://www.myinstants.com/en/instant/killer-queen-bomb-trigger-4991/ | none stated; belongs to its owner |
 | `sfx/kira/meow` | myinstants "Stray cat Outside", https://www.myinstants.com/en/instant/stray-cat-outside-46564/ | none stated; belongs to its owner |
@@ -443,6 +446,18 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `sfx/ae86/skid` | freesound.org (CC0) Volvo 740 GLE handbrake turn 02 and Nissan Maxima handbrake turn, freesound.org/s/76805 and /71741 | CC0 (public domain) |
 | `sfx/ae86/splat` | freesound.org (CC0) Wet Splat 2, splat2, waterslap2alt, freesound.org/s/495117 /361030 /511645 | CC0 (public domain) |
 | `sfx/ae86/truck` | youtube f5ND2XYE2qE "Deltarune sound effects: Game Over music theme (car driving-bumper)" (Esperanza Platinum-Soundtrack Keeper), only the car | none stated; belongs to its owner |
+| `sfx/child/braam` | freesound.org: BRAAM-HIT by vykroft (https://freesound.org/s/431316/), Apocalyptic Cinematic Brass Braam Impact by brktkrgll (https://freesound.org/s/856173/) | CC0 1.0 |
+| `sfx/child/cry` | freesound.org: "Kid 4 year old crying / tantrum" by tferrino (https://freesound.org/s/635910/) | CC0 1.0 |
+| `sfx/child/fly` | freesound.org: Heavy Whoosh, Swoosh, Low by FALL-E (https://freesound.org/s/697432/) | CC0 1.0 |
+| `sfx/child/grab` | freesound.org: Giant step by DasWaff (https://freesound.org/s/721601/) | CC0 1.0 |
+| `sfx/child/hell` | freesound.org: archi_soundscape_doom3 by ElanHickler (https://freesound.org/s/51062/), Beast Roar lvl2 by cylon8472 (https://freesound.org/s/267454/) | CC0 1.0 |
+| `sfx/child/laugh` | freesound.org: "Boy Laughing (5 y.o.)" by Nakhas (https://freesound.org/s/506937/) | CC0 1.0 |
+| `sfx/child/rip` | freesound.org: Gut Rip by magnuswaker (https://freesound.org/s/530919/), Bone Crunch Fast by BrassKnucklesFilms (https://freesound.org/s/192146/), death_blood_splatter by minian89 (https://freesound.org/s/195954/), Ripping Apart Carcass by ProductionNow (https://freesound.org/s/234236/) | CC0 1.0 |
+| `sfx/child/roar` | freesound.org: Demon_Lion_Monster_Growl_Roar by Manim8 (https://freesound.org/s/469123/), Demonic Woman Scream by nick121087 (https://freesound.org/s/333832/) | CC0 1.0 |
+| `sfx/child/splat` | freesound.org: death_blood_splatter by minian89 (https://freesound.org/s/195954/), blood squirt gob splash sponge by kyles (https://freesound.org/s/453769/), BRAAM-HIT by vykroft (https://freesound.org/s/431316/) | CC0 1.0 |
+| `sfx/child/strain` | freesound.org: Ripping Apart Carcass by ProductionNow (https://freesound.org/s/234236/), BreakingNeck by cinevid (https://freesound.org/s/144159/) | CC0 1.0 |
+| `sfx/child/throw` | freesound.org: Whoosh Deep Heavy by Qvantor (https://freesound.org/s/877977/) | CC0 1.0 |
+| `sfx/child/thunder` | freesound.org: Close lightning strike by csengeri (https://freesound.org/s/434359/), Closeup Thunder Strike 01 by loganzsound (https://freesound.org/s/840628/) | CC0 1.0 |
 | `sfx/cruelty/bullet_hit` | YouTube 9PX1vqkfqjE, "Cruelty Squad gib sfx" (DeerHearts): sounds of Cruelty Squad (Consumer Softproducts), played faster | none stated; belongs to its owner |
 | `sfx/cruelty/crash`, `sfx/cruelty/gib` | YouTube 9PX1vqkfqjE, "Cruelty Squad gib sfx" (DeerHearts): sounds of Cruelty Squad (Consumer Softproducts) | none stated; belongs to its owner |
 | `sfx/cruelty/dash` | Cruelty Squad (Consumer Softproducts), the game's sound files, from the owner's folder: sfx/cruelty/boost, shorter and faster | none stated; belongs to its owner |
@@ -782,3 +797,7 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `voice/yandere_dev/kill` | myinstants "Yandere Laugh"; Senpai (Taro Yamada) in Yandere Simulator, YouTube (MuqriBlue), https://www.youtube.com/watch?v=VDYU9LmuI_c | none stated; belongs to its owner |
 | `voice/yani/hurt` | myinstants "Angry Cat Meow", https://www.myinstants.com/en/instant/angry-cat-meow/; YouTube The Hollywood Edge "Angry Screech with Hiss from a Domestic Cat", https://www.youtube.com/watch?v=TDXdccAdZx8 | none stated; belongs to its owner |
 | `voice/yani/taunt` | YouTube The World of Sounds "Kitten Chirp, Chirrup, Trill Sound Effect", https://www.youtube.com/watch?v=C7rXsrV6-RM | none stated; belongs to its owner |
+| `ui/intervention_lowres.png` | picture given by the owner (2026-12-29), used as it came | not known |
+| `sfx/trickshot/` scorpion, clip_out, clip_in, scope, airhorns, airhorns_long, crowd, cat, m16_out, crate, streak, sentry_up, sentry_sees, sentry_shot, missile, chopper, chopper_gun, rc, rc_beep, wonder, wonder_up, inbound | cut and layered by `tools/import/trickshot_sounds.py` out of recordings listed on this page, plus tones made there | as the recordings they come from |
+| `ui/mlg_overlay.webp` | first 40 frames of the overlay in the sniper minigame of the owner's The Amazing Digital Gangbang 2 | supplied by the owner; where it came from before that is not known |
+| `weapons/wunderwaffe` | "WunderWaffe Fan Art LowPoly", a fan's model from Sketchfab, given by the owner (2026-12-29) | author and licence not in the file; to be filled in |

@@ -30,6 +30,7 @@ var _thrown := {} ## Who the floor threw on this drop.
 func build() -> void:
 	title = "Concrete Disco"
 	info = "A party in a dead cooling tower. Before the drop, get off the bright tiles and out of the speakers' way."
+	indoors = true
 	size = 20.0
 	orbit = Vector3(9, 8.5, 15)
 	for i in 8:

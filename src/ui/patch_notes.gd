@@ -9,9 +9,17 @@ const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
 		["Spawns", ["New spawns on every map except Wilderness and the two Meme Kits. They use far more of each map, and nobody starts right next to somebody else any more.",
 			"Every match starts in different places, and you no longer come back where somebody just did.", "On the big maps the fight can now start anywhere: on the school's roof, in the jungle of Summoners Rift, in Lumbridge's fields."]],
-		["Attack showcase", ["Shows the cooldown of every attack. In the showcase itself there are none."]],
 		["Lumbridge and Wilderness", ["Fast attacks no longer push people through the ground"]],
 		["360 Noscoper", ["On the big maps, the chopper gunner, predator missile and nuke now go where most people are"]],
+	]},
+	{"build": 31, "date": "December 29, 2026", "notes": [
+		["360 Noscoper", ["Chopper gunner: shells hit half a metre further around them", "New hitmarker sound: Scorpions, Intervention, sentry gun, RC car, Predator missile, chopper gunner and nuke",
+			"A 360 headshot kill with the Intervention, a 360 kill with the tomahawk, or a tomahawk headshot from over 30 metres now has a song",
+			"He has a message for whoever he kills",
+			"Dew and Doritos is now called Smonk, with a new animation and a much harsher green. One of three pictures bounces around instead of the MLG logo, and with the cat the screen flashes in all colours", "No more words popping up from his attacks", "The Intervention has a new shot", "Care Package: a new sound, and the name of what was in it at the top of his screen",
+			"Tactical nuke: he launches it himself with the fire button. Everybody hears \"Tactical nuke incoming\" then, and only then"]],
+		["Attack showcase", ["Shows the cooldown of every ability"]],
+		["Kled", ["His voice lines are about half as loud"]],
 	]},
 	{"build": 29, "date": "December 29, 2026", "notes": [
 		["New fighter: Ogreman", ["A big green ogre who wants everybody off his swamp. 150 health, a long arm and a longer belly.",

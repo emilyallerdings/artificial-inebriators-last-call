@@ -21,6 +21,7 @@ var gait := {} ## Changes to Body.GAIT
 ## Their own sound in place of a shared one, by its short name: {"punch": "sfx/suika/fist", "launch": ""}; "" is silence. Theirs to replace are the
 ## hits they land (punch, punch_heavy, launch), dash, whoosh, jump, land, step, ult_start, and every shared name their moves play with Cast.sound().
 var sounds := {}
+var voice_db := 0.0 ## Louder or quieter recorded lines.
 var ult_voice := true ## Says their "ult" line with every ultimate. Otherwise a move has to do it.
 var crumples := true ## Falls over when a blow kills them without throwing them (see "drops" in Cast). Otherwise they just stay standing there.
 var orbit_fire := true ## Whoever they knock out of the map (see "orbit" in Cast) burns on the way. Otherwise only smoke.

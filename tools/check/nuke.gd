@@ -1,5 +1,5 @@
 extends Node3D
-## The noscoper's care packages: who says "tactical nuke incoming" (only the nuke), and how the nuke sends everybody off: fast, and burning.
+## The noscoper's care packages: who says "tactical nuke incoming" (only the nuke, and only when he pulls the trigger), and how the nuke sends everybody off: fast, and burning.
 ##   godot --headless --path . --fixed-fps 60 res://tools/check/nuke.tscn -- --nosteam    (--out=folder in a window: pictures, --seat=1 through the eyes of that one)
 
 var arena: Arena
@@ -8,7 +8,7 @@ var bad := 0
 
 
 func _listen(n: Node) -> void:
-	if n is AudioStreamPlayer3D and (n as AudioStreamPlayer3D).stream:
+	if (n is AudioStreamPlayer3D or n is AudioStreamPlayer) and n.stream:
 		heard.append((n.stream.resource_path as String).trim_prefix("res://assets/audio/"))
 
 
@@ -55,6 +55,9 @@ func _ready() -> void:
 		arena.cast_move.rpc(0, 3, 0, me.global_position, 0.0, 0.0, 1, 5)
 		var fast := {}
 		for i in 60 * (7 if what == 5 else 3):
+			if what == 5 and i == 60:
+				say("not a word before the trigger", not Array(heard).any(func(s: String) -> bool: return s.begins_with("voice/trickshot/ult")))
+			me.intent.held = Intent.ATTACK if what == 5 and i in range(60, 64) else 0
 			await get_tree().physics_frame
 			for f in arena.fighters:
 				if f.state == Fighter.S.DEAD and not fast.has(f.seat):

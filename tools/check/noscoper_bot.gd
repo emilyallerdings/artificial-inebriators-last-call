@@ -41,9 +41,9 @@ func _ready() -> void:
 				var what: String = {1: "rifle", 2: "tomahawk", 5: "tube"}[c.slot]
 				_add(what)
 				if f.mem.get("spun", false):
-					_add(what + " 360" + (" with Dew" if f.has_buff("Dew and Doritos") else ""))
-				if f.has_buff("Dew and Doritos"):
-					_add(what + " with Dew")
+					_add(what + " 360" + (" with Smonk" if f.has_buff("Smonk") else ""))
+				if f.has_buff("Smonk"):
+					_add(what + " with Smonk")
 	var keys := n.keys()
 	keys.sort()
 	print("LEVEL %s: %s" % [a.get("level", "4"), ", ".join(keys.map(func(k: String) -> String: return "%s %d" % [k, n[k]]))])

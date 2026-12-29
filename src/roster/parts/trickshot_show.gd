@@ -71,6 +71,7 @@ static func go(f: Fighter, v: Fighter, dt: float) -> bool:
 						f.arena.cast_move.rpc(f.seat, 0, 0, f.global_position, f.intent.yaw, f.intent.pitch, v.seat, randi())
 		Streaks.NUKE:
 			most = 3.0
+			press = c != null and c.t > 1.4
 			if not f.arena.things.is_empty() and f.alive():
 				s.after = 0.0
 	f.intent.held = Intent.ATTACK if press else 0

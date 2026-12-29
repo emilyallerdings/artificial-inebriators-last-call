@@ -21,6 +21,8 @@ static func draw(f: Fighter, h: Hud, spread: float) -> int:
 	var slot := f.cast.slot if f.cast else -1
 	if slot == 3 and f.cast.data.has("ghost"):
 		_note(h, "%s   PLACE SENTRY GUN" % _key(f, 0) if f.cast.data.get("good", false) else "CAN'T PLACE IT HERE", 0.72)
+	if slot == 3 and f.cast.data.has("armed"):
+		_note(h, "%s   LAUNCH THE NUKE" % _key(f, 0), 0.72)
 	if slot == 5:
 		_ladder(h)
 		return 1
@@ -30,8 +32,6 @@ static func draw(f: Fighter, h: Hud, spread: float) -> int:
 	_cross(h, spread, f.mem.get("spun", false))
 	if slot == 1 and first >= 1.0 and not f.cast.released and not f.cast.data.has("shot"): # Held: it waits for him.
 		_note(h, "LET GO TO FIRE", 0.72)
-	if f.mem.get("spun", false):
-		h._label(h.BOLD, h.size * 0.5 + Vector2(-h._u(150), h._u(118)), "360!  x3.6", 34, Color("9fff3a"), HORIZONTAL_ALIGNMENT_CENTER, h._u(300))
 	return 1
 
 

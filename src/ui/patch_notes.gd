@@ -7,6 +7,14 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["Kill steals", ["When somebody takes a kill that was yours, everybody sees it at the top of the screen: who stole it, who got killed and who got robbed.", "Whoever got robbed gets 30% ult charge.",
+			"It counts as stolen if you did at least 40% of the victim's health in the last 10 seconds, and the one who got the kill did half of that or less."]],
+		["Koishi", ["Ult: catches people sooner, in a bigger circle, and also those who run into it a moment later", "Nothing can stop her ult, and nobody can knock her out during it.", "People who can't be grabbed now take the damage where they stand.",
+			"Growing Pain (right mouse): easier to hit, reaches 0.6 metres further to each side"]],
+		["Tyler1", ["Spinning axes turn a little towards people they would just miss"]],
+		["360 Noscoper", ["Chopper gunner: 8.5 damage per shell (was 7)"]],
+	]},
+	{"build": 25, "date": "December 29, 2026", "notes": [
 		["New", ["Patch notes, right here in the main menu."]],
 		["The World", ["The match clock and respawn timers stop while time is stopped."]],
 		["Zangief", ["Health: 150 (was 125)", "Bolshoi Storm Buster: 80 damage (was 45)", "Once he has grabbed somebody, nobody can knock him out of the Helicopter Slam or his ult.",

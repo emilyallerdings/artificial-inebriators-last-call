@@ -15,6 +15,8 @@ const THROW := 17.0 ## How far the headset goes, in metres.
 const PULL := 0.36 ## Seconds to pull somebody in...
 const DAZED := 0.6 ## ...and how long they stand there then.
 const POWDER := Color(0.95, 0.2, 0.18, 0.95)
+const LEANS := 45.0 ## Degrees a second an axe turns towards somebody...
+const LEANS_IN := 11.0 ## ...who is no more than this beside its way.
 const KEPT := 7.0 ## Seconds a caught axe keeps spinning.
 const RUSH_FOR := 7.0
 const ULT_OUT := 27.0
@@ -71,13 +73,28 @@ func _axe(i: int) -> Move:
 				c.f.mem.spin -= 1
 				c.f.mem.spin_left = KEPT
 			c.shoot({"look": "throwing_axe", "color": GOLD if hot else RED, "scale": 2.3 if hot else 1.6, "dmg": 13.0 if hot else 4.0, "knock": 13.0 if hot else 3.0, "speed": 38.0, "life": 0.4, "radius": 0.42, "spin": -1700.0,
-				"tag": "axe", "word": "DRAAAVEN" if hot else "", "sound": "sfx/tyler1/axe_deep" if hot else "sfx/tyler1/axe_hit"})
+				"on_tick": _leans, "tag": "axe", "word": "DRAAAVEN" if hot else "", "sound": "sfx/tyler1/axe_deep" if hot else "sfx/tyler1/axe_hit"})
 			(c.f.get_meta(hand) as Node3D).visible = false # It is in the air; the next one comes from his belt.
 			c.sound("axe_throw", 0.0 if hot else -3.0, 0.85 if hot else 1.05)
 			if hot:
 				c.fx().ring(c.f.muzzle(0.7), 1.1, GOLD, 0.2, c.aim())) \
 		.at(0.33, _show.bind(hand)) \
 		.after(_show.bind(hand))
+
+
+## Leans a little towards whoever is nearly in the way.
+static func _leans(s: Shot, dt: float) -> void:
+	var have := s.velocity.normalized()
+	var best := deg_to_rad(LEANS_IN)
+	var want := Vector3.ZERO
+	for v in s.cast.arena.enemies(s.cast.f):
+		var to := v.center() - s.global_position
+		var off := have.angle_to(to)
+		if off < best and to.length() < 16.0 and not v.flag("unseen") and not v.untouchable() and not s.cast.arena.wall_between(s.global_position, v.center()):
+			best = off
+			want = to.normalized()
+	if want != Vector3.ZERO and best > 0.001:
+		s.velocity = have.slerp(want, minf(1.0, deg_to_rad(LEANS) * dt / best)) * s.velocity.length()
 
 
 static func _show(c: Cast, hand: String) -> void:

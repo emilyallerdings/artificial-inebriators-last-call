@@ -192,7 +192,7 @@ func has_buff(id: String) -> bool:
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
 ## fields: the numbers in stat() ("push": how far blows throw them), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), anchored (blows hurt them, but nothing moves, stuns or grabs them), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
-## only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), limp (see parts/limp.gd) (true/false), color (glow).
+## only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), unstoppable (time stopping only holds up their move), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
 	_apply_size()
@@ -833,7 +833,7 @@ func take(h: Dictionary) -> void:
 	if h.has("b") and alive():
 		buff(h.b[0], h.b[1], h.b[2])
 	var firm: bool = light or (cast != null and (cast.move.tough or cast.move.heavy(cast.slot)) and not h.l) or flag("tough") or (h.get("q", false) and not h.l)
-	if light and is_local and h.get("t", "") == "venged" and alive(): # Pushed along, whatever they are doing.
+	if light and is_local and h.get("t", "") == "venged" and alive() and not flag("anchored"): # Pushed along, whatever they are doing.
 		var hard := (h.k as Vector3).length()
 		var way := ((h.k as Vector3) * Vector3(1, 0, 1)).normalized()
 		if _dash_left <= 0.0 or velocity.dot(way) < hard * 0.7: # Not slower than they are going already.

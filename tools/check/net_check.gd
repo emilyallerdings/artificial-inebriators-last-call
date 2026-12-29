@@ -89,6 +89,11 @@ func _bots_play() -> void:
 			if not a.has("rude") and not a.has("idle"):
 				f.bot = Bot.new(f, 1)
 	arena.knocked_out.connect(func(v: Fighter, by: Fighter, how: String) -> void: log_.kos.append([v.seat, by.seat if by else -1, how]))
+	arena.stolen.connect(func(t: Fighter, r: Fighter, v: Fighter) -> void: print("STOLEN by %d from %d: %d, who has %d%% now, played here: %s" % [t.seat, r.seat, v.seat, r.ult, r.is_local]))
+	if a.has("steal"): # The host says so, whoever is on the other machine is robbed.
+		get_tree().create_timer(9.0).timeout.connect(func() -> void:
+			var far := arena.fighters.filter(func(f: Fighter) -> bool: return not f.is_local)
+			arena.steal.rpc(0, far[0].seat, 1))
 	arena.finished.connect(_done)
 
 

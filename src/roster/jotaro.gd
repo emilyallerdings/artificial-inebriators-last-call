@@ -61,7 +61,8 @@ func setup() -> void:
 			c.f.mem.stop = c.arena.clock + STOP
 			TimeStop.begin(c.f, STOP)
 			for v in c.arena.enemies(c.f):
-				v.stop_cast()
+				if not v.flag("unstoppable"): # Goes on where it was, afterwards.
+					v.stop_cast()
 				v.buff("time", STOP, {"stopped": true, "frozen": true, "color": PURPLE}))
 	power = _star_grab()
 	gadget = _time_skip()

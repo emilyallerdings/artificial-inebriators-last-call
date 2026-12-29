@@ -17,6 +17,7 @@ var _text := ""
 var _text_color := Color.WHITE
 var _text_t := 9.0
 var _feed: Array = []
+var _theft: Array = [] ## Whoever stole a knockout, who was knocked out, whose it was, and for how long that has been up.
 var _panel := Control.new() ## Health, moves, score: redrawn some twenty times a second, which looks the same and costs a third.
 var _panel_wait := 0.0
 var _on: Control = self ## What the drawing helpers draw on.
@@ -36,6 +37,7 @@ func setup(v: View) -> void:
 	add_child(_panel)
 	arena.announced.connect(func(t: String, c: Color) -> void: say(t, c))
 	arena.knocked_out.connect(_ko)
+	arena.stolen.connect(func(thief: Fighter, robbed: Fighter, v: Fighter) -> void: _theft = [thief, v, robbed, 0.0])
 
 
 func say(text: String, color: Color) -> void:
@@ -80,6 +82,10 @@ func _process(dt: float) -> void:
 	_text_t += dt
 	for e: Array in _feed:
 		e[5] += dt
+	if not _theft.is_empty():
+		_theft[3] += dt
+		if _theft[3] > THEFT_FOR:
+			_theft = []
 	_feed = _feed.filter(func(e: Array) -> bool: return e[5] < 4.5)
 	queue_redraw()
 	_panel_wait -= dt
@@ -123,6 +129,7 @@ func _draw() -> void:
 	if own < 2:
 		_names()
 	_reticle(own == 0)
+	_steal()
 	_words()
 
 
@@ -276,7 +283,7 @@ func _behind_wall(v: Fighter) -> bool:
 
 func _top() -> void:
 	var secs := ceili(arena.left)
-	_label(BOLD, Vector2(size.x * 0.5 - _u(100), _u(66)), "%d:%02d" % [secs / 60, secs % 60], 50, Color("ff6b6b") if secs <= 20 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, _u(200))
+	_label(BOLD, Vector2(size.x * 0.5 - _u(100), _u(66 if _theft.is_empty() else 84)), "%d:%02d" % [secs / 60, secs % 60], 50, Color("ff6b6b") if secs <= 20 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, _u(200))
 	var order := range(arena.fighters.size())
 	var life: bool = Game.rules.mode == Game.Mode.LAST_CALL
 	var points := arena.lives if life else arena.scores
@@ -301,6 +308,51 @@ func _top() -> void:
 			_label(SEMI, Vector2(px, y), p[0], 25, Color(p[1], a))
 			px += SEMI.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, s).x + _u(8)
 		y += _u(33)
+
+
+const THEFT_FOR := 4.5
+const THEFT_TALL := 36.0
+
+## Everybody sees it: one line at the very top, "somebody stole somebody's kill of somebody", with their faces.
+func _steal() -> void:
+	if _theft.is_empty() or not _theft.slice(0, 3).all(func(x: Variant) -> bool: return is_instance_valid(x)):
+		return
+	var t: float = _theft[3]
+	var a := clampf(minf(t / 0.12, (THEFT_FOR - t) / 0.4), 0.0, 1.0)
+	var thief: Fighter = _theft[0]
+	var victim: Fighter = _theft[1]
+	var robbed: Fighter = _theft[2]
+	var parts := [thief, _who(thief), " stole ", robbed, _who(robbed) + "'s", " kill of ", victim, _who(victim)]
+	var k := 1.0
+	var w := 0.0
+	for go in 2: # Once to measure it. Long names make all of it smaller, so that it stays between the scores and the news.
+		var font := int(_u(23.0 * k))
+		var tall := _u(THEFT_TALL * k)
+		var icon := tall - _u(4.0)
+		var x := (size.x - w) * 0.5
+		if go == 1:
+			draw_rect(Rect2(x - _u(12.0), 0.0, w + _u(24.0), tall), Color(0.05, 0.02, 0.07, 0.86 * a))
+			draw_rect(Rect2(x - _u(12.0), tall, w + _u(24.0), _u(2.0)), Color(Look.PINK, a))
+		var sum := 0.0
+		var color := Color.WHITE
+		for p: Variant in parts:
+			if p is Fighter:
+				color = p.color().lightened(0.25)
+				if go == 1:
+					var box := Rect2(x + sum, _u(2.0), icon, icon)
+					draw_rect(box, Color(p.color().darkened(0.55), a))
+					var face := Look.face(p.def.id)
+					if face: # The upper part of it: their head.
+						draw_texture_rect_region(face, box, Rect2(0, 0, face.get_width(), face.get_width()), Color(1, 1, 1, a))
+				sum += icon + _u(6.0)
+				continue
+			if go == 1:
+				_label(BOLD, Vector2(x + sum, tall * 0.5 + font * 0.36), p, 23.0 * k, Color(color, a))
+			sum += BOLD.get_string_size(p, HORIZONTAL_ALIGNMENT_LEFT, -1, font).x
+			color = Color(0.92, 0.92, 0.96)
+		if go == 0:
+			k = minf(1.0, size.x * 0.52 / sum)
+			w = sum * k
 
 
 func _words() -> void:

@@ -5,6 +5,7 @@ extends Node3D
 
 signal finished(results: Array)
 signal knocked_out(victim: Fighter, by: Fighter, how: String)
+signal stolen(thief: Fighter, robbed: Fighter, victim: Fighter)
 signal announced(text: String, color: Color)
 
 enum Phase { INTRO, FIGHT, OVER }
@@ -430,6 +431,8 @@ func _judge(h: Dictionary) -> void:
 		h.s = 0.2
 	if h.a >= 0:
 		dealt[h.a] += d
+		for part: Array in (h.cs.values() if h.has("cs") else [[h.a, 1.0]]):
+			_claim(v, part[0], minf(d, v.health) * float(part[1]))
 	apply_hit.rpc(h)
 	if hp <= 0.0:
 		_ko(h.v, by, knock, h.get("how", "hit"))
@@ -774,11 +777,59 @@ func _ko(seat: int, by: int, vel: Vector3, how: String) -> void:
 		if Game.rules.mode != Game.Mode.KING:
 			scores[by] += 1
 	lives[seat] -= 1
+	var robbed := _robbed(seat, by, how)
+	_claims.erase(seat)
 	knocked.rpc(seat, by, vel, how, scores, lives, falls)
+	if robbed >= 0:
+		steal.rpc(by, robbed, seat)
 	if Game.rules.mode != Game.Mode.LAST_CALL or lives[seat] > 0:
 		_back[seat] = RESPAWN
 	elif _standing().size() <= 1:
 		_finish()
+
+
+const CLAIM_FOR := 10.0 ## Seconds somebody's damage counts as their work on a knockout.
+const CLAIM := 0.4 ## Of the victim's whole health: so much makes it theirs...
+const THEFT := 0.5 ## ...if whoever gets it did no more than this share of what they did.
+const COMFORT := 30.0 ## Percent of an ultimate for whoever was robbed.
+var _claims := {} ## Host: seat -> [when, by whom, how much], since their last knockout.
+
+
+func _claim(v: Fighter, by: int, d: float) -> void:
+	if by >= 0 and by != v.seat and d > 0.0:
+		(_claims.get_or_add(v.seat, []) as Array).append([clock, by, d])
+
+
+## Host: whose knockout this really was, if somebody else took it from them. -1: nobody's.
+func _robbed(seat: int, by: int, how: String) -> int:
+	if by < 0 or by == seat or how in ["nuke", "child", "heart"]:
+		return -1
+	var did := {}
+	for c: Array in _claims.get(seat, []):
+		if clock - c[0] <= CLAIM_FOR:
+			did[c[1]] = float(did.get(c[1], 0.0)) + c[2]
+	var best := -1
+	for a: int in did:
+		if a != by and by_seat(a) != null and (best < 0 or did[a] > did[best]):
+			best = a
+	if best < 0 or did[best] < CLAIM * by_seat(seat).def.max_health() or float(did.get(by, 0.0)) > did[best] * THEFT:
+		return -1
+	return best
+
+
+## Every machine: everybody gets to know, and whoever was robbed gets something for it.
+@rpc("authority", "call_local", "reliable")
+func steal(by: int, robbed: int, seat: int) -> void:
+	var thief := by_seat(by)
+	var poor := by_seat(robbed)
+	var v := by_seat(seat)
+	if thief == null or poor == null or v == null:
+		return
+	var before := poor.ult
+	poor.ult = minf(poor.ult + COMFORT, 100.0)
+	if before < 100.0 and poor.ult >= 100.0 and poor.pad:
+		Sfx.ui("ult_ready")
+	stolen.emit(thief, poor, v)
 
 
 ## Host: the end of everybody, whatever protects them. Those on other sides first, so that it still counts for whoever did it.

@@ -7,6 +7,7 @@
 #   tools/check/net.sh late     one joins during the match and gets in afterwards; the other loads slowly
 #   tools/check/net.sh build    somebody with another build is refused
 #   tools/check/net.sh child    on Gorilla World somebody who isn't the host hits the child; compare the CHILD lines and KNOCKOUTS
+#   tools/check/net.sh steal    somebody on the other machine is robbed of a knockout: the STOLEN lines have to be alike
 #   tools/check/net.sh rude     nonsense and lies from a client change nothing
 G=${GODOT:-/c/Programs/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe}
 cd "$(dirname "$0")/../.." || exit 1
@@ -24,8 +25,9 @@ case "$1" in
   late) T=14; one host --host --machines=2 --bots=2 --again; one b --join=127.0.0.1 --slow=4; one c --join=127.0.0.1 --wait=14 ;;
   build) LIMIT=15; one host --host --machines=3; one b --join=127.0.0.1 --fake_version=0.0.1-1-0 ;;
   child) T=46; LIMIT=100; LINES_MAX=60; one host --host --map=gorilla_world --bots=1 $LIVE; one b --join=127.0.0.1 --child ;; # LIVE=--live before it: without the cutscene
+  steal) T=14; LINES_MAX=60; one host --host --bots=1 --steal; one b --join=127.0.0.1 ;;
   rude) T=12; one host --host --machines=2 --idle; one b --join=127.0.0.1 --rude ;;
-  *) sed -n 2,11p "$0"; exit 1 ;;
+  *) sed -n 2,12p "$0"; exit 1 ;;
 esac
 wait
 echo "logs in $OUT"

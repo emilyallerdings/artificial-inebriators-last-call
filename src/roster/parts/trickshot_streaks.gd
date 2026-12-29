@@ -33,7 +33,7 @@ const STAYS := 12.0 ## ...so he has it for fifteen in all.
 const GOES := 6.0
 const CHOPPER_LIFE := 65.0
 const SHELL_EVERY := 0.25
-const SHELL_DMG := 7.0
+const SHELL_DMG := 8.5
 const SHELL_WIDE := 2.4
 
 const CAR_FOR := 20.0

@@ -9,7 +9,10 @@ const Briar := preload("res://src/roster/parts/briar_vine.gd")
 const Marks := preload("res://src/roster/parts/heart_marks.gd")
 const CORDS := "The cords of her third eye. A hit makes the next one better and ready sooner: a short stab, a long one, then one that catches, pulls them in and blows up. A miss sets it back."
 ## The Last Word: when it catches, what she says and when, when she stands behind them, and when the knife comes.
-const CATCH := 0.5
+const CATCH := 0.35
+const OPEN := 0.95 ## Until then it catches whoever is in the circle, or comes into it.
+const CALL_WIDE := 5.0 ## Metres.
+const CALL := "Calling" ## While she has this buff nothing stops her.
 const LINES := [[1.15, "IT'S ME, MARY."], [2.2, "RIGHT NOW, I'M..."], [3.25, "BEHIND YOU."]]
 const SEEN := [[1.35, 9.0], [1.9, 6.6], [2.45, 4.4], [2.95, 2.6]] ## When she shows herself in the dark, and how far from them.
 const BEHIND := 3.2
@@ -102,6 +105,7 @@ const OUT := {"spine": [14, 10], "chest": [10, 30], "head": [-16, -34], "arm_r":
 
 
 const FAR := [2.9, 7.0, 11.5] ## How far each of the three goes.
+const WIDE := 1.1 ## How far beside them somebody can be.
 const FAST := 36.0
 const AGAIN := 0.8 ## Seconds until the next one after a hit.
 const REEL := 0.3 ## From the catch: seconds until they are in front of her...
@@ -197,7 +201,7 @@ func _fly(c: Cast, dt: float, i: int, from: Vector3) -> void:
 	var near := INF
 	for v in c.arena.targets(c.f):
 		var p := Geometry3D.get_closest_point_to_segment(v.center(), a, b)
-		if p.distance_to(v.center()) <= 0.5 + v.radius() and p.distance_to(from) < near and not c.arena.wall_between(from, v.center()):
+		if p.distance_to(v.center()) <= WIDE + v.radius() and p.distance_to(from) < near and not c.arena.wall_between(from, v.center()):
 			near = p.distance_to(from)
 			first = v
 	c.data.cords.tip = b
@@ -518,23 +522,28 @@ func _phone_call() -> Move:
 		.time(over, over).with({"reach": 3.4, "icon": "CALL", "walk": 0.0, "hover": true, "anim": clip}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.f.mem.erase("calls")
+			c.f.buff(CALL, LIGHT, {"anchored": true, "deathless": true, "unstoppable": true})
 			c.sound("spell_card", -2.0)
 			c.fx().ring(c.f.center(), 3.0, Color("ffe45a"), 0.4, c.flat())
 			c.fx().burst(c.f.center(), {"count": 30, "speed": 16.0, "color": Color(2.4, 2.1, 0.7), "size": 0.12, "stretch": 9.0, "life": 0.35, "gravity": 0.0})) \
 		.at(CATCH, func(c: Cast) -> void:
-			c.blast({"radius": 4.2, "dmg": 3.0, "knock": 0.0, "hold": CUT - CATCH + 0.6, "key": "call", "sound": "sfx/koishi/aocf_cord_hit"})
+			if c.mine():
+				c.arena.whack(c.f, c.f.center(), CALL_WIDE, {"dmg": 3.0})
 			c.sound("aocf_call")
-			var circle := Ring.circle(4.2, Shapes.BLOOD)
+			var circle := Ring.circle(CALL_WIDE, Shapes.BLOOD)
 			circle.scale = Vector3.ONE * 0.1
 			c.thing({"at": Kit.floor_at(c.arena, c.f.global_position) + Vector3.UP * 0.08, "look": circle, "life": 0.7, "tick": func(th: Thing, _dt: float) -> void:
 				circle.scale = Vector3.ONE * maxf(minf(th.age / 0.12, 1.0) * clampf(th.life / 0.2, 0.0, 1.0), 0.01)})
 			c.fx().explosion(c.f.center(), 3.2, Shapes.BLOOD)) \
-		.during(CATCH, 1.0, func(c: Cast, _dt: float) -> void:
+		.during(CATCH, 1.2, func(c: Cast, _dt: float) -> void:
+			if c.mine():
+				_ring_up(c)
 			for v in Kit2.held(c): # Whoever's news comes a moment later than the others'.
 				_take_in(c, v)
-			if c.t > 0.95 and not c.data.has("room"): # Nobody answered.
+			if c.t > OPEN + 0.2 and not c.data.has("room"): # Nobody answered.
 				c.finish()) \
 		.after(func(c: Cast) -> void:
+			c.f.unbuff(CALL)
 			if is_instance_valid(c.data.get("room")):
 				c.data.room.close()
 			for n: Variant in c.data.get("shades", []):
@@ -554,6 +563,29 @@ func _phone_call() -> Move:
 		if is_instance_valid(c.data.get("room")):
 			c.data.room.close())
 	return m
+
+
+## Her own machine: takes everybody in the circle, for as long as it is open. Who can't be grabbed (an ultimate, armour) is taken as soon as
+## they can be. If that never happens, the knife finds them right where they are.
+static func _ring_up(c: Cast) -> void:
+	if c.data.has("shut"):
+		return
+	var tries: Dictionary = c.data.get_or_add("tries", {})
+	var shut: bool = c.t >= OPEN
+	for v in c.arena.targets(c.f):
+		if v.center().distance_to(c.f.center()) - v.radius() > CALL_WIDE or c.arena.wall_between(c.f.center() + Vector3.UP * 0.3, v.center()):
+			continue
+		if v.state == Fighter.S.HELD and v.held_by == c.f:
+			continue
+		if v.ulting() or v.flag("anchored"):
+			if shut:
+				c.hit(v, {"dmg": 43.0, "knock": 0.0, "key": "cut", "last": true, "word": "FOUND YOU", "sound": "sfx/koishi/cut_hit"})
+		elif c.t - float(tries.get(v.seat, -9.0)) > 0.25: # Again if it didn't take; the news of it may need a moment.
+			if c.hit(v, {"dmg": 0.0 if tries.has(v.seat) else 3.0, "knock": 0.0, "hold": CUT - c.t + 0.6, "key": "call%d" % tries.get("n", 0), "sound": "sfx/koishi/aocf_cord_hit"}):
+				tries[v.seat] = c.t
+				tries.n = int(tries.get("n", 0)) + 1
+	if shut:
+		c.data.shut = true
 
 
 ## Where somebody she holds hangs: during the call, right where it caught them. On her cords they come to her.

@@ -165,7 +165,7 @@ func _shoulder_it(sk: Skeleton3D, gun: Node3D, slot: int, t: float, dt: float) -
 	else:
 		_shoulder = Vector3(0, 0.03, -0.28)
 		fore = Vector3(0.02, -0.05, 0.36)
-		fire = [0]
+		fire = [0, -1] # Up between two shots, too.
 		shot = 0.05
 		since = t if slot == 0 else 0.0
 		if slot == 0:

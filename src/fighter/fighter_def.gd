@@ -24,6 +24,7 @@ var sounds := {}
 var voice_db := 0.0 ## Louder or quieter recorded lines.
 var ult_voice := true ## Says their "ult" line with every ultimate. Otherwise a move has to do it.
 var crumples := true ## Falls over when a blow kills them without throwing them (see "drops" in Cast). Otherwise they just stay standing there.
+var faces_aim := false ## Always turned to where they look, whichever way they run. Others only while they attack.
 var orbit_fire := true ## Whoever they knock out of the map (see "orbit" in Cast) burns on the way. Otherwise only smoke.
 var ult_ring := true ## The coloured ring on the floor when the ultimate starts. Off: it brings a look of its own.
 var changes := false ## E, R and F turn them into somebody with other attacks. Who they are stands in Fighter.mem.who.
@@ -94,6 +95,11 @@ func version(_f: Fighter, _slot: int, step: int) -> int:
 ## Every tick on every machine.
 func tick(_f: Fighter, _dt: float) -> void:
 	pass
+
+
+## Every machine: whether they say their "kill" line now, with so many knockouts in this life.
+func brags(_f: Fighter, _kills: int) -> bool:
+	return true
 
 
 ## Every machine, when a life ends and when the next one begins, with their buffs gone already. tick doesn't run in between, so whatever

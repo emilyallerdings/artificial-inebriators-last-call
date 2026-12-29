@@ -796,7 +796,8 @@ func begin_dodge(dir: Vector3) -> void:
 	dodge_t = DODGE_TIME
 	_dash_left = 0.0
 	if not goes_on: # Else they slide along and keep swinging.
-		facing = atan2(-dir.x, -dir.z)
+		if not def.faces_aim:
+			facing = atan2(-dir.x, -dir.z)
 		body.play(_ROLL)
 	body.squash(-0.35)
 	_rush(dir, DODGE_TIME, false)
@@ -1060,6 +1061,9 @@ func _show(dt: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z)
 	if not ladder.is_empty():
 		facing = lerp_angle(facing, atan2(-ladder.into.x, -ladder.into.z), 1.0 - exp(-dt * 16.0))
+	elif def.faces_aim and state == S.FREE and (cast == null or cast.move.turn):
+		facing = intent.yaw
+		_face_aim = maxf(_face_aim, 0.1)
 	elif state == S.FREE and dodge_t <= 0.0:
 		if _face_aim > 0.0 or (cast and cast.move.turn):
 			if cast == null or cast.move.turn:

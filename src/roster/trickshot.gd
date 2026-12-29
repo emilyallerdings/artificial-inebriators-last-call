@@ -1,6 +1,6 @@
 extends "res://src/roster/parts/guest.gd"
 ## A 2009 montage: two machine pistols, a sniper rifle that only counts if you spin, a tomahawk across the map, and whatever the crate has in it.
-## Shots of the rifle and the tomahawk look for heads, and after a full turn in the air they do SPUN times as much. The streaks are in
+## Shots of the rifle and the tomahawk look for heads, and after a full turn they do SPUN times as much. The streaks are in
 ## parts/trickshot_streaks.gd, what goes on his screen in parts/montage.gd and parts/streak_lens.gd, what he holds in parts/trickshot_arms.gd.
 
 const Arms := preload("res://src/roster/parts/trickshot_arms.gd")
@@ -26,9 +26,13 @@ const ZOOM := 0.75 ## Seconds from behind his shoulder into first person; then t
 const REST := 2.6 ## Seconds between two shots of the rifle.
 const HEAD := 35.0
 const BODY := 15.0
-const SPUN := 3.6 ## How much more everything does after a whole turn in the air.
+const SPUN := 3.6 ## How much more everything does after a whole turn.
 const WHOLE := 345.0 ## Degrees that count as one.
+const QUICK := 180.0 ## Degrees a second it takes on his feet.
+const GOOD_FOR := 1.5 ## Seconds a turn on his feet counts.
 const HIP := 3.2 ## How far off the rifle may shoot in degrees; nobody ever looks through its scope. Exactly what the crosshair shows.
+const TRAIL := 0.025 ## What the rifle's shot leaves in the air, in metres; only to look at...
+const TRAIL_SHOWS := 0.35 ## ...and how much of it is there.
 const LOOSE := 1.9 ## The same for the pistols.
 const DRAW := 1.0 ## The M16 comes out.
 const ACROSS_MAP := 30.0 ## Metres from where he threw the tomahawk: a head that far away gets the song without a turn.
@@ -71,6 +75,7 @@ func setup() -> void:
 	power.at(0.34, _crumbs)
 	gadget = _noob_tube()
 	ult = Streaks.package(_CALL)
+	faces_aim = true
 	ult_voice = false # "Tactical nuke incoming": only when it is one.
 	for m: Move in attack + [special, trick]: # Whoever these kill falls down on the spot.
 		m.drops = true
@@ -192,7 +197,7 @@ static func _reload(f: Fighter) -> void:
 
 ## The rifle. Never scoped: the wait is his way into first person. A tap goes off as soon as he is there, a held button when it is let go.
 func _intervention() -> Move:
-	var m := Move.new("Intervention", "Tap: into first person, and it goes off the moment he is there. Hold: he fires when you let go. Always a no scope, so it lands anywhere in the crosshair. Heads count three times as much, and after a full turn in the air everything counts %.1f times." % SPUN) \
+	var m := Move.new("Intervention", "Tap: into first person, and it goes off the moment he is there. Hold: he fires when you let go. Always a no scope, so it lands anywhere in the crosshair. Heads count three times as much, and after a full turn, standing or in the air, everything counts %.1f times." % SPUN) \
 		.time(ZOOM + 1.0, ZOOM + 0.36).with({"cooldown": REST, "reach": 34.0, "reach_min": 3.0, "icon": "360", "walk": 0.75, "tough": true, "light": true, "hold": ZOOM, "hold_max": 7.0, "anim": _AIMS})
 	return m.at(0.02, func(c: Cast) -> void: c.sound("scope", -3.0)) \
 		.during(0.0, ZOOM, func(c: Cast, _dt: float) -> void:
@@ -230,7 +235,7 @@ static func _bang(c: Cast, off: Vector2) -> void:
 
 
 func _tomahawk() -> Move:
-	return Move.new("Cross-Map Tomahawk", "Bounces off three walls and still counts. Aim for the head; a full turn in the air first counts here as well.") \
+	return Move.new("Cross-Map Tomahawk", "Bounces off three walls and still counts. Aim for the head; a full turn first counts here as well.") \
 		.time(0.5, 0.36).with({"cooldown": 5.5, "reach": 26.0, "reach_min": 2.0, "icon": "TOMA", "walk": 0.8, "anim": _HATCHET}) \
 		.at(0.15, func(c: Cast) -> void:
 			var spun: bool = c.f.mem.get("spun", false)
@@ -316,16 +321,17 @@ static func _crumbs(c: Cast) -> void:
 static var _wonder: Move
 static func wonder_waffle() -> Move:
 	if _wonder == null:
-		_wonder = Move.new("Wunderwaffle", "A bolt of lightning that goes through everybody in its way. Three in the gun, six more in his pocket.") \
+		_wonder = Move.new("Wunderwaffle", "A bolt of lightning that goes through everybody in its way. Three in the gun, six more in his pocket. A full turn first counts here as well.") \
 			.time(0.85, 0.8).with({"reach": 34.0, "walk": 0.7, "icon": "WAFFLE", "semi": true, "drops": true}) \
 			.at(0.05, func(c: Cast) -> void:
 				var f := c.f
 				if f.mem.get("wonder", 0) <= 0:
 					return
 				f.mem.wonder -= 1
+				var spun: bool = f.mem.get("spun", false)
 				var hit := under_sight(f, _stray(c, spread(f)))
 				var way: Vector3 = (hit.at - hit.from).normalized()
-				c.line({"from": hit.from, "dir_line": way, "length": 90.0, "width": 0.25, "dmg": 15.0, "knock": 9.0, "lift": 0.3, "melee": false, "tint": Color("8fd6ff"), "tag": "wonder"})
+				c.line({"from": hit.from, "dir_line": way, "length": 90.0, "width": 0.25, "dmg": 15.0 * (SPUN if spun else 1.0), "knock": 9.0, "lift": 0.3, "melee": false, "tint": Color("8fd6ff"), "tag": "wonder_360" if spun else "wonder"})
 				if c.mine():
 					var end: Vector3 = c.data.line_end
 					for t: Thing in f.arena.things.values():
@@ -396,22 +402,36 @@ func tick(f: Fighter, dt: float) -> void:
 		_count_turns(f, dt)
 
 
-## Once all the way round in the air, by hand, either way. It counts until he has landed.
+## Once all the way round by hand, either way. In the air he may take his time, and it counts until he has landed. On his feet it has to be one
+## quick turn, so that running circles round somebody is none, and it counts for GOOD_FOR.
 func _count_turns(f: Fighter, dt: float) -> void:
 	var m := f.mem
 	var yaw := f.intent.yaw
 	var by := angle_difference(m.get("yaw", yaw), yaw)
 	m.yaw = yaw
-	if f.grounded() or f.state != Fighter.S.FREE or f.cast != null and f.cast.slot == 3:
+	m.spun_for = maxf(m.get("spun_for", 0.0) - dt, 0.0)
+	if f.state != Fighter.S.FREE or f.cast != null and f.cast.slot == 3:
 		m.turned = 0.0
 		m.landed = m.get("landed", 0.0) + dt
-		if m.landed > 0.2:
+		if m.landed > 0.2 and m.spun_for <= 0.0:
 			m.spun = false
 		return
-	m.landed = 0.0
+	if f.grounded():
+		m.landed = m.get("landed", 0.0) + dt
+		if m.get("spun", false):
+			if m.landed > 0.2 and m.spun_for <= 0.0:
+				m.spun = false
+				m.turned = 0.0
+			return
+		m.slow = 0.0 if absf(by) > deg_to_rad(QUICK) * dt else m.get("slow", 0.0) + dt
+		if m.slow > 0.2 or absf(by) > 0.02 and by * m.get("turned", 0.0) < 0.0: # Stopped, or the other way round.
+			m.turned = 0.0
+	else:
+		m.landed = 0.0
 	m.turned = m.get("turned", 0.0) + by
 	if absf(m.turned) >= deg_to_rad(WHOLE) and not m.get("spun", false):
 		m.spun = true
+		m.spun_for = GOOD_FOR
 		f.arena.tell.rpc(f.seat, "spun", Vector3.ZERO, Vector3.ZERO)
 
 
@@ -419,7 +439,7 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 	match what:
 		"bang":
 			var from := _arms(f).muzzle("gun") if f.mem.get("first", 0.0) < 0.5 or f.pad == null else f.global_position + Vector3.UP * f.def.height * 0.84 + f.aim() * 0.8 + Basis(Vector3.UP, f.intent.yaw).x * 0.12
-			f.arena.fx.beam(from, a, Color("ffd23a") if b.x > 0.0 else Color("fff0b0"), 0.06, 0.25)
+			f.arena.fx.beam(from, a, Color(Color("ffd23a") if b.x > 0.0 else Color("fff0b0"), TRAIL_SHOWS), TRAIL, 0.25)
 			f.arena.fx.light(from, Color("ffd27a"), 6.0, 7.0, 0.1)
 			f.arena.fx.sparks(a, (from - a).normalized(), Color("ffe2a0"), 6)
 			Sfx.at("sfx/trickshot/intervention", f.center())
@@ -520,6 +540,11 @@ func demo_eye(f: Fighter) -> bool:
 	return Streaks.eye(f) != ""
 
 
+## "Oh baby, a triple."
+func brags(f: Fighter, kills: int) -> bool:
+	return kills == 3 and f.alive()
+
+
 func wiped(f: Fighter) -> void:
 	Streaks.put_away(f)
 
@@ -562,7 +587,7 @@ func bot_holds(f: Fighter) -> int:
 
 ## How often somebody of this level goes for the whole turn, whenever there is a shot to be had.
 const TRIES := [0.0, 0.0, 0.3, 0.6, 0.85, 0.95, 1.0, 1.0]
-const AIRY := 1.5 ## How much faster he looks around in the air, for whoever plays him.
+const AIRY := 2.0 ## How much faster he looks around in the air, for whoever plays him.
 const TURN := 0.42 ## Seconds a computer player needs to go round.
 
 

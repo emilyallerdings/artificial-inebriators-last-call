@@ -7,12 +7,14 @@ const Arms := preload("res://src/roster/parts/trickshot_arms.gd")
 const Arsenal := preload("res://src/roster/parts/arsenal.gd")
 const Streaks := preload("res://src/roster/parts/trickshot_streaks.gd")
 const Montage := preload("res://src/roster/parts/montage.gd")
+const Hands := preload("res://src/roster/parts/hands.gd")
+const Light := preload("res://src/roster/parts/smonk_light.gd")
 const Lens := preload("res://src/roster/parts/streak_lens.gd")
 const Show := preload("res://src/roster/parts/trickshot_show.gd")
 const Magnet := preload("res://src/roster/parts/trickshot_magnet.gd")
 const Marks := preload("res://src/roster/parts/trickshot_marks.gd")
 
-const FUEL := "Dew and Doritos"
+const FUEL := "Smonk"
 const FUEL_FOR := 5.0
 const FUELLED := {"speed": 2.0, "quick": 1.6, "color": Color("7dff3a")} ## quick: the pistols.
 
@@ -29,6 +31,7 @@ const WHOLE := 345.0 ## Degrees that count as one.
 const HIP := 3.2 ## How far off the rifle may shoot in degrees; nobody ever looks through its scope. Exactly what the crosshair shows.
 const LOOSE := 1.9 ## The same for the pistols.
 const DRAW := 1.0 ## The M16 comes out.
+const ACROSS_MAP := 30.0 ## Metres from where he threw the tomahawk: a head that far away gets the song without a turn.
 const LOB := 18.0 ## How hard the grenade falls.
 const PARTY := 3.8 ## Seconds of celebration.
 
@@ -58,13 +61,17 @@ func setup() -> void:
 	attack = [_scorpions()]
 	special = _intervention()
 	trick = _tomahawk()
-	power = Arts.shout(Move.new(FUEL, "Gamer fuel: twice as fast on his feet, nothing takes time to aim, and the pistols fire and reload faster.") \
-		.time(0.45, 0.34).with({"cooldown": 12.0, "reach": 9.0, "icon": "DEW", "walk": 0.8, "anim": _DEW}) \
-		.at(0.15, func(c: Cast) -> void: fuel(c.f)), "GAMER FUEL", 0.1, 0.9)
+	power = Move.new(FUEL, "Twice as fast on his feet, nothing takes time to aim, and the pistols fire and reload faster.") \
+		.time(0.45, 0.34).with({"cooldown": 12.0, "reach": 9.0, "icon": "SMONK", "walk": 0.8, "anim": _DEW}) \
+		.at(0.0, func(c: Cast) -> void:
+			Montage.draw_logo(c)
+			Hands.play(c.f, "smonk")) \
+		.at(0.15, func(c: Cast) -> void: fuel(c.f))
 	Arts.hear(Arts.hear(Arts.hear(power, "can", 0.0, -2.0), "drink", 0.14, -3.0), "crunch", 0.34)
 	power.at(0.34, _crumbs)
-	gadget = Arts.shout(_noob_tube(), "NOOB TUBE", DRAW, 0.9)
+	gadget = _noob_tube()
 	ult = Streaks.package(_CALL)
+	ult_voice = false # "Tactical nuke incoming": only when it is one.
 
 
 static func fuel(f: Fighter) -> void:
@@ -211,8 +218,6 @@ static func _bang(c: Cast, off: Vector2) -> void:
 	var way: Vector3 = hit.at - hit.from
 	if hit.v and not hit.v.untouchable():
 		var o := {"dmg": (HEAD if hit.head else BODY) * (SPUN if spun else 1.0), "knock": 12.0 if hit.head or spun else 8.0, "lift": 0.3, "melee": false, "tag": "snipe" + ("_head" if hit.head else "") + ("_360" if spun else "")}
-		if hit.head:
-			o.word = "HEADSHOT"
 		f.arena.report_hit(f, hit.v, o, way, 1, c.id)
 		c.landed += 1
 	f.arena.whack(f, hit.at, 0.4, {"dmg": BODY, "dir": way, "from_shot": true})
@@ -234,16 +239,14 @@ func _tomahawk() -> Move:
 					var skull := v.head_point()
 					var head := Geometry3D.get_closest_point_to_segment(skull, a, b + (b - a).normalized() * v.radius()).distance_to(skull) < skull_size(v) + 0.12
 					h.dmg = (20.0 if head else 12.0) * (SPUN if spun else 1.0)
-					h.tag = "toma" + ("_head" if head else "") + ("_360" if spun else "")
-					if head:
-						h.word = "HEADSHOT"})
+					h.tag = "toma" + ("_head" if head else "") + ("_far" if from.distance_to(v.center()) > ACROSS_MAP else "") + ("_360" if spun else "")})
 			c.sound("tomahawk"))
 
 
 ## He pulls out an M16, and that takes as long as it takes. The grenade goes up and over and comes down where he aims, later the farther away that is.
 func _noob_tube() -> Move:
 	var o := {"made": _grenade, "color": Color("ffb03a"), "gravity": LOB, "life": 5.0, "radius": 0.3,
-		"blast": {"radius": 3.6, "dmg": 14.5, "knock": 18.0, "lift": 0.55, "word": "TUBED", "sound": ""}, "on_end": func(_c: Cast, at: Vector3) -> void: Sfx.at("sfx/trickshot/tube_boom", at, 1.0)}
+		"blast": {"radius": 3.6, "dmg": 14.5, "knock": 18.0, "lift": 0.55, "sound": ""}, "on_end": func(_c: Cast, at: Vector3) -> void: Sfx.at("sfx/trickshot/tube_boom", at, 1.0)}
 	return Move.new("Noob Tube", "Pulls out an M16 with a launcher under the barrel. The grenade flies in a high arc, a long way, and blows up on whatever it hits.") \
 		.time(DRAW + 0.46, DRAW + 0.31).with({"cooldown": 7.0, "reach": 24.0, "reach_min": 4.5, "icon": "TUBE", "walk": 0.6, "anim": _TUBE}) \
 		.at(0.0, func(c: Cast) -> void:
@@ -320,7 +323,7 @@ static func wonder_waffle() -> Move:
 				f.mem.wonder -= 1
 				var hit := under_sight(f, _stray(c, spread(f)))
 				var way: Vector3 = (hit.at - hit.from).normalized()
-				c.line({"from": hit.from, "dir_line": way, "length": 90.0, "width": 0.25, "dmg": 15.0, "knock": 9.0, "lift": 0.3, "melee": false, "word": "ZAP", "tint": Color("8fd6ff"), "tag": "wonder"})
+				c.line({"from": hit.from, "dir_line": way, "length": 90.0, "width": 0.25, "dmg": 15.0, "knock": 9.0, "lift": 0.3, "melee": false, "tint": Color("8fd6ff"), "tag": "wonder"})
 				if c.mine():
 					var end: Vector3 = c.data.line_end
 					for t: Thing in f.arena.things.values():
@@ -417,33 +420,55 @@ func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 			f.arena.fx.beam(from, a, Color("ffd23a") if b.x > 0.0 else Color("fff0b0"), 0.06, 0.25)
 			f.arena.fx.light(from, Color("ffd27a"), 6.0, 7.0, 0.1)
 			f.arena.fx.sparks(a, (from - a).normalized(), Color("ffe2a0"), 6)
-			Sfx.at("sfx/trickshot/sniper", f.center())
+			Sfx.at("sfx/trickshot/intervention", f.center())
 		"spun":
 			f.mem.spun_at = f.arena.clock
 			Sfx.at("sfx/trickshot/spin", f.center(), 1.0)
-			f.arena.fx.word("360", f.top() + Vector3.UP * 0.3, f.def.color, 0.9, 0.6)
 		_:
 			Streaks.told(f, what, a, b)
 
 
 ## Every hit ticks. Heads fill the ultimate, and some kills are worth a celebration.
 func on_hit(f: Fighter, victim: Fighter, tag: String) -> void:
-	Sfx.at("sfx/trickshot/hitmarker", f.center(), 0.0)
-	if tag != "spit":
-		f.arena.fx.word("X", victim.center(), Color.WHITE, 0.7, 0.18)
 	var snipe := tag.begins_with("snipe")
+	if snipe or tag in ["spit", "sentry", "missile", "chopper", "car"]:
+		Streaks.tick(f, tag in ["missile", "chopper", "car"])
+	else:
+		Sfx.at("sfx/trickshot/hitmarker", f.center(), 0.0)
 	var head := "head" in tag
 	if snipe and head:
 		f.gain_ult(30.0)
+	var toma := tag.begins_with("toma")
+	if toma and head and "far" in tag and victim != f:
+		_swagger(f)
 	if victim.health > 0.0 or victim == f:
 		return
-	var grand := head and tag.ends_with("360") and (snipe or tag.begins_with("toma"))
-	if grand:
+	var spun := tag.ends_with("360")
+	if spun and (toma or snipe and head):
+		_swagger(f)
+	if spun and head and (snipe or toma):
 		_party(f)
 	elif snipe:
 		Sfx.at("sfx/trickshot/airhorns", f.center(), 2.0)
 		if head:
 			Sfx.at("sfx/trickshot/crowd", f.center(), 3.0)
+
+
+## The song for the best kills, and for a tomahawk to the head from the other side of the map. It stays with him, and a new one starts it over.
+static func _swagger(f: Fighter) -> void:
+	var old := f.get_node_or_null("Swagger")
+	if old:
+		old.free()
+	var p := AudioStreamPlayer3D.new()
+	p.name = "Swagger"
+	p.stream = Sfx.clip("sfx/trickshot/swagger")
+	p.bus = &"Sfx"
+	p.unit_size = 18.0
+	p.max_distance = 110.0
+	p.max_db = 0.0 # As loud as it gets up close.
+	f.add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
 
 
 static func _party(f: Fighter) -> void:
@@ -470,6 +495,8 @@ func camera(f: Fighter, v: View, dt: float) -> void:
 
 func screen(f: Fighter, v: View) -> void:
 	Montage.keep(f, v)
+	Hands.keep(v)
+	Light.keep(f, v, FUEL)
 	Lens.keep(f, v)
 
 

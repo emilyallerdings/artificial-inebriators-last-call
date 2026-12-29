@@ -7,6 +7,15 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["360 Noscoper", ["Chopper gunner: shells hit half a metre further around them", "New hitmarker sound: Scorpions, Intervention, sentry gun, RC car, Predator missile, chopper gunner and nuke",
+			"A 360 headshot kill with the Intervention, a 360 kill with the tomahawk, or a tomahawk headshot from over 30 metres now has a song",
+			"He has a message for whoever he kills",
+			"Dew and Doritos is now called Smonk, with a new animation and a much harsher green. One of three pictures bounces around instead of the MLG logo, and with the cat the screen flashes in all colours", "No more words popping up from his attacks", "The Intervention has a new shot", "Care Package: a new sound, and the name of what was in it at the top of his screen",
+			"Tactical nuke: he launches it himself with the fire button. Everybody hears \"Tactical nuke incoming\" then, and only then"]],
+		["Attack showcase", ["Shows the cooldown of every ability"]],
+		["Kled", ["His voice lines are about half as loud"]],
+	]},
+	{"build": 28, "date": "December 29, 2026", "notes": [
 		["Main menu", ["New button, Check for Updates: looks for a new version right away, without restarting the game."]],
 	]},
 	{"build": 26, "date": "December 29, 2026", "notes": [

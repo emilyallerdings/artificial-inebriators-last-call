@@ -1,10 +1,13 @@
 extends Control
-## The screen of somebody who drank the Dew: everything green, and a logo that bounces from edge to edge and will not leave him alone. After a
+## The screen of somebody who has just had his Smonk: one of three pictures, another draw each time, that bounces from edge to edge and will not leave him alone. After a
 ## 360 headshot that kills: rainbow light, chips and cans from above, and Fizzbang, a ginger cat who rides a shaken can like a rocket. One for each View, over everything,
 ## only there while it is needed. The celebration also plays the overlay out of the
 ## sniper minigame of the owner's own game The Amazing Digital Gangbang 2, as it is; the rest is drawn here.
 
-const FUEL := "Dew and Doritos"
+const FUEL := "Smonk"
+const LOGOS := ["res://assets/ui/smonk_af.png", "res://assets/ui/smonk_cod420.webp", "res://assets/ui/smonk_cat.png"] ## Made by tools/import/smonk_logos.py.
+const CAT_LOGO := 2 ## With this one the light is a rainbow.
+const ROOM := 330.0 * 170.0 ## What each of them covers on a screen 1080 high, whatever its shape.
 const PARTY := 3.8
 const RAINBOW := [Color("ff3b3b"), Color("ff9a2e"), Color("ffe93b"), Color("4be04b"), Color("3ba4ff"), Color("9a4bff")]
 ## Fizzbang, one letter a pixel: o outline, f fur, d stripes, m muzzle, e eye, n nose, r scarf, c can, l its light side, y band, h tin.
@@ -35,9 +38,9 @@ const OVERLAY_FPS := 10.0
 var view: View
 var _t := 0.0
 var _green := 0.0
-var _at := Vector2(0.3, 0.3) ## Of the logo, in shares of the free room.
+var _at := Vector2(0.3, 0.3) ## Of the picture, in shares of the free room.
 var _go := Vector2(0.37, 0.29)
-var _hue := 0
+var _logo := TextureRect.new()
 var _rain: Array = [] ## Each: x, y, speed, turn, spin, size, can or chip
 var _party := 0.0
 
@@ -54,6 +57,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_NEAREST
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.mouse_filter = MOUSE_FILTER_IGNORE
+	_logo.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_logo.show_behind_parent = true # The party goes over it.
+	add_child(_logo)
 
 
 func _process(dt: float) -> void:
@@ -75,46 +83,32 @@ func _process(dt: float) -> void:
 		if _at[i] < 0.0 or _at[i] > 1.0:
 			_at[i] = clampf(_at[i], 0.0, 1.0)
 			_go[i] = -_go[i]
-			_hue += 1
+	_place_logo(f)
 	for r: Array in _rain:
 		r[1] += r[2] * dt * 0.8
 		r[3] += r[4] * dt
 	queue_redraw()
 
 
+## When he has a Smonk: draws the picture that goes with it. The dice fall the same on every machine.
+static func draw_logo(c: Cast) -> void:
+	c.f.mem.logo = c.rng.randi() % LOGOS.size()
+
+
+func _place_logo(f: Fighter) -> void:
+	_logo.modulate.a = _green
+	if is_instance_valid(f) and f.has_buff(FUEL):
+		_logo.texture = Keep.file(LOGOS[f.mem.get("logo", 0)])
+	if _logo.texture == null:
+		return
+	var shape := Vector2(_logo.texture.get_size())
+	_logo.size = shape * sqrt(ROOM / (shape.x * shape.y)) * size.y / 1080.0
+	_logo.position = _at * (size - _logo.size)
+
+
 func _draw() -> void:
-	if _green > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.16, 1.0, 0.1, 0.17 * _green))
-		var u := size.y / 1080.0
-		var s := Vector2(330, 170) * u
-		_logo(_at * (size - s), s, _green)
 	if _party > 0.0:
 		_celebrate()
-
-
-## Three letters across two halves, a pad between them. Changes its colours at every wall.
-func _logo(at: Vector2, s: Vector2, a: float) -> void:
-	var left := Color.from_hsv(fposmod(0.78 + _hue * 0.13, 1.0), 0.85, 0.85, a)
-	var right := Color.from_hsv(fposmod(0.42 + _hue * 0.13, 1.0), 0.85, 0.9, a)
-	var white := Color(1, 1, 1, a)
-	draw_style_box(_card(white, s.y * 0.16), Rect2(at - s * 0.02, s * 1.04))
-	draw_style_box(_card(left, s.y * 0.13), Rect2(at + s * Vector2(0.01, 0.02), s * Vector2(0.55, 0.96)))
-	draw_style_box(_card(right, s.y * 0.13), Rect2(at + s * Vector2(0.44, 0.02), s * Vector2(0.55, 0.96)))
-	draw_colored_polygon(PackedVector2Array([at + s * Vector2(0.47, 0.02), at + s * Vector2(0.6, 0.02), at + s * Vector2(0.53, 0.98), at + s * Vector2(0.4, 0.98)]), white)
-	var font := Type.bold()
-	var px := int(s.y * 0.78)
-	for i in 3:
-		var w := font.get_string_size("MLG"[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		var where := at + Vector2(s.x * [0.2, 0.52, 0.81][i] - w * 0.5, s.y * 0.77)
-		draw_string_outline(font, where, "MLG"[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, int(s.y * 0.1), Color(0.05, 0.03, 0.08, a))
-		draw_string(font, where, "MLG"[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, white)
-
-
-func _card(c: Color, r: float) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = c
-	b.set_corner_radius_all(int(r))
-	return b
 
 
 func _celebrate() -> void:

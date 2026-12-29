@@ -66,13 +66,13 @@ func at(event: String, where: Vector3, db := 0.0, pitch := 1.0, bus := &"Sfx") -
 	p.finished.connect(p.queue_free)
 
 
-func ui(event: String, db := 0.0) -> void:
+func ui(event: String, db := 0.0, bus := &"Ui") -> void:
 	var s := clip(event if "/" in event else "common/" + event)
 	if s == null:
 		return
 	var p := AudioStreamPlayer.new()
 	p.stream = s
-	p.bus = &"Voice" if event.begins_with("announcer/") else &"Ui"
+	p.bus = &"Voice" if event.begins_with("announcer/") else bus
 	p.volume_db = db
 	add_child(p)
 	p.play()
@@ -92,6 +92,9 @@ func voice(who: Node3D, id: String, event: String) -> AudioStreamPlayer3D:
 	p.bus = &"Voice"
 	p.unit_size = 18.0
 	p.max_distance = 110.0
+	if who is Fighter: # The cap too: up close Godot turns every sound up as far as that.
+		p.volume_db = (who as Fighter).def.voice_db
+		p.max_db += p.volume_db
 	who.add_child(p)
 	p.position.y = 1.5
 	p.play()

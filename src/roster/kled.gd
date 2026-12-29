@@ -30,6 +30,7 @@ func setup() -> void:
 	guest("Kled", "The Cantankerous Cavalier. And Skaarl.", "Brawler", Weight.MEDIUM, GOLD, 2.1, 0.6)
 	tough = 90.0
 	speed = 9.0
+	voice_db = -7.0 # His recordings are that much louder than everybody else's.
 	sounds = {"punch": "sfx/kled/cut", "punch_heavy": "sfx/kled/rip_big", "launch": "", "dash": "sfx/kled/joust", "whoosh": "", "jump": "sfx/kled/saddle", "land": "sfx/kled/land", "step": "", "ult_start": ""}
 	attack = [_hack(0), _hack(1), _kick()]
 	foot_attack = [_chop(0), _chop(1)]

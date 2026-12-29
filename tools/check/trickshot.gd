@@ -211,24 +211,24 @@ func _guns() -> void:
 	await ready_(12.0)
 	start(a, 4)
 	await ticks(40)
-	say("Dew: twice as fast", a.has_buff("Dew and Doritos") and a.stat("speed") == 2.0)
+	say("Smonk: twice as fast", a.has_buff("Smonk") and a.stat("speed") == 2.0)
 	await shot("dew")
 	start(a, 5)
 	await ticks(6)
-	say("Dew: the tube at once", not arena.shots.is_empty())
+	say("Smonk: the tube at once", not arena.shots.is_empty())
 	await ticks(30)
 	v.health = 125.0
 	aim(v.global_position + Vector3.UP * 0.95)
 	start(a, 1)
 	await ticks(8)
-	say("Dew: the rifle at once", a.cast.data.has("shot"))
+	say("Smonk: the rifle at once", a.cast.data.has("shot"))
 	await shot("dew_noscope")
 	await ready_(10.0)
 	v.health = 30.0
 	a.velocity.y = 11.0
 	arena.report_hit(a, v, {"dmg": 108.0, "knock": 12.0, "melee": false, "tag": "snipe_head_360"}, Vector3(0, 0, -1), 1)
 	await ticks(45)
-	say("a 360 headshot that kills: a party and the Dew", a.mem.get("party", 0.0) > 2.0 and a.has_buff("Dew and Doritos") and not v.alive())
+	say("a 360 headshot that kills: a party and the Dew", a.mem.get("party", 0.0) > 2.0 and a.has_buff("Smonk") and not v.alive())
 	await shot("party")
 	await ticks(50)
 	await shot("party2")
@@ -414,7 +414,16 @@ func _sky() -> void:
 
 
 func _nuke() -> void:
+	var news := [0]
+	arena.announced.connect(func(t: String, _c: Color) -> void: news[0] += int("NUKE" in t))
+	var line := func() -> Array: return arena.find_children("*", "AudioStreamPlayer", true, false).filter(func(p: AudioStreamPlayer) -> bool: return p.stream and "voice/trickshot/ult" in p.stream.resource_path)
 	await crate(Streaks.NUKE)
+	await ticks(420)
+	say("waits for the trigger, in silence", a.alive() and v.alive() and a.cast != null and news[0] == 0 and line.call().is_empty())
+	a.intent.held = Intent.ATTACK
+	await ticks(3)
+	a.intent.held = 0
+	say("then everybody hears it, wherever they are", news[0] == 1 and line.call().size() == 1 and a.cast == null)
 	var score := arena.scores[0]
 	await ticks(290)
 	say("not yet", a.alive() and v.alive())

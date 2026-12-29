@@ -433,7 +433,8 @@ func ult_burst(f: Fighter) -> void:
 	burst(f.global_position, {"count": 50, "dir": Vector3.UP, "spread": 24.0, "speed": 11.0, "color": _hot(c, 3.0), "size": 0.1, "life": 0.8, "gravity": 2.0, "box": 0.9})
 	for w: Variant in _views():
 		w.shake_at(f.center(), 0.4)
-	Sfx.voice(f, f.def.id, "ult")
+	if f.def.ult_voice:
+		Sfx.voice(f, f.def.id, "ult")
 	Sfx.at(f.def.noise("ult_start"), f.center())
 
 

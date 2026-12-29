@@ -34,7 +34,7 @@ const GOES := 6.0
 const CHOPPER_LIFE := 65.0
 const SHELL_EVERY := 0.25
 const SHELL_DMG := 8.5
-const SHELL_WIDE := 2.4
+const SHELL_WIDE := 2.9
 
 const CAR_FOR := 20.0
 const CAR_DMG := 80.0
@@ -42,6 +42,9 @@ const CAR_WIDE := 5.0
 const CAR_SPEED := 15.0
 
 const NUKE_AFTER := 5.0
+const NUKE_WAITS := 120.0 ## Seconds he can keep it before it goes off by itself.
+
+const TICK := -2.0 ## How loud a hit ticks that only he hears, in dB.
 
 static var _moves := {}
 
@@ -71,7 +74,8 @@ static func package(call: Clip) -> Move:
 			c.f.mem.got = [what, c.arena.clock]
 			c.sound("care_package", 1.0)
 			c.sound("streak", -4.0)
-			c.fx().word(NAMES[what], c.f.top() + Vector3.UP * 0.35, Color("ffd23a"), 1.2, 1.4)
+			c.sound("killstreak", 0.0)
+			load("res://src/roster/parts/streak_name.gd").show_(c.f, what) # Not preloaded: it needs the names in here.
 			_crate(c))
 
 
@@ -143,6 +147,32 @@ static func _bang(f: Fighter, at: Vector3, rings: Array, o: Dictionary, slot := 
 	f.arena.whack(f, at, float(rings[-1][0]) * 0.8, {"dmg": rings[0][1], "dir": Vector3.UP, "from_shot": true})
 
 
+## The hitmarker, once for everybody hit at the same moment. With `afar` what hits is a long way from his body: then only he hears it.
+static func tick(f: Fighter, afar: bool) -> void:
+	if f.arena.clock - f.mem.get("ticked", -1.0) < 0.05:
+		return
+	f.mem.ticked = f.arena.clock
+	if not afar and eye(f) == "":
+		Sfx.at(S + "hitmarker_new", f.center(), 0.0)
+	elif f.is_local and f.bot == null:
+		Sfx.ui(S + "hitmarker_new", TICK, &"Sfx")
+
+
+## The nuke knocks people out without hitting them: one tick for each, after the first bang.
+static func _count_them(f: Fighter) -> void:
+	if not f.is_local or f.bot != null:
+		return
+	var tw := f.arena.create_tween().set_ignore_time_scale(true)
+	tw.tween_interval(0.35)
+	for v: Fighter in f.arena.fighters:
+		if v == f or f.team >= 0 and v.team == f.team:
+			continue
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(v) and not v.alive():
+				Sfx.ui(S + "hitmarker_new", TICK + 3.0, &"Sfx"))
+		tw.tween_interval(0.12)
+
+
 ## A fighter his computer player goes for with whatever it has in the air, near a point.
 static func _prey(f: Fighter, at: Vector3) -> Fighter:
 	var best: Fighter = null
@@ -160,6 +190,7 @@ static func told(f: Fighter, what: String, a: Vector3, b: Vector3) -> void:
 		"placed": _place(c, a, b.x)
 		"missile": _missile_lands(c, a)
 		"shell": _shell(c, a, b)
+		"nuke": _nuke_comes(c)
 		"car":
 			var t: Thing = c.data.get("car")
 			if is_instance_valid(t):
@@ -347,7 +378,7 @@ static func _missile_lands(c: Cast, at: Vector3) -> void:
 	if is_instance_valid(t):
 		t.finish()
 	_boom(c.arena, at, MISSILE_FAR)
-	_bang(c.f, at, [[MISSILE_NEAR, 65.0, 28.0], [MISSILE_FAR, 20.0, 18.0]], {"lift": 0.55, "word": "BOOM", "sound": "", "tag": "missile", "id": c.id})
+	_bang(c.f, at, [[MISSILE_NEAR, 65.0, 28.0], [MISSILE_FAR, 20.0, 18.0]], {"lift": 0.55, "sound": "", "tag": "missile", "id": c.id})
 	c.finish()
 
 
@@ -590,7 +621,7 @@ static func _car_ends(th: Thing) -> void:
 	var at := th.global_position + Vector3.UP * 0.3
 	Sfx.at(S + "rc_beep", at, 0.0, 1.2)
 	_boom(c.arena, at, CAR_WIDE)
-	_bang(c.f, at, [[CAR_WIDE, CAR_DMG, 26.0]], {"lift": 0.55, "word": "BOOM", "sound": "", "tag": "car", "id": c.id})
+	_bang(c.f, at, [[CAR_WIDE, CAR_DMG, 26.0]], {"lift": 0.55, "sound": "", "tag": "car", "id": c.id})
 	if c.f.cast == c:
 		c.finish()
 
@@ -631,38 +662,53 @@ static func lightning(arena: Arena, from: Vector3, to: Vector3) -> void:
 
 # --- 6: the end ------------------------------------------------------------------------------------------------------
 
-## Whoever hears it has five seconds, and there is nothing they could do with them.
+## He has it in his hand until he presses the trigger. Then everybody hears it, has five seconds, and there is nothing they could do with them.
 static func _nuke(call: Clip) -> Move:
-	var m := Move.new("Tactical Nuke", "").time(0.9, 0.8).with({"walk": 0.5, "tough": true, "reach": 60.0, "icon": "NUKE", "anim": call}) \
-		.at(0.1, func(c: Cast) -> void:
-			var f := c.f
-			var at := Kit.floor_at(c.arena, _middle(c.arena.map) + Vector3.UP * 0.5)
-			c.arena.announced.emit("TACTICAL NUKE INCOMING", Color("ffd23a"))
-			c.voice("ult")
-			c.thing({"at": at, "life": NUKE_AFTER, "stays": true, "tick": func(t: Thing, _dt: float) -> void:
-					for beat: float in [0.2, 2.1]:
-						if t.age >= beat and not t.mem.has(beat):
-							t.mem[beat] = true
-							Sfx.at(S + "nuke_siren", at + Vector3.UP * 6.0, 3.0)
-					if t.age >= NUKE_AFTER - 3.0 and not t.mem.has("inbound"):
-						t.mem.inbound = true
-						_steady(t.cast.arena, "inbound", 3.0),
-				"end": func(t: Thing) -> void:
-					var arena := t.cast.arena
-					_steady(arena, "nuke", 5.0)
-					Aftermath.begin(arena, at)
-					for i in 6: # The mushroom.
-						arena.fx.smoke(at + Vector3.UP * (1.0 + i * 2.6), 2.4 if i < 5 else 8.0, Color(0.9, 0.62, 0.35, 0.55), 18, 2.6)
-					arena.fx.explosion(at + Vector3.UP, 12.0, Color("ffd9a0"))
-					arena.wipe_out(f, at)}))
-	return Arts.tune(m, "ult_trickshot", NUKE_AFTER)
+	return Move.new("Tactical Nuke", "").time(NUKE_WAITS + 0.3, NUKE_WAITS + 0.3).with({"walk": 0.8, "tough": true, "reach": 60.0, "icon": "NUKE", "anim": call}) \
+		.at(0.3, func(c: Cast) -> void: c.data.armed = true) \
+		.during(0.3, NUKE_WAITS + 0.2, func(c: Cast, _dt: float) -> void:
+			if not c.mine() or c.data.has("sent"):
+				return
+			var now := _fires(c.f)
+			var pressed: bool = now and not c.data.get("was", true)
+			c.data.was = now
+			if pressed or c.f.bot != null and c.t > 0.9 or c.t > NUKE_WAITS:
+				c.data.sent = true
+				c.arena.tell.rpc(c.f.seat, "nuke", Vector3.ZERO, Vector3.ZERO)) \
+		.after(func(c: Cast) -> void: c.f.cooldowns[0] = 0.35)
+
+
+static func _nuke_comes(c: Cast) -> void:
+	var f := c.f
+	var at := Kit.floor_at(c.arena, _middle(c.arena.map) + Vector3.UP * 0.5)
+	c.arena.announced.emit("TACTICAL NUKE INCOMING", Color("ffd23a"))
+	_steady(c.arena, "voice/trickshot/ult", 0.0, &"Voice")
+	Kit2.jam(c, "music/ult_trickshot", NUKE_AFTER)
+	c.thing({"at": at, "life": NUKE_AFTER, "stays": true, "tick": func(t: Thing, _dt: float) -> void:
+			for beat: float in [0.2, 2.1]:
+				if t.age >= beat and not t.mem.has(beat):
+					t.mem[beat] = true
+					Sfx.at(S + "nuke_siren", at + Vector3.UP * 6.0, 3.0)
+			if t.age >= NUKE_AFTER - 3.0 and not t.mem.has("inbound"):
+				t.mem.inbound = true
+				_steady(t.cast.arena, S + "inbound", 3.0),
+		"end": func(t: Thing) -> void:
+			var arena := t.cast.arena
+			_steady(arena, S + "nuke", 5.0)
+			Aftermath.begin(arena, at)
+			for i in 6: # The mushroom.
+				arena.fx.smoke(at + Vector3.UP * (1.0 + i * 2.6), 2.4 if i < 5 else 8.0, Color(0.9, 0.62, 0.35, 0.55), 18, 2.6)
+			arena.fx.explosion(at + Vector3.UP, 12.0, Color("ffd9a0"))
+			arena.wipe_out(f, at)
+			_count_them(f)})
+	c.finish()
 
 
 ## Heard everywhere at the same strength: it is that big.
-static func _steady(arena: Arena, event: String, db: float) -> void:
+static func _steady(arena: Arena, event: String, db: float, bus := &"Sfx") -> void:
 	var p := AudioStreamPlayer.new()
-	p.stream = Sfx.clip(S + event)
-	p.bus = &"Sfx"
+	p.stream = Sfx.clip(event)
+	p.bus = bus
 	p.volume_db = db
 	arena.add_child(p)
 	p.play()

@@ -73,6 +73,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 |---|---|---|---|
 | `Bangers-Regular.ttf` | Bangers, https://fonts.google.com/specimen/Bangers | The Bangers Project Authors | SIL Open Font License 1.1 (`assets/fonts/OFL-Bangers.txt`) |
 | `BarlowCondensed-SemiBold.ttf`, `BarlowCondensed-Bold.ttf` | Barlow Condensed, https://fonts.google.com/specimen/Barlow+Condensed | The Barlow Project Authors | SIL Open Font License 1.1 (`assets/fonts/OFL-BarlowCondensed.txt`) |
+| `Orbitron-Medium.ttf` | Orbitron, https://github.com/theleagueof/orbitron | Matt McInerney | SIL Open Font License 1.1 (`assets/fonts/OFL-Orbitron.txt`) |
 
 ## Sound and music
 Below `assets/audio/`; all were trimmed, evened out and converted to ogg, some are cut short. `sfx/jotaro/time_resume` is the time stop played
@@ -207,6 +208,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `sfx/trickshot/airhorn` | myinstants "MLG Airhorn" | none stated; belongs to its owner |
 | `sfx/trickshot/airhorn` | myinstants "MLG Airhorn", https://www.myinstants.com/en/instant/mlg-airhorn/ | none stated; belongs to its owner |
 | `sfx/trickshot/care_package` | myinstants "Care Package Inbound", https://www.myinstants.com/en/instant/care-package-inbound/ | none stated; belongs to its owner |
+| `sfx/trickshot/hitmarker_new`, `sfx/trickshot/swagger`, `sfx/trickshot/killstreak`, `sfx/trickshot/intervention` | Supplied by the owner (intervention.mp3, hitmarker_2.mp3, swaggityswagger.mp3, cod-mw2-care-package-killstreak.mp3) | none stated; belongs to its owner |
 | `sfx/trickshot/hitmarker` | myinstants "hitmarker.mp3", https://www.myinstants.com/en/instant/hitmarkermp3/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/bonk` | myinstants "Goofy Bonk", https://www.myinstants.com/en/instant/goofy-bonk-92184/ | none stated; belongs to its owner |
 | `sfx/tung_sahur/bonk` | myinstants "bonk doge", https://www.myinstants.com/en/instant/bonk-doge-81934/ | none stated; belongs to its owner |
@@ -799,5 +801,8 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `voice/yani/taunt` | YouTube The World of Sounds "Kitten Chirp, Chirrup, Trill Sound Effect", https://www.youtube.com/watch?v=C7rXsrV6-RM | none stated; belongs to its owner |
 | `ui/intervention_lowres.png` | picture given by the owner (2026-12-29), used as it came | not known |
 | `sfx/trickshot/` scorpion, clip_out, clip_in, scope, airhorns, airhorns_long, crowd, cat, m16_out, crate, streak, sentry_up, sentry_sees, sentry_shot, missile, chopper, chopper_gun, rc, rc_beep, wonder, wonder_up, inbound | cut and layered by `tools/import/trickshot_sounds.py` out of recordings listed on this page, plus tones made there | as the recordings they come from |
+| `ui/salute.webp` | "flipped off.wmv", given by the owner (2026-12-29), cut out by `tools/import/hand_films.py` | not known |
+| `ui/smonk.webp` | "smonk.mp4", given by the owner (2026-12-29), cut out and mirrored by `tools/import/hand_films.py` | not known |
+| `ui/smonk_af.png`, `ui/smonk_cat.png`, `ui/smonk_cod420.webp` | af.png (the "awesome face"), cat.png (Nyan Cat), cod420.png, given by the owner (2026-12-29), prepared by `tools/import/smonk_logos.py` | not known; belong to their owners |
 | `ui/mlg_overlay.webp` | first 40 frames of the overlay in the sniper minigame of the owner's The Amazing Digital Gangbang 2 | supplied by the owner; where it came from before that is not known |
 | `weapons/wunderwaffe` | "WunderWaffe Fan Art LowPoly", a fan's model from Sketchfab, given by the owner (2026-12-29) | author and licence not in the file; to be filled in |

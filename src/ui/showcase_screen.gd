@@ -23,6 +23,8 @@ var _tag: Label
 var _move: Label
 var _info: Label
 var _damage: Label
+var _wait: Label
+var _waits: Array[Label] = [] ## The cooldown on each button.
 var _busy := false
 var _form := 0 ## Who the fighter has turned into (Frank).
 var _dragging := false
@@ -60,6 +62,15 @@ func build() -> void:
 		b.clip_text = true
 		put(b, 1466, 156 + i * 72, 410, 64)
 		_moves.append(b)
+		var w := Look.label("", 28, Look.AMBER, Type.bold())
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		w.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		w.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(w)
+		Look.place(w, 300, 0, 88, 64)
+		_waits.append(w)
+		b.focus_entered.connect(func() -> void: w.add_theme_color_override("font_color", b.get_theme_color("font_focus_color"))) # The button is amber then.
+		b.focus_exited.connect(func() -> void: w.add_theme_color_override("font_color", Look.AMBER))
 	var rows := [PickRow.choice("Then", ["REPEAT", "NEXT ATTACK", "STOP"], after, func(v: int) -> void: _set_after(v)),
 		PickRow.choice("Speed", ["NORMAL", "SLOW", "VERY SLOW"], 0, func(v: float) -> void: Engine.time_scale = v, [1.0, 0.5, 0.2])]
 	for i in rows.size():
@@ -71,8 +82,10 @@ func build() -> void:
 	put(plate, 500, 872, 920, 150)
 	_move = put(Look.label("", 58, Look.CREAM, Type.bold()), 528, 880, 640, 70) as Label
 	_info = put(Look.label("", 29, Color(Look.CREAM, 0.88)), 528, 960, 864, 44) as Label
-	_damage = put(Look.label("", 40, Look.AMBER, Type.bold()), 1160, 890, 232, 54) as Label
+	_damage = put(Look.label("", 40, Look.AMBER, Type.bold()), 1160, 876, 232, 50) as Label
 	_damage.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_wait = put(Look.label("", 26, Look.CREAM), 1112, 924, 280, 34) as Label
+	_wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var hint := put(Look.label("1 - 6  attack     Page Up / Down  fighter     Drag  turn camera     Middle click  reset" if _device == Pad.KBM else "LB / RB  fighter      Right stick  turn camera, press to reset", 25, Look.DIM), 500, 1030, 920, 36) as Label
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	first = _moves[0]
@@ -116,21 +129,39 @@ func _name_moves() -> void:
 	_form = stage.me.mem.get("who", 0)
 	for n in SLOTS.size():
 		_moves[n].text = "%s   %s" % [Pad.label(_device, SLOTS[n]), _title(n)]
-		_moves[n].add_theme_font_size_override("font_size", Look.fit(Type.bold(), _moves[n].text, 32, 350))
+		_moves[n].add_theme_font_size_override("font_size", Look.fit(Type.bold(), _moves[n].text, 32, 278))
+		var secs := _cooldown(n)
+		_waits[n].text = _seconds(secs) if secs > 0.0 else "-"
 
 
 func show_attack(i: int) -> void:
 	pick = i
 	var m := stage.me.def.pick(stage.me, SLOTS[i], 0)
 	_say(_title(i), m.info if m else "")
+	var secs := _cooldown(i)
+	_wait.text = ("NO COOLDOWN" if secs <= 0.0 else "FULL IN " + _seconds(secs) if SLOTS[i] == 3 else "COOLDOWN " + _seconds(secs))
 	_busy = true
 	stage.tour = after == After.NEXT
 	stage.play(SLOTS[i])
 
 
+## Seconds until it can be used again, for an ultimate until it is full. 0: at once.
+func _cooldown(i: int) -> float:
+	var d := stage.me.def
+	if SLOTS[i] == 3:
+		return d.ult_time
+	var m := d.pick(stage.me, SLOTS[i], 0)
+	return m.cooldown if m else 0.0
+
+
+static func _seconds(secs: float) -> String:
+	return ("%d s" % roundi(secs)) if absf(secs - roundf(secs)) < 0.05 else "%.1f s" % secs
+
+
 func _say(title: String, info: String) -> void:
+	_wait.text = ""
 	_move.text = title
-	_move.add_theme_font_size_override("font_size", Look.fit(Type.bold(), _move.text, 58, 620))
+	_move.add_theme_font_size_override("font_size", Look.fit(Type.bold(), _move.text, 58, 570))
 	_info.text = info
 	_info.add_theme_font_size_override("font_size", Look.fit(Type.semi(), _info.text, 29, 860))
 	for n in _moves.size():

@@ -10,6 +10,7 @@ var name := "?"
 var tagline := "" ## A few words under the name.
 var role := "Brawler" ## Brawler, Heavy, Shooter, Trickster
 var weight := Weight.MEDIUM
+var tough := 0.0 ## Health, if it isn't what the weight says.
 var color := Color("ffb03a") ## Accent for effects and interface.
 var height := 1.8
 var radius := 0.42
@@ -170,7 +171,7 @@ func answer(_f: Fighter, _b: Bot, _v: Fighter, _slot: int) -> int:
 
 
 func max_health() -> float:
-	return [85.0, 100.0, 125.0][weight]
+	return tough if tough > 0.0 else [85.0, 100.0, 125.0][weight]
 
 
 func heft() -> float:

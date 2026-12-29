@@ -4,7 +4,7 @@ extends Node3D
 ## Fields: dmg, knock, lift, stun, buff, tag, word, sound (as for hits, see Cast), plus
 ##   speed, gravity, radius (how near counts), life (s), pierce (goes through people), bounces, homing (degrees a second),
 ##   made (callable that returns a ready Node3D, instead of look), look ("bolt", "orb", "ball", or a model name in assets/weapons), color, scale, spin (degrees a second), trail (true),
-##   spread (degrees), from (Vector3), dir (Vector3), blast ({radius, dmg, knock...} when it ends), stick (stays where it lands
+##   spread (degrees), from (Vector3), source (Vector3: who throws it, if that isn't the shooter), dir (Vector3), blast ({radius, dmg, knock...} when it ends), stick (stays where it lands
 ##   until its life ends), fuse (s: sticks to whatever it touches, people too, goes along with them, and ends that long afterwards;
 ##   on_stick: callable: shot, the fighter it sticks to or null), bores (with fuse: flies at people's heads and goes inside; walls
 ##   stop it), ghost (goes through walls), bat (can be hit back), on_end (callable: cast, position), on_tick.
@@ -45,7 +45,7 @@ func launch(c: Cast, key_: String, o_: Dictionary) -> void:
 	velocity.y += o.get("up", 0.0)
 	position = from
 	# Don't start on the far side of a wall.
-	var w := c.arena.ray(owner_f.center(), from)
+	var w := c.arena.ray(o.get("source", owner_f.center()), from)
 	if not w.is_empty():
 		position = w.position + w.normal * 0.1
 	_look = ShotLook.wrap(o.made.call(), o.get("color", owner_f.def.color), o.get("scale", 1.0), o.get("trail", true)) if o.has("made") else ShotLook.make(o.get("look", "bolt"), o.get("color", owner_f.def.color), o.get("scale", 1.0), o.get("trail", true))

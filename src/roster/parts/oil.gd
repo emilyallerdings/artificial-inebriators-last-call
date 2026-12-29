@@ -378,7 +378,7 @@ func _touch() -> void:
 			# One bite at a time, however many patches and throws burn there.
 			for o: Node3D in of(c.f):
 				o._hurt[v.seat] = c.arena.clock + 0.3
-			c.hit(v, {"dmg": 4.0, "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "flurry": true, "fire": true, "key": "oil%.2f" % age, "buff": ["ablaze", 0.8, {"color": HOT}]})
+			c.hit(v, {"dmg": 3.5, "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "flurry": true, "fire": true, "key": "oil%.2f" % age, "buff": ["ablaze", 0.8, {"color": HOT}]})
 
 
 static func _keep(v: Fighter, id: String, secs: float, fields: Dictionary) -> void:

@@ -6,8 +6,8 @@ const LOB := 18.0 ## How hard the grenade falls.
 
 # The arms are mostly the rifle's business (parts/trickshot_rifle.gd); these are for the rest of the body.
 ## Snaps into the scope, is pushed back by the shot, then rolls the gun over a little to work the bolt.
-static var _SCOPE := Clip.make(0.86, [[0.0, {}], [0.05, {"spine": [9, -14], "chest": [7, -18], "head": [6, 27, 9]}], [0.1, {"spine": [0, -18], "chest": [-7, -24], "head": [-4, 34, 5]}],
-	[0.24, {"spine": [6, -14], "chest": [5, -17], "head": [4, 27, 7]}], [0.42, {"spine": [5, -20], "chest": [3, -24, 5], "head": [8, 34, 3]}], [0.6, {"spine": [7, -13], "chest": [6, -16], "head": [5, 27, 6]}], [0.86, {}]])
+static var _SCOPE := Clip.make(1.14, [[0.0, {}], [0.05, {"spine": [9, -14], "chest": [7, -18], "head": [6, 27, 9]}], [0.1, {"spine": [0, -18], "chest": [-7, -24], "head": [-4, 34, 5]}],
+	[0.28, {"spine": [6, -14], "chest": [5, -17], "head": [4, 27, 7]}], [0.56, {"spine": [5, -20], "chest": [3, -24, 5], "head": [8, 34, 3]}], [0.82, {"spine": [7, -13], "chest": [6, -16], "head": [5, 27, 6]}], [1.14, {}]])
 ## Down, up with the knees pulled in, a hard stop with the shot, legs out for the landing.
 static var _SPIN := Clip.make(0.75, [[0.0, {}], [0.07, {"spine": [14, -20], "chest": [8, -22], "head": [-6, 30], "leg_l": [50, 8], "leg_r": [30, 8], "shin_l": 70, "shin_r": 70, "hips_at": [0, -0.16, 0]}],
 	[0.2, {"spine": [12, -8], "chest": [8, -10], "head": [2, 22, 8], "leg_l": [74, 6], "leg_r": [36, 10], "shin_l": 104, "shin_r": 88, "foot_l": 30, "foot_r": 30}], [0.4, {"spine": [8, -12], "chest": [6, -14], "head": [4, 25, 8], "leg_l": [58, 12], "leg_r": [4, 14], "shin_l": 80, "shin_r": 60, "foot_l": 26, "foot_r": 30}, "line"],
@@ -27,11 +27,11 @@ func setup() -> void:
 	guest("xX_360_N0SC0PE_Xx", "Only counts if you spin.", "Shooter", Weight.MEDIUM, Color("9fd33f"), 1.83, 0.42)
 	stance = RIFLE
 	sounds = {"punch": "sfx/trickshot/impact", "punch_heavy": "sfx/trickshot/impact_heavy", "launch": "", "star": "", "ult_start": ""}
-	attack = [Arts.gun("Quickscope", "One shot from the Intervention, scoped for a tenth of a second.", "SCOPE", {"dmg": 5.5, "knock": 6.0, "speed": 120.0, "life": 0.4, "scale": 0.9, "color": Color("fff0b0"), "shot_sound": "sniper", "shot_db": -5.0, "barrel": 0.65}, 1, 0.1, 0.8, 24.0)]
+	attack = [Arts.gun("Quickscope", "One shot from the Intervention, scoped for a tenth of a second.", "SCOPE", {"dmg": 5.0, "knock": 6.0, "speed": 120.0, "life": 0.4, "scale": 0.9, "color": Color("fff0b0"), "shot_sound": "sniper", "shot_db": -5.0, "barrel": 0.65}, 1, 0.1, 1.087, 24.0)] # A shot a second.
 	attack[0].anim = _SCOPE
-	attack[0].at(0.3, func(c: Cast) -> void: c.sound("bolt_back", -3.0)).at(0.4, _brass).at(0.5, func(c: Cast) -> void: c.sound("bolt_forward", -3.0))
+	attack[0].at(0.42, func(c: Cast) -> void: c.sound("bolt_back", -3.0)).at(0.54, _brass).at(0.68, func(c: Cast) -> void: c.sound("bolt_forward", -3.0))
 	special = Arts.shout(_no_scope(), "360 NO SCOPE", 0.42, 1.2)
-	trick = Arts.shots("Cross-Map Tomahawk", "Bounces off three walls and still counts.", "TOMA", 5.5, {"made": Props.tomahawk, "color": Color("c8d0d8"), "dmg": 11.0, "knock": 12.0, "speed": 38.0, "up": 1.5, "gravity": 7.0, "life": 2.4, "bounces": 3, "bounce": 0.95, "spin": -1400.0, "shot_sound": "tomahawk", "sound": "sfx/trickshot/tomahawk_hit"})
+	trick = Arts.shots("Cross-Map Tomahawk", "Bounces off three walls and still counts.", "TOMA", 5.5, {"made": Props.tomahawk, "color": Color("c8d0d8"), "dmg": 10.0, "knock": 12.0, "speed": 38.0, "up": 1.5, "gravity": 7.0, "life": 2.4, "bounces": 3, "bounce": 0.95, "spin": -1400.0, "shot_sound": "tomahawk", "sound": "sfx/trickshot/tomahawk_hit"})
 	trick.anim = _HATCHET
 	power = Arts.shout(Arts.boost("Dew and Doritos", "Gamer fuel: faster, and everything reloads faster.", "DEW", 12.0, 5.0, {"speed": 1.35, "haste": 1.8, "jump": 1.25}), "GAMER FUEL", 0.1, 0.9)
 	power.anim = _DEW
@@ -44,7 +44,7 @@ func setup() -> void:
 
 
 func _no_scope() -> Move:
-	var m := Move.new("360 No Scope", "Jumps, spins once all the way round, and fires without looking.").time(0.75, 0.65).with({"cooldown": 5.0, "reach": 24.0, "reach_min": 2.0, "icon": "360", "walk": 0.7, "hover": false, "anim": _SPIN})
+	var m := Move.new("360 No Scope", "Jumps, spins once all the way round, and fires without looking.").time(0.75, 0.65).with({"cooldown": 6.7, "reach": 24.0, "reach_min": 2.0, "icon": "360", "walk": 0.7, "hover": false, "anim": _SPIN})
 	return m.at(0.0, func(c: Cast) -> void:
 			c.hop(9.0)
 			c.sound("spin", 1.0)) \
@@ -55,7 +55,7 @@ func _no_scope() -> Move:
 			var way := c.arena.aim_point(c.f) - from
 			if is_instance_valid(c.target) and c.target.alive() and (way * Vector3(1, 0, 1)).angle_to((c.target.center() - from) * Vector3(1, 0, 1)) < 0.2:
 				way = c.target.center() - from # He is above them by now.
-			c.line({"from": from, "dir_line": way, "length": 45.0, "width": 0.3, "dmg": 14.0, "knock": 16.0, "melee": false})
+			c.line({"from": from, "dir_line": way, "length": 45.0, "width": 0.3, "dmg": 12.5, "knock": 11.0, "melee": false})
 			c.fx().beam(from, c.data.line_end, Color("fff0b0"), 0.06, 0.25)
 			c.fx().light(from, Color("ffd27a"), 6.0, 7.0, 0.1)
 			c.sound("sniper")) \
@@ -65,7 +65,7 @@ func _no_scope() -> Move:
 ## The launcher under the barrel. The grenade goes up and over and comes down where he aims, later the farther away that is.
 func _noob_tube() -> Move:
 	var o := {"made": _grenade, "color": Color("ffb03a"), "gravity": LOB, "life": 5.0, "radius": 0.3,
-		"blast": {"radius": 3.6, "dmg": 16.0, "knock": 18.0, "lift": 0.55, "word": "TUBED", "sound": ""}, "on_end": func(_c: Cast, at: Vector3) -> void: Sfx.at("sfx/trickshot/tube_boom", at, 1.0)}
+		"blast": {"radius": 3.6, "dmg": 14.5, "knock": 18.0, "lift": 0.55, "word": "TUBED", "sound": ""}, "on_end": func(_c: Cast, at: Vector3) -> void: Sfx.at("sfx/trickshot/tube_boom", at, 1.0)}
 	return Move.new("Noob Tube", "A grenade out of the launcher under his rifle. It flies in a high arc, a long way, and blows up on whatever it hits.") \
 		.time(0.6, 0.45).with({"cooldown": 7.0, "reach": 24.0, "reach_min": 4.5, "icon": "TUBE", "walk": 0.6, "anim": _TUBE}) \
 		.at(0.14, func(c: Cast) -> void:

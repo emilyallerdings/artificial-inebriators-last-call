@@ -49,7 +49,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	var sk := get_skeleton()
 	if sk == null:
 		return
-	var slid := _bump(t, 0.36, 0.44, 0.5, 0.58) if slot == 0 else 0.0
+	var slid := _bump(t, 0.48, 0.59, 0.68, 0.79) if slot == 0 else 0.0
 	for i in bolt.size():
 		bolt[i].position = _rest[i] + Vector3(0, 0, -BACK * slid)
 	var pumped := _bump(t, 0.28, 0.36, 0.42, 0.5) if slot == 5 else 0.0
@@ -59,7 +59,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	var at := piece.transform.origin
 	if slot == 0:
 		var palm := (g.x - g.y).normalized()
-		_reach(sk, "R", at + g * (KNOB + Vector3(-0.01, 0.01, -BACK * slid)), Basis(g.z, palm, g.z.cross(palm)), Vector3(-1.0, -0.6, -0.4), _bump(t, 0.24, 0.35, 0.6, 0.72))
+		_reach(sk, "R", at + g * (KNOB + Vector3(-0.01, 0.01, -BACK * slid)), Basis(g.z, palm, g.z.cross(palm)), Vector3(-1.0, -0.6, -0.4), _bump(t, 0.32, 0.47, 0.82, 0.98))
 	elif slot == 5: # Hand to the tube, and pump it for the next one.
 		var fingers := (g.z * 0.8 - g.x * 0.6).normalized()
 		_reach(sk, "L", at + g * Vector3(0, 0.01, 0.52 + 0.09 * pumped), Basis(fingers, g.y, -fingers.cross(g.y)), Vector3(0.35, -1.0, 0.0), _bump(t, 0.02, 0.1, 0.48, 0.58))

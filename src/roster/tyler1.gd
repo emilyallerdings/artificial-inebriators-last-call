@@ -70,7 +70,7 @@ func _axe(i: int) -> Move:
 			if hot:
 				c.f.mem.spin -= 1
 				c.f.mem.spin_left = KEPT
-			c.shoot({"look": "throwing_axe", "color": GOLD if hot else RED, "scale": 2.3 if hot else 1.6, "dmg": 13.0 if hot else 5.0, "knock": 13.0 if hot else 3.0, "speed": 38.0, "life": 0.4, "radius": 0.42, "spin": -1700.0,
+			c.shoot({"look": "throwing_axe", "color": GOLD if hot else RED, "scale": 2.3 if hot else 1.6, "dmg": 13.0 if hot else 4.0, "knock": 13.0 if hot else 3.0, "speed": 38.0, "life": 0.4, "radius": 0.42, "spin": -1700.0,
 				"tag": "axe", "word": "DRAAAVEN" if hot else "", "sound": "sfx/tyler1/axe_deep" if hot else "sfx/tyler1/axe_hit"})
 			(c.f.get_meta(hand) as Node3D).visible = false # It is in the air; the next one comes from his belt.
 			c.sound("axe_throw", 0.0 if hot else -3.0, 0.85 if hot else 1.05)

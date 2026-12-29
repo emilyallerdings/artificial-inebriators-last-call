@@ -12,6 +12,7 @@ const LEEK := Color("7ed957")
 
 func setup() -> void:
 	guest("HATSUNE MIKU", "The number one princess in the world.", "Shooter", Weight.LIGHT, Color("39d5cf"), 1.62, 0.38)
+	tough = 130.0
 	gait = {"kind": "flow", "stride": 3.3, "leg": 46.0, "knee": 76.0, "lift": 0.05, "lean": 9.0, "twist": 10.0, "sway": 4.5, "arm": 40.0, "elbow": 74.0, "spread": 20.0}
 	sounds = {"punch": "sfx/miku/leek", "punch_heavy": "sfx/miku/smack", "launch": "sfx/miku/perfect", "whoosh": "sfx/miku/swing", "dash": "sfx/miku/dash", "star": "sfx/miku/sparkle", "ult_start": ""} # Her song opens the ultimate.
 	attack = [_beat(0), _beat(1), _beat(2), _beat(3)]

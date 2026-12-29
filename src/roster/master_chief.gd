@@ -24,7 +24,7 @@ func setup() -> void:
 	stance = RIFLE
 	sounds = {"punch": "sfx/master_chief/rifle_hit", "punch_heavy": "sfx/master_chief/shield_pop", "launch": "", "dash": "sfx/master_chief/thruster",
 		"jump": "sfx/master_chief/jump", "land": "sfx/master_chief/land", "step": "sfx/master_chief/step", "ult_start": ""} # His ultimate has the choir.
-	attack = [Arts.gun("Battle Rifle", "The BR: three rounds a pull, straight and far.", "BR", {"dmg": 1.75, "knock": 1.5, "speed": 95.0, "life": 0.5, "spread": 0.5, "scale": 0.7, "color": Color("ffd27a"), "shot_sound": "rifle", "one_sound": true, "barrel": 0.65}, 3, 0.06, 0.42)]
+	attack = [Arts.gun("Battle Rifle", "The BR: three rounds a pull, straight and far.", "BR", {"dmg": 1.49, "knock": 1.5, "speed": 95.0, "life": 0.5, "spread": 0.5, "scale": 0.7, "color": Color("ffd27a"), "shot_sound": "rifle", "one_sound": true, "barrel": 0.65}, 3, 0.06, 0.42)]
 	gadget = Arts.shots("Plasma Grenade", "Sticks to whatever it touches, people too. A second later it goes off.", "STICKY", 6.0, {"made": Props.plasma_grenade, "color": Color("49b8ff"), "dmg": 4.0, "knock": 2.0, "speed": 24.0, "up": 3.0, "gravity": 14.0, "life": 4.0, "fuse": FUSE, "word": "STUCK!", "shot_sound": "grenade_toss", "sound": "sfx/master_chief/grenade_stick", "on_stick": _stuck, "on_tick": _glow,
 		"blast": {"radius": 3.4, "dmg": 14.0, "knock": 16.0, "lift": 0.6, "sound": ""}}) # Silent here, or everybody it hits plays the bang once more.
 	trick = _bubble()
@@ -135,7 +135,7 @@ func _hammer() -> Move:
 		.at(LANDS, func(c: Cast) -> void:
 			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * 2.0)
 			var mid := at + Vector3.UP * 0.8
-			var blow := {"dmg": 50.0, "knock": 34.0, "lift": 0.55, "sound": "sfx/master_chief/hammer_hit"}
+			var blow := {"dmg": 40.0, "knock": 34.0, "lift": 0.55, "sound": "sfx/master_chief/hammer_hit"}
 			if c.mine(): # Like blast(), but away from him: whoever stands close must not fly back over his head.
 				for v in c.arena.enemies(c.f):
 					if v.center().distance_to(mid) - v.radius() <= 4.6 and not c.arena.wall_between(mid, v.center()):

@@ -4,17 +4,25 @@ extends "res://src/roster/parts/guest.gd"
 const Laevateinn := preload("res://src/roster/parts/laevateinn.gd")
 const Bats := preload("res://src/roster/parts/flandre_bats.gd")
 const RAINBOW: Array[Color] = [Color("ff4d5e"), Color("ff9a3c"), Color("ffe04a"), Color("5fe36a"), Color("4fb8ff"), Color("7a6bff"), Color("d36bff")]
+const Embers := preload("res://src/roster/parts/ember_row.gd")
+const Double := preload("res://src/roster/parts/double.gd")
 const CLAW := Color("ff2238")
 const EMBER := Color("ff6a1e")
 
-## Her ultimate: how long she winds up, when the swing passes in front of her, and how far it burns.
-const SWING := 1.2
-const HIT := 1.28
-const FAR := 6.4
+## Her ultimate: how long she winds up, how long the sweep takes, how far it goes to either side (degrees), how far it burns, when
+## she is done, and how many rows of embers it leaves.
+const SWING := 0.95
+const SWEEP := 0.5
+const SIDE := 100.0
+const FAR := 12.0
+const END := 2.25
+const ROWS := 13
 
 
 func setup() -> void:
 	guest("FLANDRE SCARLET", "495 years in the basement.", "Trickster", Weight.LIGHT, Color("ff3b4e"), 1.46, 0.38)
+	tough = 110.0
+	ult_time = 36.0 # A quarter faster than everybody.
 	gait = {"kind": "float", "high": 0.34}
 	stance = {"arm_l": Vector3(8, 34, 0), "arm_r": Vector3(8, 34, 0), "fore_l": Vector3(34, 0, 0), "fore_r": Vector3(34, 0, 0), "fist_l": Vector3(0.2, 0, 0), "fist_r": Vector3(0.2, 0, 0)}
 	# Claws instead of fists, and she never touches the floor: wingbeats instead of steps, jumps and landings.
@@ -106,16 +114,23 @@ func _starbow() -> Move:
 ## Folds up, comes apart into bats, and is put together again where they went.
 func _bat_swarm() -> Move:
 	const FAR := 8.0
+	const BITE := 0.6 ## How near counts.
 	var folded := {"spine": 24, "chest": 22, "head": 16, "arm_l": [70, -30], "arm_r": [70, -30], "fore_l": 124, "fore_r": 124, "fist_l": 0.6, "fist_r": 0.6, "hips_at": [0, 0.36, 0], "leg_l": [70, 0, 0], "leg_r": [64, 0, 0], "shin_l": 116, "shin_r": 116, "foot_l": 34, "foot_r": 34}
 	var open := {"spine": -10, "chest": -12, "head": [-4, 0, -14], "arm_l": [-34, 52], "arm_r": [-34, 52], "fore_l": 14, "fore_r": 14, "fist_l": 0.05, "fist_r": 0.05, "hips_at": [0, 0.44, 0], "leg_l": [22, 6, 0], "leg_r": [-10, 6, 0], "shin_l": 64, "shin_r": 40, "foot_l": 36, "foot_r": 36}
-	return Move.new("Bat Swarm", "Bursts into bats and is a vampire again somewhere else.").time(0.35, 0.28) \
-		.with({"cooldown": 5.5, "reach": FAR, "reach_min": 3.0, "icon": "BATS", "walk": 0.8, "anim": Clip.make(0.35, [[0.0, {}], [0.05, folded], [0.14, folded, "line"], [0.2, open], [0.27, open], [0.35, {}]], {"aims": false})}) \
+	return Move.new("Bat Swarm", "Bursts into bats, which bite everybody they fly through, and is a vampire again somewhere else.").time(0.35, 0.28) \
+		.with({"cooldown": 5.5, "reach": FAR, "reach_min": 1.0, "icon": "BATS", "walk": 0.8, "anim": Clip.make(0.35, [[0.0, {}], [0.05, folded], [0.14, folded, "line"], [0.2, open], [0.27, open], [0.35, {}]], {"aims": false})}) \
 		.at(0.05, func(c: Cast) -> void:
 			var from := c.f.center()
 			var way := c.f.intent.move.normalized() if c.f.pad and c.f.intent.move.length() > 0.3 else c.flat()
 			var wall := c.arena.ray(from, from + way * (FAR + 0.8))
 			var go := FAR if wall.is_empty() else maxf(from.distance_to(wall.position) - 0.9, 0.0)
 			Bats.fly(c, from, from + way * go, 0.09)
+			for v in c.arena.enemies(c.f): # Everybody on the way. The burst at the end leaves them alone, so nobody is pushed by both.
+				var tall := Vector3.UP * v.def.height * 0.38 * v.size()
+				var near := Geometry3D.get_closest_points_between_segments(from, from + way * go, v.center() - tall, v.center() + tall)
+				if near[0].distance_to(near[1]) <= BITE + v.radius():
+					c.hit(v, {"dmg": 9.0, "knock": 0.0, "lift": 0.0, "stun": 0.15, "melee": false, "sound": "sfx/flandre/claw"})
+					c.fx().burst(v.center(), {"count": 8, "speed": 5.0, "color": Color(CLAW, 0.9), "size": 0.1, "stretch": 2.0, "life": 0.4, "gravity": 8.0})
 			c.fx().smoke(from, 0.7, Color(0.16, 0.02, 0.06, 0.5), 8, 0.5)
 			c.f.body.visible = false
 			if c.mine():
@@ -140,9 +155,8 @@ func _four_of_a_kind() -> Move:
 	# Shorter than the time between two shots, or every throw would be cut off by the next.
 	var throw := Clip.make(0.33, [[0.0, {"chest": [-4, -24], "arm_r": [120, 46], "fore_r": 88, "fist_r": 0.6, "head": [0, 18]}], [0.07, {"chest": [10, 24], "arm_r": [86, 8], "fore_r": 6, "fist_r": 0.05, "arm_l": [-14, 40], "head": [-4, -18]}], [0.18, {"chest": [8, 20], "arm_r": [78, 8], "fore_r": 12, "fist_r": 0.1, "arm_l": [-10, 38], "head": [-4, -14]}], [0.33, {}]])
 	var throws: Array[Clip] = [throw.mirrored(), throw, throw]
-	return Move.new("Four of a Kind", "Taboo: for three and a half seconds there are four of her, and the other three shoot.").time(0.7, 0.56) \
+	return Move.new("Four of a Kind", "Taboo: for three and a half seconds there are four of her. The other three look just like her, and each goes after somebody.").time(0.7, 0.56) \
 		.with({"cooldown": 13.0, "reach": 14.0, "icon": "x4", "walk": 0.4, "anim": Clip.make(0.7, [[0.0, {}], [0.13, shut], [0.2, split, "in"], [0.5, split], [0.7, {}]], {"aims": false})}) \
-		.at(0.0, func(c: Cast) -> void: c.fx().word("FOUR OF A KIND", c.f.top() + Vector3.UP * 0.35, c.f.def.color, 1.1, 0.9)) \
 		.at(0.2, func(c: Cast) -> void:
 			c.sound("four_of_a_kind")
 			var look := Node3D.new()
@@ -150,35 +164,32 @@ func _four_of_a_kind() -> Move:
 				if not is_instance_valid(c.f) or not c.f.alive():
 					t.finish()
 					return
-				t.global_position = c.f.global_position
 				t.mem.wait = t.mem.get("wait", 0.3) - dt
 				var fire: bool = t.mem.wait <= 0.0
 				if fire:
 					t.mem.wait = EVERY
-				var out := 1.0 - pow(1.0 - clampf(t.age / 0.24, 0.0, 1.0), 3.0) # Out of her, to where they stay.
 				for i in look.get_child_count():
-					var b := look.get_child(i) as Body
-					b.position = Basis(Vector3.UP, c.f.intent.yaw) * PLACES[i % 3] * out
-					b.rotation.y = c.f.intent.yaw
-					b.animate(dt, c.f.velocity, "ground", c.f.intent.pitch)
-					if fire:
-						b.play(throws[i % 3])
-						var from := b.global_position + Vector3.UP * c.f.def.height * 0.7
-						var paint := RAINBOW[(i + int(t.age / EVERY)) % RAINBOW.size()]
-						c.shoot({"dmg": 0.8, "knock": 1.5, "stun": 0.08, "flurry": true, "speed": 27.0, "life": 1.3, "spread": 3.0, "sound": "sfx/flandre/shard",
-							"from": from, "dir": (c.target.center() - from) if is_instance_valid(c.target) and c.target.alive() else c.aim(), "color": paint, "made": Props.gem.bind(paint, 1.2)})
-				if fire:
-					Sfx.at("sfx/flandre/danmaku", t.global_position + Vector3.UP, -9.0),
+					var b := look.get_child(i) as Double
+					b.step(dt)
+					if not fire or (b.target == null and c.arena.aimed_at(c.f) == null):
+						continue # Nobody to throw at.
+					b.play(throws[i % 3])
+					var from := b.hands()
+					var way := c.aim()
+					if b.target: # Where they will be by the time it gets there.
+						way = b.target.center() + b.target.velocity * (from.distance_to(b.target.center()) / 27.0) * 0.6 - from
+					var paint := RAINBOW[(i + int(t.age / EVERY)) % RAINBOW.size()]
+					c.shoot({"dmg": 0.8, "knock": 1.5, "stun": 0.08, "flurry": true, "speed": 27.0, "life": 1.3, "spread": 2.0, "sound": "sfx/flandre/shard",
+						"from": from, "source": b.middle(), "dir": way, "color": paint, "made": Props.gem.bind(paint, 1.2)})
+					Sfx.at("sfx/flandre/danmaku", from, -13.0),
 				"end": func(_t: Thing) -> void:
 					for b: Node3D in look.get_children():
 						c.arena.fx.smoke(b.global_position + Vector3.UP, 0.8, Color(CLAW, 0.4), 8, 0.6)
 						c.arena.fx.burst(b.global_position + Vector3.UP, {"count": 8, "speed": 5.0, "color": RAINBOW[b.get_index() * 2], "size": 0.09, "stretch": 2.0, "life": 0.5, "gravity": 9.0})})
 			for i in 3:
-				var b := Body.new()
+				var b := Double.new()
 				look.add_child(b)
-				b.setup(c.f.def)
-				b.wear(c.f.body.alt)
-				b.rotation.y = c.f.intent.yaw
+				b.start(c.f, i, PLACES[i])
 			for paint in RAINBOW:
 				c.fx().burst(c.f.center(), {"count": 5, "speed": 8.0, "color": paint, "size": 0.1, "stretch": 2.0, "life": 0.5, "gravity": 6.0}))
 
@@ -222,47 +233,77 @@ func _laevateinn() -> Move:
 	mid.merge({"hips": [8, 0, 0], "spine": [10, -8], "chest": [8, -6], "head": [-14, 14], "arm_r": [82, 24], "fore_r": 6, "hips_at": [0, 0.46, 0.1]}, true)
 	for p: Dictionary in [show, coil, tense, mid, through, rest]:
 		p.merge(fist)
-	var clip := Clip.make(2.2, [[0.0, {}], [0.28, show], [0.5, show, "line"], [0.86, coil], [SWING, tense, "line"], [SWING + 0.05, mid, "in"], [SWING + 0.13, through, "line"], [1.75, rest], [2.2, {}]], {"aims": false})
-	var m := Move.new("Laevateinn", "It takes a second to catch fire. Then she swings it, and everything in front of her burns.") \
-		.time(2.2, 1.9).with({"reach": 5.2, "icon": "BLAZE", "walk": 0.3, "hover": true, "anim": clip})
-	m.during(0.0, 2.2, func(c: Cast, _dt: float) -> void:
-		var hot := smoothstep(0.15, 1.0, c.t) * (1.0 - smoothstep(1.55, 2.05, c.t))
+	var over := SWING + SWEEP
+	var clip := Clip.make(END, [[0.0, {}], [0.24, show], [0.4, show, "line"], [0.7, coil], [SWING, tense, "line"], [SWING + SWEEP * 0.5, mid, "in"], [over, through, "line"], [over + 0.45, rest], [END, {}]], {"aims": false})
+	var m := Move.new("Laevateinn", "It takes a moment to catch fire. Then one giant sweep burns everything in front of her, and the embers it leaves behind drift on.") \
+		.time(END, END - 0.3).with({"reach": 10.0, "icon": "BLAZE", "walk": 0.3, "hover": true, "anim": clip})
+	m.during(0.0, END, func(c: Cast, _dt: float) -> void:
+		var hot := smoothstep(0.12, 0.8, c.t) * (1.0 - smoothstep(over + 0.05, over + 0.4, c.t))
+		var grown := smoothstep(0.62, SWING, c.t) # From a burning sword to something much too big for her.
 		var sword: Node3D = c.f.get_meta("laevateinn")
-		sword.light(hot, 0.3 + 3.9 * hot)
-		sword.scale = Vector3.ONE * clampf(minf(c.t / 0.14, (2.2 - c.t) / 0.16), 0.01, 1.0) # Grows into her hand, and out of it again.
-		if c.t > 0.25 and c.t < 1.7 and Engine.get_physics_frames() % 3 == 0: # Sparks and tongues all along it.
-			var at := sword.global_transform * Vector3(0, 0, 1.0 + c.rng.randf() * 3.4 * hot)
-			c.fx().burst(at, {"count": 4, "box": 0.25, "speed": 2.4, "color": Color(1.8, 0.5, 0.08, 0.6), "size": 0.2, "life": 0.45, "gravity": -5.0, "grow": 0.3}))
+		sword.light(hot, 0.3 + (3.2 + (FAR - 4.8) * grown) * hot, 1.0 + 1.1 * grown)
+		sword.scale = Vector3.ONE * clampf(minf(c.t / 0.14, (END - c.t) / 0.16), 0.01, 1.0) # Grows into her hand, and out of it again.
+		if c.t > 0.25 and c.t < over + 0.2 and Engine.get_physics_frames() % 3 == 0: # Sparks and tongues all along it.
+			var at := sword.global_transform * Vector3(0, 0, 1.0 + c.rng.randf() * (3.4 + (FAR - 5.0) * grown) * hot)
+			c.fx().burst(at, {"count": 4, "box": 0.25 + 0.3 * grown, "speed": 2.4, "color": Color(1.8, 0.5, 0.08, 0.6), "size": 0.2 + 0.15 * grown, "life": 0.45, "gravity": -5.0, "grow": 0.3}))
 	m.at(0.3, func(c: Cast) -> void:
 		c.sound("ignite")
 		c.fx().light(c.f.top(), EMBER, 8.0, 9.0, 0.9)
 		c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 2.6, EMBER, 0.5))
-	m.at(0.86, func(c: Cast) -> void: c.fx().light(c.f.center() - c.flat(), EMBER, 10.0, 10.0, 0.5))
+	m.at(0.66, func(c: Cast) -> void: c.fx().light(c.f.center() - c.flat(), EMBER, 10.0, 14.0, 0.5))
 	m.at(SWING, func(c: Cast) -> void:
-		if c.mine():
-			c.lunge(2.5, 0.12)
+		c.data.ahead = c.flat() # The sweep goes round this, however she turns meanwhile.
+		c.data.was = -SIDE
+		c.data.rest = (c.f.get_meta("laevateinn") as Node3D).transform
 		c.sound("fire_swing", 1.0, 0.85))
-	for i in 11: # A wall of fire follows the blade round.
-		m.at(SWING + 0.02 + 0.012 * i, func(c: Cast) -> void:
-			var way := c.flat().rotated(Vector3.UP, deg_to_rad(-95.0 + 19.0 * i))
-			for far: float in [2.4, 4.2, 5.8]:
-				c.fx().burst(c.f.center() + way * far, {"count": 8, "box": 0.7, "dir": way + Vector3.UP * 0.5, "spread": 32.0, "speed": 7.0, "color": Color(1.5, 0.42, 0.05, 0.75), "add": false, "size": 0.6, "life": 0.5, "gravity": -5.0, "drag": 4.0, "grow": 0.3})
-			if i % 2 == 0:
-				var floor_ := Kit.floor_at(c.arena, c.f.global_position + way * 4.6)
-				c.fx().burst(floor_, {"count": 14, "burst": 0.1, "box": 0.8, "dir": Vector3.UP, "spread": 20.0, "speed": 3.0, "color": Color(1.6, 0.5, 0.06, 0.7), "add": false, "size": 0.42, "life": 0.8, "gravity": -3.0, "grow": 0.1})
-				c.fx().smoke(c.f.center() + way * 5.0, 0.8, Color(0.16, 0.12, 0.12, 0.3), 4, 1.2))
-	m.at(HIT, func(c: Cast) -> void:
-		c.melee({"dmg": 48.0, "knock": 28.0, "lift": 0.45, "reach": FAR, "arc": 200.0, "height": 3.4, "fire": true, "buff": ["burn", 2.5, {"color": EMBER}], "word": "BURN!", "sound": "sfx/flandre/scorch"})
-		c.fx().slash(c.f, Color("ff3c12"), FAR, -100.0, 100.0, 6.0, 0.45)
-		c.fx().slash(c.f, Color("ff8a2a"), FAR * 0.86, -100.0, 100.0, 3.0, 0.38)
-		c.fx().slash(c.f, Color("ffe08a"), FAR * 0.7, -95.0, 95.0, 0.0, 0.28)
-		c.fx().explosion(c.f.center() + c.flat() * 3.2, 3.2, EMBER)
+	m.during(SWING, over, func(c: Cast, _dt: float) -> void: _sweep(c))
+	for i in ROWS: # Fire goes up behind the blade, and a row of embers stays where it was.
+		var deg := lerpf(-SIDE, SIDE, (i + 0.5) / ROWS)
+		m.at(SWING + SWEEP * (i + 0.5) / ROWS, func(c: Cast) -> void:
+			var way: Vector3 = (c.data.ahead as Vector3).rotated(Vector3.UP, deg_to_rad(deg))
+			Embers.leave(c, i, way, way + Vector3.UP.cross(way) * 0.5, 2.4, FAR)
+			for far: float in [3.5, 6.5, 9.5]:
+				c.fx().burst(c.f.center() + way * far, {"count": 7, "box": 0.9, "dir": way + Vector3.UP * 0.5, "spread": 32.0, "speed": 6.0, "color": Color(1.5, 0.42, 0.05, 0.75), "add": false, "size": 0.7, "life": 0.45, "gravity": -5.0, "drag": 4.0, "grow": 0.3})
+			if i % 3 == 0 and i > 0: # The glow of the stretch it has just come through.
+				c.fx().slash(c.f, Color("ff3c12"), FAR, deg - 62.0, deg, 0.0, 0.4)
+				c.fx().slash(c.f, Color("ff8a2a"), FAR * 0.8, deg - 56.0, deg, 0.0, 0.3)
+			if i % 3 == 1:
+				c.sound("danmaku", -8.0, 0.8 + 0.03 * i))
+	m.at(SWING + SWEEP * 0.5, func(c: Cast) -> void:
+		if c.mine():
+			c.arena.whack(c.f, c.f.global_position + (c.data.ahead as Vector3) * 5.0 + Vector3.UP, 7.0, {"dmg": 60.0, "knock": 28.0})
+		c.fx().light(c.f.center() + (c.data.ahead as Vector3) * 5.0, EMBER, 14.0, 18.0, 0.6)
 		c.f.body.squash(-0.2)
 		c.sound("blaze", 2.0))
+	m.at(over, func(c: Cast) -> void: (c.f.get_meta("laevateinn") as Node3D).transform = c.data.rest)
 	m.after(func(c: Cast) -> void:
 		c.f.get_meta("laevateinn").light(0.0, 1.0)
 		c.f.get_meta("laevateinn").scale = Vector3.ONE)
 	return m
+
+
+## The blade on its way round. It hits whoever it passes, so the far side has a moment longer.
+static func _sweep(c: Cast) -> void:
+	var now := lerpf(-SIDE, SIDE, clampf((c.t - SWING) / SWEEP, 0.0, 1.0))
+	var was: float = c.data.was
+	c.data.was = now
+	var ahead: Vector3 = c.data.ahead
+	var sword: Node3D = c.f.get_meta("laevateinn")
+	var size := sword.scale
+	sword.global_basis = Basis.looking_at(-ahead.rotated(Vector3.UP, deg_to_rad(now)), Vector3.UP) # +Z along the blade.
+	sword.scale = size
+	if not c.mine():
+		return
+	for v in c.arena.enemies(c.f):
+		var d := v.global_position - c.f.global_position
+		var flat_d := Vector3(d.x, 0.0, d.z)
+		var far := flat_d.length()
+		if absf(d.y) > 3.4 or far - v.radius() > FAR or c.arena.wall_between(c.f.center(), v.center()):
+			continue
+		var at := rad_to_deg(ahead.signed_angle_to(flat_d, Vector3.UP))
+		var wide := rad_to_deg(atan2(v.radius() + 0.4, maxf(far, 0.5))) # Their shoulders and the width of the fire.
+		if far < 1.2 or (at > was - wide and at < now + wide):
+			c.hit(v, {"dmg": 60.0, "knock": 28.0, "lift": 0.45, "fire": true, "buff": ["burn", 2.5, {"color": EMBER}], "word": "BURN!", "sound": "sfx/flandre/scorch"})
 
 
 # --- As a computer player --------------------------------------------------------------------------------------------
@@ -273,5 +314,8 @@ func habits(f: Fighter, b: Bot) -> void:
 	if hurt:
 		b.keep = Vector2(7.0, 12.0)
 	b.want = {1: 1.5 if b.far > 5.0 else 0.2, 2: 0.0 if hurt else 1.2, 4: 2.0 if b.sight else 0.0, 5: 2.0 if b.busy(b.goal) or hurt else 0.7}
-	b.from[2] = Vector2(4.5, 9.0)
-	b.want[3] = 1.0 if b.far < 4.5 else 0.0
+	b.from[2] = Vector2(2.0, 8.0) # Right through them.
+	if f.ult >= 100.0: # Nothing comes before it: up to somebody, and out with it.
+		b.keep = Vector2(0.0, 7.0)
+		b.want[3] = 8.0
+		b.from[3] = Vector2(0.0, 10.5)

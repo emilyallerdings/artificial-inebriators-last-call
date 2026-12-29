@@ -65,17 +65,17 @@ func _init() -> void:
 		_mats.append(m)
 		var leaf := Kit.shape(_leaf(), m)
 		leaf.rotation.z = i * PI / 3.0
-		leaf.extra_cull_margin = 4.0
+		leaf.extra_cull_margin = 12.0
 		_flame.add_child(leaf)
 	_flame.position.z = HEAD.distance_to(GRIP) * SIZE - 0.1
 	add_child(_flame)
 	light(0.0, 1.0)
 
 
-## heat 0-1, and how long the fire is in metres.
-func light(heat: float, long: float) -> void:
+## heat 0-1, how long the fire is in metres, and how many times as thick as usual.
+func light(heat: float, long: float, thick := 1.0) -> void:
 	_flame.visible = heat > 0.01
-	_flame.scale = Vector3(0.45 + 0.55 * heat, 0.45 + 0.55 * heat, maxf(long, 0.05))
+	_flame.scale = Vector3((0.45 + 0.55 * heat) * thick, (0.45 + 0.55 * heat) * thick, maxf(long, 0.05))
 	for part in _parts():
 		var m := part.get_surface_override_material(0) as BaseMaterial3D # Its own once Body.dress has been over it.
 		if m:

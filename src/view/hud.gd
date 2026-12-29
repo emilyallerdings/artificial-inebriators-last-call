@@ -241,15 +241,24 @@ func _names() -> void:
 	for v in arena.fighters:
 		if v == f or not v.alive() or not v.visible or v.flag("unseen") or v.shut_in() >= 0 or f.shut_in() >= 0:
 			continue
-		var top := v.get_global_transform_interpolated().origin + Vector3.UP * (v.def.height * v.size() + 0.35)
-		var far := view.cam.global_position.distance_to(top)
-		if view.cam.is_position_behind(top) or far > 45.0 or _behind_wall(v):
-			continue
-		var at := view.cam.unproject_position(top) * (size / Vector2(view.port.size))
-		var w := _u(lerpf(120.0, 60.0, clampf(far / 30.0, 0, 1)))
-		_bar(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v.health / v.def.max_health(), v.color())
-		if far < 26.0:
-			_label(SEMI, at - Vector2(w, _u(15)), _who(v), 21, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)
+		if not _behind_wall(v):
+			_name_over(v, v)
+		for d: Node3D in v.get_meta("doubles", []): # Nobody is told which one is real.
+			if not arena.wall_between(view.cam.global_position, d.middle()):
+				_name_over(v, d)
+
+
+## Their health and name over them, or over somebody who looks like them.
+func _name_over(v: Fighter, who: Node3D) -> void:
+	var top := who.get_global_transform_interpolated().origin + Vector3.UP * (v.def.height * v.size() + 0.35)
+	var far := view.cam.global_position.distance_to(top)
+	if view.cam.is_position_behind(top) or far > 45.0:
+		return
+	var at := view.cam.unproject_position(top) * (size / Vector2(view.port.size))
+	var w := _u(lerpf(120.0, 60.0, clampf(far / 30.0, 0, 1)))
+	_bar(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v.health / v.def.max_health(), v.color())
+	if far < 26.0:
+		_label(SEMI, at - Vector2(w, _u(15)), _who(v), 21, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)
 
 
 ## Looked up ten times a second for each person.

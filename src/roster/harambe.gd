@@ -13,6 +13,7 @@ func setup() -> void:
 	tagline = "Cincinnati Zoo. Never forgotten."
 	role = "Heavy"
 	weight = Weight.HEAVY
+	tough = 180.0
 	color = GOLD
 	height = 1.9
 	radius = 0.6

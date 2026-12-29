@@ -7,6 +7,8 @@ const ASH := Color(0.72, 0.7, 0.68, 0.5)
 
 func setup() -> void:
 	guest("YANI NEKO", "Outside, on her ninth smoke break.", "Trickster", Weight.LIGHT, Color("c9b3a0"), 1.6, 0.38)
+	tough = 130.0
+	speed = 10.2 # Light ones have 9.2.
 	# Slouches, one paw hung in front of her, the other forgotten at her side. Runs low, like something that is after a bird.
 	stance = {"spine": Vector3(13, 0, 0), "chest": Vector3(9, 5, 0), "head": Vector3(-17, -5, 5), "arm_l": Vector3(4, 13, 0), "fore_l": Vector3(26, 0, 0), "fist_l": Vector3(0.35, 0, 0),
 		"arm_r": Vector3(24, 10, 0), "fore_r": Vector3(98, 0, 0), "hand_r": Vector3(46, 0, 0), "fist_r": Vector3(0.45, 0, 0),

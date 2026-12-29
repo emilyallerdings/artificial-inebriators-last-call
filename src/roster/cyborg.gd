@@ -23,7 +23,7 @@ const LEAKS := 0.5
 ## Jet pack: seconds until it is too hot, seconds to cool down from there if he stops in time, and if he doesn't.
 const FUEL := 3.2
 const COOLS := 4.5
-const OVERHEATED := 7.0
+const OVERHEATED := 10.0
 const CLIMB := 8.0 ## m/s
 const CEILING := 11.0 ## Metres above the last floor he stood on.
 

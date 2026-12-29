@@ -97,7 +97,7 @@ func _flambe() -> Move:
 	keys.append_array([[0.97, out], [1.15, {}]])
 	var clip := Clip.make(1.15, keys)
 	return Arts.hear(Arts.cone("Flambé", "A long, narrow flame. If it reaches any of his olive oil, all of it burns.", "FLAMBE", 5.5, FLAMBE.reach, FLAMBE.arc, 8,
-		{"dmg": 1.5, "knock": 13.0, "fire": true, "sound": "sfx/rat_chef/singe", "buff": ["ablaze", 1.0, {"speed": 0.8, "color": FIRE}]}, func(c: Cast, _i: int) -> void:
+		{"dmg": 1.3, "knock": 13.0, "fire": true, "sound": "sfx/rat_chef/singe", "buff": ["ablaze", 1.0, {"speed": 0.8, "color": FIRE}]}, func(c: Cast, _i: int) -> void:
 			var at := _pan(c.f)
 			for k: Array in [[10, 11.0, 22.0, Color(2.2, 0.62, 0.1, 0.7), 0.34, 0.42, 1.7], [6, 6.0, 19.0, Color(2.8, 1.9, 0.6, 0.8), 0.2, 0.28, 0.7]]: # Tongues of fire, and a yellow heart.
 				c.fx().burst(at, {"count": k[0], "dir": c.aim(), "spread": k[1], "speed": k[2], "color": k[3], "size": k[4], "stretch": 2.4, "life": k[5], "gravity": -5.0, "drag": 5.0, "grow": k[6]})
@@ -133,7 +133,7 @@ func _olive_oil() -> Move:
 					if not is_instance_valid(oil):
 						return
 					oil.pop(at)
-					cast.blast({"at": at, "radius": 3.4, "dmg": 4.0, "knock": 4.0, "melee": false, "key": "pop", "tag": "oil", "sound": ""})}) # The blob makes the noise itself, whoever it hits.
+					cast.blast({"at": at, "radius": 3.4, "dmg": 3.5, "knock": 4.0, "melee": false, "key": "pop", "tag": "oil", "sound": ""})}) # The blob makes the noise itself, whoever it hits.
 			c.fx().burst(from, {"count": 14, "dir": way.normalized(), "spread": 30.0, "speed": 7.0, "color": Color(0.8, 0.52, 0.03, 0.9), "add": false, "size": 0.12, "life": 0.5, "gravity": 14.0, "grow": 0.5})
 			c.f.body.squash(0.18)
 			c.sound("glug")) \
@@ -201,7 +201,7 @@ static func _burst(c: Cast, at: Vector3, i: int) -> void:
 	fx.burst(at, {"count": 14, "speed": 7.0, "color": Color(0.8, 0.12, 0.16, 0.95), "add": false, "size": 0.11, "life": 0.5, "gravity": 15.0, "grow": 0.4})
 	fx.ring(at, 1.9, Color("d8a0a4"), 0.25)
 	Sfx.at("sfx/rat_chef/burst", at)
-	c.blast({"at": at, "radius": 1.9, "dmg": 4.0, "knock": 9.0, "lift": 0.6, "melee": false, "key": "burst%d" % i, "sound": ""})
+	c.blast({"at": at, "radius": 1.9, "dmg": 3.5, "knock": 9.0, "lift": 0.6, "melee": false, "key": "burst%d" % i, "sound": ""})
 
 
 ## This way and that, never quite straight, but always closer to somebody; each rat to somebody else if there are enough people.
@@ -270,7 +270,7 @@ func _tortilla() -> Move:
 		.time(0.7, 0.52).with({"cooldown": 7.0, "reach": 20.0, "reach_min": 2.0, "icon": "WRAP", "walk": 0.6, "anim": clip}) \
 		.at(0.25, func(c: Cast) -> void:
 			(c.f.get_meta("dough") as Node3D).visible = false
-			c.shoot({"made": Props.tortilla, "color": DOUGH, "trail": false, "dmg": 6.0, "knock": 2.0, "speed": 25.0, "life": 1.1, "radius": 0.5, "word": "WRAPPED", "tag": "wrap", "sound": "sfx/rat_chef/slap", "on_tick": _float})
+			c.shoot({"made": Props.tortilla, "color": DOUGH, "trail": false, "dmg": 15.0, "knock": 2.0, "speed": 25.0, "life": 1.1, "radius": 0.5, "word": "WRAPPED", "tag": "wrap", "sound": "sfx/rat_chef/slap", "on_tick": _float})
 			c.sound("flap")), "dough", "pan")
 
 

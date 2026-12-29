@@ -14,6 +14,7 @@ func build() -> void:
 	music = "showcase"
 	size = 11.0
 	kill_y = -12.0
+	fixed = true
 	spawns = [Vector3(0, 0.1, 3.5), Vector3(0, 0.1, -1.0)]
 	drink_spots = [Vector3(0, 0, 3.5)]
 	king_spots = [Vector3.ZERO]

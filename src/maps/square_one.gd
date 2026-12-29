@@ -12,9 +12,10 @@ func build() -> void:
 	size = HALF
 	kill_y = -14.0
 	orbit = Vector3(26, 21, 42)
-	for i in 8:
-		var a := (i + 0.5) * TAU / 8.0
-		spawns.append(Vector3(cos(a) * 15.0, 0.1, sin(a) * 15.0))
+	for i in 12: # A wide ring and four further in.
+		var a := (i + 0.5) * TAU / 8.0 if i < 8 else i * TAU / 4.0
+		var far := 23.0 if i < 8 else 9.0
+		spawns.append(Vector3(cos(a) * far, 0.1, sin(a) * far))
 	drink_spots = [Vector3.ZERO, Vector3(-18, 0, 18), Vector3(18, 0, -18)]
 	king_spots = [Vector3.ZERO, Vector3(-16, 0, -16), Vector3(16, 0, 16), Vector3(-16, 0, 16), Vector3(16, 0, -16)]
 	_light()

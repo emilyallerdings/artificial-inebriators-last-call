@@ -28,7 +28,12 @@ func build() -> void:
 	kill_y = -12.0
 	paths = FOLDER + "paths.res"
 	orbit = Vector3(-9.5, 7.6, 9.0)
-	spawns = [Vector3(-8, 0.1, -7), Vector3(8, 0.1, 6), Vector3(-8, 0.1, 6), Vector3(8, 0.1, -7), Vector3(0, 0.1, 9), Vector3(0, 0.1, -9), Vector3(-10, 0.1, 0), Vector3(10, 0.1, 0)]
+	middle = Vector3(0, 0.1, -0.2)
+	roams = true
+	spawns = [Vector3(-23.5, 0.1, 27.9), Vector3(-20.4, 0.1, -23.1), Vector3(46.3, 0, 26.9), Vector3(11.8, 0, -23.4), Vector3(49.5, 0, -26.4), Vector3(18.1, 0, 26.1), Vector3(-25.8, 0.1, -8.7),
+		Vector3(-6.4, 0, -24.6), Vector3(32.8, 0, 23.1), Vector3(0.3, 0, 28.6), Vector3(-4.8, 0.1, -3.5), Vector3(28.1, 0, -18.8), Vector3(28.2, 0.1, -4.8), Vector3(-21.7, 0.1, 13.5),
+		Vector3(6.4, 0.1, 5.8), Vector3(49.1, 0, 9.2), Vector3(-29.8, 0.1, 42.1), Vector3(11.2, 0.1, -9.2), Vector3(21, 0.1, 9.8)]
+	looks = [-30, -105, 60, 105, 120, 60, -180, -120, 75, -15, -150, 90, 105, 45, 75, -15, -30, 135, -45]
 	drink_spots = [Vector3(-2, 0.1, 4), Vector3(-6.4, 0.1, 18.5), Vector3(29.5, 0.1, -3.4)]
 	king_spots = [Vector3(-1, 0.1, 3), Vector3(29.5, 0.1, -3.4), Vector3(-6.4, 0.1, 18.8), Vector3(-26, 0.1, -12)]
 	_light()

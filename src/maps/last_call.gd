@@ -51,8 +51,11 @@ func build() -> void:
 	indoors = true
 	size = 26.0
 	orbit = Vector3(3, 7.6, 16.5)
-	spawns = [Vector3(-14, 0.1, 2.5), Vector3(14, 0.1, 2.5), Vector3(-15, 0.1, -14.5), Vector3(15, 0.1, -14.5), Vector3(-9, UPPER + 0.1, 15.5), Vector3(9, UPPER + 0.1, 15.5),
-		Vector3(-22.7, UPPER + 0.1, 0), Vector3(22.7, UPPER + 0.1, 0)]
+	middle = Vector3(0, 2.1, 0.9)
+	spawns = [Vector3(-3.2, 4.1, 1.1), Vector3(-9.7, 0.1, -1.7), Vector3(-3.4, -0.8, 6.6), Vector3(0.3, 4.1, -10.1), Vector3(9.1, 0.1, 7.4), Vector3(-13.1, 0.7, 9.1), Vector3(17.9, 0.1, -4.5),
+		Vector3(-18.8, 0.1, -5.2), Vector3(-7.8, 0.1, -12.1), Vector3(9.9, 4.1, 14.2), Vector3(11.5, 0.1, -14.7), Vector3(-2.7, 4.1, 14.8), Vector3(22.2, 4.1, -0.9), Vector3(-22.4, 4.1, 2.1),
+		Vector3(-12.6, 4.1, 15.7)]
+	looks = [-75, -105, -60, -180, 45, -60, 105, -105, -150, 30, 135, -15, 90, -90, -45]
 	drink_spots = [Vector3(0, PIT, 5.5), Vector3(0, UPPER, -10), Vector3(-5, LOW, -10.5)]
 	king_spots = [Vector3(0, PIT, 5.5), Vector3(15.5, 1.0, 10.5), Vector3(-4, LOW, -10.5), Vector3(0, UPPER, 15.5), Vector3(-15, 0.6, 12.6)]
 	_wood = mat("WoodFloor064", Color("a98468"), 2.6, {"roughness": 0.6})

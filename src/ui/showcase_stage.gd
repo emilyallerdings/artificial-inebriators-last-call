@@ -393,6 +393,8 @@ func _wait(secs: float, run: int) -> bool:
 
 
 func _physics_process(_dt: float) -> void:
+	if me: # Every attack is always ready.
+		me.cooldowns.fill(0.0)
 	if bag and bag.alive(): # It never wears out.
 		bag.health = bag.def.max_health()
 

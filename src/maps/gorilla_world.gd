@@ -33,8 +33,12 @@ func build() -> void:
 	for p: Array in _d.stream:
 		_stream.append(Vector2(p[0], p[1]))
 	orbit = Vector3(30, 11, 6)
-	for p: Vector2 in [Vector2(12, 17.5), Vector2(20, 22.3), Vector2(3, 9), Vector2(16.5, 28), Vector2(27, 13), Vector2(17.5, 3.6), Vector2(33, 22.5), Vector2(8, -3.6)]:
-		spawns.append(on(p.x, p.y, 0.1))
+	middle = Vector3(17.1, 4.7, 14)
+	roams = true
+	spawns = [Vector3(23.7, 5.8, -4.1), Vector3(48.4, 6.3, 19.5), Vector3(41.3, 6.8, 7.6), Vector3(35.5, 4.8, 23.4), Vector3(21.5, 4.4, 9.5), Vector3(17.7, 6, -16.5), Vector3(21.3, 4.5, 22.6),
+		Vector3(54.5, 6.9, 6.8), Vector3(8.9, 5.1, 15.4), Vector3(51.4, 6.1, 32.4), Vector3(1.1, 4.8, 4), Vector3(38.9, 5, 36.4), Vector3(9, 6.1, -26.2), Vector3(-2.6, 4.5, -15.8),
+		Vector3(-10.4, 4.5, -4.9)]
+	looks = [75, 75, 45, 60, 75, 165, 45, 90, 30, 60, -90, 30, -105, 135, -30]
 	for p: Vector2 in [Vector2(12, 21.5), Vector2(26.6, 12.2), Vector2(14, 10.2)]:
 		drink_spots.append(on(p.x, p.y, 0.1))
 	for p: Vector2 in [Vector2(12, 21.5), Vector2(28, 14), Vector2(3.2, 7), Vector2(22, -11.5)]:

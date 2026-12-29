@@ -20,7 +20,12 @@ func build() -> void:
 	orbit = Vector3(9.5, 5.5, 3.5)
 	var low := func(x: float, z: float) -> Vector3: return Vector3(x, 0.1, z)
 	var high := func(x: float, z: float) -> Vector3: return Vector3(x, UP + 0.1, z)
-	spawns = [low.call(-3, 1.5), high.call(-10, 14), low.call(10, 1.5), high.call(8, -18), low.call(-9, 2), high.call(-12, -8), low.call(3, -7), high.call(9, 16)]
+	middle = Vector3(-0.5, 6.1, 0.2)
+	roams = true
+	spawns = [Vector3(-1.3, 12.1, 15.1), Vector3(-24.7, 0.1, 1.2), Vector3(6.4, 12.1, -18), Vector3(-52.5, 16.1, 26.5), Vector3(-24.4, 0.1, 17.8), Vector3(-52.9, 16.1, -30.5), Vector3(-22.1, 0.1, -16),
+		Vector3(-11.5, 12.1, -10.2), Vector3(7.6, 0.1, -0.2), Vector3(35.2, 12.1, -17.3), Vector3(-52.3, 16.1, -6.7), Vector3(4.1, 0.1, 37.4), Vector3(-29.6, 0.1, 34), Vector3(-7, 4.1, 12.4),
+		Vector3(33.2, 3.1, -10.9), Vector3(28.1, 0.1, 36.7), Vector3(11.2, 12.1, -2.3), Vector3(-49.2, 0.2, -2.8), Vector3(-44, 0.1, 16.4)]
+	looks = [0, -15, 165, -60, -15, -120, -180, -135, 30, 120, -90, 90, -15, 15, 30, 90, 105, -165, -75]
 	drink_spots = [low.call(4, -3), high.call(0, 14), high.call(-3, -20)]
 	king_spots = [low.call(4.5, 0), high.call(0, 12), high.call(-11, -4), high.call(0, -19)]
 	ladder(Vector3(-50.5, 0, -10.5), Vector3(-1, 0, 0), 16.0, Vector3(-51.8, 16, -10.5))

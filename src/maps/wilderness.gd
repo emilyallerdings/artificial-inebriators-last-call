@@ -59,6 +59,7 @@ func build() -> void:
 	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	gielinor(FOLDER)
 	orbit = _on(-13.0, 15.0, 6.5)
+	fixed = true
 	spawns = [_on(-9, -2), _on(9, 2), _on(-3, 4), _on(4, -3), _on(-10, 5), _on(12, -4), _on(-15, 1), _on(16, 4)]
 	drink_spots = [_on(0, 1), _on(-24, 2), _on(24, 0)]
 	king_spots = [_on(0, 0), _on(-20, 3), _on(20, 1)]

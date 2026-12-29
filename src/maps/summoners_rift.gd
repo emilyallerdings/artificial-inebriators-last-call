@@ -27,7 +27,13 @@ func build() -> void:
 	paths = FOLDER + "paths.res"
 	orbit = Vector3(-13.0, 6.5, 13.0)
 	var on := func(x: float, z: float) -> Vector3: return Vector3(x, 0.15, z)
-	spawns = [on.call(-10, 9), on.call(9, -10), on.call(-5, 0), on.call(5, 1), on.call(-3, 10), on.call(2, -9), on.call(-13, 14), on.call(12, -15)]
+	middle = Vector3(-0.4, 0.1, 0)
+	roams = true
+	spawns = [Vector3(-1.6, 0.1, 2.5), Vector3(44.5, 0.6, -50.7), Vector3(-41.3, 0.6, 58), Vector3(-56.7, 0.1, -49.6), Vector3(41.3, 1.5, 49.7), Vector3(-18.4, 0.1, -50.2), Vector3(-6.6, 1.6, -30.7),
+		Vector3(31.5, -1.2, 27.6), Vector3(-46.9, 0.1, -24.7), Vector3(61.3, 0.1, 11.4), Vector3(-43.8, 0.1, 3.5), Vector3(31.6, 0.1, -32.1), Vector3(9.6, -0, 22.7), Vector3(-18.7, 0.1, 19.9),
+		Vector3(17.7, 0.1, -65.3), Vector3(-62.6, 0.6, 66.7), Vector3(-26.8, -1.2, -13.3), Vector3(62.4, 0.1, -20.2), Vector3(-66.6, 0.1, -13.2), Vector3(25.1, 0.1, 66.5), Vector3(67, 0.6, -53.2),
+		Vector3(61.5, 0.1, 37.7), Vector3(-21.4, 0.1, 42.8), Vector3(26, 0.1, 5.7), Vector3(-21, 0.1, 69.4), Vector3(-68.8, 0.1, 16.1)]
+	looks = [-30, 120, -15, -135, 45, 135, -165, 45, -105, 30, 0, 150, 30, -45, 150, -75, -105, 75, -150, 60, 135, 0, -30, 75, -30, -135]
 	drink_spots = [on.call(0, 0), on.call(-20, 20), on.call(19, -19)]
 	king_spots = [on.call(0, 0), on.call(-12, 11), on.call(12, -12)]
 	heavens(Color("3f86c4"), Color("8fc4dc"), Color("cfe8e6"), {"stars": 0.0, "clouds": 0.6, "cloud_color": Color.WHITE, "moon_dir": Vector3(-0.45, 0.7, 0.35), "moon_color": Color("fff4d8"), "moon_size": 0.03, "moon_glow": 1.0},

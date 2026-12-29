@@ -19,8 +19,10 @@ func build() -> void:
 	size = 22.0
 	kill_y = -12.0
 	orbit = Vector3(12, 9, 21)
-	spawns = [Vector3(-17, 0.1, 8), Vector3(17, 0.1, 8), Vector3(-17, 0.1, -8), Vector3(17, 0.1, -8), Vector3(-14, UP + 0.1, -10.5), Vector3(14, UP + 0.1, -10.5),
-		Vector3(0, UP + 0.1, -10.5), Vector3(0, 0.1, 11)]
+	middle = Vector3(0, 1.8, -2.6)
+	spawns = [Vector3(-0.3, 0.1, 4.6), Vector3(-5.4, 0.1, 11.7), Vector3(13.2, 0.1, 3), Vector3(9, 0.1, 10.9), Vector3(-11.4, 0.1, 6.3), Vector3(19.5, 0.1, 9.7), Vector3(-19.2, 0.1, 9.9),
+		Vector3(1.1, 0.1, -3.9), Vector3(14.2, 0.1, -5.5), Vector3(18.9, 4.7, -9.6), Vector3(-18.9, 4.7, -8.8)]
+	looks = [0, -30, 75, 45, -60, 60, -60, 165, 105, 120, -120]
 	drink_spots = [Vector3(0, 0, 0), Vector3(0, UP, -10.5), Vector3(-15.5, 0, 3)]
 	king_spots = [Vector3(0, 0, 0), Vector3(-15.5, 0, 3), Vector3(15.5, 0, 3), Vector3(0, UP, -10.5)]
 	_light()

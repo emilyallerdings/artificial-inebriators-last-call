@@ -147,7 +147,7 @@ people's characters.
 ## Maps
 Every map is an original place with its own name, floor plan and landmarks.
 About 36-50 m across, open sky or cut-away roof, two or three heights linked by ramps and jump pads, no dead ends, at least two
-ways out of every place, one landmark, **one gimmick with a loud 2 s warning**, launchable props, 8 spawns, 3 drink spots.
+ways out of every place, one landmark, **one gimmick with a loud 2 s warning**, launchable props, 12 to 30 spawns spread over all of it, 3 drink spots.
 
 | id | Name | Idea |
 |---|---|---|

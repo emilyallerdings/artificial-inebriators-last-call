@@ -34,6 +34,7 @@ func build() -> void:
 	_warps(STEPS, GOALS, ["ARENA", "NEW ARENA", "AMANDA", "WINNER"])
 	orbit = Vector3(86, 27, 46)
 	var at_ := func(x: float, z: float) -> Vector3: return Vector3(x, 20.1, z)
+	fixed = true
 	spawns = [at_.call(40, 42), at_.call(44, 34), at_.call(52, 44), at_.call(56, 36), at_.call(66, 40), at_.call(74, 34), at_.call(78, 42), at_.call(70, 48)]
 	drink_spots = [at_.call(60, 38), at_.call(46, 44), at_.call(74, 46)]
 	king_spots = [at_.call(62, 42), at_.call(50, 40), at_.call(76, 38), at_.call(44, 46)]

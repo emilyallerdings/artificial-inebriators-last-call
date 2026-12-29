@@ -80,9 +80,14 @@ unless a key uses `hips_at`, `leg_*`, `shin_*`; then the whole body plays it.
 
 ## A map
 `extends ArenaMap`, override `build()` (and `start()`/`tick()` for the gimmick). See `src/maps/last_call.gd`. Set title, info, size, orbit,
-kill_y, spawns (8), drink_spots (3), king_spots (3+). Build with the helpers: `box`, `slab`, `cyl`, `ball`, `ramp`, `stairs`, `mat("Name", tint,
+kill_y, spawns (12 to 30, see below), drink_spots (3), king_spots (3+). Build with the helpers: `box`, `slab`, `cyl`, `ball`, `ramp`, `stairs`, `mat("Name", tint,
 metres)`, `glow`, `paint`, `lamp`, `spot`, `sun`, `sky`, `bounce`, `dust`, `sign_text`, `loose("keg"|"crate"|"stool")`, `jump_pad`, `prop`.
 - `sky()` uses ACES tone mapping at exposure 1: keep emission of big surfaces below 0.5 and spot energy below about 10, or it washes out.
+- Spawns: spread over everywhere people can walk, with `looks` (which way each faces, degrees), `middle` (of the map) and `roams = true` if the map is so large
+  that the fight can be anywhere (then the noscoper's helicopter, missile and nuke go where most people are). `Arena._choose` picks: far enough from everybody
+  (0.65 of `size`, 8 to 24 m), within 45 m of somebody, not where somebody just came back. A match starts from a number the host draws (`rules.draw`), so it is
+  another arrangement each time and the same on every machine. `fixed = true` keeps the old way (seat 1 at spawn 1 and so on): Wilderness and both Meme Kits, by
+  the owner's wish, and the showcase ring. `tools/check/spawns.tscn` proposes places (`--find`), checks them and takes pictures of each.
 - Gimmicks run off `time` (the same on every machine). Hits from the map only through `arena.map_hit()`, which only acts on the host. Pushing
   people (wind, whirlpool, belts): change `f.velocity` only for `f.is_local` fighters. Warn 2 s before with `arena.announced.emit(...)`.
 - Materials in `assets/materials` (file names before the underscore). Break up big surfaces: trim, skirting, pillars, props in groups, decals.
@@ -107,6 +112,7 @@ godot --headless --path . -- --match --map=last_call --seats=a,b,c,d --time=120 
 godot --headless --path . --fixed-fps 60 res://tools/check/hear.tscn -- --nosteam [--only=id]            # every sound each move really plays, and when
 godot --headless --path . --fixed-fps 60 res://tools/check/hush.tscn -- --nosteam [--only=id]            # nothing sounds on after a knockout; what dash, jump, landing and steps play
 godot --headless --path . --fixed-fps 60 res://tools/check/drops.tscn -- --nosteam [--only=id]           # attacks that do not throw whoever they kill ("drops" in Cast): the body falls down where it is
+godot --headless --path . --fixed-fps 60 res://tools/check/spawns.tscn -- --nosteam --map=id             # room at every spawn, a way to and from it, how far apart matches begin
 godot --headless --path . --fixed-fps 60 res://tools/check/deaths.tscn -- --nosteam [--only=id]          # everybody's own death: the body is whole again in the next life and nothing stays behind. Strips: --path . ... --windowed --shy --out=folder
 godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nosteam                      # Ogreman's onion, swamp and mud: every hit counted
 godot --path . res://tools/check/running.tscn -- --windowed --shy --nosteam --out=folder [--only=id]      # everybody standing, walking, running, as strips

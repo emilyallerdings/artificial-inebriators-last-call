@@ -33,6 +33,7 @@ func gielinor(folder: String) -> void:
 
 
 func tick(_dt: float) -> void:
+	_keep_up()
 	_keep_in()
 	_show_wall()
 
@@ -42,6 +43,16 @@ func _shut(x: float, z: float) -> bool:
 	var i := int(floorf((x - _corner.x) / _tile))
 	var k := int(floorf((_corner.y - z) / _tile))
 	return i < 0 or k < 0 or i >= _tiles or k >= _tiles or _closed[k * _tiles + i] == 1
+
+
+## The ground is only a skin: whoever a fast move pushes through it is put back on top. Nothing on these maps lies under it.
+func _keep_up() -> void:
+	for f in arena.fighters:
+		var p := f.global_position
+		if f.is_local and f.alive() and p.y < _h(p.x, p.z) - 0.9:
+			f.global_position = _on(p.x, p.z)
+			f.velocity = Vector3(f.velocity.x * 0.3, 0.0, f.velocity.z * 0.3)
+			f.reset_physics_interpolation()
 
 
 ## Somebody thrown hard enough can break through the fence. Their own machine puts them back where they were last.

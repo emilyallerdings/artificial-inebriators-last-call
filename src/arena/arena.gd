@@ -11,6 +11,8 @@ signal announced(text: String, color: Color)
 enum Phase { INTRO, FIGHT, OVER }
 
 const RESPAWN := 2.5
+const APART := 0.65 ## Of the map's size: far enough from everybody to start or come back there. Any farther is no better, or it would always be the corners.
+const FAR := 45.0 ## Farther than this from everybody they would have to look for the fight.
 const DRINKS := {
 	"double": ["DOUBLE SHOT", Color("ff9d2e"), 8.0, {"knock": 1.6, "damage": 1.15}],
 	"energy": ["ENERGY DRINK", Color("7dff4d"), 8.0, {"speed": 1.45, "jump": 1.1}],
@@ -39,6 +41,7 @@ var lives: Array[int] = []
 var dealt: Array[float] = []
 var streak: Array[int] = []
 var king_spot := 0
+var _used := {} ## Number of a spawn -> when somebody last came back there.
 var drink := {} ## {kind, at, node}
 var views: Array = []
 
@@ -74,6 +77,7 @@ func setup() -> void:
 	fx = Fx.new()
 	add_child(fx)
 	left = Game.rules.minutes * 60.0
+	var starts := _starts(int(Game.rules.get("draw", 0)), Game.seats.size())
 	for i in Game.seats.size():
 		var s: Dictionary = Game.seats[i]
 		scores.append(0)
@@ -92,7 +96,7 @@ func setup() -> void:
 		elif f.is_local:
 			f.bot = Bot.new(f, s.level)
 		fighters.append(f)
-		var spot := _spawn_at(i)
+		var spot := starts[i]
 		f.spawn(spot, _yaw_in(spot))
 		f.safe = 0.0
 	map.start()
@@ -895,18 +899,58 @@ func call_off(f: Fighter) -> void:
 @rpc("authority", "call_local", "reliable")
 func respawn(seat: int, at: Vector3, yaw: float) -> void:
 	var v := by_seat(seat)
-	v.spawn(at + Vector3.UP * 3.5, yaw)
+	var roof := ray(at + Vector3.UP * 0.5, at + Vector3.UP * (3.7 + v.def.height))
+	v.spawn(at + Vector3.UP * (3.5 if roof.is_empty() else maxf(roof.position.y - at.y - v.def.height - 0.2, 0.0)), yaw)
 	fx.arrive(at, v.color())
 
 
 func _best_spawn(seat: int) -> Vector3:
+	var others: Array = []
+	for v in fighters:
+		if v.alive() and v.seat != seat:
+			others.append([v.global_position, _mates(seat, v.seat)])
+	if map.fixed:
+		return _best_fixed(others)
+	return _choose(others, null)
+
+
+## The wide maps' way: anywhere far enough from everybody, but not so far that nobody finds anybody, and not where somebody just came back.
+func _choose(others: Array, dice: RandomNumberGenerator) -> Vector3:
+	var best := 0
+	var most := -INF
+	for i in map.spawns.size():
+		var s := map.spawns[i]
+		var near := INF
+		for o: Array in others:
+			near = minf(near, s.distance_to(o[0]) * (2.0 if o[1] else 1.0)) # Friends may be closer.
+		var score := minf(near, _apart())
+		if near < 2.0: # Somebody stands there.
+			score -= 99.0
+		if near < INF:
+			score -= maxf(near - FAR, 0.0) * 0.5
+		if Game.rules.mode == Game.Mode.KING and not map.king_spots.is_empty():
+			score -= maxf(s.distance_to(map.king_spots[king_spot]) - FAR, 0.0) * 0.5
+		score -= 9.0 * maxf(1.0 - (clock - float(_used.get(i, -INF))) / 25.0, 0.0)
+		score += (dice.randf() if dice else randf()) * 6.0
+		if score > most:
+			most = score
+			best = i
+	if dice == null:
+		_used[best] = clock
+	return map.spawns[best]
+
+
+func _apart() -> float:
+	return clampf(map.size * APART, 8.0, 24.0)
+
+
+func _best_fixed(others: Array) -> Vector3:
 	var best := map.spawns[0]
 	var score := -1.0
 	for s in map.spawns:
 		var near := 99.0
-		for v in fighters:
-			if v.alive() and v.seat != seat:
-				near = minf(near, v.global_position.distance_to(s))
+		for o: Array in others:
+			near = minf(near, s.distance_to(o[0]))
 		near = minf(near, 18.0) + randf() * 4.0
 		if near > score:
 			score = near
@@ -914,12 +958,41 @@ func _best_spawn(seat: int) -> Vector3:
 	return best
 
 
-func _spawn_at(i: int) -> Vector3:
-	return map.spawns[i % map.spawns.size()]
+func _mates(a: int, b: int) -> bool:
+	return Game.rules.mode == Game.Mode.TEAMS and Game.seats[a].team == Game.seats[b].team
+
+
+## Where everybody begins. Different in each match, but the same on every machine: the host draws the number.
+func _starts(draw: int, people: int) -> Array[Vector3]:
+	var best: Array[Vector3] = []
+	if map.fixed:
+		for i in people:
+			best.append(map.spawns[i % map.spawns.size()])
+		return best
+	var dice := RandomNumberGenerator.new()
+	dice.seed = draw
+	var most := -1.0
+	for n in 14: # The first way to spread them that leaves everybody enough room, or else the best of these.
+		var out: Array[Vector3] = []
+		var room := _apart()
+		for i in people:
+			var others := range(out.size()).map(func(k: int) -> Array: return [out[k], _mates(i, k)])
+			out.append(_choose(others, dice))
+			for o: Array in others:
+				room = minf(room, out[i].distance_to(o[0]) * (2.0 if o[1] else 1.0))
+		if room > most:
+			most = room
+			best = out
+		if room >= _apart() * (0.95 - n * 0.03):
+			break
+	return best
 
 
 func _yaw_in(at: Vector3) -> float:
-	return atan2(at.x, at.z)
+	var i := map.spawns.find(at)
+	if i >= 0 and i < map.looks.size():
+		return deg_to_rad(map.looks[i])
+	return atan2(at.x - map.middle.x, at.z - map.middle.z)
 
 
 func _finish() -> void:

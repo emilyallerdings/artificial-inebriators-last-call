@@ -100,11 +100,29 @@ static func _fires(f: Fighter) -> bool:
 	return f.intent.held & Intent.ATTACK != 0
 
 
-static func _middle(map: ArenaMap) -> Vector3:
+## Over what the big ones come: the middle of the map, or of the people he is after where a map is so large that they can be anywhere.
+static func _middle(f: Fighter) -> Vector3:
+	var map := f.arena.map
 	var sum := Vector3.ZERO
-	for p in map.spawns:
-		sum += p
-	return sum / maxf(map.spawns.size(), 1.0)
+	if map.fixed:
+		for p in map.spawns:
+			sum += p
+		return sum / maxf(map.spawns.size(), 1.0)
+	var foes := f.arena.enemies(f)
+	if not map.roams or foes.is_empty():
+		return map.middle
+	# Not the middle between two fights, where nobody is: the one with the most people close by.
+	var best := foes[0]
+	var most := -1
+	for v in foes:
+		var n := foes.filter(func(o: Fighter) -> bool: return o.global_position.distance_to(v.global_position) < 30.0).size()
+		if n > most:
+			most = n
+			best = v
+	var near := foes.filter(func(o: Fighter) -> bool: return o.global_position.distance_to(best.global_position) < 30.0)
+	for v: Fighter in near:
+		sum += v.global_position
+	return sum / near.size()
 
 
 ## Where he was looking before something else took over his eyes.
@@ -291,7 +309,7 @@ static func _missile() -> Move:
 		.at(0.7, func(c: Cast) -> void:
 			var away := c.flat()
 			_borrow_eyes(c, -1.12)
-			var mid := _middle(c.arena.map)
+			var mid := _middle(c.f)
 			var from := mid.lerp(c.f.global_position, 0.4) - away * 34.0
 			from.y = mid.y + MISSILE_UP
 			c.data.missile = c.thing({"at": from, "look": Arsenal.missile(1.3), "life": 14.0, "sync": true, "tick": _missile_flies})
@@ -311,7 +329,7 @@ static func _missile_flies(th: Thing, dt: float) -> void:
 		var way := f.aim()
 		if f.bot:
 			var prey := _prey(f, th.global_position + Vector3.DOWN * MISSILE_UP)
-			var want := ((prey.global_position + prey.velocity * 0.4 if prey else _middle(c.arena.map)) - th.global_position).normalized()
+			var want := ((prey.global_position + prey.velocity * 0.4 if prey else _middle(c.f)) - th.global_position).normalized()
 			var have: Vector3 = th.velocity.normalized() if th.velocity.length() > 1.0 else Vector3(0.0, -1.0, 0.01).normalized()
 			way = have.slerp(want, 1.0 - exp(-dt * (0.6 + 0.35 * f.bot.level)))
 			th.mem.fast = th.age > 1.6
@@ -366,7 +384,8 @@ static func _chopper() -> Move:
 		.at(0.02, func(c: Cast) -> void:
 			c.data.hands = "remote"
 			var a := c.rng.randf() * TAU
-			c.data.chopper = c.thing({"at": _flight(c.arena.map, a, 0.0), "look": Arsenal.gunship(), "life": COMES + STAYS + GOES, "health": CHOPPER_LIFE, "wide": 4.6, "sky": true, "tick": _chopper_flies.bind(a), "end": _chopper_ends})
+			var mid := _middle(c.f)
+			c.data.chopper = c.thing({"at": _flight(c.arena.map, mid, a, 0.0), "look": Arsenal.gunship(), "life": COMES + STAYS + GOES, "health": CHOPPER_LIFE, "wide": 4.6, "sky": true, "tick": _chopper_flies.bind(mid, a), "end": _chopper_ends})
 			_loop(c.data.chopper, "chopper", 45.0, 320.0).volume_db = 5.0
 			c.arena.announced.emit("ENEMY CHOPPER INBOUND", Color("ff6b4a"))) \
 		.at(0.8, func(c: Cast) -> void:
@@ -387,10 +406,10 @@ static func _round(map: ArenaMap) -> float:
 
 
 ## Where it is at a time: in from far away, round and round, and off again.
-static func _flight(map: ArenaMap, a: float, t: float) -> Vector3:
+static func _flight(map: ArenaMap, over: Vector3, a: float, t: float) -> Vector3:
 	var turn := func(x: float) -> Vector3: return Vector3(cos(a + x), 0, sin(a + x)) * _round(map)
 	var ahead := func(x: float) -> Vector3: return Vector3(-sin(a + x), 0, cos(a + x))
-	var mid := _middle(map) + Vector3.UP * (HIGH + float(HIGHER.get(Game.rules.map, 0.0)))
+	var mid := over + Vector3.UP * (HIGH + float(HIGHER.get(Game.rules.map, 0.0)))
 	const RATE := 0.5 # Half round the map in six seconds.
 	if t < COMES: # Along the tangent, onto the circle.
 		var left := COMES - t
@@ -401,10 +420,10 @@ static func _flight(map: ArenaMap, a: float, t: float) -> Vector3:
 	return mid + turn.call(STAYS * RATE) + ahead.call(STAYS * RATE) * (x * _round(map) * RATE + 7.0 * x * x) + Vector3.UP * x * 3.0
 
 
-static func _chopper_flies(th: Thing, dt: float, a: float) -> void:
+static func _chopper_flies(th: Thing, dt: float, over: Vector3, a: float) -> void:
 	var map := th.cast.arena.map
-	var at := _flight(map, a, th.age)
-	var next := _flight(map, a, th.age + 0.1)
+	var at := _flight(map, over, a, th.age)
+	var next := _flight(map, over, a, th.age + 0.1)
 	th.global_position = at
 	th.velocity = (next - at) / 0.1
 	var level := th.velocity * Vector3(1, 0, 1)
@@ -430,7 +449,7 @@ static func _chopper_guns(c: Cast, dt: float) -> void:
 	var from := gun_at(th)
 	var fires := _fires(f)
 	if f.bot:
-		var prey := _prey(f, c.data.get("spot", _middle(c.arena.map)))
+		var prey := _prey(f, c.data.get("spot", _middle(c.f)))
 		fires = prey != null and c.t > COMES * 0.7 and fmod(c.t, 3.0) < 1.9
 		if prey:
 			var secs := from.distance_to(prey.global_position) / 130.0
@@ -636,7 +655,7 @@ static func _nuke(call: Clip) -> Move:
 	var m := Move.new("Tactical Nuke", "").time(0.9, 0.8).with({"walk": 0.5, "tough": true, "reach": 60.0, "icon": "NUKE", "anim": call}) \
 		.at(0.1, func(c: Cast) -> void:
 			var f := c.f
-			var at := Kit.floor_at(c.arena, _middle(c.arena.map) + Vector3.UP * 0.5)
+			var at := Kit.floor_at(c.arena, _middle(c.f) + Vector3.UP * 0.5)
 			c.arena.announced.emit("TACTICAL NUKE INCOMING", Color("ffd23a"))
 			c.voice("ult")
 			c.thing({"at": at, "life": NUKE_AFTER, "stays": true, "tick": func(t: Thing, _dt: float) -> void:

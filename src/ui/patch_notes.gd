@@ -7,6 +7,13 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["Spawns", ["New spawns on every map except Wilderness and the two Meme Kits. They use far more of each map, and nobody starts right next to somebody else any more.",
+			"Every match starts in different places, and you no longer come back where somebody just did.", "On the big maps the fight can now start anywhere: on the school's roof, in the jungle of Summoners Rift, in Lumbridge's fields."]],
+		["Attack showcase", ["Shows the cooldown of every attack. In the showcase itself there are none."]],
+		["Lumbridge and Wilderness", ["Fast attacks no longer push people through the ground"]],
+		["360 Noscoper", ["On the big maps, the chopper gunner, predator missile and nuke now go where most people are"]],
+	]},
+	{"build": 29, "date": "December 29, 2026", "notes": [
 		["New fighter: Ogreman", ["A big green ogre who wants everybody off his swamp. 150 health, a long arm and a longer belly.",
 			"Layers, an onion that bursts with every bounce, Swamp Stampede, a roar that clears the room, and a Mud Bath that slows everybody but him", "Ult, My Swamp: the ground holds on to your feet, and then he lands on you"]],
 		["Deaths", ["Everybody has a death animation of their own, for when they are killed on the spot. OSRS PK'er's is straight out of Old School RuneScape.",

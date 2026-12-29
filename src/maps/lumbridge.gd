@@ -38,7 +38,14 @@ func build() -> void:
 	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	gielinor(FOLDER)
 	orbit = Vector3(17.0, 8.5, -5.0)
-	spawns = [_on(-6, 0), _on(8, 0), _on(1, 4), _on(3, -4), _on(-12, 0), _on(9, 7), _on(4, -8), _on(-9, 4)]
+	middle = Vector3(-0.2, 2.7, 0.4)
+	roams = true
+	spawns = [Vector3(-63.3, 3.7, -89.7), Vector3(-42.9, 3, -52.4), Vector3(-17.7, 2, -65.9), Vector3(-56, 3.1, -15.5), Vector3(-9.1, 6.9, 5.7), Vector3(13.8, 2.3, -77.9), Vector3(-39.1, 1.6, -91.8),
+		Vector3(12.7, 3.1, -52), Vector3(-101.9, 3.3, -92.2), Vector3(-63.8, 3.4, 4.3), Vector3(19.7, 3.2, -14), Vector3(-100.8, 2.9, -50.9), Vector3(-114.6, 1.9, -70.9), Vector3(-102.6, 3.1, -26.1),
+		Vector3(-71.5, 2.2, -53.4), Vector3(-80.8, 3, -12), Vector3(-86.8, 5.2, -74.7), Vector3(-81.2, 5.7, -32.8), Vector3(-100.9, 2.3, -2.2), Vector3(-6.7, 2.6, -36), Vector3(-117.8, 2.8, -108.1),
+		Vector3(25.8, 2.4, -35.1), Vector3(19.5, 2.5, 16.5), Vector3(32.8, 2.3, -66.4), Vector3(-4.3, 1.6, -14.6), Vector3(-38.8, 2.9, -30.5), Vector3(-46.7, 2, 18.5), Vector3(-50.1, 2, -73.4),
+		Vector3(-89.3, 5.1, -110.2)]
+	looks = [-150, -135, 165, -120, -60, 165, -165, -180, -135, -90, 120, -90, -120, -105, -75, -30, -135, -105, -60, -135, -75, -150, -15, 150, -165, -135, 0, -150, -180]
 	drink_spots = [_on(1, 0), _on(-18, 0), _on(12, 14)]
 	king_spots = [_on(1, 0), _on(-14, 0), _on(2, -13)]
 	for l: Array in LADDERS:

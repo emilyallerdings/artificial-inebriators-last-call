@@ -26,8 +26,10 @@ func build() -> void:
 	size = 23.0
 	kill_y = -9.0
 	orbit = Vector3(12, 9, 22)
-	spawns = [Vector3(-18, 0.1, 5), Vector3(-18, 0.1, -6), Vector3(18, 0.1, -7), Vector3(18, 0.1, 5), Vector3(-10, UP + 0.1, -9.5), Vector3(13, UP + 0.1, 9.5),
-		Vector3(0, 0.1, 10.5), Vector3(3, 0.1, -10.5)]
+	middle = Vector3(0.8, 1.2, -0.4)
+	spawns = [Vector3(-10.6, 4.7, -9), Vector3(10.8, 4.7, 8.9), Vector3(19.3, 0.1, -9.6), Vector3(-19.2, 4.7, -8.8), Vector3(6.9, 0.1, -5.9), Vector3(-10.9, 0.1, 1.7), Vector3(-4.3, 0.1, 9.5),
+		Vector3(2.6, 0.5, 3.1), Vector3(-11.2, -2.3, 16.4), Vector3(17.5, 0.1, 5.2), Vector3(8, 0.1, 10.8), Vector3(-19.5, 0.1, 2.1)]
+	looks = [-135, 45, 120, -120, 150, -75, -30, 15, -30, 75, 30, -90]
 	drink_spots = [Vector3(0, 0.5, 0), Vector3(-11, UP, -9.5), Vector3(13, UP, 9.5)]
 	king_spots = [Vector3(0, 0.5, 0), Vector3(-11, UP, -9.5), Vector3(13, UP, 9.5), Vector3(-14, 0, 5)]
 	# West loop, down over the deck south of the carousel, up to the east loop, back behind the scenery.

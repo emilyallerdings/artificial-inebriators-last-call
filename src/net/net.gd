@@ -558,6 +558,7 @@ func start_match() -> void:
 			Game.seats.append(seats[i].duplicate())
 			_match_seats.append(i)
 	Game.rules = rules.duplicate()
+	Game.rules.draw = randi() # Who starts where, the same on every machine.
 	Game.resolve_random()
 	for s in Game.seats:
 		if Game.def(s.fighter) == null: # A script that doesn't load must not take the match down.

@@ -68,8 +68,12 @@ func build() -> void:
 	_bark = mat("Ground103", Color("8d7b6c"), 0.7)
 	_light()
 	_land()
-	for p: Vector2 in [Vector2(0, 8), Vector2(0, 20), Vector2(-13, 0), Vector2(13, 0), Vector2(-9, 14), Vector2(9, 14), Vector2(-14, -28), Vector2(14, -31)]:
-		spawns.append(on(p.x, p.y, 0.1))
+	middle = Vector3(0, 0.1, -0.4)
+	roams = true
+	spawns = [Vector3(-0.9, 0.1, 9.6), Vector3(7.9, 0.1, -31.1), Vector3(-7.4, 0, 25.7), Vector3(20.4, 0.2, 5.4), Vector3(-8.1, 0.2, -36.1), Vector3(-17.6, 0.1, 15), Vector3(-18, 0.3, -0.2),
+		Vector3(-18.8, -0.2, -25.5), Vector3(20.4, 0.1, -11.3), Vector3(7.9, 0.2, -45.3), Vector3(23.5, 0.4, 20.1), Vector3(2.1, 1.1, -18.3), Vector3(21, -0.2, -25.5), Vector3(8.7, 0.1, -2.7),
+		Vector3(25.7, -0.1, -39.6), Vector3(4, -7.3, 43.3), Vector3(-8, 0.1, -50.8), Vector3(-10.1, -4.5, 37.1)]
+	looks = [0, -165, -15, 105, -165, -45, -90, -120, 150, 165, 45, 75, 135, 135, 150, 90, -165, -105]
 	for p: Vector2 in [Vector2(0, 13), Vector2(-9, -28), Vector2(0, 53)]:
 		drink_spots.append(on(p.x, p.y, 0.1))
 	drink_spots.append(_b(0, 0.1, 3.4))

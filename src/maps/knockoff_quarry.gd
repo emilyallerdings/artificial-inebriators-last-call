@@ -32,9 +32,11 @@ func build() -> void:
 	_wood = mat("Wood095", Color("a88a6a"), 1.2)
 	for c: Color in [Color("d86a4a"), Color("3fa39a"), Color("d9a63a"), Color("8a62b0")]:
 		_hide.append(paint(c, 0.85))
-	for i in 8:
-		var a := deg_to_rad(i * 45.0 + 10.0)
-		spawns.append(Vector3(cos(a) * 6.4, 0.1, sin(a) * 6.4) if i % 2 == 0 else Vector3(cos(a) * 19.5, UP + 0.1, sin(a) * 19.5))
+	middle = Vector3(0, 1.2, 0)
+	spawns = [Vector3(-9.7, 2.3, 12.7), Vector3(6.5, 2.3, 15), Vector3(14.5, 2.3, 7.6), Vector3(-5.1, 0.1, -0.9), Vector3(11.6, 2.3, -11), Vector3(-2.4, 2.3, -15.9), Vector3(-16.7, 2.3, -1.8),
+		Vector3(-10.5, 2.3, -11.7), Vector3(2.9, 0.1, 4.3), Vector3(17.3, 2.3, -1.4), Vector3(-1, 2.3, 20.5), Vector3(4.6, 0.1, -5.7), Vector3(15.4, 2.3, 18.1), Vector3(7.4, 2.3, -19),
+		Vector3(-17.3, 2.3, 7.8), Vector3(-10.7, 2.3, 21.9)]
+	looks = [-30, 30, 60, -105, 120, -165, -90, -135, 75, 90, 0, 105, 45, 165, -60, -30]
 	drink_spots = [Vector3(5.4, 0.1, 0), Vector3(18.5, UP + 0.1, 0), Vector3(-18.5, UP + 0.1, 0)]
 	king_spots = [Vector3(-5.6, 0.1, 0), Vector3(17.6, UP + 0.1, 0), Vector3(-17.6, UP + 0.1, 0), Vector3(0, UP + 0.1, 18)]
 	heavens(Color("4b4fa8"), Color("e08a9a"), Color("ffd59a"), {"stars": 0.15, "clouds": 0.5, "cloud_color": Color("ffc2a8"), "moon_size": 0.0}, {"volumetric_fog_enabled": false, "tonemap_exposure": 0.95, "ssao_intensity": 2.0})

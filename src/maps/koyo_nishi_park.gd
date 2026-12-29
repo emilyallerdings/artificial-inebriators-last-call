@@ -21,8 +21,13 @@ func build() -> void:
 	kill_y = -14.0
 	read(FOLDER, EDGE, 26.0)
 	orbit = Vector3(48, 6.5, -20)
-	for p: Vector2 in [Vector2(57, -31), Vector2(38, -40), Vector2(30, -22), Vector2(66, -29.5), Vector2(48, -12), Vector2(18, -34), Vector2(69, -43), Vector2(44, -28)]:
-		spawns.append(on(p.x, p.y, 0.1))
+	middle = Vector3(46.2, 0, -29.9)
+	roams = true
+	spawns = [Vector3(23.5, -0.1, -28.7), Vector3(-43.3, -0.4, -26.4), Vector3(-46.4, -0.9, 19.3), Vector3(2, 0.2, 21.7), Vector3(61.3, 0.3, -7.8), Vector3(48.4, 0.1, 15.5), Vector3(29.1, 0.1, 6.7),
+		Vector3(-18.3, -0.2, -25.3), Vector3(44.3, -0.2, -50.1), Vector3(-27.9, 0.3, 29.9), Vector3(50.7, -0.5, 36.3), Vector3(45.6, 0.1, -22.4), Vector3(13.6, -0.2, 39.8), Vector3(-50.9, -1.2, -6.6),
+		Vector3(5.1, -0.3, -41.5), Vector3(-48.8, -1.3, 41.8), Vector3(82.8, -0.6, -13.2), Vector3(-59.8, -1.7, -40.3), Vector3(75.7, 0.4, 9.7), Vector3(72.4, 0, -53.5), Vector3(5.3, 0.1, -12.5),
+		Vector3(-14.8, 0.2, 0.3), Vector3(75.3, -2.3, 38.1), Vector3(-15.1, -1.3, 48.7), Vector3(-22.2, -0.8, -47.1), Vector3(95.2, -2, 22.6)]
+	looks = [135, -120, -60, 15, 90, 75, 75, -135, 135, -45, 60, 120, 15, -90, -180, -45, 105, -120, 90, 120, 150, -90, 60, -15, -150, 120]
 	for p: Vector2 in [Vector2(40, -30), Vector2(79.3, 40), Vector2(24.6, 24)]:
 		drink_spots.append(on(p.x, p.y, 0.1))
 	for p: Vector2 in [Vector2(42, -28), Vector2(60, -30), Vector2(79.3, 40), Vector2(24.6, 24), Vector2(-46, -8)]:

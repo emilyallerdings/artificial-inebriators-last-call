@@ -58,6 +58,10 @@ func _process_modification_with_delta(dt: float) -> void:
 	var sk := get_skeleton()
 	if sk == null or not is_instance_valid(f):
 		return
+	if f.empty_handed:
+		for n: Node3D in [sniper, m16, wonder, can, hawk, radio, remote, pistols.R, pistols.L]:
+			n.visible = false
+		return
 	var cast := f.cast
 	var slot := cast.slot if cast else -1
 	var t := cast.t if cast else 0.0

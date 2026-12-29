@@ -52,6 +52,8 @@ func setup() -> void:
 	_strong_mouse = _jarona(true, true)
 	gadget = _roots()
 	ult = Arts.shout(Arts.ult(_lend_me_your_power()), "LEND ME YOUR POWER!", 0.0, 1.3)
+	for m: Move in attack + [gadget]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 func dress(f: Fighter, body: Body) -> void:

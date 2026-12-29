@@ -51,6 +51,8 @@ func setup() -> void:
 	power = _brush()
 	gadget = _drink()
 	ult = _slam()
+	for m: Move in attack + both + [special, trick, power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 func dress(f: Fighter, body: Body) -> void:

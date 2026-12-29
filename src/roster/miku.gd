@@ -24,6 +24,8 @@ func setup() -> void:
 	power.spans.clear() # The leek goes round, not she.
 	gadget = Arts.shout(Arts.hear(Arts.hear(Arts.boost("Po Pi Po", "Vegetable juice: faster feet and faster songs for five seconds.", "JUICE", 12.0, 5.0, {"speed": 1.4, "haste": 1.8}).with({"anim": _drinking()}), "note", 0.0, -2.0), "gulp", 0.12), "PO PI PO", 0.1, 1.0)
 	ult = _miku_beam()
+	for m: Move in attack + [special, power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## A bar of four beats: flick, flick, a turn on her heel, and the leek comes down like a conductor's baton. Each beat is the next note.

@@ -1,12 +1,13 @@
 class_name Aftermath
 extends Node
-## What a tactical nuke leaves: a white flash, everything slow, and a match without colours, which come back while people do. Every machine has
+## What a tactical nuke leaves: a white flash, everything slow, and then a match without colours for a while. Every machine has
 ## its own; all of them are slow for the same stretch, so their clocks stay together. Looks and pace only: who dies is Arena.wipe_out's business.
 
 const SLOW := 0.22
 const HOLD := 2.4 ## Real seconds of slow motion...
 const EASE := 0.7 ## ...and until everything is as fast as before.
-const GREY := 5.6 ## Real seconds until the colours are back.
+const DRAINS := Vector2(2.2, 3.5) ## Real seconds between which the colours go: not before everybody has burned away over the horizon.
+const GREY := 7.0 ## Real seconds until the colours are back.
 
 static var _now: Aftermath
 
@@ -48,7 +49,7 @@ func _process(dt: float) -> void:
 	Engine.time_scale = _pace * lerpf(SLOW, 1.0, smoothstep(HOLD, HOLD + EASE, _t))
 	if _env:
 		_env.adjustment_brightness = float(_was[1]) * (1.0 + 7.0 * pow(maxf(1.0 - _t / 0.7, 0.0), 2.0))
-		_env.adjustment_saturation = lerpf(0.02, _was[2], smoothstep(GREY - 1.4, GREY, _t))
+		_env.adjustment_saturation = lerpf(_was[2], 0.02, smoothstep(DRAINS.x, DRAINS.y, _t) * (1.0 - smoothstep(GREY - 1.4, GREY, _t)))
 
 
 func _put_back() -> void:

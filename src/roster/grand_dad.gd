@@ -16,6 +16,8 @@ func setup() -> void:
 	power = _cartridge()
 	gadget = _scream()
 	ult = _title()
+	for m: Move in attack + [power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 const HAND := 60.0 ## Wrist, sideways: brings the club in line with the arm instead of across it.
 const BOWLING := "Rolls a ball in a straight line along whatever floor there is: up slopes, down steps, off ledges, through everybody. The seventh is the big one."

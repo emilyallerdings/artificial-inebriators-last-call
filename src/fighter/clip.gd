@@ -25,6 +25,7 @@ var keys: Array = []
 var loop := false
 var legs := false ## True when a key moves hips or legs: then the whole body plays it, else running legs carry on below.
 var flow := false ## Goes smoothly through the keys instead of from one to the next, on top of the breathing: for calm things, not for blows.
+var jumps := false ## No smoothing at all: every key is on screen at once, as in very old games.
 var aims := true ## The upper body also leans with the aim up or down.
 
 

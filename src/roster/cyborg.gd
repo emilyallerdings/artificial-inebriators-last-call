@@ -61,6 +61,8 @@ func setup() -> void:
 	power = _fent_reactor()
 	gadget = _plasma_beam()
 	ult = Arts.shout(Arts.tune(Arts.ult(_terminal_velocity()), "ult_cyborg", 2.6), "TERMINAL VELOCITY", 0.0, 1.3)
+	for m: Move in attack + [gadget]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 func dress(f: Fighter, body: Body) -> void:

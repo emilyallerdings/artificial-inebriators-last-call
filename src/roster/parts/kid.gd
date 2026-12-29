@@ -182,6 +182,8 @@ func _physics_process(dt: float) -> void:
 		return
 	var hand := _hand()
 	var size := _size()
+	if f.empty_handed and _p.size() == COUNT: # Let go of: that hand sinks to the floor like the rest of him.
+		hand = _p[0].move_toward(Vector3(_p[0].x, f.global_position.y + 0.08, _p[0].z), dt * 3.0)
 	if _p.size() != COUNT or _p[0].distance_to(hand) > 3.0 * size:
 		_lay_out(hand, size)
 	_drawn = _p.duplicate()
@@ -342,13 +344,14 @@ func _process(_dt: float) -> void:
 	var x := Engine.get_physics_interpolation_fraction()
 	for i in COUNT:
 		q.append(_drawn[i].lerp(_p[i], x))
-	var off := _hand(true) - q[0] # The picture of the hand is a little ahead of or behind the last tick.
+	var off := Vector3.ZERO if f.empty_handed else _hand(true) - q[0] # The picture of the hand is a little ahead of or behind the last tick.
 	for i in COUNT:
 		q[i] += off
 	_show(q, size)
 	visible = body.is_visible_in_tree()
-	if not is_equal_approx(_pale, body._ghost):
-		_pale = body._ghost
+	var pale := 0.0 if f.empty_handed else body._ghost
+	if not is_equal_approx(_pale, pale):
+		_pale = pale
 		for m: MeshInstance3D in _meshes:
 			m.transparency = _pale
 

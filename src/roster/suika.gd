@@ -25,6 +25,8 @@ func setup() -> void:
 	power = _breath()
 	gadget = Arts.shout(_ooe(), "MASSACRE ON MT. OOE", 0.1, 0.9)
 	ult = Arts.shout(Arts.tune(Arts.ult(_missing_power()), "ult_suika", 6.0), "MISSING POWER", 0.0, 1.4)
+	for m: Move in attack + [power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## Throws the weight at somebody and pulls it back out of them: it hits both ways, and the way back brings them along.

@@ -38,6 +38,8 @@ func setup() -> void:
 	gadget = _turn_into(1, "Pink Guy", "PINK", "For close up: left hops from knee to knee and dives in, right breakdances on them.")
 	power = _turn_into(2, "Salamander Man", "FROG", "The mage: hold left to play everybody in front of him to sleep, right powers him up, and he stays that way as the other two.")
 	ult = _call_chin()
+	for m: Move in kits[0][0] + [kits[0][1]] + kits[1][0]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 const _LOOKS := [
@@ -75,6 +77,10 @@ func dress(f: Fighter, body: Body) -> void:
 	PowerGlow.on(f, "nyes", GREEN)
 	for i in range(1, all.size()):
 		all[i].wear(Game.alt_of(Game.seats, f.seat))
+
+
+func dies_as(f: Fighter) -> String:
+	return ["frank", "pink", "salamander"][who(f)]
 
 
 static func who(f: Fighter) -> int:

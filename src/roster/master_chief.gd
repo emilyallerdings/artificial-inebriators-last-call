@@ -42,6 +42,8 @@ func setup() -> void:
 		m.after(func(c: Cast) -> void:
 			if c.f.alive(): # The rifle is back in his hands.
 				c.sound("rifle_back", -9.0))
+	for m: Move in attack + [special, power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## Each round of the burst pushes him back a little. Arms: see long_gun.gd.

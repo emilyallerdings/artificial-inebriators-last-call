@@ -72,6 +72,8 @@ func setup() -> void:
 		.at(0.0, func(c: Cast) -> void: (c.f.get_meta("pistol_gun") as Node3D).visible = false) \
 		.after(func(c: Cast) -> void: (c.f.get_meta("pistol_gun") as Node3D).visible = true)
 	ult.anim = _LIFT
+	for m: Move in attack + [power, gadget]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## One pull of the trigger, one round, out of the end of the silencer.
@@ -137,7 +139,7 @@ static func _drill(s: Shot, v: Fighter, n: int) -> void:
 	var at := s.global_position
 	var out: Vector3 = s.get_meta("way_in", Vector3.UP)
 	if n % 6 == 0 and s.owner_f.is_local:
-		s.cast.arena.report_hit(s.owner_f, v, {"dmg": 0.6, "knock": 0.0, "stun": 0.0, "melee": false, "flurry": true, "quiet": true}, out, -1, s.cast.id)
+		s.cast.arena.report_hit(s.owner_f, v, {"dmg": 0.6, "knock": 0.0, "stun": 0.0, "melee": false, "flurry": true, "quiet": true, "drops": true}, out, -1, s.cast.id)
 	if n % 3 == 0: # A jet out of the way in, and a fountain over the head.
 		fx.burst(at + out * 0.12, {"count": 26, "dir": out + Vector3.UP * 0.5, "spread": 22.0, "speed": 8.0, "color": BLOOD, "add": false, "size": 0.15, "stretch": 2.2, "life": 0.85, "gravity": 15.0, "drag": 0.0, "grow": 0.5})
 		fx.burst(at + Vector3.UP * 0.1, {"count": 22, "dir": Vector3.UP, "spread": 48.0, "speed": 6.5, "color": BLOOD.lightened(0.06), "add": false, "size": 0.2, "life": 0.7, "gravity": 14.0, "grow": 0.4})

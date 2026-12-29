@@ -27,6 +27,8 @@ func setup() -> void:
 	special = _cords[0]
 	power = _string()
 	gadget = _briar()
+	for m: Move in attack + [power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 	ult = Arts.tune(Arts.ult(_phone_call()), "ult_koishi", CUT + 0.8)
 	trick.anim = _hide()
 	# Her own sounds say it all: nothing shared under them.

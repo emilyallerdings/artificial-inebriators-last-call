@@ -81,7 +81,7 @@ func flat() -> Vector3:
 # buff ([id, seconds, {...}], see Fighter.buff), hold (s, grabbed by the attacker), tag (passed to FighterDef.on_hit),
 # word (comic word), fire (true: counts as fire, see Fighter.stat), key (hits each person once per key; default once per cast), flurry (true: doesn't count for the chain),
 # more (true: the move goes on hitting after this; flurry says so too), last (true: it doesn't, though it is a flurry or holds them),
-# orbit (m/s: if this hit kills, they are thrown out of the map this fast),
+# orbit (m/s: if this hit kills, they are thrown out of the map this fast), drops (true: if it kills, they aren't thrown at all but fall down on the spot),
 # dir (Vector3; default away from the attacker), sound (event name).
 
 ## Everybody in a wedge in front. reach, arc (degrees), height. Returns who was hit (owner's machine only).
@@ -166,7 +166,7 @@ func hit(v: Fighter, o: Dictionary) -> bool:
 	_hit[key] = true
 	landed += 1
 	var dir: Vector3 = o.get("dir", v.global_position - f.global_position)
-	arena.report_hit(f, v, o, dir, slot, id)
+	arena.report_hit(f, v, o.merged({"drops": true}) if move.drops else o, dir, slot, id)
 	return true
 
 

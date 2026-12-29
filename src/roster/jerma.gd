@@ -20,6 +20,8 @@ func setup() -> void:
 	power = Arts.shout(_loot(), "LOOT GET", 0.0, 1.0)
 	gadget = Arts.shout(_peep(), "PEEP THE HORROR", 0.0, 1.2)
 	ult = Arts.shout(Arts.ult(_stampede()), "985 OF HIM", 0.0, 1.4)
+	for m: Move in attack + [special, trick, power, gadget]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 func make_body() -> Body:
@@ -623,7 +625,7 @@ func _peep() -> Move:
 			if v == c.f:
 				c.arena.harm(v, HORROR_DMG, {"t": "horror", "tn": Color("b00a18"), "snd": "sfx/jerma/gush"})
 				return
-			c.arena.report_hit(c.f, v, {"dmg": HORROR_DMG, "knock": 3.0, "stun": 0.4, "melee": false, "tint": Color("b00a18"), "sound": "sfx/jerma/gush", "tag": "horror"}, v.global_position - c.f.global_position, 5, c.id)) \
+			c.arena.report_hit(c.f, v, {"dmg": HORROR_DMG, "knock": 3.0, "stun": 0.4, "melee": false, "tint": Color("b00a18"), "sound": "sfx/jerma/gush", "tag": "horror", "drops": true}, v.global_position - c.f.global_position, 5, c.id)) \
 		.after(func(c: Cast) -> void:
 			if c.data.has("meat"):
 				c.fx().burst(c.data.meat.global_position, {"count": 26, "speed": 5.0, "color": BLOOD, "add": false, "size": 0.15, "life": 0.7, "gravity": 16.0, "grow": 0.5})

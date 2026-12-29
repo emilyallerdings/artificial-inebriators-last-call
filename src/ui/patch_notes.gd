@@ -7,6 +7,13 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["New fighter: Ogreman", ["A big green ogre who wants everybody off his swamp. 150 health, a long arm and a longer belly.",
+			"Layers, an onion that bursts with every bounce, Swamp Stampede, a roar that clears the room, and a Mud Bath that slows everybody but him", "Ult, My Swamp: the ground holds on to your feet, and then he lands on you"]],
+		["Deaths", ["Everybody has a death animation of their own, for when they are killed on the spot. OSRS PK'er's is straight out of Old School RuneScape.",
+			"Most basic attacks and some specials no longer send whoever they kill flying. Big hits still do.", "When you are knocked out, the camera stays with your body."]],
+		["360 Noscoper", ["Tactical nuke: throws everybody much farther, in flames", "\"Tactical nuke incoming\" is only heard when it really is one"]],
+	]},
+	{"build": 26, "date": "December 29, 2026", "notes": [
 		["Kill steals", ["When somebody takes a kill that was yours, everybody sees it at the top of the screen: who stole it, who got killed and who got robbed.", "Whoever got robbed gets 30% ult charge.",
 			"It counts as stolen if you did at least 40% of the victim's health in the last 10 seconds, and the one who got the kill did half of that or less."]],
 		["Koishi", ["Ult: catches people sooner, in a bigger circle, and also those who run into it a moment later", "Nothing can stop her ult, and nobody can knock her out during it.", "People who can't be grabbed now take the damage where they stand.",

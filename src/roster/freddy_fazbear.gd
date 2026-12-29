@@ -14,6 +14,8 @@ func setup() -> void:
 	power = Arts.shout(Arts.boost("Power Outage", "The power is out. He can't be seen for three seconds.", "0%", 11.0, 3.0, {"unseen": true, "speed": 1.35, "damage": 1.2}), "POWER 0%", 0.1, 0.9)
 	power.anim = _shut_off()
 	ult = Arts.shout(Arts.tune(Arts.ult(_bite()), "ult_freddy_fazbear", 1.8), "THE BITE OF '87", 0.0, 1.3)
+	for m: Move in attack + [special]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 const OWN := "sfx/freddy_fazbear/"

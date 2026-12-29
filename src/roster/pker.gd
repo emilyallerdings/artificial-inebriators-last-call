@@ -34,6 +34,8 @@ func setup() -> void:
 	_no_whip(ult)
 	for m: Move in [attack[0], trick, special, gadget, ult]:
 		_own_gear(m, m == attack[0] or m == trick)
+	for m: Move in attack + [special, power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## Ancient Magicks as the game animates it: a deep bow over the staff, then up and back with it thrown at the sky.

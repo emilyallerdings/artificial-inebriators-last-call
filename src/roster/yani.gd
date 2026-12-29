@@ -21,6 +21,8 @@ func setup() -> void:
 	power = _flicked_butts()
 	gadget = _nicotine_rush()
 	ult = _whole_carton()
+	for m: Move in attack + [special, power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## All four feet off the floor, stretched out long; comes down claws first and lands on her paws.

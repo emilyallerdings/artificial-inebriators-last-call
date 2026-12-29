@@ -139,6 +139,8 @@ func _touch(from: Vector3, to: Vector3) -> void:
 			var h := o.duplicate()
 			h.dir = velocity
 			h.melee = false
+			if cast.move.drops:
+				h.drops = true
 			var far := clampf((_flown - 25.0) / 25.0, 0.0, 0.6) if not o.get("steady", false) else 0.0
 			h.dmg = float(o.dmg) * (1.0 - far)
 			if o.has("judge"):

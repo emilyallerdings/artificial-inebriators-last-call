@@ -21,6 +21,8 @@ var gait := {} ## Changes to Body.GAIT
 ## Their own sound in place of a shared one, by its short name: {"punch": "sfx/suika/fist", "launch": ""}; "" is silence. Theirs to replace are the
 ## hits they land (punch, punch_heavy, launch), dash, whoosh, jump, land, step, ult_start, and every shared name their moves play with Cast.sound().
 var sounds := {}
+var ult_voice := true ## Says their "ult" line with every ultimate. Otherwise a move has to do it.
+var crumples := true ## Falls over when a blow kills them without throwing them (see "drops" in Cast). Otherwise they just stay standing there.
 var orbit_fire := true ## Whoever they knock out of the map (see "orbit" in Cast) burns on the way. Otherwise only smoke.
 var ult_ring := true ## The coloured ring on the floor when the ultimate starts. Off: it brings a look of its own.
 var changes := false ## E, R and F turn them into somebody with other attacks. Who they are stands in Fighter.mem.who.
@@ -31,6 +33,11 @@ var trick: Move
 var power: Move
 var gadget: Move
 var ult: Move
+
+
+## Which act of death_acts.gd they die with when a blow kills them without throwing them. Those with several bodies have one for each.
+func dies_as(_f: Fighter) -> String:
+	return id
 
 
 ## The shared sound of this name, or their own in its place (see sounds).

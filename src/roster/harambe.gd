@@ -138,6 +138,8 @@ func setup() -> void:
 			c.fx().burst(at, {"count": 60, "dir": Vector3.UP, "spread": 40.0, "speed": 13.0, "color": Color(0.6, 0.85, 1.0, 0.75), "add": false, "size": 0.28, "life": 0.9, "gravity": 20.0})
 			c.sound("splash", 2.0)
 			c.t = maxf(c.t, 1.45))
+	for m: Move in attack: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## Tears it out from behind him and rams it down with both arms.

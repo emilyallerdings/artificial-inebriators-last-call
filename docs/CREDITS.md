@@ -32,6 +32,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `fighters/grand_dad_head` | Grand Dad | mariopizzaeac | CC Attribution | https://sketchfab.com/3d-models/grand-dad-6321e19d93d24bafb4c8c28171dde809 |
 | `fighters/jotaro_star_platinum` | Star Platinum Part 3 (DR) | MeTube15 | CC Attribution | https://sketchfab.com/3d-models/star-platinum-part-3-dr-5548f1ee334447e58a652c3a2532b533 |
 | `fighters/jotaro` | JotaroPart3 | KonoDioDaD | CC Attribution | https://sketchfab.com/3d-models/jotaropart3-28ec2506857f48f2bfd3079fc0cad015 |
+| `fighters/jerma`, `ui/faces/jerma`, `voice/jerma/*`, `sfx/jerma/*` | "Jerma Green Screen" footage, cut out by `tools/import/film_jerma.py` and `jerma_sounds.py` (`gush`, `squelch`, `sip` and `munch` are layered from other sounds of the game instead; `aa`, `ee`, `oo`, `coffee`, `cheetos`, `chicken`, `blood` are clips the owner gave, 2026-12-28) | Jerma985 | free to use in projects, as the owner tells it | supplied by the owner, 2026-12-28 |
 | `fighters/kira_killer_queen` | killer_queen.glb | not known | not stated | supplied by the owner, 2026-11-08 |
 | `fighters/kira` | yoshikage_kira.glb | not known | not stated | supplied by the owner, 2026-11-08 |
 | `fighters/koishi` | "Miy式 古明地こいし Ver1.0", an MMD model, put on the game's bones by `tools/import/fit_koishi.py` | Miy (Twitter @miy_001) | its readme allows edits that stay Miy's Koishi, for MMD videos and pictures only; **no redistribution, also not modified**, no commercial use | supplied by the owner, 2026-12-27 |

@@ -333,7 +333,7 @@ func _views() -> Array:
 func hit(v: Fighter, a: Fighter, h: Dictionary) -> void:
 	if h.get("q", false) and not h.l:
 		return
-	var color := a.def.color if a else Color("ffd27a")
+	var color: Color = h.get("tn", a.def.color if a else Color("ffd27a")) # "tint": a hit that isn't in its owner's colour.
 	var dir: Vector3 = (h.k as Vector3).normalized() if (h.k as Vector3).length() > 0.1 else Vector3.UP
 	var at := v.center() - dir * v.radius() * 0.8
 	var big: bool = h.l or h.get("g", false)

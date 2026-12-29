@@ -98,7 +98,7 @@ func setup(arena_: Arena, seat_: int, def_: FighterDef) -> void:
 	_shape.shape = c
 	_shape.position.y = c.height * 0.5
 	add_child(_shape)
-	body = Body.new()
+	body = def.make_body()
 	add_child(body)
 	body.setup(def)
 	def.dress(self, body)

@@ -47,6 +47,11 @@ func setup() -> void:
 	pass
 
 
+## What they look like is up to a Body; somebody who isn't a model brings another kind (see FilmBody).
+func make_body() -> Body:
+	return Body.new()
+
+
 ## Once per spawned fighter: weapons in hands, extra parts.
 func dress(_f: Fighter, _body: Body) -> void:
 	pass

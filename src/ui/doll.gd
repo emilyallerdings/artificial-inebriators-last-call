@@ -21,7 +21,7 @@ func show_fighter(id_: String, alt := 0) -> bool:
 	if def == null:
 		return false
 	id = id_
-	body = Body.new()
+	body = def.make_body()
 	add_child(body)
 	body.setup(def)
 	# Weapons are put in hands by the fighter's script, which expects somebody to hold them.
@@ -60,7 +60,10 @@ func pose() -> void:
 ## Something only they would do: this one, or any but the last.
 func act(i := -1) -> void:
 	if idles:
-		idles.play(i)
+		if idles.acts.is_empty():
+			body.idle_act()
+		else:
+			idles.play(i)
 		_wait = randf_range(3.0, 6.0) * calm
 
 

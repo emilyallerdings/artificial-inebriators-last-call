@@ -17,7 +17,7 @@ func _ready() -> void:
 		if d == null:
 			d = FighterDef.new()
 			d.id = ids[i]
-		var b := Body.new()
+		var b := d.make_body()
 		add_child(b)
 		b.setup(d)
 		for n: Node3D in b.model.find_children("Mystic*", "MeshInstance3D", true, false): # The PK'er's second outfit.

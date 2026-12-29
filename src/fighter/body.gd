@@ -229,6 +229,11 @@ func play(c: Clip, rate := 1.0) -> void:
 	_at_once = true # A strike must not wait for its turn.
 
 
+## Something they do in the menus while nobody needs them, for bodies without acts of their own (ui/idles.gd).
+func idle_act() -> void:
+	pass
+
+
 func stop() -> void:
 	clip = null
 

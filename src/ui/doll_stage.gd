@@ -99,7 +99,7 @@ func _process(dt: float) -> void:
 		return
 	if _want == "random" or Game.def(_want) == null:
 		return
-	var path := "res://assets/fighters/%s.glb" % _want
+	var path := Game.looks_file(_want)
 	if ResourceLoader.exists(path):
 		if _loading != path:
 			_loading = path
@@ -120,7 +120,7 @@ func _process(dt: float) -> void:
 func _put() -> void:
 	var d := dolls[0]
 	if d.show_fighter(_want, _alt):
-		frame_up(d.def.height if d.body.poser else 2.3) # A car is longer than it is tall.
+		frame_up(d.def.height if d.body.poser or d.body is FilmBody else 2.3) # A car is longer than it is tall.
 		d.act()
 
 

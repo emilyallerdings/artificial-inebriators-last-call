@@ -12,7 +12,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/ui/maps")
 	for id in Game.fighters():
 		# Without a body of their own they would get somebody else's picture.
-		if (only.is_empty() or id in only) and (Game.def(id).placeholder or ResourceLoader.exists("res://assets/fighters/%s.glb" % id)):
+		if (only.is_empty() or id in only) and (Game.def(id).placeholder or ResourceLoader.exists("res://assets/fighters/%s.glb" % id)): # Who was filmed gets a picture from tools/import/film_jerma.py.
 			await _face(id)
 	if Game.args.has("out"):
 		get_tree().quit()

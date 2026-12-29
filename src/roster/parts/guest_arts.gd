@@ -434,7 +434,7 @@ static func copies(label: String, info: String, icon: String, cd: float, count: 
 					for b: Node3D in look.get_children():
 						c.arena.fx.smoke(b.global_position + Vector3.UP, 0.8, Color(c.f.def.color, 0.4), 8, 0.6)})
 			for i in count:
-				var b := Body.new()
+				var b := c.f.def.make_body()
 				look.add_child(b)
 				b.setup(c.f.def)
 				b.wear(c.f.body.alt)

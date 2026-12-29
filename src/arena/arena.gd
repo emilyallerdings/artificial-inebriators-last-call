@@ -243,7 +243,7 @@ func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1,
 		"st": float(o.get("stun", 0.24)), "melee": o.get("melee", true), "n": slot,
 		"r": not o.get("melee", true) or a.global_position.distance_to(v.global_position) > 6.0,
 	}
-	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"], ["far", "far"], ["orbit", "o"], ["heal", "e"]]:
+	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"], ["far", "far"], ["orbit", "o"], ["heal", "e"], ["tint", "tn"]]:
 		if o.has(pair[0]):
 			h[pair[1]] = o[pair[0]]
 	if o.get("fire", false) or (o.has("buff") and o.buff[0] == "burn"):
@@ -280,6 +280,8 @@ func _clean_hit(h: Dictionary) -> Dictionary:
 	for key: String in ["t", "w", "snd"]:
 		if h.get(key) is String:
 			out[key] = (h[key] as String).left(60)
+	if h.get("tn") is Color:
+		out.tn = h.tn
 	if _number(h.get("h")):
 		out.h = clampf(h.h, 0.0, 5.0)
 	if _number(h.get("far")):
@@ -309,6 +311,13 @@ static func _number(x: Variant) -> bool:
 func _from(seat: int) -> bool:
 	var who := multiplayer.get_remote_sender_id()
 	return by_seat(seat) != null and (who <= 1 or who == multiplayer.get_unique_id() or who == _owner_of(seat))
+
+
+## Host: somebody's own doing. It hurts like a hit, but nobody gets anything for it.
+## more: fields of the finished hit, like "w" (word), "tn" (colour) or "q" (only takes health).
+func harm(v: Fighter, dmg: float, more := {}) -> void:
+	if host():
+		_judge({"a": -1, "v": v.seat, "d": dmg, "k": Vector3.UP * 2.0, "st": 0.1, "melee": false, "n": 0, "r": true, "snd": ""}.merged(more, true))
 
 
 ## Host: what a hit really does.

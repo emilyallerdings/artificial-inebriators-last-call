@@ -5,10 +5,15 @@ enum Kind { EMPTY, HUMAN, BOT }
 enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 
 const FIGHTERS: Array[String] = [
-	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "kira", "koishi",
+	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "jerma", "kira", "koishi",
 	"marisa_bot", "rat_chef", "suika", "surfer", "trickshot",
 	"foxtrot", "frank", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
 ]
+## The big file somebody's looks are in, to load ahead of time.
+func looks_file(id: String) -> String:
+	var film := "res://assets/fighters/%s/film.webp" % id
+	return film if ResourceLoader.exists(film) else "res://assets/fighters/%s.glb" % id
+
 const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "hakurei_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
 	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "square_one",

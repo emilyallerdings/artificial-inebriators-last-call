@@ -82,7 +82,7 @@ func _need_backdrop() -> void:
 		backdrop = Backdrop.new()
 		_root.add_child(backdrop)
 		_root.move_child(backdrop, 0)
-		var ids := Game.fighters().filter(func(id: String) -> bool: return ResourceLoader.exists("res://assets/fighters/%s.glb" % id))
+		var ids := Game.fighters().filter(func(id: String) -> bool: return ResourceLoader.exists(Game.looks_file(id)))
 		ids.shuffle() # Somebody else in front every time.
 		backdrop.fill("last_call" if "last_call" in Game.maps() else Game.maps()[0], ids)
 	Sfx.music("menu")
@@ -320,7 +320,7 @@ func _load_match() -> void:
 	# The big files come in on the side, so the picture keeps moving and the connection stays alive.
 	var files := {}
 	for s in Game.seats:
-		var path := "res://assets/fighters/%s.glb" % s.fighter
+		var path := Game.looks_file(s.fighter)
 		if ResourceLoader.exists(path) and not files.has(path):
 			files[path] = null
 			ResourceLoader.load_threaded_request(path)

@@ -13,6 +13,9 @@ const BUILDS := [
 			"Most basic attacks and some specials no longer send whoever they kill flying. Big hits still do.", "When you are knocked out, the camera stays with your body."]],
 		["360 Noscoper", ["Tactical nuke: throws everybody much farther, in flames", "\"Tactical nuke incoming\" is only heard when it really is one"]],
 	]},
+	{"build": 28, "date": "December 29, 2026", "notes": [
+		["Main menu", ["New button, Check for Updates: looks for a new version right away, without restarting the game."]],
+	]},
 	{"build": 26, "date": "December 29, 2026", "notes": [
 		["Kill steals", ["When somebody takes a kill that was yours, everybody sees it at the top of the screen: who stole it, who got killed and who got robbed.", "Whoever got robbed gets 30% ult charge.",
 			"It counts as stolen if you did at least 40% of the victim's health in the last 10 seconds, and the one who got the kill did half of that or less."]],

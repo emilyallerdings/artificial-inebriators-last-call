@@ -72,7 +72,7 @@ func _whole_carton() -> Move:
 	var open := {"spine": [-10, 0], "chest": [-18, 0], "head": [-26, 0, 6], "arm_l": [58, 74], "arm_r": [58, 74], "fore_l": 38, "fore_r": 38, "fist_l": 0.9, "fist_r": 0.9}
 	var m := Arts.ult(Arts.field("The Whole Carton", "Lights all of them at once. Nobody can breathe but her.", "CARTON", 0.0, {"radius": 7.0, "life": 5.5, "every": 0.5, "follow": true, "color": Color("8f8780"), "alpha": 0.4, "sound": "smoke", "pulse": func(th: Thing) -> void:
 		th.cast.arena.fx.smoke(th.global_position + Vector3.UP, 5.5, Color(0.7, 0.68, 0.66, 0.24), 18, 1.4)}, # Thin enough to see who is in it.
-		{"dmg": 3.3, "knock": 2.0, "sound": "", "tag": "smoked", "buff": ["choke", 0.7, {"speed": 0.55}]}))
+		{"dmg": 5.3, "knock": 2.0, "sound": "", "tag": "smoked", "buff": ["choke", 0.7, {"speed": 0.55}]}))
 	m.anim = Clip.make(1.0, [[0.0, {}], [0.09, shut], [0.17, shut, "line"], [0.25, open, "in"], [0.72, open, "line"], [1.0, {}]], {"aims": false})
 	return Arts.shout(Arts.tune(m, "ult_yani", 5.6), "SMOKE BREAK", 0.0, 1.4) \
 		.at(0.2, func(c: Cast) -> void: c.f.buff("rush", 5.5, {"speed": 1.3, "damage": 1.2}))
@@ -94,10 +94,10 @@ const TEMPER := "One lazy paw. Two if they are still there. Then she loses it."
 
 ## Doesn't even look.
 func _swat() -> Move:
-	return blow("Cat Scratch", TEMPER, "PAW", 0.46, 0.31, 2.3, Clip.make(0.46, [[0.0, {}], [0.1, {"chest": [-4, 18], "spine": [-4, 6], "head": [-4, 40, -10], "arm_l": [104, 40], "fore_l": 100, "hand_l": 40, "fist_l": 0.5}],
+	return blow("Cat Scratch", TEMPER, "PAW", 0.46, 0.31, 3.3, Clip.make(0.46, [[0.0, {}], [0.1, {"chest": [-4, 18], "spine": [-4, 6], "head": [-4, 40, -10], "arm_l": [104, 40], "fore_l": 100, "hand_l": 40, "fist_l": 0.5}],
 		[0.155, {"chest": [4, -18], "spine": [2, -6], "head": [-4, 54, -12], "arm_l": [80, -14], "fore_l": 14, "hand_l": 20, "fist_l": 0.4}, "in"], [0.3, {"chest": [4, -18], "spine": [2, -6], "head": [-4, 54, -12], "arm_l": [66, -14], "fore_l": 20, "hand_l": 30, "fist_l": 0.4}], [0.46, {}]])) \
 		.at(0.13, func(c: Cast) -> void:
-			c.melee({"dmg": 4.2, "knock": 2.0, "lift": 0.2, "reach": 2.4, "sound": "sfx/yani/bap"})
+			c.melee({"dmg": 5.2, "knock": 2.0, "lift": 0.2, "reach": 3.4, "sound": "sfx/yani/bap"})
 			_marks(c, -1.0, 30.0)) \
 		.at(0.09, func(c: Cast) -> void: c.sound("swipe", -8.0))
 
@@ -106,9 +106,9 @@ func _swat() -> Move:
 func _swats() -> Move:
 	var right := {"chest": [8, 20], "spine": [6, 6], "head": [-14, -20], "arm_r": [92, -10], "fore_r": 10, "hand_r": 30, "fist_r": 0.4, "arm_l": [70, 20], "fore_l": 124, "hand_l": 50, "fist_l": 0.5}
 	var left := {"chest": [8, -20], "spine": [6, -6], "head": [-14, 20], "arm_l": [92, -10], "fore_l": 10, "hand_l": 30, "fist_l": 0.4, "arm_r": [70, 20], "fore_r": 124, "hand_r": 50, "fist_r": 0.5}
-	return blow("Cat Scratch", TEMPER, "PAWS", 0.46, 0.33, 2.3, Clip.make(0.46, [[0.0, {}], [0.05, left], [0.095, right, "in"], [0.15, right], [0.205, left, "in"], [0.32, left], [0.46, {}]])) \
+	return blow("Cat Scratch", TEMPER, "PAWS", 0.46, 0.33, 3.3, Clip.make(0.46, [[0.0, {}], [0.05, left], [0.095, right, "in"], [0.15, right], [0.205, left, "in"], [0.32, left], [0.46, {}]])) \
 		.every(0.09, 0.11, 2, func(c: Cast, i: int) -> void:
-			c.melee({"dmg": 2.6, "knock": 1.5, "lift": 0.2, "reach": 2.4, "key": "b%d" % i, "sound": "sfx/yani/bap"})
+			c.melee({"dmg": 3.6, "knock": 1.5, "lift": 0.2, "reach": 3.4, "key": "b%d" % i, "sound": "sfx/yani/bap"})
 			_marks(c, -1.0 if i else 1.0, 50.0)) \
 		.every(0.05, 0.11, 2, func(c: Cast, _i: int) -> void: c.sound("swipe", -9.0, 1.15))
 
@@ -123,18 +123,18 @@ func _fit() -> Move:
 		var two := "l" if i % 2 == 0 else "r"
 		keys.append([0.265 + i * 0.07, {"spine": [14, 4 * s], "chest": [12, 16 * s], "head": [-24, -10 * s, 6 * s], "arm_" + one: [98 - 14 * (i % 3), -10], "fore_" + one: 8, "hand_" + one: 20, "arm_" + two: [96, 26], "fore_" + two: 112, "hand_" + two: 50, "fist_l": 0.2, "fist_r": 0.2}, "in"])
 	keys.append_array([[0.8, keys[-1][1]], [0.96, {}]])
-	return blow("Both Paws", TEMPER, "HISS", 0.96, 0.76, 2.4, Clip.make(0.96, keys)) \
+	return blow("Both Paws", TEMPER, "HISS", 0.96, 0.76, 3.4, Clip.make(0.96, keys)) \
 		.at(0.03, func(c: Cast) -> void: c.sound("hiss", -3.0)) \
 		.every(0.26, 0.07, 7, func(c: Cast, i: int) -> void:
 			var last := i == 6
-			c.melee({"dmg": 2.6 if last else 1.6, "knock": 11.0 if last else 1.0, "lift": 0.3, "reach": 2.6, "arc": 120.0, "key": "f%d" % i, "flurry": not last, "sound": "sfx/yani/rake" if last else "sfx/yani/bap"})
+			c.melee({"dmg": 3.6 if last else 2.6, "knock": 11.0 if last else 1.0, "lift": 0.3, "reach": 3.6, "arc": 120.0, "key": "f%d" % i, "flurry": not last, "sound": "sfx/yani/rake" if last else "sfx/yani/bap"})
 			_marks(c, -1.0 if i % 2 else 1.0, 20.0 + 15.0 * (i % 4)))
 
 
 ## Three thin scratches in the air.
 func _marks(c: Cast, way: float, tilt: float) -> void:
 	for k in 3:
-		c.fx().slash(c.f, color, 2.3 - 0.18 * k, (-46.0 + 6.0 * k) * way, (42.0 + 6.0 * k) * way, tilt * way, 0.14 + 0.02 * k, 0.7 - 0.05 * k)
+		c.fx().slash(c.f, color, 3.3 - 0.18 * k, (-46.0 + 6.0 * k) * way, (42.0 + 6.0 * k) * way, tilt * way, 0.14 + 0.02 * k, 0.7 - 0.05 * k)
 
 
 func dress(f: Fighter, body: Body) -> void:

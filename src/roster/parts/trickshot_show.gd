@@ -56,7 +56,7 @@ static func go(f: Fighter, v: Fighter, dt: float) -> bool:
 		Streaks.CHOPPER:
 			var chopper: Variant = d.get("chopper")
 			if is_instance_valid(chopper):
-				_look(f, v.center() - Streaks.gun_at(chopper), dt, 3.5)
+				_look(f, v.center() - Streaks.gun_at(chopper), dt, 14.0) # Quick: it flies fast.
 				press = c.t > Streaks.COMES and fmod(c.t - Streaks.COMES, 2.4) < 1.7
 				if c.t > Streaks.COMES + GUNNER:
 					c.finish()

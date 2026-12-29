@@ -11,8 +11,8 @@ const S := "sfx/trickshot/"
 
 enum { SENTRY, MISSILE, CHOPPER, CAR, WONDER, NUKE }
 const NAMES := ["SENTRY GUN", "PREDATOR MISSILE", "CHOPPER GUNNER", "RC BOMB BUGGY", "WUNDERWAFFLE", "TACTICAL NUKE"]
-const OUTDOORS := {SENTRY: 0.19, MISSILE: 0.19, CHOPPER: 0.19, CAR: 0.19, WONDER: 0.19, NUKE: 0.05} ## How likely each is.
-const INDOORS := {SENTRY: 0.317, CAR: 0.317, WONDER: 0.316, NUKE: 0.05} ## Nothing that has to come through the roof.
+const OUTDOORS := {SENTRY: 0.196, MISSILE: 0.196, CHOPPER: 0.196, CAR: 0.196, WONDER: 0.196, NUKE: 0.02} ## How likely each is.
+const INDOORS := {SENTRY: 0.327, CAR: 0.327, WONDER: 0.326, NUKE: 0.02} ## Nothing that has to come through the roof.
 
 const GUARD_IN := 15.0 ## How far the sentry gun sees, in metres.
 const GUARD_OUT := 30.0
@@ -26,9 +26,10 @@ const MISSILE_NEAR := 2.8 ## Metres round the spot where it does 65.
 const MISSILE_FAR := 7.0 ## ...and 20.
 const MISSILE_UP := 85.0
 
-const HIGH := 50.0 ## The helicopter, over the middle of the map.
-const COMES := 4.5 ## Seconds until it is there.
-const STAYS := 40.0
+const HIGH := 35.0 ## The helicopter, over the middle of the map.
+const HIGHER := {"valhalla": 10.0} ## So much more where it would fly through a mountain.
+const COMES := 3.0 ## Seconds until it is there. He can shoot on the way...
+const STAYS := 12.0 ## ...so he has it for fifteen in all.
 const GOES := 6.0
 const CHOPPER_LIFE := 65.0
 const SHELL_EVERY := 0.25
@@ -48,7 +49,7 @@ static var _moves := {}
 ## The move on the button. Its first tick turns it into whatever is in the crate.
 static func package(call: Clip) -> Move:
 	_moves = {SENTRY: _sentry(call), MISSILE: _missile(), CHOPPER: _chopper(), CAR: _car(), WONDER: _wonder(call), NUKE: _nuke(call)}
-	return Move.new("Care Package", "A killstreak out of a crate, and nobody knows which: a sentry gun, a Predator missile, a chopper gunner, an RC bomb buggy, a Wunderwaffle or a tactical nuke. One crate in twenty is the nuke. Indoors there is no missile and no chopper.") \
+	return Move.new("Care Package", "A killstreak out of a crate, and nobody knows which: a sentry gun, a Predator missile, a chopper gunner, an RC bomb buggy, a Wunderwaffle or a tactical nuke. One crate in fifty is the nuke. Indoors there is no missile and no chopper.") \
 		.time(1.0, 1.0).with({"walk": 0.5, "tough": true, "reach": 45.0, "icon": "CARE", "anim": call}) \
 		.at(0.0, func(c: Cast) -> void:
 			var pool := INDOORS if c.arena.map.indoors else OUTDOORS
@@ -389,8 +390,8 @@ static func _round(map: ArenaMap) -> float:
 static func _flight(map: ArenaMap, a: float, t: float) -> Vector3:
 	var turn := func(x: float) -> Vector3: return Vector3(cos(a + x), 0, sin(a + x)) * _round(map)
 	var ahead := func(x: float) -> Vector3: return Vector3(-sin(a + x), 0, cos(a + x))
-	var mid := _middle(map) + Vector3.UP * HIGH
-	const RATE := 0.24
+	var mid := _middle(map) + Vector3.UP * (HIGH + float(HIGHER.get(Game.rules.map, 0.0)))
+	const RATE := 0.5 # Half round the map in six seconds.
 	if t < COMES: # Along the tangent, onto the circle.
 		var left := COMES - t
 		return mid + turn.call(0.0) - ahead.call(0.0) * (left * _round(map) * RATE + 6.0 * left * left) + Vector3.UP * left * 1.5

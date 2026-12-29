@@ -6,6 +6,7 @@ const Chalk := preload("res://src/roster/parts/chalk.gd")
 const Seismic := preload("res://src/roster/parts/seismic.gd")
 const Grip := preload("res://src/roster/parts/zangief_grip.gd")
 const Ring := preload("res://src/roster/parts/storm_stage.gd")
+const PowerGlow := preload("res://src/roster/parts/power_glow.gd")
 
 const SWINGS := 6 ## Blows in one lariat.
 
@@ -27,6 +28,7 @@ const STAR := {"hips": 74, "spine": -8, "chest": -10, "head": -34, "arm_l": [96,
 
 func setup() -> void:
 	guest("ZANGIEF", "The Red Cyclone. For Mother Russia!", "Heavy", Weight.HEAVY, Color("e23b32"), 2.1, 0.6)
+	tough = 150.0
 	stance = {"hips_at": Vector3(0, -0.07, 0), "spine": Vector3(12, 0, 0), "chest": Vector3(6, 0, 0), "head": Vector3(-14, 0, 0), "arm_l": Vector3(42, 42, 0), "arm_r": Vector3(34, 44, 0),
 		"fore_l": Vector3(72, 0, 0), "fore_r": Vector3(78, 0, 0), "fist_l": Vector3(0.25, 0, 0), "fist_r": Vector3(0.25, 0, 0), "leg_l": Vector3(26, 17, 12), "leg_r": Vector3(-4, 19, 18),
 		"shin_l": Vector3(32, 0, 0), "shin_r": Vector3(30, 0, 0)}
@@ -36,7 +38,7 @@ func setup() -> void:
 	special = _helicopter("Helicopter Slam", "Lifts somebody over his head, whirls up into the air with them like a rotor, and throws them into the floor.", "HELI", 6.0, 12.0, 21.0, 12.0)
 	trick = _lariat()
 	power = _bellyflop()
-	gadget = _palm()
+	gadget = _iron()
 	ult = Arts.ult(_storm())
 
 
@@ -44,6 +46,7 @@ func dress(f: Fighter, body: Body) -> void:
 	Chalk.dress(f, body)
 	if is_instance_valid(f) and f.arena: # Not in the menus.
 		Seismic.rehearse(f.arena)
+		PowerGlow.on(f, IRON, Color("9fb6d0")) # Steel, for as long as he is made of it.
 
 
 # --- Mouse 1: the clap and the axe ------------------------------------------------------------------------------
@@ -155,6 +158,8 @@ func _helicopter(label: String, info: String, icon: String, cd: float, dmg: floa
 		.during(0.15, land, func(c: Cast, _dt: float) -> void:
 			var who := Kit2.held(c)
 			if not who.is_empty():
+				if not c.data.has("got"):
+					c.f.buff("carrying", land + 0.3 - c.t, {"anchored": true}) # Nobody knocks him out of it.
 				c.data.got = true
 			elif c.t > 0.34 and not c.data.has("got"):
 				c.f.body.stop() # Thin air.
@@ -188,6 +193,7 @@ func _helicopter(label: String, info: String, icon: String, cd: float, dmg: floa
 			c.sound("crunch", 4.0)) \
 		.at(land + 0.04, func(c: Cast) -> void: Kit2.let_go(c)) \
 		.after(func(c: Cast) -> void:
+			c.f.unbuff("carrying")
 			Kit2.twirl(c.f, 0.0)
 			Kit2.let_go(c)
 			Chalk.hands(c.f, false)
@@ -204,6 +210,9 @@ const SLAM := 1.62
 const UP := 4.08
 const CRASH := 5.55
 const LET_GO := 6.15
+const SLAMS := 18.0 ## With the 2 of the grab it is 80 in all.
+const CRUSHES := 48.0
+const SHOVES := 12.0
 
 const ROARS := {"hips_at": [0, -0.16, 0], "hips": -6, "spine": -8, "chest": -12, "head": -6, "arm_l": [150, 52], "arm_r": [150, 52], "fore_l": 62, "fore_r": 62, "fist_l": 0.35, "fist_r": 0.35,
 	"leg_l": [24, 30, 16], "leg_r": [18, 30, 18], "shin_l": 44, "shin_r": 40, "jaw": 24}
@@ -351,7 +360,7 @@ static func _perform(c: Cast, _dt: float) -> void:
 		if way.length() > 0.1:
 			c.f.facing = atan2(-way.x, -way.z)
 		for one: Fighter in [c.f, v]:
-			one.buff("ring", LET_GO + 1.0, {"only": c.f.seat})
+			one.buff("ring", LET_GO + 1.0, {"only": c.f.seat, "anchored": one == c.f})
 		c.data.ring = Ring.open(c, v)
 		Chalk.hands(c.f, false)
 		c.data.room = _room(c)
@@ -435,8 +444,8 @@ static func _put_down(c: Cast) -> void:
 	if ring == null:
 		return
 	for v in Kit2.held(c):
-		c.data.owes = 33.0
-		c.hit(v, {"dmg": minf(10.0, maxf(v.health - 1.0, 0.0) / maxf(c.f.stat("damage") * v.stat("taken"), 0.1)), "knock": 0.0, "hold": 4.9, "flurry": true, "key": "slam", "sound": "sfx/zangief/flat"})
+		c.data.owes = CRUSHES + SHOVES
+		c.hit(v, {"dmg": minf(SLAMS, maxf(v.health - 1.0, 0.0) / maxf(c.f.stat("damage") * v.stat("taken"), 0.1)), "knock": 0.0, "hold": 4.9, "flurry": true, "key": "slam", "sound": "sfx/zangief/flat"})
 	var at := ring.to_global(Vector3(0, 0, 1.6))
 	_quake(c, at, 1.9, 0.12)
 	c.sound("rubble", -4.0)
@@ -453,8 +462,8 @@ static func _sit_down(c: Cast) -> void:
 		return
 	for v in Kit2.held(c):
 		var most := maxf(v.health - 1.0, 0.0) / maxf(c.f.stat("damage") * v.stat("taken"), 0.1)
-		var now := minf(27.0, most)
-		c.data.owes = 33.0 - now
+		var now := minf(CRUSHES, most)
+		c.data.owes = CRUSHES + SHOVES - now
 		c.hit(v, {"dmg": now, "knock": 0.0, "hold": 1.5, "flurry": true, "key": "crash", "sound": "sfx/zangief/flat"})
 	var near := {"radius": 3.0, "dmg": 5.0, "knock": 11.0, "lift": 0.5, "key": "near", "tag": "quake", "sound": "sfx/zangief/arm", "skip": ring.v}
 	c.blast(near)
@@ -472,7 +481,7 @@ static func _finish(c: Cast) -> void:
 	if _ring(c) == null:
 		return
 	for v in Kit2.held(c):
-		c.hit(v, {"dmg": float(c.data.get("owes", 6.0)), "knock": 31.0, "lift": 0.7, "dir": Basis(Vector3.UP, c.f.facing) * Vector3.FORWARD, "key": "pile", "last": true, "word": "STORM BUSTER!", "sound": "sfx/zangief/shove", "tag": "quake"})
+		c.hit(v, {"dmg": float(c.data.get("owes", SHOVES)), "knock": 31.0, "lift": 0.7, "dir": Basis(Vector3.UP, c.f.facing) * Vector3.FORWARD, "key": "pile", "last": true, "word": "STORM BUSTER!", "sound": "sfx/zangief/shove", "tag": "quake"})
 	c.sound("bell", 2.0)
 	c.sound("crowd", -3.0)
 	c.data.ring.close()
@@ -569,42 +578,27 @@ func _bellyflop() -> Move:
 		.after(func(c: Cast) -> void: Chalk.hands(c.f, false))
 
 
-# --- R: the chalk palm ------------------------------------------------------------------------------------------------
+# --- R: iron -----------------------------------------------------------------------------------------------------------
 
-func _palm() -> Move:
+const IRON := "Iron Muscle"
+const IRON_FOR := 3.0
+
+## Shows them his arms, and for a while nothing they do moves him.
+func _iron() -> Move:
 	var clap := {"spine": 2, "chest": -4, "head": -4, "arm_l": [74, -24], "arm_r": [74, -24], "fore_l": 34, "fore_r": 34, "fist_l": 0, "fist_r": 0}
-	var draw := {"hips_at": [0, -0.2, -0.08], "hips": [2, -24], "spine": [6, -20], "chest": [2, -34], "head": [-6, 60], "arm_r": [-30, 40], "fore_r": 122, "hand_r": -60, "fist_r": 0, "arm_l": [88, 10], "fore_l": 8, "fist_l": 0,
-		"leg_l": [40, 14, 8], "shin_l": 54, "leg_r": [-10, 20, 24], "shin_r": 50}
-	var push := {"hips_at": [0, -0.28, 0.2], "hips": [10, 20], "spine": [12, 18], "chest": [8, 34], "head": [-20, -56], "arm_r": [116, -8], "fore_r": 0, "hand_r": -78, "fist_r": 0, "arm_l": [-40, 46], "fore_l": 70, "fist_l": 1,
-		"leg_l": [66, 12, 8], "shin_l": 68, "leg_r": [-34, 14, 20], "shin_r": 16, "foot_r": 30}
-	return Move.new("Chalk Wall", "Claps chalk into his hands and shoves a cloud of it ahead. Shots get stuck in it, and people get shoved.").time(0.72, 0.52) \
-		.with({"cooldown": 6.0, "reach": 5.1, "icon": "CHALK", "walk": 0.0, "anim": Clip.make(0.72, [[0.0, {}], [0.04, {"arm_l": [70, 40], "arm_r": [70, 40], "fore_l": 20, "fore_r": 20, "fist_l": 0, "fist_r": 0}], [0.075, clap, "in"],
-			[0.145, draw], [0.2, push, "in"], [0.52, push], [0.72, {}]])}) \
+	return Move.new(IRON, "Flexes. For three seconds he takes half the damage, and nothing knocks him over, stuns him or grabs him.").time(0.7, 0.45) \
+		.with({"cooldown": 10.0, "reach": 6.0, "icon": "IRON", "walk": 0.6, "tough": true, "light": true,
+			"anim": Clip.make(0.7, [[0.0, {}], [0.075, clap, "in"], [0.2, FLEX, "over"], [0.52, FLEX], [0.7, {}]])}) \
 		.at(0.08, func(c: Cast) -> void:
 			c.sound("chalk", 1.0)
-			Chalk.hands(c.f, true)
-			Chalk.puff(c.fx(), c.f.muzzle(0.75), Vector3.UP, 9, 0.32, 3.5, 180.0)) \
-		.at(0.16, func(c: Cast) -> void:
-			c.dash(c.flat() * 17.0, 0.12, false)
-			c.sound("palm", 1.0)) \
-		.every(0.28, 0.12, 2, func(c: Cast, i: int) -> void: # In short steps: a long one leaves red pictures of him in the chalk.
-			if not c.data.has("met"):
-				c.dash(c.flat() * 17.0, 0.12 - 0.06 * i, false)) \
+			c.f.buff(IRON, IRON_FOR, {"taken": 0.5, "anchored": true, "color": color})
+			Chalk.puff(c.fx(), c.f.muzzle(0.75), Vector3.UP, 12, 0.36, 4.0, 180.0)) \
 		.at(0.2, func(c: Cast) -> void:
-			Chalk.puff(c.fx(), c.f.muzzle(1.5), c.flat(), 14, 0.5, 17.0, 26.0)) \
-		.every(0.22, 0.05, 5, func(c: Cast, _i: int) -> void: Chalk.puff(c.fx(), c.f.muzzle(1.7), c.flat(), 3, 0.42, 14.0, 34.0)) \
-		.during(0.1, 0.5, func(c: Cast, _dt: float) -> void:
-			if c.t > 0.18:
-				var shoved := c.melee({"dmg": 10.0, "knock": 15.0, "lift": 0.55, "reach": 2.5, "arc": 170.0, "sound": "sfx/zangief/shove", "tag": "quake"})
-				if not shoved.is_empty(): # He stops against them, or he would run right through.
-					c.data.met = true
-					c.dash(c.flat() * 3.0, 0.12)
-			for s: Shot in c.arena.shots.values():
-				if s.owner_f in c.arena.enemies(c.f) and s.global_position.distance_to(c.f.muzzle(1.0)) < 1.9:
-					Chalk.puff(c.fx(), s.global_position, Vector3.UP, 10, 0.4, 4.0, 180.0)
-					s.o.erase("blast")
-					s.end(s.global_position, Vector3.UP)) \
-		.after(func(c: Cast) -> void: Chalk.hands(c.f, false))
+			_shout(c, "roar", 0.0)
+			c.f.body.squash(-0.16)
+			c.fx().dust(c.f.global_position, 16)
+			for w: Variant in c.arena.views:
+				w.shake_at(c.f.global_position, 0.2))
 
 
 # --- Every blow -------------------------------------------------------------------------------------------------------
@@ -618,9 +612,9 @@ func on_hit(f: Fighter, victim: Fighter, tag: String) -> void:
 
 # --- As a computer player --------------------------------------------------------------------------------------------
 
-## All he has to do is get there. The statue drops him on them, chalk stops what they shoot, the lariat is for more than one.
+## All he has to do is get there. The statue drops him on them, iron is for when they are on to him, the lariat is for more than one.
 func habits(f: Fighter, b: Bot) -> void:
-	b.want = {1: 2.0, 2: 2.0 if b.around(3.2) > 1 else 0.6, 4: 2.0 if b.far > 3.0 else 0.4, 5: 1.0}
+	b.want = {1: 2.0, 2: 2.0 if b.around(3.2) > 1 else 0.6, 4: 2.0 if b.far > 3.0 else 0.4, 5: 1.6 if b.near < 6.0 else 0.0}
 	b.from[4] = Vector2(2.5, 7.4)
 	b.want[3] = 3.0
 	b.guard = b.can(5)

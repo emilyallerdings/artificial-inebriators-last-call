@@ -70,8 +70,8 @@ func _ready() -> void:
 		await ticks(35)
 		await shot("bleeds_%d" % who)
 		var lost := arena.fighters.map(func(f: Fighter) -> int: return roundi(f.def.max_health() - f.health))
-		say("horror %d: lost %s" % [who, lost], lost == [[50, 0, 0], [0, 50, 0], [0, 0, 50], [0, 0, 50], [50, 0, 0]][who])
-		say("horror %d: only they bleed" % who, arena.fighters.map(func(f: Fighter) -> int: return 50 * int(f.get_children().any(func(n: Node) -> bool: return n is Bleeding))) == lost)
+		say("horror %d: lost %s" % [who, lost], lost == [[40, 0, 0], [0, 40, 0], [0, 0, 40], [0, 0, 40], [40, 0, 0]][who])
+		say("horror %d: only they bleed" % who, arena.fighters.map(func(f: Fighter) -> int: return 40 * int(f.get_children().any(func(n: Node) -> bool: return n is Bleeding))) == lost)
 		await ticks(50)
 		await shot("bleeds_%d_last" % who)
 		await ticks(80)
@@ -93,7 +93,7 @@ func _ready() -> void:
 			_behind(false)
 			await ticks(8)
 		await ticks(60)
-		say("voice at %.1f m: %.1f damage, beside him %.1f" % [far, v.def.max_health() - v.health, third.def.max_health() - third.health], absf(v.def.max_health() - v.health - 9.0) < 0.1 and third.health == third.def.max_health())
+		say("voice at %.1f m: %.1f damage, beside him %.1f" % [far, v.def.max_health() - v.health, third.def.max_health() - third.health], absf(v.def.max_health() - v.health - 7.2) < 0.1 and third.health == third.def.max_health())
 	await ready_()
 	a.global_position = Vector3(0, 0.1, 5.0)
 	v.global_position = Vector3(0, 0.1, -5.0)
@@ -158,7 +158,7 @@ func _draw() -> void:
 		arena.cast_move.rpc(0, 5, 0, a.global_position, 0.0, 0.0, -1, 1000 + i * 7919)
 		await ticks(112)
 		for s in 3:
-			got[s] += int(arena.fighters[s].health < arena.fighters[s].def.max_health() - 40.0)
+			got[s] += int(arena.fighters[s].health < arena.fighters[s].def.max_health() - 30.0)
 	say("the horror picks everybody now and then: %s of 60" % [got], got[0] + got[1] + got[2] == 60 and got.min() >= 8)
 
 

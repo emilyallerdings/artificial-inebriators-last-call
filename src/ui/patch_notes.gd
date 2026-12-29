@@ -1,0 +1,61 @@
+class_name PatchNotes
+extends RefCounted
+## What changed in each build, for the players. The newest comes first: add one at the top for every build that goes out.
+## build: 0 for the one that is about to go out, because GitHub only picks its number then. It is shown with the number of
+## the copy it runs in. When the next one is added, write in the number this one got (Releases page).
+## notes: [heading, [lines]]
+
+const BUILDS := [
+	{"build": 0, "date": "December 29, 2026", "notes": [
+		["New", ["Patch notes, right here in the main menu."]],
+		["The World", ["The match clock and respawn timers stop while time is stopped."]],
+		["Zangief", ["Health: 150 (was 125)", "Bolshoi Storm Buster: 80 damage (was 45)", "Once he has grabbed somebody, nobody can knock him out of the Helicopter Slam or his ult.",
+			"Chalk Wall is gone. New move, Iron Muscle: for 3 seconds he takes half damage and can't be moved, stunned or grabbed."]],
+		["Jotaro", ["Once Ora Rush catches somebody, nobody can knock him out of it."]],
+		["Yani Neko", ["Cat Scratch: 1 metre more range and 1 more damage per hit", "The Whole Carton: 2 more damage each time the smoke hurts"]],
+		["Mt Foxtrot", ["CEO Mindset: 18 metre range (was 13)"]],
+		["Jerma985", ["AA EE OO: 7.2 damage (was 9), and a pause of about a second between shouts", "Peep the Horror: 40 damage (was 50)"]],
+		["360 Noscoper", ["Chopper gunner: 15 seconds (was 44), flies 15 metres lower and circles twice as fast", "Tactical nuke: 2% of care packages (was 5%)"]],
+	]},
+	{"build": 24, "date": "December 29, 2026", "notes": [
+		["Install", ["No more update key. Installing and updating just works."]],
+		["360 Noscoper", ["Intervention: fires after 0.75 s (was 1.5 s), 15 damage to the body and 35 to the head (was 10 and 30)", "Cross-Map Tomahawk: 12 and 20 damage (was 7 and 15)",
+			"Looks around 50% faster in the air", "Sentry gun: 150 health (was 60), and it stays its full 30 seconds even if he is knocked out", "RC car: he can't be targeted or hurt while he drives it",
+			"Predator missile: can be aimed straight down", "Wunderwaffle: 9 shots (was 6)"]],
+		["Jerma985", ["AA EE OO: 9 damage (was 11.25)"]],
+		["OSRS PK'er", ["Granite Maul: 21 damage (was 26)"]],
+		["Flowery", ["Health: 100 (was 110)", "Louder ult music"]],
+		["Suika", ["Mt. Ooe: 14.4 damage (was 18)", "Missing Power: 15.4 damage when she grows (was 22.4), and 40% more damage while giant (was 60%)"]],
+	]},
+	{"build": 22, "date": "December 29, 2026", "notes": [
+		["New fighter: Kled", ["Rides in on Skaarl. When her health runs out she bolts, and he fights on alone on foot. Land hits to win back her courage, and she returns.",
+			"Beartrap on a Rope, Jousting, Violent Tendencies, Mushroom Juice, and a charge that hits harder the longer the run"]],
+		["360 Noscoper", ["All new: Akimbo Scorpions, an Intervention that never scopes in, and a tomahawk. Headshots hurt more, and after a full turn in the air a shot does 3.6 times the damage.",
+			"Dew and Doritos: twice as fast, and the guns fire at once", "New ult, Care Package: sentry gun, Predator missile, chopper gunner, RC car, Wunderwaffle or, rarely, a tactical nuke",
+			"A little aim help for people playing him, and a smarter computer player"]],
+		["Zangief", ["New ult, Bolshoi Storm Buster: a piledriver with its own show"]],
+		["Gorilla World", ["A child gets into the enclosure now and then. Don't hit him.", "The cutscene can be turned off when you set up a match", "A bamboo fence shows where the map ends"]],
+	]},
+	{"build": 19, "date": "December 28, 2026", "notes": [
+		["Controls", ["Hold a button while its move recharges, and it goes off as soon as it is ready", "After being sent flying you get back in control by yourself after about a second"]],
+		["Jerma985", ["One click is all of AA EE OO, or all of Audio Jungle", "Peep the Horror: if nobody looks, it takes him", "985: really 985 of him. He can walk meanwhile, and they run on if he is knocked out.",
+			"Every food has its own glow: coffee blue, Cheetos orange, chicken green", "If he knocks himself out, it counts for whoever hit him last"]],
+		["Flowery", ["Health: 110 (was 100)", "More damage on most moves, and Jarona is ready sooner"]],
+		["The Droyd", ["Less damage from his basic attack and Plasma Beam"]],
+		["OSRS PK'er", ["Whip: 13 damage (was 15)", "Granite Maul: 26 damage (was 31)"]],
+		["Rat Chef", ["The tortilla holds people in place for 2 seconds", "Only he can see where his giant rat is aimed"]],
+		["Fixed", ["A crash on Yandere High"]],
+	]},
+	{"build": 18, "date": "December 28, 2026", "notes": [
+		["New fighter: Jerma985", ["Straight from the green screen: AA EE OO, a cloud of gas, a cartwheel, Loot Get, Peep the Horror, and 985 of him."]],
+	]},
+]
+
+
+## The number of one of them in this copy, 0 if it has none yet (in the project folder).
+static func number(i: int) -> int:
+	return int(BUILDS[i].build) if int(BUILDS[i].build) > 0 else UpdateConfig.build_number()
+
+
+static func title(i: int) -> String:
+	return "BUILD %d" % number(i) if number(i) > 0 else "NEXT BUILD"

@@ -14,15 +14,16 @@ func build() -> void:
 	var y := 432.0
 	for e: Array in [["PLAY", menus.play_here], ["VERSUS CPU", menus.versus_cpu], ["ONLINE", func() -> void: menus.open(OnlineScreen.new())],
 			["ATTACK SHOWCASE", func() -> void: menus.open(ShowcaseScreen.new())],
-			["OPTIONS", func() -> void: menus.open(OptionsScreen.new())], ["HOW TO PLAY", func() -> void: menus.open(HelpScreen.new())], ["QUIT", func() -> void: get_tree().quit()]]:
+			["OPTIONS", func() -> void: menus.open(OptionsScreen.new())], ["HOW TO PLAY", func() -> void: menus.open(HelpScreen.new())],
+			["PATCH NOTES", func() -> void: menus.open(PatchScreen.new())], ["QUIT", func() -> void: get_tree().quit()]]:
 		var b := Look.button(e[0], e[1], "ui_confirm")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 50)
+		b.add_theme_font_size_override("font_size", 46)
 		b.add_theme_stylebox_override("normal", Look.slab(Color(Look.GLASS, 0.55), Color(Look.PINK, 0.9)))
-		put(b, 120, y, 440, 72)
+		put(b, 120, y, 440, 64)
 		if first == null:
 			first = b
-		y += 84.0
+		y += 73.0
 	put(Look.label("Renderer: " + renderer(), 26, Look.DIM), 124, 1020, 600, 40)
 	_updates()
 

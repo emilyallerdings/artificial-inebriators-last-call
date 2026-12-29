@@ -155,8 +155,9 @@ const VOWELS := [["aa", Color("ff4a30"), 7.0], ["ee", Color("ffd52e"), 15.0], ["
 const VOICE := 10.0 ## Metres.
 const VOICE_FAST := 25.0 ## m/s
 const VOICE_WIDE := 25.0 ## Degrees to each side.
-const VOICE_DMG := 1.0 ## A letter, nine of them in all.
+const VOICE_DMG := 0.8 ## A letter, nine of them in all.
 const JUNGLE_DMG := 5.0 ## A ring, three of them.
+const SHOUT_EVERY := 2.2 ## Seconds from the start of one to the start of the next. It takes 1.3 to say.
 const SAYS := [0.0, 0.42, 0.84] ## When AA, EE and OO begin.
 const JUNGLE := 0.2 ## How often something else comes out of his mouth, instead of all three...
 const JUNGLE_FAR := 14.0
@@ -172,7 +173,7 @@ func _shout() -> Move:
 	for i in 3:
 		var to: float = SAYS[i + 1] if i < 2 else SECS
 		parts.append(["point", SAYS[i], to, SAYS[i] + 0.09])
-	var m := blow("AA EE OO", "Shouts AA, EE and OO at people. Once in a while it is AUDIO JUNGLE instead, which is much bigger.", "AAEEOO", SECS, SECS - 0.06, VOICE, FilmClip.cut(SECS, parts), {"lunge": 0.0, "walk": 0.75}) \
+	var m := blow("AA EE OO", "Shouts AA, EE and OO at people. Once in a while it is AUDIO JUNGLE instead, which is much bigger.", "AAEEOO", SECS, SECS - 0.06, VOICE, FilmClip.cut(SECS, parts), {"lunge": 0.0, "walk": 0.75, "cooldown": SHOUT_EVERY}) \
 		.at(0.0, func(c: Cast) -> void: c.data.jungle = c.rng.randf() < JUNGLE) \
 		.at(0.05, func(c: Cast) -> void:
 			if c.data.jungle:
@@ -572,7 +573,7 @@ static func _chicken() -> Node3D:
 const SHOWN := 0.5 ## From here it can be seen...
 const PICKS := 1.7 ## ...until here. Then it picks one of those who looked, or him.
 const LAUGHS := 2.0
-const HORROR_DMG := 50.0
+const HORROR_DMG := 40.0
 static var _LAUGH := Clip.make(0.36, [[0.0, {"spine": 30, "chest": 22, "head": [-6, 0, 6], "arm_l": [46, -20], "arm_r": [46, -20], "fore_l": 96, "fore_r": 96, "leg_l": [30, 10], "leg_r": [16, 10], "shin_l": 44, "shin_r": 38, "hips_at": [0, -0.12, 0]}],
 	[0.18, {"spine": 20, "chest": 8, "head": [-26, 0, -6], "arm_l": [50, -16], "arm_r": [50, -16], "fore_l": 104, "fore_r": 104, "leg_l": [26, 10], "leg_r": [14, 10], "shin_l": 36, "shin_r": 32, "hips_at": [0, -0.07, 0]}, "line"],
 	[0.36, {"spine": 30, "chest": 22, "head": [-6, 0, 6], "arm_l": [46, -20], "arm_r": [46, -20], "fore_l": 96, "fore_r": 96, "leg_l": [30, 10], "leg_r": [16, 10], "shin_l": 44, "shin_r": 38, "hips_at": [0, -0.12, 0]}, "line"]], {"loop": true, "aims": false})
@@ -581,7 +582,7 @@ static var _LAUGH := Clip.make(0.36, [[0.0, {"spine": 30, "chest": 22, "head": [
 ## Holds a lump of flesh over his head. Whoever looks at it laughs until they can't stand. Then it picks one of them all, him too: if nobody looks
 ## it can only be him.
 func _peep() -> Move:
-	var m: Move = Arts._move("Peep the Horror", "Holds up the horror. Whoever looks at it laughs for 2 seconds. Then one of them, or he himself, takes 50 damage. If nobody looks, he does.", "HORROR", 20.0, 2.1, 30.0,
+	var m: Move = Arts._move("Peep the Horror", "Holds up the horror. Whoever looks at it laughs for 2 seconds. Then one of them, or he himself, takes 40 damage. If nobody looks, he does.", "HORROR", 20.0, 2.1, 30.0,
 			FilmClip.cut(2.1, [["summon", 0.0, 0.8]]), {"walk": 0.0, "tough": true}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.data.saw = []

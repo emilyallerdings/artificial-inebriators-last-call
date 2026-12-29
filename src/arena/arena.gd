@@ -103,6 +103,11 @@ func host() -> bool:
 	return multiplayer.is_server()
 
 
+## Somebody has stopped time (Jotaro): the match clock waits, and so does whoever is on their way back.
+func time_stands_still() -> bool:
+	return fighters.any(func(f: Fighter) -> bool: return f.alive() and float(f.mem.get("stop", 0.0)) > clock)
+
+
 func running() -> bool:
 	return phase == Phase.FIGHT
 
@@ -121,7 +126,8 @@ func _physics_process(dt: float) -> void:
 	var step := dt * (1.0 + clampf(_drift * 2.0, -0.3, 0.3))
 	_drift -= step - dt
 	clock += step
-	left = maxf(left - step, 0.0)
+	if not time_stands_still():
+		left = maxf(left - step, 0.0)
 	map.time += step
 	map.tick(step)
 	_send += 1
@@ -159,7 +165,7 @@ func _host_tick(dt: float) -> void:
 	for seat: int in _kept.keys():
 		if not by_seat(seat).flag("stopped"):
 			_let_go(seat)
-	for seat: int in _back.keys():
+	for seat: int in _back.keys() if not time_stands_still() else []:
 		_back[seat] -= dt
 		if _back[seat] <= 0.0:
 			_back.erase(seat)
@@ -378,7 +384,7 @@ func _judge(h: Dictionary) -> void:
 	var knock: Vector3 = h.k
 	var weight := _weigh(h, v)
 	var launch := weight == Blow.LAUNCH
-	if v.ulting():
+	if v.ulting() or v.flag("anchored"):
 		h.erase("h") # Nobody grabs somebody out of their ultimate.
 	var hp := maxf(v.health - d, 0.0)
 	if h.has("e") and hp > 0.0: # A hit that does them good.
@@ -444,6 +450,8 @@ func _weigh(h: Dictionary, v: Fighter) -> Blow:
 	var far: bool = h.get("r", not h.get("melee", true)) and h.get("how", "") != "map"
 	var knock := (h.k as Vector3).length()
 	if v.ulting() and not h.get("x", false):
+		return Blow.LIGHT
+	if v.flag("anchored") and v.state != Fighter.S.HELD:
 		return Blow.LIGHT
 	if v.state == Fighter.S.HELD: # Thrown.
 		return Blow.LAUNCH if knock >= 10.0 else Blow.STAGGER

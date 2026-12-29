@@ -156,6 +156,7 @@ func _ora_rush() -> Move:
 			Fists.blow(c.arena, c.f.muzzle(2.6, 0.2), c.aim(), -0.4, PURPLE)
 			_shake(c, 0.55)) \
 		.after(func(c: Cast) -> void: # Broken off: the shout too, and they are free.
+			c.f.unbuff("rushing")
 			_stop_wall(c)
 			if is_instance_valid(c.data.get("lane")) and c.t < WINDUP:
 				c.data.lane.go(0.1)
@@ -217,6 +218,7 @@ func _locked(f: Fighter) -> void:
 	c.t = LOCK
 	c.rate = 1.0
 	c.data.began = c.arena.clock - LOCK
+	f.buff("rushing", RUSH_END - LOCK + 0.5, {"anchored": true}) # Nobody knocks him out of it.
 	c.data.shout = c.voice("rush")
 	c.dash(Vector3.ZERO, 0.02, false)
 	if is_instance_valid(c.data.get("lane")):

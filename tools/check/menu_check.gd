@@ -56,6 +56,21 @@ func _screens() -> void:
 		await get_tree().create_timer(0.2).timeout
 		print("KOISHI switch shown: ", k._kit.visible, "  kit ", Net.seats[k.picked].kit, "  plays ", Game.def("koishi").get_script().resource_path, "  old ones kept ", Game.def("koishi", 1).get_script().resource_path)
 		menus.leave_table()
+	if _want("patch"):
+		menus.open(PatchScreen.new())
+		var p := menus.top() as PatchScreen
+		for i in PatchNotes.BUILDS.size():
+			p._tabs[i].grab_focus()
+			await _shot("patch_%d" % i, 0.4)
+		p._tabs[0].grab_focus()
+		await get_tree().process_frame
+		p._scroll.grab_focus()
+		Input.action_press("ui_down")
+		await get_tree().create_timer(0.6).timeout
+		Input.action_release("ui_down")
+		await _shot("patch_down", 0.2)
+		print("PATCH scrolled to ", p._scroll.scroll_vertical, ", focus on the text: ", p._scroll.has_focus(), ", picked ", p.picked)
+		menus.back()
 	if _want("options"):
 		menus.open(OptionsScreen.new())
 		await _shot("options")

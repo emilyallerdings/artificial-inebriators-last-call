@@ -64,7 +64,7 @@ func setup() -> void:
 		{"dmg": 12.0, "knock": 15.0, "word": "BANKRUPT", "sound": "", "buff": ["broke", 3.0, {"damage": 0.75}]}), S + "elevator_bell", 0.1)
 	power.anim = _CRASH
 	gadget = Arts.wield(_cerebral_bore(), "bore_gun", "pistol_gun")
-	ult = Arts.shout(Arts.tune(Arts.ult(Arts.pulse("CEO Mindset", "Gravity is for employees: everybody floats, and he hits harder.", "CEO", 0.0, 13.0, {"through": true, "dmg": 16.0, "knock": 13.0, "lift": 0.95, "sound": S + "kick",
+	ult = Arts.shout(Arts.tune(Arts.ult(Arts.pulse("CEO Mindset", "Gravity is for employees: everybody floats, and he hits harder.", "CEO", 0.0, 18.0, {"through": true, "dmg": 16.0, "knock": 13.0, "lift": 0.95, "sound": S + "kick",
 		"buff": ["weightless", 5.0, {"gravity": 0.2, "speed": 0.7, "color": Color("ff3fd0")}]})), "ult_cruelty", 6.0), "CEO MINDSET", 0.0, 1.4) \
 		.at(0.2, func(c: Cast) -> void:
 			c.f.buff("mindset", 6.0, {"damage": 1.5, "haste": 2.0, "speed": 1.3, "color": Color("ffe04a")})

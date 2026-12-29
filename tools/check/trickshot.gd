@@ -166,7 +166,7 @@ func _guns() -> void:
 	for slot: int in [1, 2]:
 		for head: bool in [false, true]:
 			await ready_(10.0)
-			v.health = 125.0
+			v.health = v.def.max_health()
 			aim(v.head_point() if head else v.global_position + Vector3.UP * 0.95)
 			var yaw := a.intent.yaw
 			if slot == 1:
@@ -191,7 +191,7 @@ func _guns() -> void:
 					break
 			await ticks(4 if slot == 1 else 26)
 			var want: float = {1: [54.0, 126.0], 2: [43.2, 72.0]}[slot][int(head)]
-			say("360 with move %d to the %s: %.1f damage" % [slot, "head" if head else "body", lost(v)], absf(lost(v) - minf(want, 125.0)) < 0.2, want)
+			say("360 with move %d to the %s: %.1f damage" % [slot, "head" if head else "body", lost(v)], absf(lost(v) - minf(want, v.def.max_health())) < 0.2, want)
 	for head: bool in [false, true]:
 		await ready_(8.0)
 		aim(v.head_point() if head else v.global_position + Vector3.UP * 0.95)
@@ -257,7 +257,7 @@ func _ground() -> void:
 			arena.cast_move.rpc(0, 3, 0, a.global_position, 0.0, 0.0, -1, i * 991 + 3)
 			await ticks(2)
 			got[a.cast.data.streak] = got.get(a.cast.data.streak, 0) + 1
-		say("the nuke is in %.1f%% of them" % (got.get(5, 0) / 4.0), got.get(5, 0) in range(8, 36))
+		say("the nuke is in %.1f%% of them" % (got.get(5, 0) / 4.0), got.get(5, 0) in range(2, 19))
 		say("crates %s: %s" % ["indoors" if indoors else "outdoors", got], got.size() == (4 if indoors else 6) and not (indoors and (got.has(1) or got.has(2))))
 	arena.map.indoors = false
 	for t: Thing in arena.things.values(): # Nukes on their way.
@@ -383,7 +383,7 @@ func _sky() -> void:
 	await shot("chopper_first")
 	await ticks(270)
 	var th: Thing = a.cast.data.chopper
-	say("up there: %.0f m" % th.global_position.y, absf(th.global_position.y - 50.0) < 3.0)
+	say("up there: %.0f m" % th.global_position.y, absf(th.global_position.y - 35.0) < 3.0)
 	say("he can't be hit", a.shut_in() == 0 and a not in arena.enemies(v))
 	a.intent.held = Intent.ATTACK
 	for i in 180:

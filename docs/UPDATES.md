@@ -26,6 +26,8 @@ If the game doesn't start at all, run the install file again with the same folde
 
 ## For the owner
 
+**Patch notes.** The main menu shows them from `src/ui/patch_notes.gd`. Before every release add an entry at the top with `"build": 0` (it shows the number the build gets) and write the real number into the entry before it.
+
 **Releasing.** Push to `main`. That's all. GitHub builds the game (`.github/workflows/build.yml`), starts it once to check it, and publishes it as release *Build N*. Pushes that only touch things outside the game (`docs`, `tests`, `src_art`) are skipped. A newer push replaces a build that is still running. The newest 3 builds are kept.
 
 An update is about 50 MB, even after a tiny change: every build imports the models anew, and Godot numbers their parts differently each time.

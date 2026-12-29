@@ -191,7 +191,7 @@ func has_buff(id: String) -> bool:
 # --- Effects over time -----------------------------------------------------------------------------------------------
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
-## fields: the numbers in stat() ("push": how far blows throw them), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
+## fields: the numbers in stat() ("push": how far blows throw them), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), anchored (blows hurt them, but nothing moves, stuns or grabs them), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
 ## only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}

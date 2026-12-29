@@ -7,6 +7,9 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["360 Noscoper", ["In the air he looks around twice as fast as on the ground (was 1.5 times), and the aim help is stronger, most of all up there", "A 360 also counts standing on the ground: turn all the way round in one quick go, then shoot within a second and a half", "Wunderwaffle: a 360 counts for it, too, with 3.6 times the damage to everybody in its way", "He always faces and aims where the camera points", "Intervention: a thinner, fainter trail", "\"Oh baby, a triple\" is only heard at his third kill in one life"]],
+	]},
+	{"build": 31, "date": "December 29, 2026", "notes": [
 		["360 Noscoper", ["Chopper gunner: shells hit half a metre further around them", "New hitmarker sound: Scorpions, Intervention, sentry gun, RC car, Predator missile, chopper gunner and nuke",
 			"A 360 headshot kill with the Intervention, a 360 kill with the tomahawk, or a tomahawk headshot from over 30 metres now has a song",
 			"He has a message for whoever he kills",

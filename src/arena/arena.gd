@@ -775,11 +775,8 @@ func _ko(seat: int, by: int, vel: Vector3, how: String) -> void:
 	if phase != Phase.FIGHT:
 		return
 	falls[seat] += 1
-	streak[seat] = 0
-	if by >= 0 and by != seat:
-		streak[by] += 1
-		if Game.rules.mode != Game.Mode.KING:
-			scores[by] += 1
+	if by >= 0 and by != seat and Game.rules.mode != Game.Mode.KING:
+		scores[by] += 1
 	lives[seat] -= 1
 	var robbed := _robbed(seat, by, how)
 	_claims.erase(seat)
@@ -868,8 +865,12 @@ func knocked(seat: int, by: int, vel: Vector3, how: String, scores_: Array, live
 	falls.assign(falls_)
 	v.die(vel)
 	fx.knockout(v, how)
+	streak[seat] = 0
 	if a and a != v:
-		Sfx.voice(a, a.def.id, "kill")
+		if a.alive(): # What he left behind may go on without him, but that is not this life any more.
+			streak[by] += 1
+		if a.def.brags(a, streak[by]):
+			Sfx.voice(a, a.def.id, "kill")
 	knocked_out.emit(v, a, how)
 
 

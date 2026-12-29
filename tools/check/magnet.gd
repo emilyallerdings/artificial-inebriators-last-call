@@ -9,6 +9,7 @@ var arena: Arena
 var a: Fighter
 var v: Fighter
 var view: View
+var hover := false ## He hangs in the air.
 
 
 func _ready() -> void:
@@ -42,6 +43,14 @@ func _ready() -> void:
 					var got := await _follow(far, speed, much, idle)
 					told += "   x%.2f: %2d%% %2d%% %2d%%" % [much, got[0], got[1], got[2]]
 				print("at %2d m, running %2d m/s, %s (on the body, rifle, pistols)%s" % [far, speed, "only wiggling" if idle else "aiming       ", told])
+	hover = true
+	for far: float in [8.0, 16.0]:
+		var told := ""
+		for much: float in tries:
+			var got := await _follow(far, 9.0, much, false)
+			told += "   x%.2f: %2d%% %2d%% %2d%%" % [much, got[0], got[1], got[2]]
+		print("in the air, at %2d m, running  9 m/s (on the body, rifle, pistols)%s" % [far, told])
+	hover = false
 	Magnet.strength = 1.0
 	# Hands off: it must not aim by itself.
 	_place(10.0)
@@ -68,7 +77,7 @@ func _ready() -> void:
 			a.pad.intent.yaw = wrapf(a.pad.intent.yaw + TAU / 30.0, -PI, PI)
 			await get_tree().physics_frame
 		print("%s a 360 with strength %d: counts %s, off by %.1f degrees" % ["OK  " if a.mem.get("spun", false) else "BAD ", much, a.mem.get("spun", false), rad_to_deg(absf(angle_difference(a.pad.intent.yaw, 0.0)))])
-	# In the air he looks around half as fast again.
+	# In the air he looks around faster.
 	Magnet.strength = 0.0
 	var by := []
 	for up: bool in [false, true]:
@@ -82,7 +91,7 @@ func _ready() -> void:
 		var was := a.pad.intent.yaw
 		a.pad._turn(Vector2(0.1, 0.0))
 		by.append(absf(angle_difference(was, a.pad.intent.yaw)))
-	print("%s turning: %.3f on the ground, %.3f in the air" % ["OK  " if absf(by[0] - 0.1) < 0.001 and absf(by[1] - 0.15) < 0.001 else "BAD ", by[0], by[1]])
+	print("%s turning: %.3f on the ground, %.3f in the air" % ["OK  " if absf(by[0] - 0.1) < 0.001 and absf(by[1] - 0.1 * a.def.AIRY) < 0.001 else "BAD ", by[0], by[1]])
 	# Through the nose of the missile he can look straight down, and not when he is himself again.
 	_place(10.0)
 	for i in 60:
@@ -134,6 +143,9 @@ func _follow(far: float, speed: float, much: float, idle: bool) -> Array:
 			turn = randf_range(0.4, 1.1)
 		v.global_position += Vector3(side * speed / 60.0, 0, 0)
 		v.velocity = Vector3.ZERO
+		if hover:
+			a.global_position = Vector3(0, 2.0, far * 0.5)
+			a.velocity = Vector3.ZERO
 		v.health = 100.0
 		old.append(v.center())
 		if old.size() > LATE:

@@ -44,6 +44,7 @@ func _ready() -> void:
 	await ticks(60)
 	if part in [0, 1]:
 		await _guns()
+		await _standing()
 	if part in [0, 2]:
 		await _ground()
 	if part in [0, 3]:
@@ -52,6 +53,7 @@ func _ready() -> void:
 		await _nuke()
 	if part in [0, 5]:
 		await _lightning()
+		await _triple()
 	print("DONE")
 	get_tree().quit()
 
@@ -346,6 +348,21 @@ func _lightning() -> void:
 			await shot("wonder")
 		await ticks(55)
 	say("lightning goes through: %.1f and %.1f" % [lost(v), lost(third)], absf(lost(v) - 30.0) < 0.1 and absf(lost(third) - 30.0) < 0.1)
+	a.mem.wonder = 7
+	for air: bool in [false, true]:
+		for x: Fighter in [v, third]:
+			x.health = x.def.max_health()
+		if air:
+			third.global_position = v.global_position + Vector3(0, 0, -1.3) # Close behind: from up there the bolt soon meets the floor.
+			a.velocity.y = 11.2
+			await ticks(3)
+		await _round(26, 1.0)
+		aim(v.center())
+		start(a, 0)
+		await ticks(5)
+		say("after a turn %s: %.1f and %.1f" % ["in the air" if air else "on his feet", lost(v), lost(third)], absf(lost(v) - 54.0) < 0.1 and absf(lost(third) - 54.0) < 0.1)
+		await ticks(170)
+		a.mem.wonder = 7
 	start(a, 0)
 	await ticks(20)
 	say("three, then a reload", a.mem.wonder == 6 and not a.def.ready(a, 0))
@@ -440,3 +457,93 @@ func _nuke() -> void:
 		await ticks(1)
 	await ticks(200)
 	say("as fast as before", Engine.time_scale == 1.0, Engine.time_scale)
+
+
+## "Oh baby, a triple": at the third kill of one life, not before, not after, and not for what his things do once he is gone.
+func _triple() -> void:
+	await ready_(8.0)
+	arena.streak.fill(0)
+	var said: Array = []
+	var kill := func(by: int, who: Fighter) -> void:
+		Sfx._voices.erase(a)
+		arena._ko(who.seat, by, Vector3.ZERO, "")
+		if by == 0:
+			said.append(Sfx.talking(a))
+		if who != a:
+			who.spawn(Vector3(0, 0.1, -4), 0.0)
+	for i in 4:
+		kill.call(0, v if i % 2 == 0 else third)
+	say("only the third", said == [false, false, true, false], said)
+	said.clear()
+	kill.call(1, a)
+	kill.call(0, v) # His sentry gun, say.
+	a.spawn(Vector3(0, 0.1, 4), 0.0)
+	for i in 3:
+		kill.call(0, v)
+	say("and again in the next life", said == [false, false, false, true], said)
+
+
+## A turn on his feet counts if it is quick, and for a while. And he always faces where he looks.
+func _standing() -> void:
+	for slot: int in [1, 2]:
+		await ready_(10.0)
+		v.health = v.def.max_health()
+		aim(v.global_position + Vector3.UP * 0.95)
+		await _round(30, 1.0)
+		say("a turn on his feet counts", a.grounded() and a.mem.get("spun", false))
+		start(a, slot)
+		if slot == 1:
+			a.cast.released = true
+		for i in 70:
+			aim(v.global_position + Vector3.UP * 0.95)
+			if slot == 2:
+				a.intent.pitch += 0.01
+			await ticks(1)
+		var want: float = [54.0, 43.2][slot - 1]
+		say("...with move %d: %.1f damage" % [slot, lost(v)], absf(lost(v) - want) < 0.2, want)
+	await ready_(10.0)
+	await _round(30, 1.0)
+	await ticks(75)
+	say("still after 1.25 s", a.mem.get("spun", false))
+	await ticks(25)
+	say("not after 1.7 s", not a.mem.get("spun", false))
+	await ready_(10.0)
+	await _round(240, 2.0)
+	say("twice round slowly is none", not a.mem.get("spun", false))
+	await ready_(10.0)
+	await _round(15, 0.5)
+	await _round(15, -0.5)
+	say("half there and half back is none", not a.mem.get("spun", false))
+	await ready_(10.0)
+	await _round(15, 0.5)
+	await ticks(30)
+	await _round(15, 0.5)
+	say("nor two halves with a pause", not a.mem.get("spun", false))
+	await ready_(10.0)
+	var off := 0.0
+	for i in 60: # On the spot.
+		a.intent.yaw = wrapf(i * 0.09, -PI, PI)
+		await ticks(1)
+		off = maxf(off, absf(angle_difference(a.body.global_rotation.y, a.intent.yaw)) if i > 1 else 0.0)
+	say("stands and looks round: off by %.1f degrees" % rad_to_deg(off), off < 0.02 and a.grounded())
+	off = 0.0
+	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.BACK, Vector3.FORWARD]:
+		a.intent.yaw = 0.7
+		a.intent.move = way
+		for i in 30:
+			await ticks(1)
+			if i > 1:
+				off = maxf(off, absf(angle_difference(a.facing, a.intent.yaw)))
+		a.begin_dodge(way)
+		for i in 20:
+			await ticks(1)
+			off = maxf(off, absf(angle_difference(a.facing, a.intent.yaw)))
+	a.intent.move = Vector3.ZERO
+	say("runs and dashes any way, faces where he looks: off by %.1f degrees" % rad_to_deg(off), off < 0.02)
+
+
+func _round(frames: int, times: float) -> void:
+	var yaw := a.intent.yaw
+	for i in frames:
+		a.intent.yaw = wrapf(yaw + TAU * times * (i + 1) / frames, -PI, PI)
+		await ticks(1)

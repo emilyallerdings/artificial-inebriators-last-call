@@ -20,10 +20,10 @@ const CLIP := 40 ## Rounds, both pistols together.
 const RELOAD := 1.7
 const EVERY := 0.072 ## Between two shots; the pistols take turns.
 
-const ZOOM := 1.5 ## Seconds from behind his shoulder into first person; then the rifle goes off.
+const ZOOM := 0.75 ## Seconds from behind his shoulder into first person; then the rifle goes off.
 const REST := 2.6 ## Seconds between two shots of the rifle.
-const HEAD := 30.0
-const BODY := 10.0
+const HEAD := 35.0
+const BODY := 15.0
 const SPUN := 3.6 ## How much more everything does after a whole turn in the air.
 const WHOLE := 345.0 ## Degrees that count as one.
 const HIP := 3.2 ## How far off the rifle may shoot in degrees; nobody ever looks through its scope. Exactly what the crosshair shows.
@@ -229,11 +229,11 @@ func _tomahawk() -> Move:
 			var spun: bool = c.f.mem.get("spun", false)
 			var from := c.f.muzzle(0.7, -0.2)
 			var to: Vector3 = under_sight(c.f, Vector2.ZERO, 0.0 if spun and c.f.bot else 1.0).at # They have thought of where the others are going.
-			c.shoot({"from": from, "dir": to - from, "made": Props.tomahawk, "color": Color("ffd23a") if spun else Color("c8d0d8"), "dmg": 7.0, "knock": 12.0, "speed": 38.0, "up": 1.5, "gravity": 7.0, "life": 2.4,
+			c.shoot({"from": from, "dir": to - from, "made": Props.tomahawk, "color": Color("ffd23a") if spun else Color("c8d0d8"), "dmg": 12.0, "knock": 12.0, "speed": 38.0, "up": 1.5, "gravity": 7.0, "life": 2.4,
 				"bounces": 3, "bounce": 0.95, "spin": -1400.0, "steady": true, "sound": "sfx/trickshot/tomahawk_hit", "judge": func(_s: Shot, v: Fighter, a: Vector3, b: Vector3, h: Dictionary) -> void:
 					var skull := v.head_point()
 					var head := Geometry3D.get_closest_point_to_segment(skull, a, b + (b - a).normalized() * v.radius()).distance_to(skull) < skull_size(v) + 0.12
-					h.dmg = (15.0 if head else 7.0) * (SPUN if spun else 1.0)
+					h.dmg = (20.0 if head else 12.0) * (SPUN if spun else 1.0)
 					h.tag = "toma" + ("_head" if head else "") + ("_360" if spun else "")
 					if head:
 						h.word = "HEADSHOT"})
@@ -311,7 +311,7 @@ static func _crumbs(c: Cast) -> void:
 static var _wonder: Move
 static func wonder_waffle() -> Move:
 	if _wonder == null:
-		_wonder = Move.new("Wunderwaffle", "A bolt of lightning that goes through everybody in its way. Three in the gun, three more in his pocket.") \
+		_wonder = Move.new("Wunderwaffle", "A bolt of lightning that goes through everybody in its way. Three in the gun, six more in his pocket.") \
 			.time(0.85, 0.8).with({"reach": 34.0, "walk": 0.7, "icon": "WAFFLE", "semi": true}) \
 			.at(0.05, func(c: Cast) -> void:
 				var f := c.f
@@ -329,8 +329,8 @@ static func wonder_waffle() -> Move:
 				Streaks.lightning(f.arena, _arms(f).muzzle("gun"), c.data.line_end)
 				f.body.squash(-0.08)
 				c.sound("wonder")
-				if f.mem.wonder == 3 or f.mem.wonder == 0:
-					f.mem.wonder_wait = 1.5 if f.mem.wonder == 3 else 0.0) \
+				if f.mem.wonder % 3 == 0:
+					f.mem.wonder_wait = 1.5 if f.mem.wonder > 0 else 0.0) \
 			.at(0.5, func(c: Cast) -> void:
 				if c.f.mem.get("wonder_wait", 0.0) > 0.0:
 					c.sound("wonder_up", -3.0))
@@ -462,6 +462,8 @@ func camera(f: Fighter, v: View, dt: float) -> void:
 		var eye := f.get_global_transform_interpolated().origin + Vector3.UP * f.def.height * f.size() * 0.93
 		v.cam.global_position = v.cam.global_position.lerp(eye, into)
 		v.cam.fov = lerpf(v.cam.fov, 65.0, into)
+	if f.pad and not f.grounded() and Streaks.eye(f) == "":
+		f.pad.fine *= AIRY
 	Magnet.lean(f, v, dt)
 	Streaks.camera(f, v, dt)
 
@@ -531,6 +533,7 @@ func bot_holds(f: Fighter) -> int:
 
 ## How often somebody of this level goes for the whole turn, whenever there is a shot to be had.
 const TRIES := [0.0, 0.0, 0.3, 0.6, 0.85, 0.95, 1.0, 1.0]
+const AIRY := 1.5 ## How much faster he looks around in the air, for whoever plays him.
 const TURN := 0.42 ## Seconds a computer player needs to go round.
 
 

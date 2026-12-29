@@ -147,14 +147,14 @@ func _ooe() -> Move:
 	var clip := Clip.make(2.3, [[0.0, {}], [0.14, grab], [0.3, high], [0.42, high, "line"], [0.5, down, "in"], [0.58, down], [0.76, high], [0.84, high, "line"], [0.92, down, "in"], [1.0, down], [1.18, high], [1.3, spin], [1.78, spin, "line"], [OOE_LAND, down, "in"], [2.04, down], [2.16, reel], [2.3, {}]], {"aims": false})
 	var m: Move = Arts._move("Mt. Ooe", "Massacre on Mt. Ooe: slam, slam, and then the big one.", "OOE", 7.5, 2.3, 2.4, clip, {"lunge": 3.2, "walk": 0.2, "tough": true, "turn": false}) \
 		.at(0.14, func(c: Cast) -> void:
-			c.melee({"dmg": 2.0, "knock": 0.0, "reach": 2.6, "arc": 120.0, "hold": OOE_LAND + 0.3, "flurry": true, "key": "grab", "sound": "sfx/suika/grip"})) \
+			c.melee({"dmg": 1.6, "knock": 0.0, "reach": 2.6, "arc": 120.0, "hold": OOE_LAND + 0.3, "flurry": true, "key": "grab", "sound": "sfx/suika/grip"})) \
 		.during(0.15, OOE_LAND, _swing)
 	for i in 2:
 		m.at(OOE[i], func(c: Cast) -> void:
 			var v: Fighter = null
 			for who in Kit2.held(c):
 				v = who
-				c.hit(who, {"dmg": 2.42, "knock": 0.0, "flurry": true, "key": "drop%d" % i, "sound": ""})
+				c.hit(who, {"dmg": 1.95, "knock": 0.0, "flurry": true, "key": "drop%d" % i, "sound": ""})
 			if v == null:
 				return
 			c.sound("slam", 1.0)
@@ -167,8 +167,8 @@ func _ooe() -> Move:
 				c.fx().dust(c.f.global_position, 14)) \
 		.at(OOE_LAND, func(c: Cast) -> void:
 			for v in Kit2.held(c):
-				c.hit(v, {"dmg": 6.16, "knock": 19.0, "lift": 0.7, "dir": c.flat(), "key": "pile", "word": "MT. OOE!", "sound": ""})
-			c.blast({"radius": 3.0, "dmg": 5.0, "knock": 11.0, "lift": 0.5, "key": "near", "sound": "sfx/suika/slam"})
+				c.hit(v, {"dmg": 4.9, "knock": 19.0, "lift": 0.7, "dir": c.flat(), "key": "pile", "word": "MT. OOE!", "sound": ""})
+			c.blast({"radius": 3.0, "dmg": 4.0, "knock": 11.0, "lift": 0.5, "key": "near", "sound": "sfx/suika/slam"})
 			_break(c, _under(c, 0.8), 4.0, 0.3)
 			c.fx().light(c.f.global_position + Vector3.UP, color, 8.0, 9.0, 0.25)
 			c.f.body.squash(-0.35)
@@ -225,13 +225,13 @@ static func _break(c: Cast, at: Vector3, radius: float, power: float) -> void:
 func _missing_power() -> Move:
 	var small := {"hips": [14, 0, 0], "spine": [28, 0, 0], "chest": [22, 0, 0], "head": [18, 0, 0], "arm_l": [66, 0], "arm_r": [66, -14], "fore_l": 96, "fore_r": 124, "hips_at": [0, -0.24, 0], "leg_l": [62, 14, 14], "leg_r": [44, 16, 16], "shin_l": 92, "shin_r": 88}
 	var big := {"hips": [-4, 0, 4], "spine": [-14, 0, 4], "chest": [-18, 0, 0], "head": [-20, 0, 6], "arm_l": [60, 78], "arm_r": [60, 82], "fore_l": 52, "fore_r": 70, "fist_r": 1, "hips_at": [0, -0.08, 0], "leg_l": [22, 26, 18], "leg_r": [-8, 28, 20], "shin_l": 30, "shin_r": 24}
-	var m: Move = Arts.boost("Missing Power", "Gathers herself until she fills the room, for six seconds.", "GIANT", 0.0, 6.0, {"size": 2.0, "damage": 1.6, "knock": 1.3, "taken": 0.6, "speed": 0.9, "tough": true})
+	var m: Move = Arts.boost("Missing Power", "Gathers herself until she fills the room, for six seconds.", "GIANT", 0.0, 6.0, {"size": 2.0, "damage": 1.4, "knock": 1.3, "taken": 0.6, "speed": 0.9, "tough": true})
 	m.anim = Clip.make(0.8, [[0.0, {}], [0.1, small], [0.16, small], [0.32, big, "over"], [0.6, big], [0.8, {}]], {"aims": false})
 	return m.at(0.0, func(c: Cast) -> void: c.sound("charge", -4.0)) \
 		.at(0.15, func(c: Cast) -> void: c.sound("grow", 1.0)) \
 		.at(0.35, func(c: Cast) -> void:
 			c.sound("quake", 2.0)
-			c.blast({"radius": 6.0, "dmg": 14.0, "knock": 20.0, "lift": 0.6, "sound": ""})
+			c.blast({"radius": 6.0, "dmg": 11.0, "knock": 20.0, "lift": 0.6, "sound": ""})
 			c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 6.0, Color("a65bff"), 0.5)
 			_break(c, _under(c, 0.0), 4.4, 0.2))
 

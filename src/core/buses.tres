@@ -27,3 +27,6 @@ bus/3/send = &"Master"
 bus/4/name = &"Ui"
 bus/4/volume_db = -4.0
 bus/4/send = &"Master"
+bus/5/name = &"MusicLoud"
+bus/5/volume_db = 3.0
+bus/5/send = &"Music"

@@ -22,12 +22,15 @@ const CODE := "UDLRLRBA"
 const CODE_KEYS := {"U": KEY_UP, "D": KEY_DOWN, "L": KEY_LEFT, "R": KEY_RIGHT, "B": KEY_B, "A": KEY_A}
 const CODE_BUTTONS := {"U": JOY_BUTTON_DPAD_UP, "D": JOY_BUTTON_DPAD_DOWN, "L": JOY_BUTTON_DPAD_LEFT, "R": JOY_BUTTON_DPAD_RIGHT, "B": JOY_BUTTON_B, "A": JOY_BUTTON_A}
 
+const LOW := -1.2
+
 var device := KBM
 var _typed := "" ## The last of those pressed.
 var _typed_at := 0
 var _code_done := false
 var slow := 0.0 ## 1 while a target is under the reticle: the stick turns slower then.
 var fine := 1.0 ## How fast looking around goes just now: less than 1 behind the camera of a streak.
+var low := LOW ## How far down he can look just now: farther from the nose of a missile.
 var blocked := false
 var intent := Intent.new()
 
@@ -60,7 +63,7 @@ func _turn(look: Vector2) -> void:
 		look.y = -look.y
 	look *= fine
 	intent.yaw = wrapf(intent.yaw - look.x, -PI, PI)
-	intent.pitch = clampf(intent.pitch - look.y, -1.2, 1.05)
+	intent.pitch = clampf(intent.pitch - look.y, low, 1.05)
 
 
 ## Everything but turning, once a tick.

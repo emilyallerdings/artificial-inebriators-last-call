@@ -218,10 +218,11 @@ func _play() -> void:
 		return
 	_song = AudioStreamPlayer3D.new()
 	_song.stream = s
-	_song.bus = &"Music"
+	_song.bus = &"MusicLoud" # Louder than the other ults, by request.
 	_song.unit_size = 30.0
 	_song.max_distance = 160.0
-	_song.volume_db = 4.0
+	_song.volume_db = 7.0
+	_song.max_db = 6.0
 	f.add_child(_song)
 	_song.play()
 	Sfx.step_back(true)

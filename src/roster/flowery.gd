@@ -38,7 +38,7 @@ var _strong_mouse: Move
 
 func setup() -> void:
 	guest("FLOWERY", "All smiles. Look behind you.", "Trickster", Weight.LIGHT, SUN, 1.84, 0.4)
-	tough = 110.0
+	tough = 100.0
 	stance = {"hips": Vector3(0, -14, 3), "spine": Vector3(-2, 4, -2), "chest": Vector3(-4, 6, 0), "head": Vector3(2, 8, 5), "arm_l": Vector3(-14, 40, 0), "fore_l": Vector3(88, 0, 0), "arm_r": Vector3(10, 14, 0), "fore_r": Vector3(26, 0, 0),
 		"leg_l": Vector3(12, 8, 10), "leg_r": Vector3(-6, 9, 16), "shin_l": Vector3(12, 0, 0), "shin_r": Vector3(8, 0, 0), "foot_l": Vector3(-2, 0, 0), "foot_r": Vector3(-4, 0, 0), "hips_at": Vector3(0, -0.02, 0),
 		"fist_l": Vector3(1, 0, 0), "fist_r": Vector3(0, 0, 0)}

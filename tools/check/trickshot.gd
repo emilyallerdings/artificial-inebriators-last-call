@@ -128,7 +128,7 @@ func _guns() -> void:
 		press(1, 4)
 		await ticks(12)
 		await shot("hip")
-		await ticks(66)
+		await ticks(21)
 		await shot("zooming")
 		say("a tap doesn't fire before he is in first person", lost(v) == 0.0)
 		if head:
@@ -136,7 +136,7 @@ func _guns() -> void:
 		await ticks(9)
 		await shot("scope")
 		await ticks(8)
-		say("a tap: %.1f damage to the %s, ult %.0f" % [lost(v), "head" if head else "body", a.ult], absf(lost(v) - (30.0 if head else 10.0)) < 0.1 and (a.ult > 30.0) == head)
+		say("a tap: %.1f damage to the %s, ult %.0f" % [lost(v), "head" if head else "body", a.ult], absf(lost(v) - (35.0 if head else 15.0)) < 0.1 and (a.ult > 30.0) == head)
 		await ticks(60)
 		say("the next one has to wait", a.cooldowns[1] > 1.0, a.cooldowns[1])
 	await ready_(10.0)
@@ -146,7 +146,7 @@ func _guns() -> void:
 	say("held: it waits", lost(v) == 0.0)
 	await shot("held")
 	await ticks(16)
-	say("let go: it fires, %.1f" % lost(v), absf(lost(v) - 10.0) < 0.1)
+	say("let go: it fires, %.1f" % lost(v), absf(lost(v) - 15.0) < 0.1)
 	var hits := 0
 	for i in 12:
 		await ready_(16.0)
@@ -172,7 +172,7 @@ func _guns() -> void:
 			if slot == 1:
 				start(a, 1)
 				a.cast.released = true
-				await ticks(56)
+				await ticks(11)
 			a.velocity.y = 11.2
 			await ticks(3)
 			for i in 26:
@@ -190,14 +190,14 @@ func _guns() -> void:
 				if lost(v) > 0.0 or i > 60:
 					break
 			await ticks(4 if slot == 1 else 26)
-			var want: float = {1: [36.0, 108.0], 2: [25.2, 54.0]}[slot][int(head)]
-			say("360 with move %d to the %s: %.1f damage" % [slot, "head" if head else "body", lost(v)], absf(lost(v) - want) < 0.2, want)
+			var want: float = {1: [54.0, 126.0], 2: [43.2, 72.0]}[slot][int(head)]
+			say("360 with move %d to the %s: %.1f damage" % [slot, "head" if head else "body", lost(v)], absf(lost(v) - minf(want, 125.0)) < 0.2, want)
 	for head: bool in [false, true]:
 		await ready_(8.0)
 		aim(v.head_point() if head else v.global_position + Vector3.UP * 0.95)
 		start(a, 2)
 		await ticks(45)
-		say("tomahawk to the %s: %.1f" % ["head" if head else "body", lost(v)], absf(lost(v) - (15.0 if head else 7.0)) < 0.1)
+		say("tomahawk to the %s: %.1f" % ["head" if head else "body", lost(v)], absf(lost(v) - (20.0 if head else 12.0)) < 0.1)
 	await ready_(12.0)
 	start(a, 5)
 	await ticks(50)
@@ -279,7 +279,15 @@ func _ground() -> void:
 	v.health = had
 	await ticks(60)
 	say("but not behind it", absf(v.health - had) < 6.1, had - v.health)
-	arena.hurt_thing.rpc(arena.things.keys()[0], 100.0)
+	a.health = 0.0
+	arena.call_off(a) # What a knockout does.
+	await ticks(2)
+	a.health = 100.0
+	say("it stays when he is knocked out", arena.things.size() == 1)
+	arena.hurt_thing.rpc(arena.things.keys()[0], 140.0)
+	await ticks(2)
+	say("140 damage don't break it", arena.things.size() == 1)
+	arena.hurt_thing.rpc(arena.things.keys()[0], 15.0)
 	await ticks(2)
 	say("and it can be broken", arena.things.is_empty())
 	await crate(Streaks.CAR, 9.0)
@@ -287,6 +295,10 @@ func _ground() -> void:
 	await ticks(50)
 	await shot("car")
 	var car: Thing = a.cast.data.get("car")
+	var well := a.health
+	arena.report_hit(v, a, {"dmg": 20.0, "knock": 9.0, "melee": false}, Vector3(0, 0, 1), 1)
+	await ticks(2)
+	say("nobody can target or hurt him at the wheel", a.health == well and a.cast != null and not arena.enemies(v).has(a) and not arena.targets(v).has(a))
 	say("the car drives", car != null and car.global_position.z < 2.0, car.global_position if car else null)
 	await ticks(12)
 	a.intent.held = Intent.ATTACK
@@ -296,7 +308,7 @@ func _ground() -> void:
 	a.intent.held = 0
 	a.intent.move = Vector3.ZERO
 	await ticks(4)
-	say("his own eyes again", a.cast == null)
+	say("his own eyes again, and he can be hit again", a.cast == null and arena.enemies(v).has(a))
 	await crate(Streaks.CAR, 9.0)
 	await ticks(40)
 	v.global_position = a.cast.data.car.global_position + Vector3(0, 0, -2)
@@ -336,11 +348,14 @@ func _lightning() -> void:
 	say("lightning goes through: %.1f and %.1f" % [lost(v), lost(third)], absf(lost(v) - 30.0) < 0.1 and absf(lost(third) - 30.0) < 0.1)
 	start(a, 0)
 	await ticks(20)
-	say("three, then one reload", a.mem.wonder == 3 and not a.def.ready(a, 0))
-	await ticks(110)
-	for i in 3:
-		start(a, 0)
-		await ticks(60)
+	say("three, then a reload", a.mem.wonder == 6 and not a.def.ready(a, 0))
+	for n in 2:
+		await ticks(110)
+		for i in 3:
+			v.health = 100.0
+			third.health = 100.0
+			start(a, 0)
+			await ticks(60)
 	say("then the pistols are back", a.mem.wonder == 0 and a.def.pick(a, 0, 0).name == "Akimbo Scorpions")
 
 

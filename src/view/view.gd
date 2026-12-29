@@ -153,6 +153,7 @@ func _process(dt: float) -> void:
 	cam.fov = _fov
 	if f.pad:
 		f.pad.fine = 1.0
+		f.pad.low = Pad.LOW
 	if who.state != Fighter.S.DEAD:
 		who.def.camera(who, self, dt)
 	_hide_body(who, pos, tall)

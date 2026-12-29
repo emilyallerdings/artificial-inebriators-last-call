@@ -68,6 +68,40 @@ func _ready() -> void:
 			a.pad.intent.yaw = wrapf(a.pad.intent.yaw + TAU / 30.0, -PI, PI)
 			await get_tree().physics_frame
 		print("%s a 360 with strength %d: counts %s, off by %.1f degrees" % ["OK  " if a.mem.get("spun", false) else "BAD ", much, a.mem.get("spun", false), rad_to_deg(absf(angle_difference(a.pad.intent.yaw, 0.0)))])
+	# In the air he looks around half as fast again.
+	Magnet.strength = 0.0
+	var by := []
+	for up: bool in [false, true]:
+		_place(10.0)
+		for i in 20:
+			await get_tree().physics_frame
+		if up:
+			a.velocity.y = 11.2
+		for i in 6:
+			await get_tree().process_frame
+		var was := a.pad.intent.yaw
+		a.pad._turn(Vector2(0.1, 0.0))
+		by.append(absf(angle_difference(was, a.pad.intent.yaw)))
+	print("%s turning: %.3f on the ground, %.3f in the air" % ["OK  " if absf(by[0] - 0.1) < 0.001 and absf(by[1] - 0.15) < 0.001 else "BAD ", by[0], by[1]])
+	# Through the nose of the missile he can look straight down, and not when he is himself again.
+	_place(10.0)
+	for i in 60:
+		await get_tree().physics_frame
+	a.mem.in_the_crate = 1
+	arena.cast_move.rpc(a.seat, 3, 0, a.global_position, 0.0, 0.0, v.seat, 5)
+	for i in 70:
+		await get_tree().process_frame
+	a.pad._turn(Vector2(0.0, 9.0))
+	var low := a.pad.intent.pitch
+	for i in 3:
+		await get_tree().process_frame
+	var th: Thing = a.cast.data.get("missile")
+	print("%s the missile: looks %.0f degrees down and flies %.0f" % ["OK  " if low < -1.55 and th.velocity.normalized().y < -0.99 else "BAD ", -rad_to_deg(low), -rad_to_deg(asin(th.velocity.normalized().y))])
+	a.stop_cast()
+	for i in 5:
+		await get_tree().process_frame
+	a.pad._turn(Vector2(0.0, 9.0))
+	print("%s and %.0f as himself" % ["OK  " if absf(a.pad.intent.pitch + 1.2) < 0.01 else "BAD ", -rad_to_deg(a.pad.intent.pitch)])
 	print("DONE")
 	get_tree().quit()
 

@@ -17,7 +17,8 @@ const INDOORS := {SENTRY: 0.317, CAR: 0.317, WONDER: 0.316, NUKE: 0.05} ## Nothi
 const GUARD_IN := 15.0 ## How far the sentry gun sees, in metres.
 const GUARD_OUT := 30.0
 const GUARD_ARC := 100.0 ## Degrees, all of it.
-const GUARD_FOR := 30.0
+const GUARD_FOR := 30.0 ## Also when he is knocked out meanwhile.
+const GUARD_LIFE := 150.0
 const GUARD_DMG := 3.0
 const GUARD_EVERY := 0.1
 
@@ -228,7 +229,7 @@ static func _fan(far: float) -> MeshInstance3D:
 static func _place(c: Cast, at: Vector3, yaw: float) -> void:
 	var gun := Arsenal.sentry()
 	var far := GUARD_IN if c.arena.map.indoors else GUARD_OUT
-	var th := c.thing({"at": at, "look": gun, "life": GUARD_FOR, "health": 60.0, "wide": 0.9, "tick": _guard.bind(yaw, far), "end": func(t: Thing) -> void:
+	var th := c.thing({"at": at, "look": gun, "life": GUARD_FOR, "health": GUARD_LIFE, "stays": true, "wide": 0.9, "tick": _guard.bind(yaw, far), "end": func(t: Thing) -> void:
 		t.cast.arena.fx.explosion(t.global_position + Vector3.UP * 0.7, 1.6, Color("ffb04a"))
 		Sfx.at("explosion", t.global_position, -4.0, 1.2)})
 	th.rotation.y = yaw
@@ -492,7 +493,9 @@ static func _chopper_ends(th: Thing) -> void:
 
 static func _car() -> Move:
 	return Move.new("RC Bomb Buggy", "").time(CAR_FOR + 1.5, CAR_FOR + 1.5).with({"walk": 0.0, "turn": false, "tough": true, "reach": 30.0, "icon": "RC Bomb Buggy"}) \
-		.at(0.02, func(c: Cast) -> void: c.data.hands = "remote") \
+		.at(0.02, func(c: Cast) -> void:
+			c.data.hands = "remote"
+			c.f.buff("Driving", CAR_FOR + 2.0, {"only": c.f.seat})) \
 		.at(0.5, func(c: Cast) -> void:
 			var at := c.f.global_position + c.flat() * 1.2
 			if c.arena.wall_between(c.f.center(), at + Vector3.UP * 0.4):
@@ -525,6 +528,7 @@ static func _car() -> Move:
 			var t: Variant = c.data.get("car")
 			if is_instance_valid(t) and not t._over:
 				t.call_off()
+			c.f.unbuff("Driving")
 			_give_back_eyes(c))
 
 
@@ -595,7 +599,7 @@ static func _car_ends(th: Thing) -> void:
 static func _wonder(call: Clip) -> Move:
 	return Move.new("Wunderwaffle", "").time(0.75, 0.7).with({"walk": 0.6, "tough": true, "reach": 30.0, "icon": "WAFFLE", "anim": call}) \
 		.at(0.45, func(c: Cast) -> void:
-			c.f.mem.wonder = 6
+			c.f.mem.wonder = 9 # Three in the gun and two reloads.
 			c.f.mem.wonder_wait = 0.6
 			c.sound("wonder_up"))
 
@@ -714,6 +718,7 @@ static func camera(f: Fighter, v: View, _dt: float) -> void:
 			v.cam.fov = 66.0
 			if f.pad:
 				f.pad.fine = 0.5
+				f.pad.low = -1.56 # Straight down.
 		"chopper":
 			var shake := Vector3(sin(v._t * 31.0), sin(v._t * 37.0 + 1.0), 0.0) * 0.0016
 			v.cam.global_transform = Transform3D(b * Basis.from_euler(shake), at + Vector3.DOWN * 2.6)
@@ -731,6 +736,7 @@ static func camera(f: Fighter, v: View, _dt: float) -> void:
 static func put_away(f: Fighter) -> void:
 	if f.is_local and f.pad:
 		f.pad.fine = 1.0
+		f.pad.low = Pad.LOW
 
 
 # --- As a computer player --------------------------------------------------------------------------------------------

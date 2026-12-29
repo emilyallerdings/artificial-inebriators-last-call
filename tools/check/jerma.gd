@@ -93,7 +93,7 @@ func _ready() -> void:
 			_behind(false)
 			await ticks(8)
 		await ticks(60)
-		say("voice at %.1f m: %.1f damage, beside him %.1f" % [far, v.def.max_health() - v.health, third.def.max_health() - third.health], absf(v.def.max_health() - v.health - 11.25) < 0.1 and third.health == third.def.max_health())
+		say("voice at %.1f m: %.1f damage, beside him %.1f" % [far, v.def.max_health() - v.health, third.def.max_health() - third.health], absf(v.def.max_health() - v.health - 9.0) < 0.1 and third.health == third.def.max_health())
 	await ready_()
 	a.global_position = Vector3(0, 0.1, 5.0)
 	v.global_position = Vector3(0, 0.1, -5.0)

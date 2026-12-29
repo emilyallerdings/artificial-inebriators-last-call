@@ -16,6 +16,9 @@ func setup() -> void:
 	power = _tofu()
 	gadget = _gas()
 	ult = _drive()
+	crumples = false # On his nose he would stand there like a gravestone.
+	for m: Move in [power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## The car on its wheels, for poses.

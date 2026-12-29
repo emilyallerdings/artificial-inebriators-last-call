@@ -26,6 +26,8 @@ func setup() -> void:
 	ult = _giant_rat()
 	orbit_fire = false
 	sounds = {"punch": "sfx/rat_chef/ding", "punch_heavy": "sfx/rat_chef/pan", "launch": "sfx/rat_chef/flung", "dash": "sfx/rat_chef/dash", "whoosh": "", "ult_start": "sfx/rat_chef/rumble"}
+	for m: Move in attack + [special, power, gadget]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 func dress(f: Fighter, body: Body) -> void:

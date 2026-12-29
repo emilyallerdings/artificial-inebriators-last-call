@@ -26,6 +26,14 @@ static func on(body_: Body) -> SkeletonModifier3D:
 func begin(a: Dictionary) -> void:
 	act = a
 	_new = true
+	if a.get("stays", false): # Not where a running foot happens to be, but where they stand.
+		var sk := body.poser.sk
+		body.poser.apply(body.stance)
+		for s: String in ["L", "R"]:
+			if _legs[s].min() >= 0:
+				_feet[s] = sk.get_bone_global_pose(_legs[s][2])
+		body.poser.apply(body.now)
+		_new = false
 
 
 func end() -> void:
@@ -37,7 +45,7 @@ func _process_modification_with_delta(_dt: float) -> void:
 	if sk == null or act.is_empty() or body.clip != act.clip:
 		return
 	var t := body.clip_t
-	var on := minf(smoothstep(0.0, 0.12, t), smoothstep(0.0, 0.15, body.clip.length - t))
+	var on := minf(smoothstep(0.0, 0.12, t), 1.0 if act.get("stays", false) else smoothstep(0.0, 0.15, body.clip.length - t))
 	if body.gait.kind != "float":
 		for s: String in ["L", "R"]:
 			var leg: Array = _legs[s]

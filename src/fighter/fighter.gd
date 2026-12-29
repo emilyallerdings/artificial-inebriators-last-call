@@ -5,6 +5,8 @@ extends CharacterBody3D
 
 enum S { FREE, HURT, LAUNCHED, HELD, DEAD }
 
+const Limp := preload("res://src/roster/parts/epic_gamer_limp.gd")
+const Death := preload("res://src/fighter/death.gd")
 const GRAVITY := 28.0
 const JUMP := 11.2
 const DODGE_SPEED := 19.0
@@ -73,6 +75,10 @@ var _ghost_in := 0.0
 var _launch_t := 0.0
 var _launch_for := 1.0 ## Seconds until they have themselves under control again by themselves, if they are still in the air.
 var _splats := 0
+var _drops := false ## The blow that killed them doesn't throw them (see "drops" in Cast)...
+var _death: Death ## ...so they die in their own way (death_acts.gd)...
+var _limp: Limp ## ...or, if they have none, just fall down.
+var empty_handed := false ## Dead, and has let go of everything (Death.drop).
 var _was_floor := true
 var _fall := 0.0
 var _step_phase := 0.0
@@ -235,6 +241,20 @@ func change_body(next: Body) -> void:
 # --- Every tick ------------------------------------------------------------------------------------------------------
 
 func _physics_process(dt: float) -> void:
+	if state == S.DEAD and _death:
+		velocity.y -= GRAVITY * dt
+		move_and_slide()
+		_was_floor = is_on_floor()
+		_death.tick(dt)
+		return
+	if state == S.DEAD and _limp:
+		velocity.y -= GRAVITY * dt
+		move_and_slide()
+		_was_floor = is_on_floor()
+		if def.crumples:
+			_limp.tick(self, dt)
+		body.animate(dt, velocity, "limp" if def.crumples else "ground", 0.0)
+		return
 	if state == S.DEAD:
 		velocity.y -= GRAVITY * 0.6 * dt
 		global_position += velocity * dt
@@ -816,6 +836,7 @@ func take(h: Dictionary) -> void:
 	if h.has("kept"):
 		start_again()
 	health = h.hp
+	_drops = h.hp <= 0.0 and h.get("dr", false)
 	last_hit_by = h.a if h.a >= 0 else last_hit_by
 	last_hit_time = arena.clock
 	if by:
@@ -914,11 +935,20 @@ func die(vel: Vector3) -> void:
 	state = S.DEAD
 	velocity = vel
 	collision_layer = 0
+	if _drops:
+		_death = Death.of(self)
+		if _death == null:
+			_limp = Limp.new(self)
 	Sfx.voice(self, def.id, def.last_words(self))
 
 
 func spawn(at: Vector3, yaw: float) -> void:
 	_wipe()
+	_drops = false
+	_limp = null
+	if _death:
+		_death.end()
+		_death = null
 	_ashore = Vector3.ZERO
 	_told += 1
 	global_position = at

@@ -18,6 +18,8 @@ uniform float reach = 7.5;
 uniform float power = 1.0;
 uniform float t;
 uniform float thick = 0.4; // How closed the flames are.
+uniform float big = 1.0; // How much it has grown to be seen from far off. Whoever flies along with them (View.RIDES) sees it as big as they are, and them in it.
+varying float close;
 varying float s;
 varying vec2 side;
 NOISE
@@ -30,6 +32,8 @@ void vertex() {
 	float slope = (shape(s + 0.02) - shape(max(s - 0.02, 0.0))) * wide / (0.04 * reach);
 	VERTEX = vec3(side.x * r, -s * reach, side.y * r);
 	NORMAL = normalize(vec3(side.x, slope, side.y));
+	close = big > 1.0 ? 1.0 - smoothstep(20.0, 60.0, distance(CAMERA_POSITION_WORLD, NODE_POSITION_WORLD)) : 0.0;
+	VERTEX = (VERTEX + vec3(0.0, 1.75, 0.0)) * mix(1.0, 1.0 / big, close) - vec3(0.0, 1.75, 0.0); // 1.75: where they are.
 }
 void fragment() {
 	float rim = 1.0 - abs(dot(normalize(NORMAL), VIEW));
@@ -38,7 +42,7 @@ void fragment() {
 	float nose = smoothstep(0.1, 0.0, s);
 	float heat = clamp(nose * 0.9 + flame * (0.75 - s), 0.0, 1.0);
 	ALBEDO = mix(mix(deep, tint, smoothstep(0.0, 0.45, heat)), white, smoothstep(0.5, 1.0, heat));
-	ALPHA = clamp((nose * (0.25 + 0.75 * rim) + flame * (0.35 + 0.65 * rim)) * power * (1.0 - smoothstep(0.55, 1.0, s)), 0.0, 1.0);
+	ALPHA = clamp((nose * (0.25 + 0.75 * rim) + flame * (0.35 + 0.65 * rim)) * power * (1.0 - smoothstep(0.55, 1.0, s)), 0.0, 1.0) * (1.0 - 0.72 * close);
 }"
 
 const FIRE := "shader_type spatial;
@@ -89,6 +93,8 @@ static var _shaders := {}
 
 var f: Fighter
 var way := Vector3.FORWARD
+var thrown := false ## Somebody who was knocked out of the map this way, not a move: it follows them, and grows, to be seen from far off.
+var _big := 1.0
 var _t := 0.0
 var _off := -1.0
 var _mats: Array[ShaderMaterial] = []
@@ -159,10 +165,11 @@ static func fly(who: Fighter, way_: Vector3, blue: bool) -> Node3D:
 
 func _place() -> void:
 	var on := smoothstep(0.0, 0.12, _t) * (1.0 - smoothstep(0.0, 0.22, _off))
-	var nose := f.center() + way * 1.75
-	global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way)), nose)
+	var nose := f.center() + way * 1.75 * _big
+	global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way)).scaled(Vector3.ONE * _big), nose)
 	for i in _shells.size():
 		_mats[i].set_shader_parameter("t", _t + i * 3.0)
+		_mats[i].set_shader_parameter("big", _big)
 		_mats[i].set_shader_parameter("power", on * float(_shells[i].get_meta("power")))
 		_mats[i].set_shader_parameter("reach", LONG * float(_shells[i].get_meta("long")) * smoothstep(0.0, 0.2, _t) * (1.0 + maxf(_off, 0.0)) + 0.4)
 	_light.light_energy = 11.0 * on * (0.9 + 0.1 * sin(_t * 70.0))
@@ -173,6 +180,15 @@ func _physics_process(dt: float) -> void:
 		queue_free()
 		return
 	_t += dt
+	if thrown and _off < 0.0:
+		if f.state != Fighter.S.DEAD or not f.visible:
+			stop()
+		elif f.velocity.length() > 1.0:
+			way = f.velocity.normalized()
+			_big = 1.0 + _t * 3.2
+			if Engine.get_physics_frames() % 4 == 0:
+				f.arena.fx.burst(f.center() - way * 2.0, {"count": 9, "dir": -way, "spread": 30.0, "speed": 15.0, "box": 1.2 * _big, "color": _hot, "size": 0.07 * _big, "stretch": 7.0, "life": 0.7, "gravity": 3.0, "drag": 3.0})
+				f.arena.fx.smoke(f.center() - way * 5.0 * _big, 0.9 * _big, Color(0.13, 0.11, 0.11, 0.45), 4, 1.8)
 	_trail.burn(dt, 0.0)
 	if _off >= 0.0:
 		_off += dt

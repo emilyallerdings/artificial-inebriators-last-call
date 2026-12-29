@@ -41,6 +41,8 @@ func setup() -> void:
 	power = _frenzy()
 	gadget = _juice()
 	ult = _charge()
+	for m: Move in attack + foot_attack + [special, trick, back_again]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 func make_body() -> Body:
@@ -318,7 +320,7 @@ func _tug(f: Fighter, dt: float) -> void:
 		return
 	if f.is_local:
 		var hard := clampf(apart * 1.7, 16.0, 22.0)
-		f.arena.report_hit(f, v, {"dmg": 9.0, "knock": hard, "far": hard * 1.2, "lift": 0.34, "melee": false, "tag": "yank", "word": "YANK!", "sound": "sfx/kled/yank", "last": true}, f.global_position - v.global_position, 1, int(f.mem.get("trap_id", 0)))
+		f.arena.report_hit(f, v, {"dmg": 9.0, "knock": hard, "far": hard * 1.2, "lift": 0.34, "melee": false, "tag": "yank", "word": "YANK!", "sound": "sfx/kled/yank", "last": true, "drops": true}, f.global_position - v.global_position, 1, int(f.mem.get("trap_id", 0)))
 	_let_loose(f)
 
 

@@ -72,6 +72,8 @@ func setup() -> void:
 	gadget = _noob_tube()
 	ult = Streaks.package(_CALL)
 	ult_voice = false # "Tactical nuke incoming": only when it is one.
+	for m: Move in attack + [special, trick]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 static func fuel(f: Fighter) -> void:
@@ -217,7 +219,7 @@ static func _bang(c: Cast, off: Vector2) -> void:
 	var spun: bool = f.mem.get("spun", false)
 	var way: Vector3 = hit.at - hit.from
 	if hit.v and not hit.v.untouchable():
-		var o := {"dmg": (HEAD if hit.head else BODY) * (SPUN if spun else 1.0), "knock": 12.0 if hit.head or spun else 8.0, "lift": 0.3, "melee": false, "tag": "snipe" + ("_head" if hit.head else "") + ("_360" if spun else "")}
+		var o := {"dmg": (HEAD if hit.head else BODY) * (SPUN if spun else 1.0), "knock": 12.0 if hit.head or spun else 8.0, "lift": 0.3, "melee": false, "drops": true, "tag": "snipe" + ("_head" if hit.head else "") + ("_360" if spun else "")}
 		f.arena.report_hit(f, hit.v, o, way, 1, c.id)
 		c.landed += 1
 	f.arena.whack(f, hit.at, 0.4, {"dmg": BODY, "dir": way, "from_shot": true})
@@ -315,7 +317,7 @@ static var _wonder: Move
 static func wonder_waffle() -> Move:
 	if _wonder == null:
 		_wonder = Move.new("Wunderwaffle", "A bolt of lightning that goes through everybody in its way. Three in the gun, six more in his pocket.") \
-			.time(0.85, 0.8).with({"reach": 34.0, "walk": 0.7, "icon": "WAFFLE", "semi": true}) \
+			.time(0.85, 0.8).with({"reach": 34.0, "walk": 0.7, "icon": "WAFFLE", "semi": true, "drops": true}) \
 			.at(0.05, func(c: Cast) -> void:
 				var f := c.f
 				if f.mem.get("wonder", 0) <= 0:

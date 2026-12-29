@@ -22,6 +22,7 @@ var air := true ## May be started in the air.
 var hover := false ## Falls slowly meanwhile.
 var passive := false ## Works by itself (see the fighter's drive): the button does nothing.
 var semi := false ## One go for each press of the button: holding it down does nothing more.
+var drops := false ## Whoever it kills isn't thrown but falls down on the spot (see "drops" in Cast). Goes for everything it hits with.
 var icon := "" ## One or two letters or a symbol for the interface.
 var anim: Clip
 var events: Array = []

@@ -199,7 +199,7 @@ func slash(f: Fighter, color: Color, reach := 2.4, from := -70.0, to := 70.0, ti
 
 
 ## A glowing beam between two points.
-func beam(from: Vector3, to: Vector3, color: Color, width := 0.12, secs := 0.15) -> void:
+func beam(from: Vector3, to: Vector3, color: Color, width := 0.12, secs := 0.15) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = 1.0
@@ -223,6 +223,7 @@ func beam(from: Vector3, to: Vector3, color: Color, width := 0.12, secs := 0.15)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(m, "scale", Vector3(0.01, d.length(), 0.01), secs).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(m.queue_free)
+	return m
 
 
 func explosion(at: Vector3, radius := 3.0, color := Color("ff9a3c")) -> void:
@@ -378,11 +379,15 @@ func knockout(v: Fighter, how: String) -> void:
 		return
 	light(at, c, 12.0, 14.0, 0.4)
 	if v.velocity.length() > ORBIT:
-		_into_orbit(v, c)
+		_into_orbit(v, c, how == "nuke")
 		return
-	get_tree().create_timer(0.85).timeout.connect(func() -> void:
-		if is_instance_valid(v) and v.state == Fighter.S.DEAD:
-			explosion(v.center(), 2.2, c)
+	var dies := v._death # In their own way: that takes longer, and has its own end.
+	get_tree().create_timer(0.85 if dies == null else dies.SECS).timeout.connect(func() -> void:
+		if is_instance_valid(v) and v.state == Fighter.S.DEAD and v._death == dies:
+			if dies:
+				dies.leave()
+			else:
+				explosion(v.center(), 2.2, c)
 			v.visible = false)
 
 
@@ -390,17 +395,22 @@ const ORBIT := 80.0 ## m/s. Nothing else throws anybody this hard.
 
 
 ## Off over the horizon: a trail of smoke, and mostly fire, while they get smaller and smaller, then only a twinkle in the sky.
-func _into_orbit(v: Fighter, c: Color) -> void:
+## nuked: they burn like something falling out of orbit.
+func _into_orbit(v: Fighter, c: Color, nuked := false) -> void:
 	Sfx.at("launch", v.center(), 4.0, 0.6)
 	word("SENT", v.center() + Vector3.UP * 1.5, c, 2.2, 1.2)
 	var by := v.arena.by_seat(v.last_hit_by)
-	var fire := by == null or by.def.orbit_fire
+	var fire := nuked or by == null or by.def.orbit_fire
+	if nuked:
+		load("res://src/roster/parts/reentry.gd").fly(v, v.velocity.normalized(), false).thrown = true
 	if fire:
 		explosion(v.center(), 5.0, Color("ffb03a"))
-	for i in 36:
+	for i in mini(36, int(235.0 / v.velocity.length() / 0.05)): # No farther than the cameras can see.
 		await get_tree().create_timer(0.05).timeout
 		if not is_instance_valid(v) or v.state != Fighter.S.DEAD:
 			return
+		if nuked: # They have their own flames.
+			continue
 		var big := 1.0 + i * 0.3 # Still to be seen from far away.
 		var back := -v.velocity.normalized()
 		if fire:
@@ -417,7 +427,11 @@ func _into_orbit(v: Fighter, c: Color) -> void:
 	for turned: float in [0.0, PI * 0.25]:
 		for i in 2:
 			var way := Vector3.UP.rotated(Vector3.FORWARD, turned + i * PI * 0.5) * (9.0 if turned == 0.0 else 4.5)
-			beam(at - way, at + way, Color.WHITE, 0.45, 0.45)
+			var mat: StandardMaterial3D = beam(at - way, at + way, Color.WHITE, 0.45, 0.45).material_override
+			mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA # Whoever flew along with them (View.RIDES) is right next to it:
+			mat.distance_fade_min_distance = 15.0
+			mat.distance_fade_max_distance = 50.0
+			beam(at - way * 0.12, at + way * 0.12, Color.WHITE, 0.05, 0.45) # a small one for them.
 
 
 func arrive(at: Vector3, color: Color) -> void:

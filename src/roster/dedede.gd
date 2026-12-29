@@ -50,6 +50,8 @@ func setup() -> void:
 	Arts.wield(ult, "mask")
 	var lean := {"spine": -8, "chest": -10, "head": 6, "leg_l": [10, 14], "leg_r": [-6, 14]}
 	ult.anim = Clip.make(2.1, [[0.0, {}], [0.12, lean], [1.96, lean, "line"], [2.1, {}]], {"aims": false})
+	for m: Move in attack: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## The hammer is heavier than it looks: it takes him all the way round with it.

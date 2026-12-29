@@ -304,7 +304,7 @@ static func _guard(th: Thing, dt: float, yaw: float, far: float) -> void:
 			f.arena.fx.burst(tip, {"count": 2, "dir": tip - eye, "spread": 12.0, "speed": 5.0, "color": Color(3.0, 2.0, 0.8), "size": 0.22, "life": 0.06, "gravity": 0.0})
 			Sfx.at(S + "sentry_shot", tip, -2.0)
 			if f.is_local:
-				f.arena.report_hit(f, prey, {"dmg": GUARD_DMG, "knock": 1.5, "melee": false, "tag": "sentry", "flurry": true}, to, -1, hash(th.key))
+				f.arena.report_hit(f, prey, {"dmg": GUARD_DMG, "knock": 1.5, "melee": false, "tag": "sentry", "flurry": true, "drops": true}, to, -1, hash(th.key))
 	else: # To and fro.
 		head.rotation.y = rotate_toward(head.rotation.y, sin(th.age * 0.9) * deg_to_rad(GUARD_ARC * 0.42), dt * 1.4)
 		head.rotation.x = rotate_toward(head.rotation.x, -0.06, dt)
@@ -489,7 +489,7 @@ static func _shell(c: Cast, from: Vector3, at: Vector3) -> void:
 			t.cast.arena.fx.explosion(at + Vector3.UP * 0.2, 1.5, Color("ffb35a"))
 			t.cast.arena.fx.dust(at, 6)
 			Sfx.at("explosion", at, -5.0, 1.3)
-			_bang(t.cast.f, at, [[SHELL_WIDE, SHELL_DMG, 5.0]], {"tag": "chopper", "sound": "", "flurry": true, "id": t.cast.id}, -1)})
+			_bang(t.cast.f, at, [[SHELL_WIDE, SHELL_DMG, 5.0]], {"tag": "chopper", "sound": "", "flurry": true, "drops": true, "id": t.cast.id}, -1)})
 	th.look.look_at(at, Vector3.UP if absf((at - from).normalized().y) < 0.98 else Vector3.FORWARD)
 
 
@@ -621,7 +621,7 @@ static func _car_ends(th: Thing) -> void:
 	var at := th.global_position + Vector3.UP * 0.3
 	Sfx.at(S + "rc_beep", at, 0.0, 1.2)
 	_boom(c.arena, at, CAR_WIDE)
-	_bang(c.f, at, [[CAR_WIDE, CAR_DMG, 26.0]], {"lift": 0.55, "sound": "", "tag": "car", "id": c.id})
+	_bang(c.f, at, [[CAR_WIDE, CAR_DMG, 26.0]], {"lift": 0.55, "sound": "", "tag": "car", "drops": true, "id": c.id})
 	if c.f.cast == c:
 		c.finish()
 

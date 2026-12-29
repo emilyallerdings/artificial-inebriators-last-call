@@ -56,6 +56,8 @@ func setup() -> void:
 	power = _dead_weight()
 	gadget = _slam()
 	ult = Move.new("Parry a Heart Attack", "By itself, when it is full and he would be knocked out: nothing can stop him for five seconds. Then his heart does.").with({"passive": true, "reach": 0.0, "icon": "HEART"})
+	for m: Move in attack: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 const SLAPS := 6

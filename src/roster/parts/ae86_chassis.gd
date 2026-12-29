@@ -17,6 +17,7 @@ var nose := 0.0 ## Degrees down.
 var roll := 0.0 ## Degrees, the left side up.
 var ahead := 0.0 ## Metres.
 var rev := 0.0 ## Foot down though it isn't moving, 0-1.
+var wreck := -1.0 ## Seconds since the wheels came off (see death_acts.gd), below 0: they are on.
 var burn := 0.0 ## Rear wheels spinning faster than the car goes, 0-1.
 
 var _posed := false
@@ -79,7 +80,7 @@ func _physics_process(dt: float) -> void:
 	_engine(dt, held)
 	if held or f.freeze > 0.0:
 		return
-	var wild := f.state in [Fighter.S.LAUNCHED, Fighter.S.HELD, Fighter.S.DEAD]
+	var wild := f.state in [Fighter.S.LAUNCHED, Fighter.S.HELD] or (f.state == Fighter.S.DEAD and f.velocity.length() > 1.0) # Not thrown: he stays on his wheels.
 	var floor_now := f.grounded() and not wild
 	if not _posed: # The move is over, or was cut off.
 		var k := 1.0 - exp(-dt * 16.0)
@@ -163,6 +164,17 @@ func _place() -> void:
 	_shell.transform = _about(Vector3(0, HUB, 0), Basis(Vector3.RIGHT, deg_to_rad(_tilt.x)) * Basis(Vector3.BACK, deg_to_rad(_tilt.z))).translated(Vector3(0, _tilt.y, 0))
 	for i in 4:
 		_wheels[i].transform = Transform3D((Basis(Vector3.UP, _steer) if i < 2 else Basis.IDENTITY) * Basis(Vector3.RIGHT, _spin[i / 2]), _hubs[i])
+	if wreck < 0.0:
+		return
+	# The body drops onto the floor and bounces once; the wheels roll a little way out and lie down.
+	var drop := minf(wreck / 0.14, 1.0)
+	var hop := 0.05 * sin(clampf((wreck - 0.14) / 0.16, 0.0, 1.0) * PI)
+	_shell.position.y += -0.17 * drop * drop + hop
+	for i in 4:
+		var side := 1.0 if _hubs[i].x > 0.0 else -1.0
+		var out := 1.0 - exp(-wreck * 4.0)
+		var lies := smoothstep(0.25, 0.75, wreck - 0.06 * i)
+		_wheels[i].transform = Transform3D(Basis(Vector3.BACK, -side * PI * 0.5 * lies) * _wheels[i].basis, _hubs[i] + Vector3(side * 0.75 * out, (0.1 - HUB) * lies, (0.35 if i < 2 else -0.35) * out))
 
 
 ## Turned round a point that stays where it is.
@@ -176,6 +188,11 @@ func _drink_and_drive(dt: float) -> void:
 	king.stance.spine = Vector3(6.0 + _tilt.x * 1.5, 0, -_tilt.z * 1.6 + sin(t * 5.0) * 7.0)
 	king.stance.head = Vector3(-6, sin(t * 3.1) * 14.0, sin(t * 5.0 - 0.8) * 9.0)
 	king.stance.arm_l = Vector3(160, 24.0 + sin(t * 13.0) * 14.0, 0)
+	if wreck >= 0.0: # That was his car.
+		var x := smoothstep(0.1, 0.6, wreck)
+		king.stance.spine = (king.stance.spine as Vector3).lerp(Vector3(26, 0, 6), x)
+		king.stance.head = (king.stance.head as Vector3).lerp(Vector3(46, 0, 14), x)
+		king.stance.arm_l = (king.stance.arm_l as Vector3).lerp(Vector3(36, 30, 0), x)
 	king.animate(dt, Vector3.ZERO, "ground", 0.0)
 
 

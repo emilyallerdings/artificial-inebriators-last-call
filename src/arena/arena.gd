@@ -277,7 +277,7 @@ func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1,
 		"st": float(o.get("stun", 0.24)), "melee": o.get("melee", true), "n": slot,
 		"r": not o.get("melee", true) or a.global_position.distance_to(v.global_position) > 6.0,
 	}
-	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"], ["far", "far"], ["orbit", "o"], ["heal", "e"], ["tint", "tn"]]:
+	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"], ["far", "far"], ["orbit", "o"], ["drops", "dr"], ["heal", "e"], ["tint", "tn"]]:
 		if o.has(pair[0]):
 			h[pair[1]] = o[pair[0]]
 	if o.get("fire", false) or (o.has("buff") and o.buff[0] == "burn"):
@@ -308,7 +308,7 @@ func _clean_hit(h: Dictionary) -> Dictionary:
 	if by_seat(h.a) == null or by_seat(h.v) == null or h.a == h.v or not (h.k as Vector3).is_finite():
 		return {}
 	var out := {"a": h.a, "v": h.v, "d": clampf(h.d, 0.0, 120.0), "k": (h.k as Vector3).limit_length(80.0), "st": clampf(h.st, 0.0, 3.0),
-		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true, "q": h.get("q", false) == true, "f": h.get("f", false) == true,
+		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true, "q": h.get("q", false) == true, "f": h.get("f", false) == true, "dr": h.get("dr", false) == true,
 		"n": clampi(h.n, -1, Intent.SLOTS.size() - 1) if h.get("n") is int else -1, "r": h.get("r", false) == true,
 		"c": h.c if h.get("c") is int else 0, "m": clampi(h.m, -1, 1) if h.get("m") is int else 0}
 	for key: String in ["t", "w", "snd"]:
@@ -413,6 +413,9 @@ func _judge(h: Dictionary) -> void:
 		away = away.normalized() if away.length() > 0.5 else Vector3.ZERO
 		knock = (away + Vector3.UP * 1.1).normalized() * float(h.o)
 		launch = true
+	if hp <= 0.0 and h.get("dr", false): # "drops": whoever this kills falls down where they are.
+		knock = Vector3.ZERO
+		launch = false
 	if weight == Blow.STAGGER and not launch:
 		if knock.length() >= 10.0:
 			h.g = true
@@ -600,7 +603,7 @@ func _keep(h: Dictionary) -> void:
 	var v := by_seat(h.v)
 	if v.flag("vengeance") and h.a >= 0 and h.a != h.v:
 		_note(v, h.a, h.get("c", 0))
-	var k: Dictionary = _kept.get_or_add(h.v, {"d": 0.0, "way": Vector3.ZERO, "far": 0.0, "last": Vector3.UP, "st": 0.0, "by": {}, "cs": {}, "a": -1})
+	var k: Dictionary = _kept.get_or_add(h.v, {"d": 0.0, "way": Vector3.ZERO, "far": 0.0, "last": Vector3.UP, "st": 0.0, "by": {}, "cs": {}, "a": -1, "dr": true})
 	var knock: Vector3 = h.k
 	k.d += h.d
 	k.way += knock
@@ -608,6 +611,7 @@ func _keep(h: Dictionary) -> void:
 	if knock.length() > 0.1:
 		k.last = knock.normalized()
 	k.st = maxf(k.st, h.st)
+	k.dr = k.dr and h.get("dr", false) # Only if nothing else hit them meanwhile.
 	if h.a >= 0:
 		k.a = h.a
 		k.by[h.a] = float(k.by.get(h.a, 0.0)) + h.d
@@ -630,7 +634,7 @@ func _let_go(seat: int) -> void:
 	_kept.erase(seat)
 	# Blows from all sides don't cancel out: the strength adds up, and the sum of them gives the direction.
 	var way: Vector3 = k.way
-	var h := {"a": k.a, "v": seat, "d": k.d, "k": (way.normalized() if way.length() > 0.5 else k.last as Vector3) * float(k.far), "st": k.st, "melee": true, "fl": true, "kept": true}
+	var h := {"a": k.a, "v": seat, "d": k.d, "k": (way.normalized() if way.length() > 0.5 else k.last as Vector3) * float(k.far), "st": k.st, "melee": true, "fl": true, "kept": true, "dr": k.dr}
 	for key: String in ["b", "t", "w", "o"]:
 		if k.has(key):
 			h[key] = k[key]
@@ -832,6 +836,9 @@ func steal(by: int, robbed: int, seat: int) -> void:
 	stolen.emit(thief, poor, v)
 
 
+const NUKED := 170.0 ## m/s: how fast a nuke throws everybody out of the map, in flames (see Fx._into_orbit).
+
+
 ## Host: the end of everybody, whatever protects them. Those on other sides first, so that it still counts for whoever did it.
 func wipe_out(by: Fighter, at: Vector3) -> void:
 	if not host() or phase != Phase.FIGHT:
@@ -845,7 +852,7 @@ func wipe_out(by: Fighter, at: Vector3) -> void:
 		if v in foes:
 			dealt[by.seat] += v.health
 		set_health.rpc(v.seat, 0.0)
-		_ko(v.seat, by.seat if v in foes else -1, away * 30.0 + Vector3.UP * 13.0, "nuke")
+		_ko(v.seat, by.seat if v in foes else -1, (away + Vector3.UP * 0.9).normalized() * NUKED, "nuke")
 
 
 func _standing() -> Array:

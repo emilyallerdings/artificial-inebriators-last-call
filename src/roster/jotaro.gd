@@ -66,6 +66,8 @@ func setup() -> void:
 				v.buff("time", STOP, {"stopped": true, "frozen": true, "color": PURPLE}))
 	power = _star_grab()
 	gadget = _time_skip()
+	for m: Move in [trick]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 ## What Jotaro himself does while Star Platinum fights: next to nothing, and his hands stay in his pockets.
@@ -475,7 +477,7 @@ func dress(f: Fighter, body: Body) -> void:
 	f.set_meta("reach", Reach.grow(s, PURPLE))
 	body.hang = POCKETS # Also in the air.
 	f.set_meta("pockets", Pockets.fill(body, func() -> bool:
-		return f.arena != null and (f.climbing or f.state != Fighter.S.FREE)))
+		return f.arena != null and (f.climbing or f.state != Fighter.S.FREE and f._death == null)))
 
 
 static var _POSES := {

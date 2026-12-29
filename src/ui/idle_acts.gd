@@ -24,6 +24,7 @@ static func of(id: String) -> Array:
 		"freddy_fazbear": return _freddy()
 		"harambe": return _harambe()
 		"koishi": return _koishi()
+		"ogreman": return _ogreman()
 		"rat_chef": return _rat_chef()
 		"suika": return _suika()
 		"trickshot": return _trickshot()
@@ -391,6 +392,23 @@ static func _yani() -> Array:
 	return [
 		{"secs": 4.6, "keys": [[0.6, {"reach_r": HIP, "fist_r": 0.3, "hips": [0, 0, 7], "hips_at": [-0.05, -0.04, 0], "spine": [2, 0, -6], "head": [4, -8, 0]}], [1.4, {"chest": [-10, 0], "head": [-6, -10, 0]}], [1.8, {"chest": [2, 0], "head": [-24, 14, 4]}], [2.6, {"chest": [8, 0], "head": [-20, 18, 6]}], [3.5, {"head": [-22, 10, 8]}], [4.0, {"reach_r": null}]], "puffs": smoke},
 		{"secs": 4.8, "keys": [[0.6, {"reach_r": LICK, "fist_r": 0.75, "head": [8, -10, 8]}], [0.8, {"head": [2, -10, 8]}], [1.0, {"head": [9, -10, 8]}], [1.2, {"head": [2, -10, 8]}]] + _again(1.6, 0.5, 4, wash) + [[3.75, {"reach_r": LICK, "head": [6, -8, 4]}], [4.2, {"reach_r": null, "head": [-6, 0, 0]}]]},
+	]
+
+
+# --- Digs about in his ear, has a look at what came out, and flicks it away. / Rubs his belly with both hands, and up it comes.
+static func _ogreman() -> Array:
+	const EAR := ["head", [-0.33, 0.15, 0.02], [1, 0.1, -0.1], [0.1, -0.3, 1], [-1, -0.7, 0]]
+	const EAR_IN := ["head", [-0.31, 0.12, 0.05], [1, 0.0, -0.2], [0.1, -0.3, 1], [-1, -0.9, 0.2]]
+	const LOOK := ["head", [-0.12, -0.12, 0.5], [0.5, 0.8, -0.2], [0.2, 0.1, -1], [-1, -0.8, 0]]
+	var dig := func(i: int) -> Array:
+		return [[0.0, {"reach_r": EAR_IN, "head": [4, -6, 12]}], [0.16, {"reach_r": EAR, "head": [6, -6, 16 if i % 2 else 14]}]]
+	var rub := func(_i: int) -> Array:
+		return [[0.0, {"reach_l": ["hips", [0.17, 0.3, 0.42], [-0.8, 0.2, 0.2], BACK], "reach_r": ["hips", [-0.17, 0.12, 0.42], [0.8, 0.2, 0.2], BACK]}], [0.35, {"reach_l": ["hips", [0.17, 0.12, 0.42], [-0.8, 0.2, 0.2], BACK], "reach_r": ["hips", [-0.17, 0.3, 0.42], [0.8, 0.2, 0.2], BACK]}]]
+	return [
+		{"secs": 5.4, "keys": [[0.6, {"reach_r": EAR, "head": [4, -6, 12], "chest": [0, 4]}]] + _again(0.9, 0.34, 4, dig) + [[2.8, {"reach_r": LOOK, "head": [16, -10, 0]}], [3.4, {"head": [18, -6, -6]}], [3.9, {"head": [14, -12, 4]}],
+			[4.2, {"reach_r": null, "arm_r": [62, 60], "fore_r": 20, "head": [0, -34, 0]}], [4.7, {"arm_r": [40, 50], "fore_r": 40}]]},
+		{"secs": 5.6, "keys": [[0.5, {"chest": [-6, 0], "spine": [-4, 0], "head": [10, 0, 0]}]] + _again(0.7, 0.7, 4, rub) + [[3.6, {"chest": [6, 0], "head": [12, 0, 0]}], [3.95, {"chest": [-12, 0], "spine": [-6, 0], "head": [-16, 6, 0]}], [4.5, {"head": [-12, -6, 0]}], [4.9, {"reach_l": null, "reach_r": null, "head": [0, 0, 0]}]],
+			"puffs": [[3.95, "head", Vector3(0, -0.02, 0.36), Color(0.6, 0.75, 0.25, 0.45), 10, 1.6]]},
 	]
 
 

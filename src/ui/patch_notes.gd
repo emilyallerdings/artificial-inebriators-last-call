@@ -15,6 +15,13 @@ const BUILDS := [
 		["Attack showcase", ["Shows the cooldown of every ability"]],
 		["Kled", ["His voice lines are about half as loud"]],
 	]},
+	{"build": 29, "date": "December 29, 2026", "notes": [
+		["New fighter: Ogreman", ["A big green ogre who wants everybody off his swamp. 150 health, a long arm and a longer belly.",
+			"Layers, an onion that bursts with every bounce, Swamp Stampede, a roar that clears the room, and a Mud Bath that slows everybody but him", "Ult, My Swamp: the ground holds on to your feet, and then he lands on you"]],
+		["Deaths", ["Everybody has a death animation of their own, for when they are killed on the spot. OSRS PK'er's is straight out of Old School RuneScape.",
+			"Most basic attacks and some specials no longer send whoever they kill flying. Big hits still do.", "When you are knocked out, the camera stays with your body."]],
+		["360 Noscoper", ["Tactical nuke: throws everybody much farther, in flames", "\"Tactical nuke incoming\" is only heard when it really is one"]],
+	]},
 	{"build": 28, "date": "December 29, 2026", "notes": [
 		["Main menu", ["New button, Check for Updates: looks for a new version right away, without restarting the game."]],
 	]},

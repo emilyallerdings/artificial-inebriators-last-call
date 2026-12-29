@@ -40,6 +40,8 @@ func setup() -> void:
 	power = _bellyflop()
 	gadget = _iron()
 	ult = Arts.ult(_storm())
+	for m: Move in attack + [trick]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 func dress(f: Fighter, body: Body) -> void:

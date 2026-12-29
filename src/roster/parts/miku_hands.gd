@@ -63,7 +63,8 @@ func _process_modification_with_delta(_dt: float) -> void:
 	juice.visible = body.clip == drink
 	ball.visible = body.clip == beam and body.clip_t > 0.2 and body.clip_t < FIRES + BEAM
 	leek.visible = not (mic.visible or twirled.visible or juice.visible or body.clip == beam)
-	if leek.visible:
+	leek.visible = leek.visible and not f.empty_handed
+	if leek.visible or f.empty_handed:
 		return
 	var t := body.clip_t
 	if t < 0.05 or t > body.clip.length - 0.09: # The hand is still on its way: nothing hangs in the air.

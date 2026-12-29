@@ -8,6 +8,9 @@ const UP := 0.62
 const SIDE := 0.62
 const BALL := 0.24 ## The camera keeps this far from walls: more than the corners of its near plane.
 
+## Whoever is knocked out: the camera goes along with their body. false: it stays where it happened and watches them go.
+const RIDES := true
+
 var f: Fighter
 var own: Fighter ## Whose screen this is, whoever it follows; null if somebody is only watching.
 var arena: Arena
@@ -24,6 +27,7 @@ var _t := 0.0
 var _stood := 0.0 ## How high the last ground was.
 var _probe := PhysicsShapeQueryParameters3D.new()
 var _inside: Fighter ## Whose body the camera is in, see _hide_body().
+var _with := true ## The camera was at them, not up at an edge watching them fall.
 
 
 func setup(arena_: Arena, f_: Fighter) -> void:
@@ -51,6 +55,11 @@ func setup(arena_: Arena, f_: Fighter) -> void:
 	hud.setup(self)
 	_pivot = f.global_position + Vector3.UP * 1.7
 	_stood = f.global_position.y
+
+
+## Flying off after a knockout: nothing stops the body then, so nothing may stop the camera either.
+func _rides(who: Fighter) -> bool:
+	return RIDES and _with and who.state == Fighter.S.DEAD and not who._limp and not who._death
 
 
 func _exit_tree() -> void:
@@ -103,17 +112,22 @@ func _process(dt: float) -> void:
 	var tall := who.def.height * who.size()
 	var goal := pos + Vector3.UP * (tall * 0.86 + UP)
 	if who.state == Fighter.S.DEAD:
-		goal = _pivot
+		if not RIDES or not _with or not who.visible: # Not there any more: stay where they were last seen.
+			goal = _pivot
 	elif who.noclip or who.is_on_floor():
 		_stood = pos.y
+		_with = true
 	elif pos.y < _stood - 2.0 and arena.ray(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * 30.0).is_empty():
 		# Over the edge with nothing below: stay up here and watch them go.
 		goal.y = maxf(goal.y, _stood + 0.4)
+		_with = false
+	else:
+		_with = true
 	# Follows at once along the floor, softly up and down, so hops don't shake the picture.
 	_pivot.x = goal.x
 	_pivot.z = goal.z
 	_pivot.y = lerpf(_pivot.y, goal.y, 1.0 - exp(-dt * 14.0))
-	if who.noclip or _pivot.distance_to(goal) > 6.0:
+	if who.noclip or _rides(who) or _pivot.distance_to(goal) > 6.0:
 		_pivot = goal
 	var yaw := who.pad.intent.yaw if who.pad else who.intent.yaw
 	var pitch := who.pad.intent.pitch if who.pad else who.intent.pitch
@@ -123,12 +137,12 @@ func _process(dt: float) -> void:
 	var want := BACK * scale_up
 	# A spring arm: from the chest up to over the head, to the shoulder, then back, each as far as there is room. SpringArm3D does
 	# the same, but only 60 times a second.
-	cam.far = 900.0 if who.noclip else 260.0
+	cam.far = 900.0 if who.noclip or _rides(who) else 260.0
 	var chest := pos + Vector3.UP * tall * 0.55
 	_probe.collision_mask = 8 # Under stairs one can stand inside such a wall (ArenaMap.camera_wall): then it doesn't count.
 	_probe.transform.origin = chest
 	var within := not arena.get_world_3d().direct_space_state.intersect_shape(_probe, 1).is_empty()
-	_probe.collision_mask = 0 if who.noclip else 1 | 4 | (0 if within else 8) # The map, and kegs, stools and crates.
+	_probe.collision_mask = 0 if who.noclip or _rides(who) else 1 | 4 | (0 if within else 8) # The map, and kegs, stools and crates.
 	var head := _pivot
 	if who.state != Fighter.S.DEAD and _pivot.distance_to(chest) < tall + UP + 1.0: # Not while watching them fall from up here.
 		head = chest + _free(chest, _pivot - chest)
@@ -144,7 +158,7 @@ func _process(dt: float) -> void:
 	if who.state != Fighter.S.DEAD and drop > 5.0:
 		var down := cam.global_transform.looking_at(pos, Vector3.UP).basis if Vector2(pos.x - cam.global_position.x, pos.z - cam.global_position.z).length() > 0.5 else cam.global_transform.basis
 		cam.global_transform.basis = cam.global_transform.basis.orthonormalized().slerp(down.orthonormalized(), clampf((drop - 5.0) / 5.0, 0.0, 1.0))
-	if who.state == Fighter.S.DEAD and who.velocity.length() > Fx.ORBIT and pos.distance_to(cam.global_position) > 1.0: # Watch yourself go.
+	if who.state == Fighter.S.DEAD and not _rides(who) and who.velocity.length() > Fx.ORBIT and pos.distance_to(cam.global_position) > 1.0: # Watch yourself go.
 		var bye := cam.global_transform.looking_at(pos, Vector3.UP).basis
 		cam.global_transform.basis = cam.global_transform.basis.orthonormalized().slerp(bye.orthonormalized(), smoothstep(2.0, 45.0, pos.distance_to(cam.global_position)))
 	cam.rotation += Vector3(jitter.x * 0.045, jitter.y * 0.045, jitter.z * 0.06)

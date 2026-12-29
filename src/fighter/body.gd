@@ -314,7 +314,7 @@ func _process(dt: float) -> void:
 		_overlay.albedo_color = Color(_flash_color, _flash * _flash * 0.4)
 
 
-## state: "ground", "air", "climb", "hurt", "launched", "held", "limp", "dead"
+## state: "ground", "air", "climb", "hurt", "launched", "held", "limp", "dying" (an act of Death: it turns the whole body by itself), "dead"
 func animate(dt: float, vel: Vector3, state: String, aim_pitch: float) -> void:
 	_time += dt
 	_squash_v += (-_squash * 260.0 - _squash_v * 17.0) * dt
@@ -337,6 +337,8 @@ func animate(dt: float, vel: Vector3, state: String, aim_pitch: float) -> void:
 		_tumble = 0.0
 		turner.basis = Basis(limp_turn).scaled(turner.scale)
 		turner.position = Vector3(0, limp_high, 0) - turner.basis * Vector3(0, height * 0.5, 0)
+	elif state == "dying":
+		_tumble = 0.0
 	else:
 		_tumble = 0.0
 		turner.rotation = turner.rotation.lerp(Vector3.ZERO, 1.0 - exp(-dt * 20.0))
@@ -375,7 +377,7 @@ func animate(dt: float, vel: Vector3, state: String, aim_pitch: float) -> void:
 	for j: String in ["jaw", "two_l", "two_r", "hand_l", "hand_r"]: # Nobody stands about with their mouth open.
 		if now.has(j) and not pose.has(j):
 			pose[j] = Vector3.ZERO
-	var k := 1.0 - exp(-dt * blend)
+	var k := 1.0 if clip and clip.jumps else 1.0 - exp(-dt * blend)
 	for j: String in pose:
 		now[j] = (now.get(j, pose[j]) as Vector3).lerp(pose[j], k)
 	poser.apply(now)

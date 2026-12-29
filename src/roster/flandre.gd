@@ -34,6 +34,8 @@ func setup() -> void:
 	power = _four_of_a_kind()
 	gadget = _kyuu()
 	ult = Arts.wield(Arts.shout(Arts.tune(Arts.ult(_laevateinn()), "ult_flandre", 2.6), "LAEVATEINN", 0.0, 1.3), "laevateinn")
+	for m: Move in attack + [special, trick, power]: # Whoever these kill falls down on the spot.
+		m.drops = true
 
 
 func dress(f: Fighter, body: Body) -> void:

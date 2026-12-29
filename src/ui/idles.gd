@@ -10,6 +10,8 @@ extends RefCounted
 ##      point and what the palm looks at. Metres for somebody 1.8 m tall, left +X, up +Y, ahead +Z, turning with that bone. The elbow may be left out.
 ##   "spin": [turn, pitch, roll] of all of them, "move": [left, up, ahead]    "up": true  both feet are off the floor
 ## props: {"make": Callable, "bone", "hold", "at", "turn", "size", "times": [[from, to], ...], "path": [[when, at, turn], ...]}    puffs: [when, bone, where, color, how many, how fast]
+## For deaths (src/fighter/death.gd): "stays": true  keeps the last pose   "steps": true  jumps from key to key, nothing in between
+##   "path": [[when, spin, move, ease], ...]  where all of them goes, apart from the keys; ease "in", "out", "line"    "clip": a ready Clip instead of keys
 ## hide: "R", "L" what that hand carries, "gun" a gun held by both hands; [what, from, to] only for a while.
 
 const Acts := preload("res://src/ui/idle_acts.gd")
@@ -19,6 +21,7 @@ const EXTRA := ["reach_l", "reach_r", "spin", "move", "up"]
 static var _ready_made := {} ## fighter -> their acts, worked out.
 
 var body: Body
+var holder: Node3D ## What "spin" and "move" turn: the body.
 var id := ""
 var acts: Array = []
 var limbs: SkeletonModifier3D
@@ -35,6 +38,7 @@ var short: Dictionary:
 
 func _init(body_: Body, id_: String) -> void:
 	body = body_
+	holder = body_
 	id = id_
 	acts = _work_out(id)
 	if body.poser and not acts.is_empty():
@@ -52,11 +56,16 @@ static func length(id_: String, i: int) -> float:
 	return _work_out(id_)[i].clip.length
 
 
+static func _raw(id_: String) -> Array:
+	return load("res://src/fighter/death_acts.gd").of(id_.trim_prefix("death:")) if id_.begins_with("death:") else Acts.of(id_)
+
+
 static func _work_out(id_: String) -> Array:
 	if _ready_made.has(id_):
 		return _ready_made[id_]
 	var all := []
-	for a: Dictionary in Acts.of(id_):
+	for a: Dictionary in _raw(id_):
+		var stays: bool = a.get("stays", false)
 		var keys := [[0.0, {}]]
 		var more := {}
 		for e: String in EXTRA:
@@ -64,7 +73,7 @@ static func _work_out(id_: String) -> Array:
 		more.free_l = [[0.0, 0.0]]
 		more.free_r = [[0.0, 0.0]]
 		var held := {}
-		for k: Array in a.keys + [[a.secs, null]]:
+		for k: Array in a.get("keys", []) + ([[a.secs, {}], [a.secs + 0.2, {}]] if stays else [[a.secs, null]]):
 			if k[1] == null:
 				held.clear()
 			else:
@@ -77,15 +86,21 @@ static func _work_out(id_: String) -> Array:
 			for j: String in held:
 				if j not in EXTRA:
 					pose[j] = held[j]
-			keys.append([k[0], pose])
+			keys.append([k[0], pose, "hold"] if a.get("steps", false) else [k[0], pose])
 			for e: String in EXTRA:
-				more[e].append([k[0], held.get(e)])
+				if not (a.has("path") and e in ["spin", "move"]):
+					more[e].append([k[0], held.get(e)])
 			for s: String in ["l", "r"]:
 				var lifts: bool = held.get("up", false) or held.has("leg_" + s) or held.has("shin_" + s) or held.has("foot_" + s)
 				more["free_" + s].append([k[0], 1.0 if lifts else 0.0])
-		more.spin[-1][1] = more.spin[-2][1] if more.spin[-2][1] != null and fmod(absf(more.spin[-2][1][0]), 360.0) == 0.0 else null # Once round is where they began.
-		all.append({"clip": Clip.make(a.secs, keys, {"aims": false, "flow": true}), "more": more, "props": a.get("props", []), "puffs": a.get("puffs", []), "hide": a.get("hide", [])})
-	_ready_made[id_] = all
+		for p: Array in a.get("path", []):
+			more.spin.append([p[0], p[1], p[3] if p.size() > 3 else ""])
+			more.move.append([p[0], p[2], p[3] if p.size() > 3 else ""])
+		if not stays:
+			more.spin[-1][1] = more.spin[-2][1] if more.spin[-2][1] != null and fmod(absf(more.spin[-2][1][0]), 360.0) == 0.0 else null # Once round is where they began.
+		all.append({"clip": a.clip if a.has("clip") else Clip.make(a.secs + (0.2 if stays else 0.0), keys, {"aims": false, "flow": not a.get("steps", false), "jumps": a.get("steps", false)}), "raw": a, "stays": stays, "more": more, "props": a.get("props", []), "puffs": a.get("puffs", []), "hide": a.get("hide", [])})
+	if not id_.begins_with("death:"): # Functions kept until the game closes crash it then.
+		_ready_made[id_] = all
 	return all
 
 
@@ -94,7 +109,13 @@ static func between(line: Array, t: float) -> Array:
 	var i := 0
 	while i < line.size() - 2 and t > line[i + 1][0]:
 		i += 1
-	return [line[i][1], line[i + 1][1], smoothstep(0.0, 1.0, clampf(inverse_lerp(line[i][0], line[i + 1][0], t), 0.0, 1.0))]
+	var x := clampf(inverse_lerp(line[i][0], line[i + 1][0], t), 0.0, 1.0)
+	match line[i + 1][2] if line[i + 1].size() > 2 else "":
+		"in": x = x * x
+		"out": x = 1.0 - (1.0 - x) * (1.0 - x)
+		"line": pass
+		_: x = smoothstep(0.0, 1.0, x)
+	return [line[i][1], line[i + 1][1], x]
 
 
 ## Another one than last time, or this one.
@@ -150,7 +171,7 @@ func step() -> void:
 	var turn := _mixed(a.more.spin, t)
 	var move := _mixed(a.more.move, t) * body.height / 1.8
 	var b := Basis(Vector3.UP, deg_to_rad(turn.x)) * Basis(Vector3.RIGHT, deg_to_rad(turn.y)) * Basis(Vector3.BACK, deg_to_rad(turn.z))
-	body.transform = Transform3D(b, tall - b * tall + Vector3(-move.x, move.y, -move.z))
+	holder.transform = Transform3D(b, tall - b * tall + Vector3(-move.x, move.y, -move.z))
 	while _puffed < a.puffs.size() and t >= a.puffs[_puffed][0]:
 		_puff(a.puffs[_puffed])
 		_puffed += 1
@@ -174,7 +195,7 @@ func _tidy() -> void:
 		if is_instance_valid(h[0]):
 			h[0].visible = true
 	_hidden.clear()
-	body.transform = Transform3D.IDENTITY
+	holder.transform = Transform3D.IDENTITY
 	now = -1
 	if limbs:
 		limbs.end()

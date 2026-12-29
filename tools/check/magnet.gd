@@ -1,5 +1,5 @@
 extends Node3D
-## The noscoper's aim help, with and without: a pretend player with a slow eye and an unsteady hand follows somebody who runs to and fro.
+## The noscoper's aim help, with and without: a pretend player with a slow eye, some foresight and an unsteady hand follows somebody who runs to and fro.
 ##   --headless --fixed-fps 60 res://tools/check/magnet.tscn -- --nosteam
 
 const Magnet := preload("res://src/roster/parts/trickshot_magnet.gd")
@@ -30,12 +30,18 @@ func _ready() -> void:
 	arena.phase = Arena.Phase.FIGHT
 	for i in 30:
 		await get_tree().physics_frame
+	var tries: Array = [0.0, 1.0]
+	for s in OS.get_cmdline_user_args():
+		if s.begins_with("--try="):
+			tries = Array(s.trim_prefix("--try=").split_floats(","))
 	for far: float in [8.0, 16.0]:
-		for speed: float in [6.0, 11.0]:
-			var got := []
-			for much: float in [0.0, 1.0]:
-				got.append(await _follow(far, speed, much))
-			print("at %2d m, running %2d m/s: on the body %2d%% of the time without, %2d%% with; rifle shots that hit %2d%% and %2d%%; pistols %2d%% and %2d%%" % [far, speed, got[0][0], got[1][0], got[0][1], got[1][1], got[0][2], got[1][2]])
+		for speed: float in [6.0, 9.0]:
+			for idle: bool in [false, true]:
+				var told := ""
+				for much: float in tries:
+					var got := await _follow(far, speed, much, idle)
+					told += "   x%.2f: %2d%% %2d%% %2d%%" % [much, got[0], got[1], got[2]]
+				print("at %2d m, running %2d m/s, %s (on the body, rifle, pistols)%s" % [far, speed, "only wiggling" if idle else "aiming       ", told])
 	Magnet.strength = 1.0
 	# Hands off: it must not aim by itself.
 	_place(10.0)
@@ -74,11 +80,12 @@ func _place(far: float) -> void:
 
 
 ## Percent of the time on the body, and how many of the shots that could have been fired would have hit: rifle, pistols.
-func _follow(far: float, speed: float, much: float) -> Array:
+func _follow(far: float, speed: float, much: float, idle: bool) -> Array:
 	Magnet.strength = much
 	seed(5)
 	_place(far)
 	a.mem.clear()
+	a.pad.intent.yaw = 0.0
 	var old: Array[Vector3] = []
 	var side := 1.0
 	var turn := 0.0
@@ -101,10 +108,15 @@ func _follow(far: float, speed: float, much: float) -> Array:
 		var cam := view.cam
 		# Turns towards where they were a moment ago, never quite steadily.
 		hand = hand.lerp(Vector2(randfn(0.0, 0.035), randfn(0.0, 0.02)), 0.06)
-		var to := old[0] - cam.global_position
+		# People see where somebody is heading and aim there, a bit short of it.
+		var heading := (old[1] - old[0]) * 60.0 if old.size() > 1 else Vector3.ZERO
+		var to := old[0] + heading * 0.26 - cam.global_position
 		var it := a.pad.intent
-		it.yaw += (angle_difference(it.yaw, atan2(-to.x, -to.z)) + hand.x) * 0.14
-		it.pitch += (atan2(to.y, Vector2(to.x, to.z).length()) + hand.y - it.pitch) * 0.14
+		if idle:
+			it.yaw += sin(i * 0.4) * 0.004
+		else:
+			it.yaw += (angle_difference(it.yaw, atan2(-to.x, -to.z)) + hand.x) * 0.14
+			it.pitch += (atan2(to.y, Vector2(to.x, to.z).length()) + hand.y - it.pitch) * 0.14
 		if i < 60:
 			continue
 		n += 1

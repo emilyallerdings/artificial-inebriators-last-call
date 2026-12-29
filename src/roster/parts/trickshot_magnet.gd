@@ -8,13 +8,13 @@ const CATCH := 7.5 ## Degrees beside somebody where it begins...
 const FULL := 2.5 ## ...and where it is as strong as it gets.
 const LOSE := 10.0 ## Lets go of the one it has beyond this.
 const FAR := 45.0 ## Metres.
-const FOLLOWS := 0.5 ## Share of their movement across the screen that needn't be followed by hand.
-const PULLS := 2.6 ## Share of the gap closed in a second...
-const PULL_MOST := 13.0 ## ...but no more degrees than this.
-const HOLDS := 0.28 ## How much slower looking around gets on top of somebody.
+const FOLLOWS := 0.25 ## Share of their movement across the screen that needn't be followed by hand.
+const PULLS := 1.3 ## Share of the gap closed in a second...
+const PULL_MOST := 6.5 ## ...but no more degrees than this.
+const HOLDS := 0.14 ## How much slower looking around gets on top of somebody.
 const FLICK := 260.0 ## Degrees a second from which on he is left alone.
 
-static var strength := 1.0 ## For checks: 0 is without.
+static var strength := 1.0 ## All of it at once: 0 is without, 2 nearly aims by itself.
 
 
 static func lean(f: Fighter, v: View, dt: float) -> void:

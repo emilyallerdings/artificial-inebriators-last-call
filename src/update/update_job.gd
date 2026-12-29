@@ -166,6 +166,15 @@ static func pick_release(releases: Array, required: PackedStringArray) -> Dictio
 
 func _find_releases(out: Array) -> String:
 	var url := "%s/repos/%s/releases?per_page=10" % [api, config.repo]
+	# The repository is public: first without any sign-in. The others only matter if it is ever hidden again, or when
+	# this address has asked too often for now.
+	_token = ""
+	var open := _api_get(url, "application/vnd.github+json")
+	if http.cancelled:
+		return "cancelled"
+	var busy: bool = open.code == 429 or open.code == 403 and open.headers.get("x-ratelimit-remaining", "1") == "0"
+	if not busy and not (open.code in [401, 403, 404]):
+		return _read_releases(open, out)
 	var looks := access.sources()
 	if fixed_token != "":
 		looks = [func() -> String: return fixed_token]
@@ -181,6 +190,8 @@ func _find_releases(out: Array) -> String:
 			continue
 		return _read_releases(r, out)
 	_token = ""
+	if busy:
+		return "GitHub is busy, it will be tried again later"
 	_set_state(State.NEEDS_KEY)
 	return ""
 

@@ -25,13 +25,14 @@ function Ask([string]$url, [string]$accept) {
 	if ($script:token) { $q.Headers["Authorization"] = "Bearer " + $script:token }
 	try { $r = $q.GetResponse() } catch [Net.WebException] { $r = $_.Exception.Response; if (-not $r) { throw "Couldn't reach GitHub. Are you online?" } }
 	$s = New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)
-	$o = [pscustomobject]@{ Code = [int]$r.StatusCode; Location = $r.Headers["Location"]; Text = $s.ReadToEnd() }
+	$o = [pscustomobject]@{ Code = [int]$r.StatusCode; Location = $r.Headers["Location"]; Left = $r.Headers["X-RateLimit-Remaining"]; Text = $s.ReadToEnd() }
 	$r.Close()
 	return $o
 }
 function Clean([string]$k) { $k = "$k".Trim(); if ($k -match '^[A-Za-z0-9_.\-]{20,1000}$') { $k } else { "" } }
 function Get-Releases {
 	$r = Ask "$api/repos/$repo/releases?per_page=10" "application/vnd.github+json"
+	$script:busy = $r.Code -eq 429 -or ($r.Code -eq 403 -and $r.Left -eq "0")
 	if ($r.Code -eq 200) { $l = $r.Text | ConvertFrom-Json; return ,@($l) }
 	return $null
 }
@@ -56,16 +57,18 @@ function Main {
 	Write-Host ""
 	Write-Host "Artificial Inebriators: Last Call" -ForegroundColor Cyan
 	Write-Host ""
-	# 1. A sign-in that can see the game.
-	$rel = $null
+	# 1. The list of builds. The game is public: no sign-in needed. The rest is for when it is hidden, or GitHub has had enough for now.
+	$rel = Get-Releases
+	$wait = $script:busy
 	$tries = @({ $env:LAST_CALL_TOKEN }, { From-Gh }, { From-Git }, { if (Test-Path -LiteralPath $keyFile) { [IO.File]::ReadAllText($keyFile) } })
 	foreach ($t in $tries) {
+		if ($null -ne $rel) { break }
 		$k = Clean (& $t 2>$null)
 		if (-not $k) { continue }
 		$script:token = $k
 		$rel = Get-Releases
-		if ($null -ne $rel) { break }
 	}
+	if ($null -eq $rel -and $wait) { throw "GitHub is busy. Try again in an hour." }
 	while ($null -eq $rel) {
 		if ($quiet) { throw "no key works" }
 		Write-Host "Paste the update key the owner of the game gave you (right-click pastes; it stays hidden), then press Enter."

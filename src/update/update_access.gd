@@ -1,6 +1,6 @@
 class_name UpdateAccess
 extends RefCounted
-## Finds a GitHub sign-in that can read the private repository. Tried in order: an environment variable, the
+## Finds a GitHub sign-in, for when the repository can't be read without one. Tried in order: an environment variable, the
 ## GitHub CLI, Git's saved login (never opens a window), the key the player typed in. Nothing is ever printed,
 ## and only the last one is stored (user://update/key.txt), because the player asked for that.
 

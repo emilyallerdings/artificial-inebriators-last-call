@@ -127,7 +127,8 @@ func test_the_sign_in_only_goes_to_the_api() -> void:
 	assert_true(other_host.log.size() > 0)
 	for r: Dictionary in other_host.log:
 		assert_eq(r["auth"], "", "the download host never sees it")
-	for r: Dictionary in gh.log:
+	assert_eq(gh.log[0]["auth"], "", "asks without one first")
+	for r: Dictionary in gh.log.slice(1):
 		assert_eq(r["auth"], "Bearer " + TOKEN)
 
 
@@ -199,6 +200,15 @@ func test_asks_for_a_key_when_the_repository_is_hidden() -> void:
 	var j := _job()
 	j.fixed_token = "wrong_token_0123456789abcdef"
 	assert_eq(_run(j)["state"], UpdateJob.State.NEEDS_KEY)
+
+
+func test_a_public_repository_needs_no_key() -> void:
+	gh.token = ""
+	var j := _job()
+	j.fixed_token = "wrong_token_0123456789abcdef"
+	assert_eq(_run(j)["state"], UpdateJob.State.READY)
+	for r: Dictionary in gh.log:
+		assert_eq(r["auth"], "", "no sign-in was sent")
 
 
 func test_offline_ends_quietly() -> void:

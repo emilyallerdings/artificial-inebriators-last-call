@@ -5,9 +5,9 @@ Push to `main` on GitHub, and a few minutes later everybody's copy of the game u
 ## For friends
 
 **Install (once).**
-1. Get two things from the owner: the file `Install-LastCall.bat` and your **update key** (one long word starting with `github_pat_`). Keep the key to yourself.
+1. Download `Install-LastCall.bat` from the [newest release](https://github.com/emilyallerdings/artificial-inebriators-last-call/releases/latest). You need no key and no GitHub account.
 2. Double-click the file. Windows may say it doesn't know it: *More info → Run anyway*.
-3. Paste the key when it asks (right-click pastes; nothing shows while you do) and press Enter. Press Enter again for the suggested folder.
+3. Press Enter for the suggested folder.
 4. It downloads the game, puts a shortcut on your desktop and starts it. If the download stops, run the file again; it carries on where it was.
 
 **What happens on an update.** You don't have to do anything. The game looks for a new build when it starts, and now and then while it runs, and downloads only what changed. The main menu shows how far it is. When it is ready you can press the button in the menu to restart into it. If you don't, it installs itself the next time you start the game: a small window says so and the new version opens. It never interrupts a match. Without internet the game just starts as it is.
@@ -16,7 +16,7 @@ Push to `main` on GitHub, and a few minutes later everybody's copy of the game u
 
 | The main menu says | Do this |
 |---|---|
-| "enter the update key" | Paste the key. If it keeps asking, the key has expired: ask for a new one. |
+| "enter the update key" | The game can't be downloaded without a key just now (see below). Ask the owner. |
 | "build N didn't start on this computer, so the old one was put back" | Nothing. The next build is tried automatically. Tell the owner. |
 | "a file is in use" | Close other copies of the game and start it again. |
 | "Not enough disk space" | Free about 1 GB. |
@@ -30,9 +30,9 @@ If the game doesn't start at all, run the install file again with the same folde
 
 An update is about 50 MB, even after a tiny change: every build imports the models anew, and Godot numbers their parts differently each time.
 
-**It has to stay private.** The game contains clips, music and character models that aren't ours. That is fine among friends, not for the public. So the repository stays private, and with it the releases. Never make the repository public, and don't put the builds anywhere anybody can download them.
+**It is public** (since 2026-12, the owner's choice), so installing and updating need no key. The game contains clips, music and character models that aren't ours; their owners can have it taken down.
 
-**Giving a friend access.** Because it is private, each friend needs permission to download:
+**If it is ever made private again.** The installer and the game then ask for a key by themselves, and each friend needs permission to download:
 - **A key from you (recommended).** GitHub → *Settings → Developer settings → Fine-grained tokens → Generate new token*. Only select this repository, permission **Contents: Read-only**, nothing else. Make one per friend, named after them, so you can delete one without disturbing the others. Pick an expiry you can live with: when it runs out, updates stop until you send a new key. The friend doesn't need a GitHub account.
 - **As a collaborator.** Then their own GitHub sign-in is used (GitHub CLI or Git for Windows) without a key. But on a personal repository every collaborator may also **push**, and whatever is pushed runs on everybody's computer. GitHub doesn't let collaborators make fine-grained keys for someone else's repository, so don't suggest that to them.
 

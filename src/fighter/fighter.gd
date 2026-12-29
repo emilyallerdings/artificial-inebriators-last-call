@@ -58,6 +58,8 @@ var _air_jumps := 1
 var _air_dodge := true
 var _coyote := 0.0
 var _buffer := {} ## Buttons pressed a moment ago, for how much longer they count.
+var _cooling := 0 ## The buttons whose move still had to recharge a tick ago...
+var _due := 0 ## ...and those that were held down when it was done: as good as pressed until they are let go or do something.
 var _reborn := false
 var _step := 0
 var _step_left := 0.0
@@ -69,6 +71,7 @@ var _dash_ease := true
 var _streak := 0.0 ## Leaves pictures behind for this long.
 var _ghost_in := 0.0
 var _launch_t := 0.0
+var _launch_for := 1.0 ## Seconds until they have themselves under control again by themselves, if they are still in the air.
 var _splats := 0
 var _was_floor := true
 var _fall := 0.0
@@ -389,10 +392,25 @@ func _remember_buttons(dt: float) -> void:
 		var bit: int = Intent.SLOTS[cast.slot]
 		if not intent.held & bit:
 			arena.release.rpc(seat)
+	_due &= intent.held
+	for slot in range(1, 6): # Basic attacks go on by themselves anyway.
+		_recharge(Intent.SLOTS[slot], cooldowns[slot] > 0.0 or (slot == 3 and ult < 100.0))
+	_recharge(Intent.DODGE, dodge_wait > 0.0)
+
+
+## Whoever holds a button down while its move recharges uses it as soon as it can be used. Bots know what they want without it.
+func _recharge(bit: int, waits: bool) -> void:
+	if waits:
+		_cooling |= bit
+		_due &= ~bit
+	elif _cooling & bit:
+		_cooling &= ~bit
+		if bot == null:
+			_due |= intent.held & bit
 
 
 func _want(b: int) -> bool:
-	return _buffer.has(b)
+	return _buffer.has(b) or _due & b != 0
 
 
 func _own_tick(dt: float) -> void:
@@ -617,6 +635,10 @@ func _launched(dt: float) -> void:
 		safe = maxf(safe, 0.25)
 		velocity = Vector3(velocity.x * 0.35, JUMP * 0.85, velocity.z * 0.35)
 		arena.show_jump.rpc(seat, true)
+	elif _launch_t > _launch_for: # The blow has worn off. No hop, unlike with the button: they go on from here, and still have their second jump.
+		state = S.FREE
+		safe = maxf(safe, 0.25)
+		_air_jumps = maxi(_air_jumps, 1)
 
 
 func get_up() -> void:
@@ -630,6 +652,7 @@ func _choose() -> void:
 	if _want(Intent.DODGE) and dodge_wait <= 0.0 and not flag("root") and (is_on_floor() or _air_dodge):
 		if cast == null or cast.slot != 3:
 			_buffer.erase(Intent.DODGE)
+			_due &= ~Intent.DODGE
 			_air_dodge = is_on_floor()
 			dodge_wait = DODGE_EVERY
 			var d := intent.move
@@ -649,6 +672,7 @@ func _choose() -> void:
 				continue
 		if can_use(slot):
 			_buffer.erase(bit)
+			_due &= ~bit
 			_use(slot)
 			return
 
@@ -825,6 +849,7 @@ func take(h: Dictionary) -> void:
 		if h.l:
 			state = S.LAUNCHED
 			_launch_t = 0.0
+			_launch_for = clampf(0.45 + (h.k as Vector3).length() * 0.017, 0.6, 1.3)
 			_splats = 0
 			held_by = null
 			velocity = h.k
@@ -867,6 +892,8 @@ func _wipe() -> void:
 	dodge_t = 0.0
 	dodge_wait = 0.0
 	_buffer.clear()
+	_cooling = 0
+	_due = 0
 	_step = 0
 	_step_left = 0.0
 	_face_aim = 0.0
@@ -875,6 +902,7 @@ func _wipe() -> void:
 	_reborn = true
 	seen_by = 0
 	body.vanish(-1)
+	def.wiped(self)
 
 
 func die(vel: Vector3) -> void:
@@ -907,6 +935,8 @@ func spawn(at: Vector3, yaw: float) -> void:
 		pad.intent.yaw = yaw
 		pad.intent.pitch = -0.12
 	mem.clear()
+	last_hit_by = -1
+	last_hit_time = -99.0
 	body.fade(0.0)
 	reset_physics_interpolation()
 	Sfx.voice(self, def.id, "spawn")

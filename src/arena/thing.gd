@@ -3,7 +3,8 @@ extends Node3D
 ## Something a move leaves in the world: a trap, a pet, a puddle, a wall. Every machine runs its own copy of its script;
 ## hits only count on the owner's machine (Cast takes care of that).
 ## Fields: at (Vector3), life (s), look (model name, or a ready Node3D), scale, tick (callable: thing, dt),
-##   end (callable: thing), gone (callable: thing; tidies up when it is called off), health (attacks can break it), solid (Vector3 size of a wall it makes), sync (true: the owner's
+##   end (callable: thing), gone (callable: thing; tidies up when it is called off), stays (true: goes on when its owner is knocked out),
+##   health (attacks can break it), solid (Vector3 size of a wall it makes), sync (true: the owner's
 ##   position is sent to the others; for things that chase).
 
 var cast: Cast

@@ -5,6 +5,7 @@ extends Node
 
 const TO := "res://assets/maps/yandere_high/"
 const RANGE := {"S": 22.0, "M": 45.0}
+const SPLIT := 400 ## As in yandere_high.gd.
 const LOOK := {"o": "school", "c": "school_cut", "t": "school_clear"}
 
 var data: PackedByteArray
@@ -94,9 +95,16 @@ func _pack_pictures(from: String, n: String, count: int) -> void:
 		if not list.is_empty() and im.get_format() != list[0].get_format():
 			print("ODD ", n, " ", i, " ", im.get_format())
 		list.append(im)
+	if count > SPLIT: # Only school.gdshader knows about a second file.
+		_save_pile(list.slice(SPLIT), n + "_more")
+		list = list.slice(0, SPLIT)
+	_save_pile(list, n)
+
+
+static func _save_pile(list: Array[Image], n: String) -> void:
 	var a := Texture2DArray.new()
 	a.create_from_images(list)
-	print(n, " ", count, " ", error_string(ResourceSaver.save(a, TO + n + ".res", ResourceSaver.FLAG_COMPRESS)))
+	print(n, " ", list.size(), " ", error_string(ResourceSaver.save(a, TO + n + ".res", ResourceSaver.FLAG_COMPRESS)))
 
 
 func _surface(im: ImporterMesh, c: Dictionary) -> void:

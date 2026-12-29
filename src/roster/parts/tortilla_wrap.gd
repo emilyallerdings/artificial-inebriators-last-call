@@ -1,8 +1,10 @@
 extends MeshInstance3D
-## A tortilla that rolls itself round somebody, stays for a while and falls off. Only looks: it changes nothing for them.
+## A tortilla that rolls itself round somebody, stays for a while and falls off. Only looks: what holds them to the spot
+## meanwhile is the buff that comes with the hit (see rat_chef.gd).
 
 const Self := preload("res://src/roster/parts/tortilla_wrap.gd")
-const STAYS := 5.0
+const STAYS := 2.0 ## Seconds, and how long they are rooted.
+const ROLLS := 0.24
 
 const DOUGH := "shader_type spatial;
 render_mode cull_disabled;
@@ -65,8 +67,8 @@ static func around(v: Fighter) -> void:
 	v.set_meta("wrap", w)
 	var curl := func(x: float) -> void: m.set_shader_parameter("curl", x)
 	var t := w.create_tween()
-	t.tween_method(curl, 0.12, 1.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_interval(STAYS)
+	t.tween_method(curl, 0.12, 1.0, ROLLS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(STAYS - ROLLS)
 	t.tween_method(curl, 1.0, 0.25, 0.3).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(w, "position:y", 0.0, 0.45).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(w, "position:z", 0.5, 0.45)

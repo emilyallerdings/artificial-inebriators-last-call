@@ -8,6 +8,7 @@ uniform sampler2D frames : filter_nearest, repeat_disable; // Row 0: where on th
 uniform int start[5]; // The first picture of the action from the front, front left, left, back left, back.
 uniform int step_l = 0; // Which one of them now...
 uniform int step_r = 0; // ...and for the right side, which is the left side mirrored.
+uniform int crowd = 0; // Many of them in one MultiMesh: how many pictures the action has. Each says in INSTANCE_CUSTOM where in it he is, and how he sways.
 uniform vec4 shirt : source_color = vec4(0.0); // The colour of other clothes; a: how strong.
 uniform vec4 paint : source_color = vec4(0.0); // Over everything: the flash of a hit, or a ghost's colour.
 uniform float stain : hint_range(0.0, 1.0) = 0.0; // How much red paint, or whatever it was, is on his clothes.
@@ -18,17 +19,24 @@ uniform float glow = 0.22;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
+	int one_l = step_l;
+	int one_r = step_r;
 	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	vec3 left = MODEL_MATRIX[0].xyz / max(size.x, 0.001);
 	vec3 up = MODEL_MATRIX[1].xyz / max(size.y, 0.001);
 	vec3 ahead = MODEL_MATRIX[2].xyz / max(size.z, 0.001);
+	if (crowd > 0) {
+		one_l = (step_l + int(INSTANCE_CUSTOM.x)) % crowd;
+		one_r = (one_l + crowd / 2) % crowd;
+		root += left * 0.12 * sin(TIME * 5.0 + INSTANCE_CUSTOM.y * TAU) + up * INSTANCE_CUSTOM.z * abs(sin(TIME * 9.0 + INSTANCE_CUSTOM.y * TAU));
+	}
 	bool sun = PROJECTION_MATRIX[3][3] > 0.5; // Looking along parallel lines: the shadow of a sun.
 	vec3 eye = sun ? normalize(INV_VIEW_MATRIX[2].xyz) : normalize(INV_VIEW_MATRIX[3].xyz - (root + up * 0.9 * size.y));
 
 	float turn = atan(dot(eye, left), dot(eye, ahead));
 	int side = int(round(abs(turn) / 0.7853982));
 	bool other = turn < 0.0 && side > 0 && side < 4;
-	int i = start[side] + (other ? step_r : step_l);
+	int i = start[side] + (other ? one_r : one_l);
 	vec4 on = texelFetch(frames, ivec2(i, 0), 0);
 	vec4 box = texelFetch(frames, ivec2(i, 1), 0);
 

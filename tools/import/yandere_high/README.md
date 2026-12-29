@@ -11,4 +11,5 @@ The school is the game's own `SchoolScene` (level12, Unity 6000.2.8f1), read str
 
 What the export changes: doors stand open; present-day rooms, not the game's 1980s mode; no people, weapons or story things; pictures, dolls and clothes of characters are left out (`OFF`, `TEX_OFF`);
 bump maps, moving grass and the game's own water are not taken along; pictures are made smaller where nobody can tell and put into piles (`Texture2DArray`), so that a whole room is one piece to draw.
+A pile holds at most 400 pictures; the rest go into `<pile>_more.res`, because Direct3D 12 crashes on bigger ones. Only the solid piles (`o...`) may be that big.
 People bump into the game's own boxes (it has ramps over its stairs) and the walls and floors one sees.

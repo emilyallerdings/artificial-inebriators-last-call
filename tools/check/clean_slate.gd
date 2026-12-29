@@ -87,18 +87,19 @@ func _one(id: String) -> void:
 			arena.lives[0] = 99
 			arena._ko(0, 1, Vector3.UP * 5.0, "hit")
 			var what := "%s, slot %d (%s) at %.0f %%" % [id, slot, m.name, late * 100.0]
-			say(what + ": left behind", arena.things.values().all(func(t: Thing) -> bool: return t.cast.f != a) and arena.shots.values().all(func(s: Shot) -> bool: return s.owner_f != a), [arena.things.size(), arena.shots.size()])
+			say(what + ": left behind", arena.things.values().all(func(t: Thing) -> bool: return t.cast.f != a or t.o.get("stays", false)) and arena.shots.values().all(func(s: Shot) -> bool: return s.owner_f != a), [arena.things.size(), arena.shots.size()])
 			say(what + ": effects", a.buffs.is_empty(), a.buffs.keys())
 			v.health = v.def.max_health()
 			await ticks(40)
-			say(what + ": hurts from beyond", v.health >= v.def.max_health() - 0.01 or v.state == Fighter.S.LAUNCHED, v.health)
+			var stays := arena.things.values().any(func(t: Thing) -> bool: return t.cast.f == a and t.o.get("stays", false)) # Made to go on without them.
+			say(what + ": hurts from beyond", stays or v.health >= v.def.max_health() - 0.01 or v.state == Fighter.S.LAUNCHED, v.health)
 			_back()
 			a.intent.set_buttons(0)
 			a.intent.set_buttons(Intent.SLOTS[slot]) # Pressed while they were gone.
 			if slot == 0:
 				a.intent.held = 0
 			await ticks(3)
-			say(what + ": goes on in the next life", a.cast == null and a.buffs.is_empty() and a._dash_left <= 0.0 and a.cooldowns.max() == 0.0 and arena.things.values().all(func(t: Thing) -> bool: return t.cast.f != a) and arena.shots.is_empty(), [a.cast, a.buffs.keys(), a.cooldowns])
+			say(what + ": goes on in the next life", a.cast == null and a.buffs.is_empty() and a._dash_left <= 0.0 and a.cooldowns.max() == 0.0 and arena.things.values().all(func(t: Thing) -> bool: return t.cast.f != a or t.o.get("stays", false)) and arena.shots.is_empty(), [a.cast, a.buffs.keys(), a.cooldowns])
 			await ticks(12)
 			say(what + ": size", a.body.scale.is_equal_approx(Vector3.ONE) and a._shape.scale.is_equal_approx(Vector3.ONE), a.body.scale)
 	arena.queue_free()

@@ -23,7 +23,7 @@ var kits: Array = [] ## For each of FORMS: [[the basic attack], the right button
 func setup() -> void:
 	guest("FILTHY FRANK", "One man, three problems.", "Trickster", Weight.MEDIUM, SHIRT, 1.75, 0.42)
 	changes = true
-	sounds = {"punch": "sfx/frank/knee", "punch_heavy": "sfx/frank/kick", "launch": "sfx/frank/fling", "dash": "sfx/frank/dash", "whoosh": "sfx/frank/swish", "ult_start": "sfx/frank/chin_call"}
+	sounds = {"punch": "sfx/frank/knee", "punch_heavy": "sfx/frank/kick", "launch": "sfx/frank/fling", "dash": "sfx/frank/dash", "whoosh": "sfx/frank/swish"}
 	stance = {"hips": Vector3(0, 0, 0), "spine": Vector3(1, 0, 0), "chest": Vector3(1, 0, 0), "head": Vector3(-1, 0, 4), "arm_l": Vector3(4, 14, 0), "arm_r": Vector3(2, 15, 0), "fore_l": Vector3(22, 0, 0), "fore_r": Vector3(26, 0, 0), "fist_l": Vector3(0.5, 0, 0), "fist_r": Vector3(0.5, 0, 0),
 		"leg_l": Vector3(8, 5, 8), "leg_r": Vector3(0, 6, 12), "shin_l": Vector3(12, 0, 0), "shin_r": Vector3(8, 0, 0), "foot_l": Vector3(-4, 0, 0), "foot_r": Vector3(-8, 0, 0), "hips_at": Vector3(0, -0.012, 0)}
 	gait = {"kind": "run", "stride": 2.0, "lean": 9.0, "twist": 13.0, "sway": 5.0, "arm": 38.0, "elbow": 60.0, "spread": 24.0, "head": -4.0}

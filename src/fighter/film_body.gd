@@ -19,6 +19,7 @@ var _state := ""
 var _in_state := 0.0
 var _falling := 0.0
 var _stained := 0.0
+var _power := 0.0
 
 
 static func open(id: String) -> Dictionary:
@@ -96,6 +97,9 @@ func wear(number: int) -> void:
 
 ## His outline burns in this colour. 0: it doesn't.
 func power(color: Color, much: float) -> void:
+	if much <= 0.0 and _power <= 0.0:
+		return
+	_power = much
 	_mat.set_shader_parameter("power", Color(color, much))
 
 

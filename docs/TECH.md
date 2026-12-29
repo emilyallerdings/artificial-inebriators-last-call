@@ -84,6 +84,8 @@ metres)`, `glow`, `paint`, `lamp`, `spot`, `sun`, `sky`, `bounce`, `dust`, `sign
   people (wind, whirlpool, belts): change `f.velocity` only for `f.is_local` fighters. Warn 2 s before with `arena.announced.emit(...)`.
 - Materials in `assets/materials` (file names before the underscore). Break up big surfaces: trim, skirting, pillars, props in groups, decals.
 - At least 4.2 m of headroom under anything you can walk under, doorways at least 3 m wide, ramps under 40 degrees.
+- A `Texture2DArray` may hold at most 4096 pictures times mip sizes (512 px: ten sizes, so 409 pictures). More crashes the whole game on
+  Direct3D 12, which Windows uses; Vulkan and headless runs do not show it.
 
 ## Online
 Each person's own machine runs their fighter (host runs the bots). Positions go out 30 times a second. Hits are reported to the host, which

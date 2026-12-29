@@ -6,6 +6,9 @@ extends MapKit
 
 const FOLDER := "res://assets/maps/yandere_high/"
 const LID := 34.0
+## So many pictures of a pile are in its file, the rest in <pile>_more.res. Direct3D 12 crashes on more than 4096 pictures times sizes in one
+## texture (512 px: ten sizes each).
+const SPLIT := 400
 ## Where the grounds end, clockwise: the wall round the school, and the lane of cherry trees down to the gate. x, z.
 const EDGE := [Vector2(-72.4, -141.9), Vector2(72.4, -141.9), Vector2(72.4, 49.6), Vector2(13.6, 49.6), Vector2(13.6, 98.8), Vector2(-13.6, 98.8), Vector2(-13.6, 49.6), Vector2(-72.4, 49.6)]
 
@@ -24,9 +27,28 @@ func build() -> void:
 	drink_spots = [Vector3(0, 0.1, 13), Vector3(0, 12.1, -24), Vector3(0, 0.1, 40)]
 	king_spots = [Vector3(0, 0.1, 13), Vector3(0, 12.1, -24), Vector3(0, 0.1, 40)]
 	_light()
-	add_child((Keep.file(FOLDER + "world.scn") as PackedScene).instantiate())
+	var world: Node = (Keep.file(FOLDER + "world.scn") as PackedScene).instantiate()
+	_join_piles(world)
+	add_child(world)
 	add_child((Keep.file(FOLDER + "solid.scn") as PackedScene).instantiate())
 	_close()
+
+
+## Gives the looks of the world the second half of their pictures, where there is one.
+static func _join_piles(world: Node) -> void:
+	var seen := {}
+	for n in world.get_children():
+		var mesh: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D else null)
+		for i in mesh.get_surface_count() if mesh else 0:
+			var m := mesh.surface_get_material(i) as ShaderMaterial
+			if m == null or seen.has(m):
+				continue
+			seen[m] = true
+			var pile: Resource = m.get_shader_parameter("pile")
+			var more := pile.resource_path.get_basename() + "_more.res" if pile else ""
+			if more != "" and ResourceLoader.exists(more):
+				m.set_shader_parameter("more", Keep.file(more))
+				m.set_shader_parameter("split", float(SPLIT))
 
 
 ## Even light from everywhere and one sun, as in the game.

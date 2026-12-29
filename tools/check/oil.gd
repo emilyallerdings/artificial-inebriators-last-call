@@ -4,6 +4,7 @@ extends Node3D
 ##   godot --path . res://tools/check/oil.tscn -- --windowed --shy --nosteam --out=folder     and pictures of it
 
 const Oil := preload("res://src/roster/parts/oil.gd")
+const Lane := preload("res://src/roster/parts/rat_lane.gd")
 
 var arena: Arena
 var me: Fighter
@@ -144,6 +145,48 @@ func _ready() -> void:
 	use(1)
 	await ticks(100)
 	say("Flambé lights all his oil", lit(near) == 1 and lit(away) == 1)
+
+	# Wrapped up: stuck for as long as the tortilla is round them, and not a moment longer.
+	await place(home + way * 5.0)
+	a.intent.yaw = me.intent.yaw + PI
+	use(4, 1)
+	n = 0
+	while n < 90 and not a.flag("root"):
+		await ticks(1)
+		n += 1
+	say("tortilla: roots", a.flag("root") and is_instance_valid(a.get_meta("wrap")), "%.0f damage" % (a.def.max_health() - a.health))
+	await ticks(30)
+	var stood := a.global_position
+	for i in 80:
+		a.intent.move = side
+		a.intent.set_buttons(Intent.JUMP if i % 10 < 5 else Intent.DODGE)
+		await ticks(1)
+	say("tortilla: no walking, jumping or dodging", a.global_position.distance_to(stood) < 0.1 and a.flag("root"), a.global_position.distance_to(stood))
+	await shot("wrapped", a.global_position + side * 4.0 + Vector3.UP * 2.0, a.global_position + Vector3.UP)
+	a.intent.set_buttons(0)
+	await ticks(70)
+	say("tortilla: off again, and they walk", not a.flag("root") and not is_instance_valid(a.get_meta("wrap")) and a.global_position.distance_to(stood) > 1.0, a.global_position.distance_to(stood))
+	a.intent.move = Vector3.ZERO
+
+	# The giant rat's lane: aiming and afterwards, for his eyes only.
+	await place(home + way * 8.0)
+	me.bot = null
+	use(3, 1)
+	await ticks(8)
+	for when: String in ["aiming", "sent"]:
+		var lanes := arena.fx.get_children().filter(func(q: Node) -> bool: return q is Lane)
+		var mine := 0
+		var others := 0
+		for l: Node3D in lanes:
+			mine += int((l.get_child(0) as VisualInstance3D).layers & Body.eyes(0) != 0)
+			others += int((l.get_child(0) as VisualInstance3D).layers & (Body.eyes(1) | Body.eyes(-1)) != 0)
+		say("the rat's arrows, %s: he sees them, nobody else does" % when, mine > 0 and others == 0, [lanes.size(), mine, others])
+		for who: int in [0, 1]:
+			cam.cull_mask = Body.eyes(who)
+			await shot("rat_%s_%s" % [when, ["his", "theirs"][who]], home - way * 6.0 + Vector3.UP * 7.0, home + way * 8.0)
+		cam.cull_mask = 0xFFFFF
+		await ticks(24)
+	await ticks(200)
 
 	# From one patch to the next, over a gap, but not over a wide one.
 	await place(home - way * 6.0)

@@ -125,6 +125,58 @@ func _ready() -> void:
 	start(a, 0)
 	await ticks(ceili(a.def.attack[0].cancel * 0.6 * 60.0) + 3) # However slow the punch is.
 	say("a missed swing flows into a special", a.can_use(1) and not a.can_use(0), a.cast.t if a.cast else -1)
+	# Thrown far: control comes back by itself, in the air, without a button.
+	for knock: float in [17.0, 40.0]:
+		await fresh()
+		a.global_position.y = 30.0
+		arena.report_hit(v, a, {"dmg": 1.0, "knock": knock, "lift": 0.6}, Vector3.RIGHT, 3)
+		var flew := 0
+		await ticks(3)
+		var thrown := a.state == Fighter.S.LAUNCHED
+		while a.state == Fighter.S.LAUNCHED and flew < 200:
+			await ticks(1)
+			flew += 1
+		var up := not a.is_on_floor()
+		var going := a.velocity.x
+		a.intent.move = Vector3.LEFT
+		await ticks(45)
+		a.intent.move = Vector3.ZERO
+		say("knocked away with %.0f: control again after %.2f s, in the air" % [knock, flew / 60.0], thrown and up and a.alive() and flew in range(30, 85) and going > 4.0 and a.velocity.x < going - 15.0, [going, a.velocity.x])
+	# Held down while it recharges: used as soon as it has. One press during it isn't enough, and a move that needs none isn't repeated.
+	for slot: int in [1, 2, 3, 4, 5]:
+		var bit: int = Intent.SLOTS[slot]
+		if a.def.pick(a, slot, 0) == null or a.def.pick(a, slot, 0).passive:
+			continue
+		for keeps: bool in [true, false]:
+			await fresh()
+			a.ult = 100.0
+			if slot == 3:
+				a.ult = 99.0
+			else:
+				a.cooldowns[slot] = 0.6
+			var used := -1
+			for i in 240:
+				a.intent.set_buttons(bit if i < 12 or keeps else 0)
+				await ticks(1)
+				if slot == 3 and i == 40:
+					a.ult = 100.0
+				if used < 0 and a.cast and a.cast.slot == slot:
+					used = i
+					break
+			a.intent.set_buttons(0)
+			say("move %d %s while it recharges" % [slot, "held down" if keeps else "pressed once"], used in range(34, 44) if keeps else used < 0, used)
+			await ticks(2)
+	for keeps: bool in [true, false]:
+		await fresh()
+		a.dodge_wait = 0.6
+		var used := -1
+		for i in 60:
+			a.intent.set_buttons(Intent.DODGE if i < 12 or keeps else 0)
+			await ticks(1)
+			if used < 0 and a.dodge_t > 0.0:
+				used = i
+		a.intent.set_buttons(0)
+		say("the dash %s while it recharges" % ("held down" if keeps else "pressed once"), used in range(34, 40) if keeps else used < 0, used)
 	await fresh()
 	a.ult = 0.0
 	v.ult = 0.0

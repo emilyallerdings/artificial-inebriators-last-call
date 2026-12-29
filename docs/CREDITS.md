@@ -32,7 +32,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `fighters/grand_dad_head` | Grand Dad | mariopizzaeac | CC Attribution | https://sketchfab.com/3d-models/grand-dad-6321e19d93d24bafb4c8c28171dde809 |
 | `fighters/jotaro_star_platinum` | Star Platinum Part 3 (DR) | MeTube15 | CC Attribution | https://sketchfab.com/3d-models/star-platinum-part-3-dr-5548f1ee334447e58a652c3a2532b533 |
 | `fighters/jotaro` | JotaroPart3 | KonoDioDaD | CC Attribution | https://sketchfab.com/3d-models/jotaropart3-28ec2506857f48f2bfd3079fc0cad015 |
-| `fighters/jerma`, `ui/faces/jerma`, `voice/jerma/*`, `sfx/jerma/*` | "Jerma Green Screen" footage, cut out by `tools/import/film_jerma.py` and `jerma_sounds.py` (`gush`, `squelch`, `sip` and `munch` are layered from other sounds of the game instead; `aa`, `ee`, `oo`, `coffee`, `cheetos`, `chicken`, `blood` are clips the owner gave, 2026-12-28) | Jerma985 | free to use in projects, as the owner tells it | supplied by the owner, 2026-12-28 |
+| `fighters/jerma`, `ui/faces/jerma`, `voice/jerma/*`, `sfx/jerma/*` | "Jerma Green Screen" footage, cut out by `tools/import/film_jerma.py` and `jerma_sounds.py` (`gush`, `squelch`, `sip` and `munch` are layered from other sounds of the game instead; `laugh` is freesound.org (CC0) 383207 "Sitcom Laughter 9x, Small Audience" by Kinoton; `aa`, `ee`, `oo`, `coffee`, `cheetos`, `chicken`, `blood` are clips the owner gave, 2026-12-28) | Jerma985 | free to use in projects, as the owner tells it | supplied by the owner, 2026-12-28 |
 | `fighters/kira_killer_queen` | killer_queen.glb | not known | not stated | supplied by the owner, 2026-11-08 |
 | `fighters/kira` | yoshikage_kira.glb | not known | not stated | supplied by the owner, 2026-11-08 |
 | `fighters/koishi` | "Miy式 古明地こいし Ver1.0", an MMD model, put on the game's bones by `tools/import/fit_koishi.py` | Miy (Twitter @miy_001) | its readme allows edits that stay Miy's Koishi, for MMD videos and pictures only; **no redistribution, also not modified**, no commercial use | supplied by the owner, 2026-12-27 |
@@ -551,15 +551,10 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `sfx/frank/boing_big` | Freesound CC0 "Boing-spring", https://freesound.org/s/361374/ | CC0 (public domain) |
 | `sfx/frank/bullet_hit` | Freesound CC0 "VisceralBulletImpacts", https://freesound.org/s/423301/ | CC0 (public domain) |
 | `sfx/frank/burn` | Freesound CC0 "Combust", https://freesound.org/s/412558/ | CC0 (public domain) |
-| `sfx/frank/chin_blow` | Freesound CC0 "Hits & Fight - Dodge" and "Slap in face Sounds", slowed, https://freesound.org/s/753428/ https://freesound.org/s/654051/ | CC0 (public domain) |
-| `sfx/frank/chin_boom` | Freesound CC0 "Thunder big crack explosive close" and "Big Boom", https://freesound.org/s/574412/ https://freesound.org/s/189779/ | CC0 (public domain) |
-| `sfx/frank/chin_call` | Freesound CC0 "gong_brown_80cm_felt_mallet", https://freesound.org/s/853153/ | CC0 (public domain) |
-| `sfx/frank/chin_charge` | Freesound CC0 "Reverse Crash Cymbal Projection" and "Thunder big crack explosive close", backwards, https://freesound.org/s/383903/ https://freesound.org/s/574412/ | CC0 (public domain) |
-| `sfx/frank/chin_come` | Freesound CC0 "Woosh, Dark, Impact, Deep, Ghost" and "Male Aggressive Growls", slowed, https://freesound.org/s/522691/ https://freesound.org/s/257358/ | CC0 (public domain) |
-| `sfx/frank/chin_go` | Freesound CC0 "throw swish x12" slowed and "Woosh, Dark, Impact, Deep, Ghost", https://freesound.org/s/463763/ https://freesound.org/s/522691/ | CC0 (public domain) |
-| `sfx/frank/chin_grab` | Freesound CC0 "Power Kick", "Jacket Whoosh" and "Male Aggressive Growls", https://freesound.org/s/586841/ https://freesound.org/s/495390/ https://freesound.org/s/257358/ | CC0 (public domain) |
-| `sfx/frank/chin_last` | Freesound CC0 "Power Kick", "indiana-jones-style-punch" and "Thunder big crack", https://freesound.org/s/586841/ https://freesound.org/s/111739/ https://freesound.org/s/574412/ | CC0 (public domain) |
-| `sfx/frank/chin_leave` | Freesound CC0 "Woosh, Dark, Impact, Deep, Ghost" and "gong_brown_80cm", backwards, https://freesound.org/s/522691/ https://freesound.org/s/853153/ | CC0 (public domain) |
+| `sfx/frank/chin_grab` | layered from recordings already in the game and made tones (tools/import/cyborg_sounds.py) | made for this game |
+| `sfx/frank/chin_boom` | layered from recordings already in the game and made tones (tools/import/cyborg_sounds.py) | made for this game |
+| `sfx/frank/chin_last` | layered from recordings already in the game and made tones (tools/import/cyborg_sounds.py) | made for this game |
+| `sfx/frank/chin_thunder` | layered from recordings already in the game (tools/import/basic_attack_sounds.sh) | made for this game |
 | `sfx/frank/dash` | Freesound CC0 "Foley_Clothes_Jacket_Whoosh_Sequence", https://freesound.org/s/495390/ | CC0 (public domain) |
 | `sfx/frank/empty` | Freesound CC0 "9mmFiringEmptyChamber", https://freesound.org/s/508247/ | CC0 (public domain) |
 | `sfx/frank/fling` | Freesound CC0 "throw swish x12", slowed, https://freesound.org/s/463763/ | CC0 (public domain) |

@@ -375,7 +375,7 @@ func _piston(i: int) -> Move:
 			var elbow := _bone(c.f, "DEF-forearm." + side)
 			_jet(c, elbow, (elbow - _bone(c.f, "DEF-hand." + side)).normalized(), 0.9)) \
 		.at(FIRES, func(c: Cast) -> void:
-			c.melee({"dmg": 6.4, "knock": 11.0 if i == 1 else 6.0, "lift": 0.35, "reach": 2.9, "arc": 90.0, "key": "fire", "sound": "sfx/cyborg/hit"})
+			c.melee({"dmg": 5.6, "knock": 11.0 if i == 1 else 6.0, "lift": 0.35, "reach": 2.9, "arc": 90.0, "key": "fire", "sound": "sfx/cyborg/hit"})
 			var fist := _bone(c.f, "DEF-hand." + side)
 			c.fx().burst(fist + c.flat() * 0.4, {"count": 12, "dir": c.flat(), "spread": 24.0, "speed": 13.0, "color": Color(2.4, 1.1, 0.4, 0.9), "size": 0.09, "stretch": 4.0, "life": 0.2, "gravity": 0.0})
 			for way: float in [-1.0, 1.0]: # Steam out of both sides of the arm.
@@ -724,7 +724,7 @@ func _plasma_beam() -> Move:
 			if _off_path(c.data.path, v.center()) > 0.32 + v.radius():
 				continue
 			# It shoves them a little now and then; the rest only burns.
-			c.hit(v, {"dmg": 1.4, "knock": 12.0 if last else (2.0 if i % 4 == 0 else 0.0), "stun": 0.1, "melee": false, "fire": true, "flurry": not last, "quiet": not last and i % 4 != 0, "sound": "sfx/cyborg/burn", "dir": c.data.way, "key": "e%d" % i}))
+			c.hit(v, {"dmg": 1.15, "knock": 12.0 if last else (2.0 if i % 4 == 0 else 0.0), "stun": 0.1, "melee": false, "fire": true, "flurry": not last, "quiet": not last and i % 4 != 0, "sound": "sfx/cyborg/burn", "dir": c.data.way, "key": "e%d" % i}))
 	m.at(DARK, _cut_beam)
 	m.during(DARK, DARK + 0.45, func(c: Cast, _dt: float) -> void: # The eye cools down and smokes.
 		var x := (c.t - DARK) / 0.45
@@ -851,7 +851,7 @@ static func _smoulder(th: Thing, dt: float) -> void:
 					near = s.distance_to(v.center())
 					from = s
 			if near < 1.9 + v.radius() or v in who:
-				c.hit(v, {"dmg": 9.0, "knock": 14.0, "lift": 0.65, "melee": false, "fire": true, "key": "after", "word": "BOOM!", "sound": "sfx/cyborg/hit", "dir": v.center() - from if near < 1.9 + v.radius() else c.data.way})
+				c.hit(v, {"dmg": 7.5, "knock": 14.0, "lift": 0.65, "melee": false, "fire": true, "key": "after", "word": "BOOM!", "sound": "sfx/cyborg/hit", "dir": v.center() - from if near < 1.9 + v.radius() else c.data.way})
 	th.finish()
 
 

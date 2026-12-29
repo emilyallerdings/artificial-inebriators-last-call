@@ -38,6 +38,7 @@ var _strong_mouse: Move
 
 func setup() -> void:
 	guest("FLOWERY", "All smiles. Look behind you.", "Trickster", Weight.LIGHT, SUN, 1.84, 0.4)
+	tough = 110.0
 	stance = {"hips": Vector3(0, -14, 3), "spine": Vector3(-2, 4, -2), "chest": Vector3(-4, 6, 0), "head": Vector3(2, 8, 5), "arm_l": Vector3(-14, 40, 0), "fore_l": Vector3(88, 0, 0), "arm_r": Vector3(10, 14, 0), "fore_r": Vector3(26, 0, 0),
 		"leg_l": Vector3(12, 8, 10), "leg_r": Vector3(-6, 9, 16), "shin_l": Vector3(12, 0, 0), "shin_r": Vector3(8, 0, 0), "foot_l": Vector3(-2, 0, 0), "foot_r": Vector3(-4, 0, 0), "hips_at": Vector3(0, -0.02, 0),
 		"fist_l": Vector3(1, 0, 0), "fist_r": Vector3(0, 0, 0)}
@@ -132,7 +133,7 @@ func _step_dance(i: int) -> Move:
 		.at(0.02, func(c: Cast) -> void: c.f.get_meta("chatter").grunt("swing", 0.6)) \
 		.at(0.07, _picture) \
 		.at(0.09, func(c: Cast) -> void:
-			c.melee({"dmg": 3.0, "knock": 2.0, "lift": 0.35, "reach": 2.6, "sound": "sfx/flowery/slap"})
+			c.melee({"dmg": 4.0, "knock": 2.0, "lift": 0.35, "reach": 2.6, "sound": "sfx/flowery/slap"})
 			c.fx().slash(c.f, SUN, 2.4, 50.0 * way, -70.0 * way, -8.0 * way, 0.16)
 			_petals(c, c.f.center() + c.flat() * 1.1, 3, c.flat(), 5.0)
 			c.sound("petal_swing", -4.0, 1.15))
@@ -145,7 +146,7 @@ func _sweep() -> Move:
 	return pirouette(blow("Thorn Heel", DANCE, "HEEL", 0.52, 0.38, 2.5, Clip.make(0.52, [[0.0, {}], [0.08, tuck], [0.14, out, "in"], [0.34, out, "line"], [0.52, {}]], {"aims": false})), 0.08, 0.36) \
 		.at(0.16, _picture) \
 		.at(0.18, func(c: Cast) -> void:
-			c.melee({"dmg": 4.8, "knock": 4.0, "lift": 0.7, "reach": 2.7, "arc": 360.0, "height": 1.8, "sound": "sfx/flowery/ankle"})
+			c.melee({"dmg": 6.0, "knock": 4.0, "lift": 0.7, "reach": 2.7, "arc": 360.0, "height": 1.8, "sound": "sfx/flowery/ankle"})
 			c.fx().slash(c.f, PEACH, 2.6, -160.0, 20.0, 0.0, 0.2, 0.16)
 			c.fx().slash(c.f, SUN, 2.6, 20.0, 200.0, 0.0, 0.24, 0.16)
 			_petals(c, c.f.global_position + Vector3.UP * 0.25, 7, Vector3.UP, 5.0)
@@ -162,7 +163,7 @@ func _axe_kick() -> Move:
 			c.sound("heel_swing", -3.0)) \
 		.at(0.23, _picture) \
 		.at(0.25, func(c: Cast) -> void:
-			c.melee({"dmg": 8.0, "knock": 13.0, "lift": 0.4, "reach": 2.6, "arc": 90.0, "sound": "sfx/flowery/heel"})
+			c.melee({"dmg": 9.5, "knock": 13.0, "lift": 0.4, "reach": 2.6, "arc": 90.0, "sound": "sfx/flowery/heel"})
 			c.fx().slash(c.f, SUN, 2.6, -80.0, 50.0, 88.0)
 			_petals(c, c.f.center() + c.flat() * 1.2, 9, Vector3.DOWN + c.flat(), 6.0)
 			c.sound("stamp", -5.0)
@@ -188,7 +189,7 @@ func _jarona(orange: bool, strong := false) -> Move:
 	var m := Move.new("Ja-Orange", "Starts exactly like Jarona, but an orange mouse with a huge boxing glove jumps in from the side instead.") if orange \
 		else Move.new("Jarona", "Hold to wind up, let go to fly in foot first, wherever you look, up in the air too. Dodge out of it to fake: it is ready again at once.")
 	m.time(go + (0.5 if orange else 0.68), go + (0.18 if orange else 0.48)) \
-		.with({"cooldown": (2.4 if strong else 8.0) if orange else (1.5 if strong else 5.5), "reach": 13.0 if orange else 6.5 * more, "reach_min": 1.0, "walk": 0.25, "hold": wound, "hold_max": full, "hover": true,
+		.with({"cooldown": (2.4 if strong else 8.0) if orange else (1.5 if strong else 5.0), "reach": 13.0 if orange else 6.5 * more, "reach_min": 1.0, "walk": 0.25, "hold": wound, "hold_max": full, "hover": true,
 			"icon": "MOUSE" if orange else "KICK", "anim": Clip.make(1.45, keys, {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void: c.sound("coil", -2.0)) \
 		.during(0.02, say, func(c: Cast, dt: float) -> void: # Goes on for as long as he holds it.
@@ -214,7 +215,7 @@ func _jarona(orange: bool, strong := false) -> Move:
 			c.f.body.play(_FOOLED)
 			c.f.body.squash(0.2)
 			var side := 90.0 if c.rng.randf() < 0.5 else -90.0
-			Mouse.call_in(c, _mark(c, 22.0), Kit.aim_floor(c, 9.0), side, 0.34 if strong else 0.44, {"dmg": (11.0 + 6.0 * c.charge) * more, "knock": (14.5 + 6.0 * c.charge) * more, "lift": 0.45, "sound": "sfx/flowery/glove_hit", "word": "SQUEAK!", "tag": "mouse"}))
+			Mouse.call_in(c, _mark(c, 22.0), Kit.aim_floor(c, 9.0), side, 0.34 if strong else 0.44, {"dmg": (13.0 + 7.0 * c.charge) * more, "knock": (14.5 + 6.0 * c.charge) * more, "lift": 0.45, "sound": "sfx/flowery/glove_hit", "word": "SQUEAK!", "tag": "mouse"}))
 	return m.at(go, func(c: Cast) -> void:
 			c.data.gone = true
 			c.data.way = _kick_way(c)
@@ -249,7 +250,7 @@ func _jarona(orange: bool, strong := false) -> Move:
 				_petals(c, c.f.center(), 2, -c.data.way, 5.0)
 			if c.f.bot and c.data.way.y < 0.2 and _edge(c, (c.data.way * Vector3(1, 0, 1)).normalized()):
 				c.dash(Vector3.ZERO, 0.02, false)
-			var hit_ := c.melee({"dmg": (11.0 + 7.0 * c.charge) * more, "knock": (14.0 + 7.0 * c.charge) * more, "lift": 0.42, "reach": 1.7 * more, "arc": 160.0, "dir": c.data.way, "tag": "kick", "sound": "sfx/flowery/kick_hit", "word": "FULL BLOOM!" if c.charge > 0.9 else ""})
+			var hit_ := c.melee({"dmg": (13.0 + 8.0 * c.charge) * more, "knock": (14.0 + 7.0 * c.charge) * more, "lift": 0.42, "reach": 1.7 * more, "arc": 160.0, "dir": c.data.way, "tag": "kick", "sound": "sfx/flowery/kick_hit", "word": "FULL BLOOM!" if c.charge > 0.9 else ""})
 			if not hit_.is_empty(): # He stops in them, not behind them.
 				c.data.met = true
 				c.f.body.play(_KICKED)
@@ -323,7 +324,7 @@ func _roots() -> Move:
 			c.voice("roots")
 			Kit.warn(c, at, 2.1, 0.45, LEAF)
 			c.thing({"at": at, "life": 0.45, "end": func(th: Thing) -> void:
-				c.blast({"at": th.global_position + Vector3.UP * 0.8, "radius": 2.0, "dmg": 6.0, "knock": 0.5, "lift": 0.0, "stun": 0.3, "melee": false, "flurry": true, "tag": "roots", "sound": "sfx/flowery/root_hit", "key": th.key, "buff": ["rooted", 1.2, {"root": true, "color": LEAF}]})
+				c.blast({"at": th.global_position + Vector3.UP * 0.8, "radius": 2.0, "dmg": 8.0, "knock": 0.5, "lift": 0.0, "stun": 0.3, "melee": false, "flurry": true, "tag": "roots", "sound": "sfx/flowery/root_hit", "key": th.key, "buff": ["rooted", 1.2, {"root": true, "color": LEAF}]})
 				_grow(c, th.global_position)
 				Sfx.at("sfx/flowery/root_grow", th.global_position, 2.0)}))
 

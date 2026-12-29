@@ -88,6 +88,12 @@ func tick(_f: Fighter, _dt: float) -> void:
 	pass
 
 
+## Every machine, when a life ends and when the next one begins, with their buffs gone already. tick doesn't run in between, so whatever
+## it shows for a buff has to be put away here.
+func wiped(_f: Fighter) -> void:
+	pass
+
+
 ## Takes over walking (vehicles). Return true if it did. Only runs on the owner's machine.
 func drive(_f: Fighter, _dt: float) -> bool:
 	return false

@@ -1,6 +1,6 @@
 extends Node3D
 ## The Giant Rat's way across the room: straight through a point, from one side of the map to the other. An instance of this is
-## the picture of it on the floor: only for the player who is aiming, and for everybody once the rat is coming.
+## the picture of it on the floor, which only the player whose rat it is ever sees. Everybody else gets the hole in the wall, once it is coming.
 
 const Self := preload("res://src/roster/parts/rat_lane.gd")
 const HALF := 1.95 ## Half as wide as the rat.
@@ -122,7 +122,8 @@ static func path(arena: Arena, at: Vector3, way: Vector3) -> PackedVector3Array:
 	return out
 
 
-static func draw(arena: Arena) -> Node3D:
+## open: everybody sees the hole.
+static func draw(arena: Arena, seat: int, open: bool) -> Node3D:
 	var n: Node3D = Self.new()
 	if _shader == null:
 		_shader = Shader.new()
@@ -135,8 +136,12 @@ static func draw(arena: Arena) -> Node3D:
 	m.mesh = n._mesh
 	m.material_override = n._mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.layers = 1 << (Body.PRIVATE + mini(seat, 7))
 	n.add_child(m)
 	n._hole = _mouse_hole()
+	if not open:
+		for part: VisualInstance3D in n._hole.get_children():
+			part.layers = m.layers
 	n.add_child(n._hole)
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	return n

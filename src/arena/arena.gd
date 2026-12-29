@@ -313,11 +313,12 @@ func _from(seat: int) -> bool:
 	return by_seat(seat) != null and (who <= 1 or who == multiplayer.get_unique_id() or who == _owner_of(seat))
 
 
-## Host: somebody's own doing. It hurts like a hit, but nobody gets anything for it.
+## Host: somebody's own doing. It hurts like a hit, but nobody gets anything for it, except the knockout: that is for whoever hit them last
+## in this life.
 ## more: fields of the finished hit, like "w" (word), "tn" (colour) or "q" (only takes health).
 func harm(v: Fighter, dmg: float, more := {}) -> void:
 	if host():
-		_judge({"a": -1, "v": v.seat, "d": dmg, "k": Vector3.UP * 2.0, "st": 0.1, "melee": false, "n": 0, "r": true, "snd": ""}.merged(more, true))
+		_judge({"a": -1, "v": v.seat, "d": dmg, "k": Vector3.UP * 2.0, "st": 0.1, "melee": false, "n": 0, "r": true, "snd": "", "own": true}.merged(more, true))
 
 
 ## Host: what a hit really does.
@@ -344,7 +345,8 @@ func _judge(h: Dictionary) -> void:
 	var hp := maxf(v.health - d, 0.0)
 	if h.has("e") and hp > 0.0: # A hit that does them good.
 		hp = maxf(hp, minf(hp + float(h.e), v.def.max_health()))
-	if hp <= 0.0 and _denied(v, h.a): # Not dead yet, and nothing moves them.
+	var by: int = v.last_hit_by if h.get("own", false) else h.a # Who gets it if this is the end of them.
+	if hp <= 0.0 and _denied(v, by): # Not dead yet, and nothing moves them.
 		hp = 1.0
 		knock = Vector3.ZERO
 		launch = false
@@ -386,7 +388,7 @@ func _judge(h: Dictionary) -> void:
 		dealt[h.a] += d
 	apply_hit.rpc(h)
 	if hp <= 0.0:
-		_ko(h.v, h.a, knock, h.get("how", "hit"))
+		_ko(h.v, by, knock, h.get("how", "hit"))
 	_avenge(h, v)
 
 
@@ -760,7 +762,7 @@ func call_off(f: Fighter) -> void:
 			if all[id].a == f.seat:
 				all.erase(id)
 	for t: Thing in things.values():
-		if t.cast.f == f:
+		if t.cast.f == f and not t.o.get("stays", false):
 			t.call_off()
 	for s: Shot in shots.values():
 		if s.owner_f == f or (is_instance_valid(s.host) and f.is_ancestor_of(s.host)):

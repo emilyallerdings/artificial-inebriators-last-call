@@ -2,6 +2,8 @@ extends "res://tools/check/flow.gd"
 ## Jerma's dork cube with each of the four things in it, the horror with people looking and looking away, his voice, his gas. Prints OK or BAD.
 ##   godot --headless --path . --fixed-fps 60 res://tools/check/jerma.tscn -- --nosteam      add --out=folder without --headless for pictures
 
+const Bleeding := preload("res://src/roster/parts/bleeding.gd")
+
 var third: Fighter
 var out := ""
 var cam: Camera3D
@@ -53,40 +55,45 @@ func _ready() -> void:
 		var left := arena.get_children().filter(func(n: Node) -> bool: return n is Node3D and n.has_node("Lid"))
 		say("the cube is gone", left.is_empty())
 		say("he says what it is: " + what, Sfx.has("sfx/jerma/" + what))
-	for who: int in [0, 1, 2, 3, 4]: # Who it picks. 3: only one of them looks. 4: nobody does.
+	for who: int in [0, 1, 2, 3, 4]: # Who it picks. 0: him, though both look. 3: only one of them looks. 4: nobody does, so it must be him.
 		await ready_()
 		v.intent.yaw = 0.0 if who >= 3 else _toward(v)
 		third.intent.yaw = 0.0 if who == 4 else _toward(third)
 		start(a, 5)
 		await ticks(1)
-		a.cast.data.poor = [0, 1, 2, 2, 0][who]
+		if who < 4:
+			a.cast.data.poor = [0, 1, 2, 2][who]
 		await ticks(75)
 		await shot("horror_%d" % who)
 		var laughing := arena.fighters.map(func(f: Fighter) -> bool: return f.has_buff("Laughing"))
 		say("horror %d: laughing %s" % [who, laughing], laughing == [false, who < 3, who < 4])
 		await ticks(35)
+		await shot("bleeds_%d" % who)
 		var lost := arena.fighters.map(func(f: Fighter) -> int: return roundi(f.def.max_health() - f.health))
-		say("horror %d: lost %s" % [who, lost], lost == [[50, 0, 0], [0, 50, 0], [0, 0, 50], [0, 0, 50], [0, 0, 0]][who])
-		await ticks(130)
+		say("horror %d: lost %s" % [who, lost], lost == [[50, 0, 0], [0, 50, 0], [0, 0, 50], [0, 0, 50], [50, 0, 0]][who])
+		say("horror %d: only they bleed" % who, arena.fighters.map(func(f: Fighter) -> int: return 50 * int(f.get_children().any(func(n: Node) -> bool: return n is Bleeding))) == lost)
+		await ticks(50)
+		await shot("bleeds_%d_last" % who)
+		await ticks(80)
 		say("everybody has got over it", arena.fighters.all(func(f: Fighter) -> bool: return not f.has_buff("Laughing") and f.state == Fighter.S.FREE and f.cast == null and not (f.body.clip and f.body.clip.loop)))
 	for far: float in [2.0, 7.5]: # A third one stands off to the side.
 		await ready_()
 		a.global_position = Vector3(0, 0.1, far * 0.5)
 		v.global_position = Vector3(0, 0.1, -far * 0.5)
 		third.global_position = Vector3(5.0, 0.1, far * 0.5)
+		start(a, 0)
+		await ticks(1)
+		a.cast.data.jungle = false
 		for i in 3:
-			arena.cast_move.rpc(a.seat, 0, i, a.global_position, a.intent.yaw, 0.0, -1, 5)
-			await ticks(1)
-			a.cast.data.jungle = false
 			await ticks(16)
 			await shot("voice_%d_%d" % [far, i])
 			_behind(true)
 			await ticks(1)
 			await shot("behind_%d_%d" % [far, i])
 			_behind(false)
-			await ticks(19)
-		await ticks(30)
-		say("voice at %.1f m: %.1f damage, beside him %.1f" % [far, v.def.max_health() - v.health, third.def.max_health() - third.health], v.def.max_health() - v.health > 13.0 and third.health == third.def.max_health())
+			await ticks(8)
+		await ticks(60)
+		say("voice at %.1f m: %.1f damage, beside him %.1f" % [far, v.def.max_health() - v.health, third.def.max_health() - third.health], absf(v.def.max_health() - v.health - 11.25) < 0.1 and third.health == third.def.max_health())
 	await ready_()
 	a.global_position = Vector3(0, 0.1, 5.0)
 	v.global_position = Vector3(0, 0.1, -5.0)
@@ -99,8 +106,8 @@ func _ready() -> void:
 	await ticks(1)
 	await shot("jungle_behind")
 	_behind(false)
-	await ticks(60)
-	say("audio jungle at 10 m: %.1f damage" % (v.def.max_health() - v.health), v.def.max_health() - v.health > 14.0)
+	await ticks(120)
+	say("audio jungle at 10 m: %.1f damage" % (v.def.max_health() - v.health), absf(v.def.max_health() - v.health - 15.0) < 0.1)
 	await ready_()
 	v.global_position = Vector3(0, 0.1, -5.5)
 	start(a, 1)
@@ -122,11 +129,97 @@ func _ready() -> void:
 	await ready_()
 	a.global_position = Vector3(0, 0.1, 5.2)
 	start(a, 3)
-	await ticks(75)
+	await ticks(50)
+	var small := arena.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n: MultiMeshInstance3D) -> bool: return n.material_override is ShaderMaterial and n.material_override.get_shader_parameter("crowd") == 12)
+	var sum := small.size()
+	for n: MultiMeshInstance3D in small:
+		sum += n.multimesh.instance_count
+	say("there are %d of him, %d of them big" % [sum, small.size()], sum == 985)
+	await ticks(25)
 	await shot("985")
-	await ticks(120)
+	_behind(true)
+	await ticks(1)
+	await shot("985_behind")
+	_behind(false)
+	await ticks(119)
 	say("985 of him: %.0f and %.0f damage" % [v.def.max_health() - v.health, third.def.max_health() - third.health], v.def.max_health() - v.health >= 30.0)
+	await _draw()
+	await _afterlife()
 	get_tree().quit()
+
+
+## With two people looking, each of the three gets it about as often as the others.
+func _draw() -> void:
+	var got := [0, 0, 0]
+	for i in 60:
+		await ready_()
+		v.intent.yaw = _toward(v)
+		third.intent.yaw = _toward(third)
+		arena.cast_move.rpc(0, 5, 0, a.global_position, 0.0, 0.0, -1, 1000 + i * 7919)
+		await ticks(112)
+		for s in 3:
+			got[s] += int(arena.fighters[s].health < arena.fighters[s].def.max_health() - 40.0)
+	say("the horror picks everybody now and then: %s of 60" % [got], got[0] + got[1] + got[2] == 60 and got.min() >= 8)
+
+
+func _shines() -> bool:
+	return a.body._mat.get_shader_parameter("power") != null and a.body._mat.get_shader_parameter("power").a > 0.0
+
+
+## What ends with him, what doesn't, and who gets the knockout.
+func _afterlife() -> void:
+	for food: String in ["Coffee", "Cheetos", "Chicken"]:
+		await ready_()
+		a.buff(food, 0.6, {})
+		await ticks(20)
+		var lit := _shines()
+		await ticks(40)
+		say("%s: shines, then doesn't" % food, lit and not _shines())
+		a.buff(food, 9.0, {})
+		await ticks(20)
+		lit = _shines()
+		a.last_hit_by = -1
+		arena.harm(a, 999.0)
+		await ticks(1)
+		say("%s: doesn't shine when he is dead" % food, lit and not a.alive() and not _shines() and not a.get_meta("rings")[food].visible and not a.get_meta("bits")[food].emitting)
+		arena.respawn.rpc(0, Vector3.ZERO, 0.0)
+		await ticks(20)
+		say("%s: nor in his next life" % food, a.alive() and not _shines())
+	await ready_()
+	var had: Array = arena.scores.duplicate()
+	arena.harm(a, 999.0)
+	say("nobody hit him: nobody gets it", arena.scores == had)
+	arena.respawn.rpc(0, Vector3.ZERO, 0.0)
+	await ready_()
+	arena.report_hit(third, a, {"dmg": 5.0}, Vector3.UP)
+	arena.report_hit(v, a, {"dmg": 5.0}, Vector3.UP)
+	arena.harm(a, 1.0)
+	await ticks(400)
+	arena.harm(a, 999.0)
+	say("whoever hit him last gets it: %s, before %s" % [arena.scores, had], arena.scores[1] == had[1] + 1 and arena.scores[2] == had[2] and arena.scores[0] == had[0])
+	arena.respawn.rpc(0, Vector3.ZERO, 0.0)
+	for when: int in [10, 45]: # Before they are there, and after.
+		await ready_()
+		a.global_position = Vector3(0, 0.1, 6.0)
+		start(a, 3)
+		await ticks(when)
+		arena.harm(a, 999.0)
+		await ticks(20)
+		if when == 10:
+			arena.respawn.rpc(0, Vector3(6, 0, 6), 0.0)
+		await ticks(130)
+		say("985, knocked out after %d ticks: %.0f damage all the same" % [when, v.def.max_health() - v.health], v.def.max_health() - v.health >= 30.0)
+		arena.respawn.rpc(0, Vector3.ZERO, 0.0)
+	await ready_()
+	a.global_position = Vector3(-4, 0.1, 5.0)
+	start(a, 3)
+	var from := a.global_position
+	for i in 36:
+		a.intent.move = Vector3(-1, 0, 0)
+		await ticks(1)
+	await shot("985_walks")
+	a.intent.move = Vector3.ZERO
+	say("985: he walks %.1f m meanwhile" % a.global_position.distance_to(from), a.global_position.distance_to(from) > 2.0)
 
 
 ## What whoever plays him sees, more or less, or the view from the side.
@@ -144,6 +237,11 @@ func _toward(f: Fighter) -> float:
 
 func ready_() -> void:
 	await fresh()
+	arena._back.clear() # Nobody comes back by themselves.
+	for f in arena.fighters:
+		for n in f.get_children():
+			if n is Bleeding:
+				n.free()
 	third.global_position = Vector3(1.6, 0.1, 0.4)
 	a.intent.yaw = 0.0
 	v.intent.yaw = PI

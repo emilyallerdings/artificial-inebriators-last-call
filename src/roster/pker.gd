@@ -153,7 +153,7 @@ func _maul() -> Move:
 			"anim": Clip.make(0.78, [[0.0, {}], [0.09, back], [0.2, front, "in"], [0.27, front, "line"], [0.36, back], [0.47, front, "in"], [0.56, front, "line"], [0.66, rest], [0.78, {}]], {"aims": false})})
 	for i in 2:
 		m.at([0.2, 0.47][i], func(c: Cast) -> void:
-			c.melee({"dmg": [11.0, 20.0][i], "knock": [4.0, 27.0][i], "stun": [0.5, 0.4][i], "lift": 0.45, "reach": 2.8, "arc": 120.0, "key": "p%d" % i, "more": i == 0, "sound": "punch_heavy"})
+			c.melee({"dmg": [9.0, 17.0][i], "knock": [4.0, 27.0][i], "stun": [0.5, 0.4][i], "lift": 0.45, "reach": 2.8, "arc": 120.0, "key": "p%d" % i, "more": i == 0, "sound": "punch_heavy"})
 			c.f.body.squash(-0.15)
 			c.sound("maul", [0.0, 4.0][i], [1.0, 0.85][i])
 			var at := c.f.global_position + c.flat() * 1.7 * c.f.size()
@@ -203,7 +203,7 @@ func _abyssal_whip() -> Move:
 		.with({"cooldown": 1.0, "reach": 3.5, "lunge": 3.2, "icon": "WHIP", "walk": 0.25, "anim": clip}) \
 		.at(HIT * 0.5, func(c: Cast) -> void: c.sound("whip", 0.0, 0.92)) \
 		.at(HIT, func(c: Cast) -> void:
-			c.melee({"dmg": 15.0, "knock": 12.0, "lift": 0.45, "reach": 3.7, "sound": "sfx/pker/whip_crack"})
+			c.melee({"dmg": 13.0, "knock": 12.0, "lift": 0.45, "reach": 3.7, "sound": "sfx/pker/whip_crack"})
 			c.f.body.squash(0.16))
 	m.set_meta("crack", HIT)
 	m.set_meta("lean", 6.0)

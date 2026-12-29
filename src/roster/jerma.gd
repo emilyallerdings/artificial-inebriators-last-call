@@ -7,13 +7,14 @@ const RANKS := 5 ## The stampede: rows of people...
 const FILES := 6 ## ...and how many run side by side.
 const RUN := 17.0 ## m/s
 const RUSH := 2.5 ## s
+const ALL := 985 ## With the tiny ones, who only run along: the big ones do all the hitting.
 
 
 func setup() -> void:
 	guest("JERMA985", "Shot on location in front of a green screen.", "Trickster", Weight.MEDIUM, GREEN, 1.8, 0.42)
 	sounds = {"punch": "sfx/jerma/smack", "punch_heavy": "sfx/jerma/wallop", "jump": "sfx/jerma/hup"}
 	tough = 150.0
-	attack = [_vowel(0), _vowel(1), _vowel(2)]
+	attack = [_shout()]
 	special = Arts.shout(_gas(), "GAS", 0.0, 1.0)
 	trick = _wheel()
 	power = Arts.shout(_loot(), "LOOT GET", 0.0, 1.0)
@@ -26,7 +27,9 @@ func make_body() -> Body:
 
 
 const PowerGlow := preload("res://src/roster/parts/power_glow.gd")
-const FOODS := {"Coffee": Color("c47a35"), "Cheetos": Color("ff6a00"), "Chicken": Color("ffd23a")}
+const Laughing := preload("res://src/roster/parts/laughing.gd")
+const Bleeding := preload("res://src/roster/parts/bleeding.gd")
+const FOODS := {"Coffee": Color("2aa4ff"), "Cheetos": Color("ff5a00"), "Chicken": Color("48ff3a")} ## Everything about a food is in its colour: fast, strong, healthy.
 
 
 ## What he ate shows for as long as it works: he burns in its colour, a ring on the floor runs down, two of it circle him and tiny ones
@@ -111,6 +114,16 @@ static func _bits(food: String) -> GPUParticles3D:
 
 func tick(f: Fighter, dt: float) -> void:
 	super(f, dt)
+	_powered(f)
+
+
+func wiped(f: Fighter) -> void:
+	super(f)
+	if f.has_meta("rings"):
+		_powered(f)
+
+
+func _powered(f: Fighter) -> void:
 	var shine := Color.BLACK
 	var much := 0.0
 	for food: String in FOODS:
@@ -134,8 +147,7 @@ func tick(f: Fighter, dt: float) -> void:
 		much = minf(gone * 4.0, 1.0) * (1.0 if left > 1.3 or sin(left * 27.0) > -0.2 else 0.35)
 		if Engine.get_physics_frames() % 5 == 0 and Vector2(f.velocity.x, f.velocity.z).length() > 5.0:
 			f.body.ghost(f.arena.fx, shine, 0.3)
-	if f.body is FilmBody and (much > 0.0 or f.mem.get("shone", false)):
-		f.mem.shone = much > 0.0
+	if f.body is FilmBody:
 		(f.body as FilmBody).power(shine, much)
 
 
@@ -143,29 +155,44 @@ const VOWELS := [["aa", Color("ff4a30"), 7.0], ["ee", Color("ffd52e"), 15.0], ["
 const VOICE := 10.0 ## Metres.
 const VOICE_FAST := 25.0 ## m/s
 const VOICE_WIDE := 25.0 ## Degrees to each side.
-const JUNGLE := 0.12 ## How often something else comes out of his mouth...
+const VOICE_DMG := 1.25 ## A letter, nine of them in all.
+const JUNGLE_DMG := 5.0 ## A ring, three of them.
+const SAYS := [0.0, 0.42, 0.84] ## When AA, EE and OO begin.
+const JUNGLE := 0.2 ## How often something else comes out of his mouth, instead of all three...
 const JUNGLE_FAR := 14.0
 const JUNGLE_WIDE := 33.0
 const LEAF := Color("4fd12e")
 
 
-## The basic attack: AA, EE, OO, one a click. Three letters each fly off in a cone, growing, and hit whoever they reach when they reach them.
-func _vowel(i: int) -> Move:
-	var secs: float = [0.44, 0.44, 0.56][i]
-	var m := blow("AA EE OO", "Shouts AA, EE and OO at people. Once in a while something much bigger comes out.", "AAEEOO", secs, secs - 0.06, VOICE, FilmClip.of("point", secs, 0.09), {"lunge": 0.0, "walk": 0.75}) \
+## The basic attack: one click is all of AA, EE, OO, three letters of each, which fly off in a cone, growing, and hit whoever they reach when
+## they reach them. Or it is all of AUDIO JUNGLE: three big rings on the same beats.
+func _shout() -> Move:
+	const SECS := 1.34
+	var parts := []
+	for i in 3:
+		var to: float = SAYS[i + 1] if i < 2 else SECS
+		parts.append(["point", SAYS[i], to, SAYS[i] + 0.09])
+	var m := blow("AA EE OO", "Shouts AA, EE and OO at people. Once in a while it is AUDIO JUNGLE instead, which is much bigger.", "AAEEOO", SECS, SECS - 0.06, VOICE, FilmClip.cut(SECS, parts), {"lunge": 0.0, "walk": 0.75}) \
 		.at(0.0, func(c: Cast) -> void: c.data.jungle = c.rng.randf() < JUNGLE) \
 		.at(0.05, func(c: Cast) -> void:
+			if c.data.jungle:
+				c.sound("jungle", 5.0)
+				c.fx().word("AUDIO JUNGLE", c.f.top() + Vector3.UP * 0.5, LEAF, 1.5, 1.3))
+	for i in 3:
+		m.at(SAYS[i] + 0.05, func(c: Cast) -> void:
 			c.f.body.squash(0.07)
 			if not c.data.jungle:
 				c.sound(VOWELS[i][0], 2.0)
 				return
-			c.sound("jungle", 5.0)
-			c.fx().word("AUDIO JUNGLE", c.f.top() + Vector3.UP * 0.5, LEAF, 1.4, 1.0)
 			for w: Variant in c.arena.views:
 				w.shake_at(c.f.center(), 0.35)
-			c.fx().burst(_mouth(c) + c.aim() * 1.2, {"count": 46, "dir": c.aim(), "spread": 32.0, "speed": 17.0, "color": Color("2f8f22"), "add": false, "size": 0.17, "life": 1.0, "gravity": 5.0, "drag": 1.5}))
-	for k in 3:
-		m.at(0.07 + k * 0.09, func(c: Cast) -> void: _wave(c, i, k, c.data.jungle))
+			c.fx().burst(_mouth(c) + c.aim() * 1.2, {"count": 30, "dir": c.aim(), "spread": 32.0, "speed": 17.0, "color": Color("2f8f22"), "add": false, "size": 0.17, "life": 1.0, "gravity": 5.0, "drag": 1.5}))
+		for k in 3:
+			m.at(SAYS[i] + 0.07 + k * 0.09, func(c: Cast) -> void:
+				if not c.data.jungle:
+					_wave(c, i, k, false)
+				elif k == 0:
+					_wave(c, i, i, true))
 	return m
 
 
@@ -197,10 +224,10 @@ static func _wave(c: Cast, i: int, k: int, jungle: bool) -> void:
 		shapes.append([n, mat, echo * 0.55])
 	var stop := c.arena.ray(mouth, mouth + way * reach)
 	var far := reach if stop.is_empty() else mouth.distance_to(stop.position)
-	var last := k == 2 and (jungle or i == 2)
-	var o := {"dmg": 5.0 if jungle else 1.5, "knock": (15.0 if last else 4.0) if jungle else (9.0 if last else 1.0), "lift": 0.35 if last else 0.1, "stun": 0.3 if jungle else 0.2, "melee": false, "key": "v%d" % k,
+	var last := k == 2 and i == 2
+	var o := {"dmg": JUNGLE_DMG if jungle else VOICE_DMG, "knock": (15.0 if last else 4.0) if jungle else (9.0 if last else 1.0), "lift": 0.35 if last else 0.1, "stun": 0.3 if jungle else 0.2, "melee": false, "key": "v%d" % (i * 3 + k),
 		"flurry": not last, "tint": color, "sound": "sfx/jerma/wallop" if k == 2 or jungle else ("sfx/jerma/smack" if k == 0 else "")}
-	if c.mine() and k == 0:
+	if c.mine() and (k == 0 or jungle):
 		c.arena.whack(c.f, mouth + way * far * 0.5, 5.0 if jungle else 3.5, o)
 	c.thing({"at": mouth, "life": reach / VOICE_FAST, "look": look, "tick": func(t: Thing, _dt: float) -> void:
 		var front := t.age * VOICE_FAST
@@ -364,6 +391,8 @@ static var _letters: Array[ArrayMesh] = []
 static var _ring: ArrayMesh
 static var _tiny := {} ## Food -> all of it in one mesh, for particles.
 static var _quad: QuadMesh
+static var _small: ShaderMaterial ## The tiny ones of the 985...
+static var _lots := {} ## ...and where they run around a big one.
 const SPILL := 4.0 ## Metres around the cube.
 
 
@@ -417,16 +446,16 @@ func _open(c: Cast) -> void:
 	c.sound(c.data.loot, 3.0) # He says what it is.
 	match c.data.loot:
 		"coffee":
-			c.f.buff("Coffee", FOOD_LASTS, {"speed": 1.4, "quick": 1.3, "haste": 1.35, "color": Color("a9713d")})
-			c.fx().word("COFFEE", over, Color("d9a066"), 1.2, 1.0)
+			c.f.buff("Coffee", FOOD_LASTS, {"speed": 1.4, "quick": 1.3, "haste": 1.35, "color": FOODS.Coffee})
+			c.fx().word("COFFEE", over, FOODS.Coffee, 1.2, 1.0)
 			c.sound("sip", -7.0)
 		"cheetos":
-			c.f.buff("Cheetos", FOOD_LASTS, {"damage": 1.35, "knock": 1.2, "color": Color("ff8a1e")})
-			c.fx().word("CHEETOS", over, Color("ff8a1e"), 1.2, 1.0)
+			c.f.buff("Cheetos", FOOD_LASTS, {"damage": 1.35, "knock": 1.2, "color": FOODS.Cheetos})
+			c.fx().word("CHEETOS", over, FOODS.Cheetos, 1.2, 1.0)
 			c.sound("munch", -7.0)
 		"chicken":
-			c.f.buff("Chicken", FOOD_LASTS, {"taken": 0.7, "color": Color("e8b35a")})
-			c.fx().word("CHICKEN", over, Color("f0c070"), 1.2, 1.0)
+			c.f.buff("Chicken", FOOD_LASTS, {"taken": 0.7, "color": FOODS.Chicken})
+			c.fx().word("CHICKEN", over, FOODS.Chicken, 1.2, 1.0)
 			c.sound("munch", -7.0, 0.8)
 			if c.arena.host():
 				c.arena.set_health.rpc(c.f.seat, minf(c.f.health + 25.0, c.f.def.max_health()))
@@ -546,9 +575,10 @@ static var _LAUGH := Clip.make(0.36, [[0.0, {"spine": 30, "chest": 22, "head": [
 	[0.36, {"spine": 30, "chest": 22, "head": [-6, 0, 6], "arm_l": [46, -20], "arm_r": [46, -20], "fore_l": 96, "fore_r": 96, "leg_l": [30, 10], "leg_r": [16, 10], "shin_l": 44, "shin_r": 38, "hips_at": [0, -0.12, 0]}, "line"]], {"loop": true, "aims": false})
 
 
-## Holds a lump of flesh over his head. Whoever looks at it laughs until they can't stand. Then it picks one of them, or him.
+## Holds a lump of flesh over his head. Whoever looks at it laughs until they can't stand. Then it picks one of them all, him too: if nobody looks
+## it can only be him.
 func _peep() -> Move:
-	var m: Move = Arts._move("Peep the Horror", "Holds up the horror. Whoever looks at it laughs for 2 seconds. Then one of them, or he himself, takes 50 damage. Look away!", "HORROR", 20.0, 2.1, 30.0,
+	var m: Move = Arts._move("Peep the Horror", "Holds up the horror. Whoever looks at it laughs for 2 seconds. Then one of them, or he himself, takes 50 damage. If nobody looks, he does.", "HORROR", 20.0, 2.1, 30.0,
 			FilmClip.cut(2.1, [["summon", 0.0, 0.8]]), {"walk": 0.0, "tough": true}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.data.saw = []
@@ -581,15 +611,15 @@ func _peep() -> Move:
 					c.data.saw.append(v.seat)
 					c.arena.report_hit(c.f, v, {"dmg": 0.0, "knock": 0.0, "stun": LAUGHS, "melee": false, "sound": "", "flurry": true, "buff": ["Laughing", LAUGHS, {"root": true}]}, Vector3.UP, 5, c.id)) \
 		.at(PICKS, func(c: Cast) -> void:
-			var pool: Array = c.data.saw.filter(func(i: int) -> bool: return c.arena.by_seat(i).alive())
-			if not c.arena.host() or pool.is_empty(): # Nobody looked: nothing happens to him either.
+			var pool: Array = c.data.saw.filter(func(i: int) -> bool: return c.arena.by_seat(i).alive() and not c.arena.by_seat(i).untouchable() and c.arena.by_seat(i).shut_in() in [-1, c.f.seat])
+			if not c.arena.host():
 				return
 			pool.append(c.f.seat)
 			var v := c.arena.by_seat(pool[c.rng.randi_range(0, pool.size() - 1)] if not c.data.has("poor") else c.data.poor)
 			if v == c.f:
-				c.arena.harm(v, HORROR_DMG, {"w": "THE HORROR", "tn": Color("ff2a3a"), "snd": "sfx/jerma/gush"})
-			else:
-				c.arena.report_hit(c.f, v, {"dmg": HORROR_DMG, "knock": 3.0, "stun": 0.4, "melee": false, "word": "THE HORROR", "tint": Color("ff2a3a"), "sound": "sfx/jerma/gush"}, v.global_position - c.f.global_position, 5, c.id)) \
+				c.arena.harm(v, HORROR_DMG, {"t": "horror", "tn": Color("b00a18"), "snd": "sfx/jerma/gush"})
+				return
+			c.arena.report_hit(c.f, v, {"dmg": HORROR_DMG, "knock": 3.0, "stun": 0.4, "melee": false, "tint": Color("b00a18"), "sound": "sfx/jerma/gush", "tag": "horror"}, v.global_position - c.f.global_position, 5, c.id)) \
 		.after(func(c: Cast) -> void:
 			if c.data.has("meat"):
 				c.fx().burst(c.data.meat.global_position, {"count": 26, "speed": 5.0, "color": BLOOD, "add": false, "size": 0.15, "life": 0.7, "gravity": 16.0, "grow": 0.5})
@@ -597,6 +627,22 @@ func _peep() -> Move:
 				c.data.erase("meat"))
 	m.cancel = m.duration
 	return m
+
+
+## Whoever it picked bleeds where everybody can see it, and for a moment it reaches for them.
+func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
+	super(f, v, tag)
+	if tag == "horror":
+		Bleeding.on(v)
+		if f.alive():
+			f.arena.fx.beam(f.global_position + Vector3.UP * f.def.height * 1.38 * f.size(), v.center(), Color("a00010"), 0.13, 0.45)
+
+
+## It picked him.
+func took(f: Fighter, h: Dictionary) -> void:
+	super(f, h)
+	if h.a < 0 and h.get("t", "") == "horror":
+		Bleeding.on(f)
 
 
 ## Whether it is in front of somebody's eyes: within 45 degrees of where they look, with nothing in between.
@@ -608,13 +654,11 @@ static func _sees(c: Cast, v: Fighter) -> bool:
 
 ## Everybody else, for as long as it lasts.
 static func _giggle(c: Cast, t: Thing, over := false) -> void:
-	var lost: float = t.mem.get("hp", c.f.health) - c.f.health
-	t.mem.hp = c.f.health
-	if lost > HORROR_DMG * 0.6 and c.f.body is FilmBody: # It picked him.
-		(c.f.body as FilmBody).stain(6.0)
 	for v in c.arena.fighters:
 		if v == c.f:
 			continue
+		if not over and v.alive() and v.has_buff("Laughing") and not v.has_node("Bleeding"):
+			Laughing.on(v, "Laughing")
 		var on := not over and v.alive() and v.has_buff("Laughing") and v.cast == null and v.state in [Fighter.S.FREE, Fighter.S.HURT]
 		if on and v.body.clip != _LAUGH:
 			if v.body is FilmBody:
@@ -626,18 +670,20 @@ static func _giggle(c: Cast, t: Thing, over := false) -> void:
 			v.body.stop()
 		if on and not t.mem.has(v.seat):
 			t.mem[v.seat] = true
-			Sfx.at("sfx/jerma/laugh", v.center(), -3.0, [1.25, 0.85, 1.45, 0.72, 1.1, 0.95, 1.6, 0.8][v.seat % 8])
-		if on and Engine.get_physics_frames() % 22 == v.seat * 5 % 22:
-			c.arena.fx.word("HA", v.top() + Vector3(sin(t.age * 9.0) * 0.4, 0.2, 0), Color.WHITE, 0.6, 0.5)
+			Sfx.at("sfx/jerma/laugh", v.center(), 0.0 if not t.mem.has("track") else -7.0) # The audience. Not as loud again for everybody else.
+			t.mem.track = true
 
 
 # --- 985 of him ------------------------------------------------------------------------------------------------------
 
+const COMING := 0.45 ## Seconds until they are there.
+
+
+## From the first moment they come and run on their own, whatever happens to him: he may walk, be thrown about or be knocked out.
 func _stampede() -> Move:
-	return Arts._move("985", "Screams until the rest of him turns up. They run straight ahead, over everybody.", "985", 0.0, 1.0, 20.0, FilmClip.of("summon", 1.0), {"walk": 0.1}) \
+	return Arts._move("985", "Screams until the rest of him turns up, all 985 of them. They run straight ahead, over everybody.", "985", 0.0, 0.6, 20.0, FilmClip.of("summon", 1.0), {"walk": 1.0}) \
 		.at(0.05, func(c: Cast) -> void: c.sound("power", 2.0)) \
-		.at(0.45, func(c: Cast) -> void:
-			var way := c.flat()
+		.at(0.0, func(c: Cast) -> void:
 			var crowd := Node3D.new()
 			var film := FilmBody.open("jerma")
 			var looks: Array[ShaderMaterial] = [] # They keep step in four groups, so four pictures at a time will do.
@@ -656,14 +702,65 @@ func _stampede() -> Move:
 					man.visible = false
 					crowd.add_child(man)
 					men.append({"n": man, "rank": r, "y": 0.0, "on": true})
-			crowd.rotation.y = atan2(-way.x, -way.z)
-			c.thing({"at": c.f.global_position, "life": RUSH, "look": crowd, "tick": func(t: Thing, dt: float) -> void: _run(c, t, men, looks, way, film, dt),
+			_tiny_ones(men, c.f)
+			c.thing({"at": c.f.global_position, "life": COMING + RUSH, "look": crowd, "stays": true, "tick": func(t: Thing, dt: float) -> void:
+				if t.age < 1.0 and c.f.alive() and c.f.body.clip == c.move.anim and Vector2(c.f.velocity.x, c.f.velocity.z).length() > 2.0:
+					c.f.body.stop() # He runs instead of sliding along with his arms up.
+				if t.age < COMING:
+					if c.f.alive():
+						t.global_position = c.f.global_position
+					return
+				if not t.mem.has("way"):
+					t.mem.way = c.flat()
+					crowd.rotation.y = atan2(-t.mem.way.x, -t.mem.way.z)
+					Sfx.at("sfx/jerma/crowd", t.global_position + Vector3.UP, 0.0)
+					c.fx().ring(t.global_position + Vector3.UP * 0.1, 6.0, GREEN, 0.5)
+				_run(c, t, men, looks, t.mem.way, film, dt),
 				"end": func(_t: Thing) -> void:
 					for m: Dictionary in men:
 						if m.on:
-							_vanish(c, m.n)})
-			Sfx.at("sfx/jerma/crowd", c.f.center(), 0.0)
-			c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 6.0, GREEN, 0.5))
+							_vanish(c, m.n)}))
+
+
+## Everybody who is still missing from the 985, a fraction of his size, all round the big ones: one MultiMesh for each big one, who takes his
+## lot along, up steps and out of sight when he hits a wall. The graphics card does their running, so they cost next to nothing.
+static func _tiny_ones(men: Array, f: Fighter) -> void:
+	if _small == null:
+		_small = FilmBody.look(FilmBody.open("jerma"))
+		_small.set_shader_parameter("crowd", 12)
+	if f.body is FilmBody:
+		_small.set_shader_parameter("shirt", (f.body as FilmBody)._mat.get_shader_parameter("shirt"))
+	var missing := ALL - men.size()
+	for i in men.size():
+		var kind := i % 4 # Four crowds are enough, nobody sees that they come again.
+		var many := missing / men.size() + (1 if i < missing % men.size() else 0)
+		var lot := MultiMeshInstance3D.new()
+		lot.multimesh = _lot(kind, many)
+		lot.material_override = _small
+		lot.custom_aabb = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5, 2, 5))
+		lot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lot.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		lot.layers = 2
+		(men[i].n as Node3D).add_child(lot)
+
+
+static func _lot(kind: int, many: int) -> MultiMesh:
+	var id := kind * 100 + many
+	if not _lots.has(id):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = id
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = QuadMesh.new()
+		mm.instance_count = many
+		for k in many:
+			var turn := k * 2.4 + rng.randf_range(-0.3, 0.3)
+			var out := 0.35 + 1.15 * sqrt((k + rng.randf()) / many)
+			mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(0.2, 0.42)), Vector3(sin(turn) * out, 0.0, cos(turn) * out * 1.15)))
+			mm.set_instance_custom_data(k, Color(rng.randi_range(0, 11), rng.randf(), rng.randf_range(0.0, 0.16), 0))
+		_lots[id] = mm
+	return _lots[id]
 
 
 ## One tick of all of them: forward, up and down with the floor, gone where a wall is.
@@ -671,6 +768,7 @@ static func _run(c: Cast, t: Thing, men: Array, looks: Array[ShaderMaterial], wa
 	t.global_position += way * RUN * dt
 	for i in 4:
 		FilmBody.turn_to(looks[i], film, "run", int(t.age * 24.0 + i * 3) % 12)
+	FilmBody.turn_to(_small, film, "run", int(t.age * 34.0) % 12) # Shorter legs.
 	var tick := Engine.get_physics_frames()
 	var folk := c.arena.enemies(c.f) if c.mine() else []
 	for i in men.size():
@@ -679,7 +777,7 @@ static func _run(c: Cast, t: Thing, men: Array, looks: Array[ShaderMaterial], wa
 			continue
 		var n: MeshInstance3D = m.n
 		var at := n.global_position
-		if t.age * RUN < m.rank * 2.1: # They all turn up right behind him, one row after another, so a wall further back doesn't matter.
+		if (t.age - COMING) * RUN < m.rank * 2.1: # They all turn up right behind him, one row after another, so a wall further back doesn't matter.
 			continue
 		if (tick + i) % 4 == 0 or not n.visible:
 			if not c.arena.ray(at + Vector3.UP * 1.2, at + Vector3.UP * 1.2 + way * 1.3).is_empty():

@@ -266,11 +266,11 @@ func _tortilla() -> Move:
 	var out := {"spine": [4, -10], "chest": [4, -30], "head": [-6, 32], "arm_r": [82, 26], "fore_r": [4, -80], "hand_r": [0, 0, 40], "fist_r": 0.05, "arm_l": [-10, 34], "fore_l": 50}
 	var after := {"spine": [4, -12], "chest": [4, -38], "head": [-6, 38], "arm_r": [80, 52], "fore_r": [8, -80], "hand_r": [0, 0, 30], "fist_r": 0.1, "arm_l": [-10, 34], "fore_l": 50}
 	var clip := Clip.make(0.7, [[0.0, {}], [0.18, back], [0.26, out, "in"], [0.34, after], [0.5, after], [0.7, {}]])
-	return Arts.wield(Move.new("Tortilla", "Thrown like a frisbee. Wraps somebody up to go.") \
+	return Arts.wield(Move.new("Tortilla", "Thrown like a frisbee. Wraps somebody up to go: they can't walk, jump or dodge for 2 seconds.") \
 		.time(0.7, 0.52).with({"cooldown": 7.0, "reach": 20.0, "reach_min": 2.0, "icon": "WRAP", "walk": 0.6, "anim": clip}) \
 		.at(0.25, func(c: Cast) -> void:
 			(c.f.get_meta("dough") as Node3D).visible = false
-			c.shoot({"made": Props.tortilla, "color": DOUGH, "trail": false, "dmg": 15.0, "knock": 2.0, "speed": 25.0, "life": 1.1, "radius": 0.5, "word": "WRAPPED", "tag": "wrap", "sound": "sfx/rat_chef/slap", "on_tick": _float})
+			c.shoot({"made": Props.tortilla, "color": DOUGH, "trail": false, "dmg": 15.0, "knock": 2.0, "speed": 25.0, "life": 1.1, "radius": 0.5, "word": "WRAPPED", "tag": "wrap", "buff": ["wrapped", Wrap.STAYS, {"root": true, "color": DOUGH}], "sound": "sfx/rat_chef/slap", "on_tick": _float})
 			c.sound("flap")), "dough", "pan")
 
 
@@ -315,7 +315,7 @@ func _giant_rat() -> Move:
 			_aim_rat(c)
 			if c.f.bot == null: # Only who is aiming sees it.
 				if not c.data.has("lane"):
-					c.data.lane = Lane.draw(c.arena)
+					c.data.lane = Lane.draw(c.arena, c.f.seat, false)
 				c.data.lane.lay(Lane.path(c.arena, c.data.at, c.data.way))) \
 		.at(0.21, func(c: Cast) -> void:
 			c.data.sent = true
@@ -374,7 +374,7 @@ static func _send_rat(c: Cast, way: PackedVector3Array) -> void:
 	var a := c.arena
 	var dir := ((way[-1] - way[0]) * Vector3(1, 0, 1)).normalized()
 	var length := Vector2(way[-1].x - way[0].x, way[-1].z - way[0].z).length()
-	var lane := Lane.draw(a)
+	var lane := Lane.draw(a, c.f.seat, true)
 	lane.lay(way)
 	lane.fade(RAT_LEAD + length / RAT_SPEED)
 	a.fx.dust(way[0], 26, dir)

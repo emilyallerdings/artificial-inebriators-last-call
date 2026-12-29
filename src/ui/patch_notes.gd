@@ -7,6 +7,9 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["Main menu", ["New button, Check for Updates: looks for a new version right away, without restarting the game."]],
+	]},
+	{"build": 26, "date": "December 29, 2026", "notes": [
 		["Kill steals", ["When somebody takes a kill that was yours, everybody sees it at the top of the screen: who stole it, who got killed and who got robbed.", "Whoever got robbed gets 30% ult charge.",
 			"It counts as stolen if you did at least 40% of the victim's health in the last 10 seconds, and the one who got the kill did half of that or less."]],
 		["Koishi", ["Ult: catches people sooner, in a bigger circle, and also those who run into it a moment later", "Nothing can stop her ult, and nobody can knock her out during it.", "People who can't be grabbed now take the damage where they stand.",

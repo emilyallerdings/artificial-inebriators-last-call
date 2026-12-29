@@ -6,6 +6,7 @@ extends Node
 ##   var build                        Number to show in a corner. 0 = run from the project folder: hide everything here.
 ##   var ready_build                  Above 0: that build is downloaded. Show a button that calls install_and_restart().
 ##   var needs_key                    True: show a text field and give what is typed to use_key(), which says if it can be a key.
+##   func can_check()                 False in a copy that never updates itself: hide the button for check().
 ##   func check()                     Looks now and says what it finds. Not needed for updating: that happens by itself.
 ##   func install_and_restart()       Closes the game, swaps the files, starts it again. Refuses during a match or online.
 ##
@@ -17,6 +18,7 @@ signal changed(text: String, progress: float)
 const FIRST_CHECK := 1.0
 const CHECK_AGAIN := 20.0 * 60.0
 const HELPER_TIMEOUT := 20.0
+const LOOKING := "Looking for updates..."
 const NO_KEY := "To get updates, enter the update key you got from the owner of the game."
 
 var build := UpdateConfig.build_number()
@@ -65,8 +67,17 @@ func _ready() -> void:
 			install_and_restart()
 
 
+func can_check() -> bool:
+	return _enabled
+
+
 func check() -> void:
-	if not _enabled or _thread != null or _helper_wait >= 0.0:
+	if not _enabled or _helper_wait >= 0.0:
+		return
+	if _thread != null: # Already looking by itself: from now on also say what comes of it.
+		_asked = true
+		if _job.status().state == UpdateJob.State.CHECKING:
+			_say(LOOKING)
 		return
 	if ready_build > 0:
 		_say_ready()
@@ -176,7 +187,7 @@ func _start() -> void:
 	_thread = Thread.new()
 	_thread.start(_job.run, Thread.PRIORITY_LOW)
 	if _asked:
-		_say("Looking for updates...")
+		_say(LOOKING)
 
 
 ## Puts what the thread is doing into words.

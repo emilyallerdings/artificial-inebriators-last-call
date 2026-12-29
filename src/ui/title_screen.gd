@@ -38,7 +38,8 @@ static func renderer() -> String:
 	return {"d3d12": "DirectX 12", "vulkan": "Vulkan", "metal": "Metal", "opengl3": "OpenGL", "opengl3_angle": "OpenGL (ANGLE)", "opengl3_es": "OpenGL ES"}.get(driver, driver)
 
 
-## The updater, if this build has one: one line in the corner, and a button once something is ready.
+## The updater, if this build has one: one line in the corner, and a button that looks for a new build. Once one is ready,
+## the button to install it takes its place.
 func _updates() -> void:
 	var up := get_node_or_null("/root/Updater")
 	if up == null or int(up.get("build")) == 0:
@@ -48,6 +49,8 @@ func _updates() -> void:
 	put(line, 1000, 1020, 860, 40)
 	var go := Look.button("RESTART AND UPDATE", func() -> void: up.call("install_and_restart"))
 	put(go, 1440, 940, 420, 64)
+	var look := Look.button("CHECK FOR UPDATES", func() -> void: up.call("check"))
+	put(look, 1440, 940, 420, 64)
 	var key := LineEdit.new()
 	key.placeholder_text = "Update key"
 	key.secret = true
@@ -58,9 +61,15 @@ func _updates() -> void:
 		else:
 			Sfx.ui("ui_error"))
 	var show := func(_t: Variant = null, _p: Variant = null) -> void:
+		var focused := look.has_focus() or go.has_focus() or key.has_focus()
 		line.text = "%s   Build %d" % [up.get("text"), up.get("build")]
 		go.visible = int(up.get("ready_build")) > 0
 		key.visible = bool(up.get("needs_key")) and not go.visible
+		look.visible = bool(up.call("can_check")) and not go.visible and not key.visible
+		if focused: # They swap places: a controller must not be left with nothing picked.
+			for c: Control in [go, key, look]:
+				if c.visible and not c.has_focus():
+					c.grab_focus()
 	up.connect("changed", show)
 	tree_exiting.connect(func() -> void: up.disconnect("changed", show))
 	show.call()

@@ -612,6 +612,8 @@ static func _car_drives(th: Thing, dt: float) -> void:
 		b.velocity = Vector3(level.x, b.velocity.y - 24.0 * dt, level.z)
 		if b.is_on_floor():
 			b.velocity.y = 7.5 if f.intent.pressed & Intent.JUMP else -1.0
+		if b.is_on_floor():
+			Fighter.climb(b, level * dt, Fighter.STEP)
 		b.move_and_slide()
 		th.global_position = b.global_position
 		th.velocity = b.velocity

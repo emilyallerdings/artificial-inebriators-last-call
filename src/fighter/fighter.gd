@@ -198,7 +198,7 @@ func has_buff(id: String) -> bool:
 # --- Effects over time -----------------------------------------------------------------------------------------------
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
-## fields: the numbers in stat() ("push": how far blows throw them), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), anchored (blows hurt them, but nothing moves, stuns or grabs them), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
+## fields: the numbers in stat() ("push": how far blows throw them), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), anchored (blows hurt them, but nothing moves, stuns or grabs them), braced (the same, but they can be grabbed, and thrown from there), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
 ## only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), unstoppable (time stopping only holds up their move), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
@@ -470,6 +470,8 @@ func _own_tick(dt: float) -> void:
 	if _on_ladder(dt):
 		return
 	if def.drive(self, dt):
+		if not flag("limp"):
+			_step_up(dt)
 		move_and_slide()
 		return
 	_grab_ladder(floor_now)
@@ -520,6 +522,7 @@ func _own_tick(dt: float) -> void:
 			velocity.y = JUMP * stat("jump")
 			arena.show_jump.rpc(seat, _air_jumps == 0)
 	_fall = velocity.y
+	_step_up(dt)
 	move_and_slide()
 
 
@@ -553,6 +556,50 @@ func break_free() -> void:
 		_net_vel = velocity
 	arena.fx.burst(center(), {"count": 16, "speed": 6.0, "spread": 180.0, "color": Color.WHITE, "size": 0.08, "life": 0.35})
 	Sfx.at("dash", center(), 0.0, 1.2)
+
+
+const STEP := 0.2 ## Metres: how high an edge nobody has to jump for. Anything higher is something to jump on.
+
+
+## Walking, dodging and dashing go up small steps by themselves. The body follows a little later, so it doesn't look like a jolt.
+func _step_up(dt: float) -> void:
+	if _dash_left <= 0.0 and dodge_t <= 0.0 and (_coyote <= 0.0 or velocity.y > 0.5): # In the air only what carries them ahead.
+		return
+	var up := climb(self, velocity * Vector3(1, 0, 1) * dt, STEP)
+	if up > 0.0:
+		velocity.y = maxf(velocity.y, 0.0) if _dash_left > 0.0 else 0.0
+		body.turner.position.y -= up
+
+
+## Puts something that walks on top of the step it is about to run into, and says how much higher that is: 0 if there is none, or if it is a wall.
+static func climb(b: CharacterBody3D, go: Vector3, high: float) -> float:
+	var hit := KinematicCollision3D.new()
+	if go.length() < 0.002 or not b.test_move(b.global_transform, go, hit) or hit.get_normal().y > cos(b.floor_max_angle):
+		return 0.0
+	var into := (hit.get_normal() * Vector3(-1, 0, -1)).normalized()
+	if go.normalized().dot(into) < 0.25: # Only along it.
+		return 0.0
+	var at := b.global_position
+	var edge := hit.get_position() + into * 0.05
+	var q := PhysicsRayQueryParameters3D.create(Vector3(edge.x, at.y + high + 0.02, edge.z), Vector3(edge.x, at.y + 0.02, edge.z), 1)
+	q.hit_back_faces = false
+	var top := b.get_world_3d().direct_space_state.intersect_ray(q)
+	if top.is_empty() or top.normal.y < cos(b.floor_max_angle):
+		return 0.0
+	var up := Vector3.UP * (float(top.position.y) - at.y + 0.02)
+	# Far enough onto it that it carries them: what is round at the bottom would slip off its edge.
+	var on := into * maxf((edge - at).dot(into) + 0.02, 0.0)
+	if b.test_move(b.global_transform, up) or b.test_move(b.global_transform.translated(up), on):
+		return 0.0
+	b.global_position = at + up + on.limit_length(maxf(go.length(), 0.12))
+	return up.y
+
+
+## After a jump through space: on top of a small step instead of inside it.
+func stand_up() -> void:
+	var top := arena.ray(center(), global_position)
+	if not top.is_empty() and top.normal.y > 0.6 and top.position.y - global_position.y <= STEP:
+		global_position.y = top.position.y + 0.02
 
 
 ## Walking against a ladder takes hold of it, and so does stepping into the shaft from above.
@@ -890,7 +937,7 @@ func take(h: Dictionary) -> void:
 	if h.has("b") and alive():
 		buff(h.b[0], h.b[1], h.b[2])
 	var firm: bool = light or (cast != null and (cast.move.tough or cast.move.heavy(cast.slot)) and not h.l) or flag("tough") or (h.get("q", false) and not h.l)
-	if light and is_local and h.get("t", "") == "venged" and alive() and not flag("anchored"): # Pushed along, whatever they are doing.
+	if light and is_local and h.get("t", "") == "venged" and alive() and not flag("anchored") and not flag("braced"): # Pushed along, whatever they are doing.
 		var hard := (h.k as Vector3).length()
 		var way := ((h.k as Vector3) * Vector3(1, 0, 1)).normalized()
 		if _dash_left <= 0.0 or velocity.dot(way) < hard * 0.7: # Not slower than they are going already.

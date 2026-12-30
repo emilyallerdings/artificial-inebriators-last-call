@@ -1074,5 +1074,21 @@
   "sfx/rewrite_sonic/writhe": {"files": ["sfx/rewrite_sonic/writhe_1.ogg"], "about": "layered from recordings already in the game (tools/import/exe_sounds.py): sfx/epic_gamer/wheeze, sfx/freddy_fazbear/crunch, sfx/jerma/squelch, sfx/zangief/crunch", "secs": [1.2]},
   "sfx/rewrite_sonic/roar": {"files": ["sfx/rewrite_sonic/roar_1.ogg"], "about": "layered from recordings already in the game (tools/import/exe_sounds.py): sfx/harambe/roar, sfx/rat_chef/rumble, sfx/zangief/roar", "secs": [2.2]},
   "sfx/rewrite_sonic/growl": {"files": ["sfx/rewrite_sonic/growl_1.ogg"], "about": "layered from recordings already in the game (tools/import/exe_sounds.py): sfx/harambe/grunt, sfx/rat_chef/swing", "secs": [0.7]},
-  "sfx/rewrite_sonic/back": {"files": ["sfx/rewrite_sonic/back_1.ogg"], "about": "layered from recordings already in the game (tools/import/exe_sounds.py): sfx/jerma/squelch, sfx/koishi/vanish", "secs": [0.7]}
+  "sfx/rewrite_sonic/back": {"files": ["sfx/rewrite_sonic/back_1.ogg"], "about": "layered from recordings already in the game (tools/import/exe_sounds.py): sfx/jerma/squelch, sfx/koishi/vanish", "secs": [0.7]},
+  "sfx/roaring_knight/swing": {"files": ["sfx/roaring_knight/swing_1.ogg", "sfx/roaring_knight/swing_2.ogg", "sfx/roaring_knight/swing_3.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox)", "secs": [0.7, 0.7, 0.7]},
+  "sfx/roaring_knight/hit": {"files": ["sfx/roaring_knight/hit_1.ogg", "sfx/roaring_knight/hit_2.ogg", "sfx/roaring_knight/hit_3.ogg"], "about": "tools/import/roaring_knight_sounds.py: sfx/flandre/tear, sfx/koishi/cut_hit", "secs": [0.6, 0.6, 0.6]},
+  "sfx/roaring_knight/echo": {"files": ["sfx/roaring_knight/echo_1.ogg", "sfx/roaring_knight/echo_2.ogg", "sfx/roaring_knight/echo_3.ogg"], "about": "tools/import/roaring_knight_sounds.py: sfx/koishi/cut_hit", "secs": [0.4, 0.4, 0.4]},
+  "sfx/roaring_knight/hit_big": {"files": ["sfx/roaring_knight/hit_big_1.ogg", "sfx/roaring_knight/hit_big_2.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox), sfx/koishi/cut_hit", "secs": [1.0, 1.0]},
+  "sfx/roaring_knight/orb": {"files": ["sfx/roaring_knight/orb_1.ogg", "sfx/roaring_knight/orb_2.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox)", "secs": [0.6, 0.6]},
+  "sfx/roaring_knight/jump": {"files": ["sfx/roaring_knight/jump_1.ogg", "sfx/roaring_knight/jump_2.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox)", "secs": [0.45, 0.45]},
+  "sfx/roaring_knight/appear": {"files": ["sfx/roaring_knight/appear_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: sfx/flandre/shard, sfx/koishi/aocf_line", "secs": [0.6]},
+  "sfx/roaring_knight/lines": {"files": ["sfx/roaring_knight/lines_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: sfx/flowery/creep, sfx/koishi/aocf_line", "secs": [0.7]},
+  "sfx/roaring_knight/star": {"files": ["sfx/roaring_knight/star_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: sfx/koishi/aocf_heart_big", "secs": [1.2]},
+  "sfx/roaring_knight/charge": {"files": ["sfx/roaring_knight/charge_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox)", "secs": [0.75]},
+  "sfx/roaring_knight/roar_long": {"files": ["sfx/roaring_knight/roar_long_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox)", "secs": [4.6]},
+  "sfx/roaring_knight/sword_go": {"files": ["sfx/roaring_knight/sword_go_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox)", "secs": [0.7]},
+  "sfx/roaring_knight/burst": {"files": ["sfx/roaring_knight/burst_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox), sfx/flandre/destroyed", "secs": [1.1]},
+  "sfx/roaring_knight/slash": {"files": ["sfx/roaring_knight/slash_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox), sfx/koishi/cut_hit", "secs": [0.95]},
+  "voice/roaring_knight/hurt": {"files": ["voice/roaring_knight/hurt_1.ogg", "voice/roaring_knight/hurt_2.ogg", "voice/roaring_knight/hurt_3.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox)", "secs": [0.72, 0.72, 0.72]},
+  "music/ult_roaring_knight": {"files": ["music/ult_roaring_knight_1.ogg"], "about": "tools/import/roaring_knight_sounds.py: Deltarune (Toby Fox)", "secs": [10.0]}
 }

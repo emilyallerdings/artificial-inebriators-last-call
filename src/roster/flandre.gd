@@ -137,6 +137,7 @@ func _bat_swarm() -> Move:
 			c.f.body.visible = false
 			if c.mine():
 				c.f.global_position += way * go
+				c.f.stand_up()
 				c.f.reset_physics_interpolation()
 			c.sound("bats")) \
 		.at(0.14, func(c: Cast) -> void:

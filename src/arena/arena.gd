@@ -154,6 +154,7 @@ func _host_tick(dt: float) -> void:
 		_second = 0.0
 		if multiplayer.get_peers().size() > 0:
 			sync_clock.rpc(clock, left)
+	_watch_low()
 	for f in fighters:
 		if f.alive() and f.flag("vengeance"):
 			_catch(f)
@@ -444,7 +445,7 @@ func _judge(h: Dictionary) -> void:
 	if h.a >= 0:
 		dealt[h.a] += d
 		for part: Array in (h.cs.values() if h.has("cs") else [[h.a, 1.0]]):
-			_claim(v, part[0], minf(d, v.health) * float(part[1]))
+			_blow(v, part[0], minf(d, v.health) * float(part[1]))
 	apply_hit.rpc(h)
 	if hp <= 0.0:
 		_ko(h.v, by, knock, h.get("how", "hit"))
@@ -466,7 +467,7 @@ func _weigh(h: Dictionary, v: Fighter) -> Blow:
 	var knock := (h.k as Vector3).length()
 	if v.ulting() and not h.get("x", false):
 		return Blow.LIGHT
-	if v.flag("anchored") and v.state != Fighter.S.HELD:
+	if (v.flag("anchored") or v.flag("braced")) and v.state != Fighter.S.HELD:
 		return Blow.LIGHT
 	if v.state == Fighter.S.HELD: # Thrown.
 		return Blow.LAUNCH if knock >= 10.0 else Blow.STAGGER
@@ -788,7 +789,8 @@ func _ko(seat: int, by: int, vel: Vector3, how: String) -> void:
 		scores[by] += 1
 	lives[seat] -= 1
 	var robbed := _robbed(seat, by, how)
-	_claims.erase(seat)
+	_blows = _blows.filter(func(o: Array) -> bool: return o[1] != seat and o[2] != seat)
+	_low.erase(seat)
 	knocked.rpc(seat, by, vel, how, scores, lives, falls)
 	if robbed >= 0:
 		steal.rpc(by, robbed, seat)
@@ -798,32 +800,60 @@ func _ko(seat: int, by: int, vel: Vector3, how: String) -> void:
 		_finish()
 
 
-const CLAIM_FOR := 10.0 ## Seconds somebody's damage counts as their work on a knockout.
-const CLAIM := 0.4 ## Of the victim's whole health: so much makes it theirs...
-const THEFT := 0.5 ## ...if whoever gets it did no more than this share of what they did.
+const LOW := 0.15 ## Of their whole health: whoever is down to this is as good as beaten, and whoever joins in only now steals the kill.
+const STILL := 5.0 ## Seconds without a hit between two people until their fight is over.
+const OUTSIDE := 10.0 ## Seconds somebody must have kept out of a fight to be no part of it.
+const WORK := 0.2 ## Of the victim's whole health: somebody who did less than this in the fight has no claim to the kill.
 const COMFORT := 30.0 ## Percent of an ultimate for whoever was robbed.
-var _claims := {} ## Host: seat -> [when, by whom, how much], since their last knockout.
+var _blows: Array[Array] = [] ## Host: [when, by whom, on whom, how much], oldest first. Those of a life end with it.
+var _low := {} ## Host: seat -> since when they have been down to LOW.
 
 
-func _claim(v: Fighter, by: int, d: float) -> void:
+func _blow(v: Fighter, by: int, d: float) -> void:
 	if by >= 0 and by != v.seat and d > 0.0:
-		(_claims.get_or_add(v.seat, []) as Array).append([clock, by, d])
+		_blows.append([clock, by, v.seat, d])
+		while clock - _blows[0][0] > 60.0:
+			_blows.pop_front()
 
 
-## Host: whose knockout this really was, if somebody else took it from them. -1: nobody's.
+## Host, each tick and not at the hit itself: the blow that brings somebody down to it is still part of the fight.
+func _watch_low() -> void:
+	for f in fighters:
+		if not f.alive() or f.health > LOW * f.def.max_health():
+			_low.erase(f.seat)
+		elif not _low.has(f.seat):
+			_low[f.seat] = clock
+
+
+## Host: from whom this knockout was stolen, -1 if from nobody. It is stolen if others are in the middle of a fight with the victim, who has
+## hardly any health left, and somebody who had no part in it comes in and ends it. Whoever has already lost to the victim has no claim.
 func _robbed(seat: int, by: int, how: String) -> int:
-	if by < 0 or by == seat or how in ["nuke", "child", "heart"]:
+	if by < 0 or by == seat or how in ["nuke", "child", "heart"] or not _low.has(seat):
 		return -1
+	var last := {} # Who fights with the victim -> when the two hit each other, going back in time from now.
+	var over := {} # Whose older blows belong to another fight.
 	var did := {}
-	for c: Array in _claims.get(seat, []):
-		if clock - c[0] <= CLAIM_FOR:
-			did[c[1]] = float(did.get(c[1], 0.0)) + c[2]
+	for i in range(_blows.size() - 1, -1, -1):
+		var o: Array = _blows[i]
+		if o[1] != seat and o[2] != seat:
+			continue
+		var foe: int = o[1] if o[2] == seat else o[2]
+		if float(last.get(foe, clock)) - o[0] > STILL:
+			over[foe] = true
+		if foe == by or over.has(foe) or not by_seat(foe).alive():
+			continue
+		last[foe] = o[0]
+		if o[1] == foe:
+			did[foe] = float(did.get(foe, 0.0)) + o[3]
 	var best := -1
 	for a: int in did:
-		if a != by and by_seat(a) != null and (best < 0 or did[a] > did[best]):
+		if did[a] >= WORK * by_seat(seat).def.max_health() and (best < 0 or did[a] > did[best]):
 			best = a
-	if best < 0 or did[best] < CLAIM * by_seat(seat).def.max_health() or float(did.get(by, 0.0)) > did[best] * THEFT:
+	if best < 0:
 		return -1
+	for o in _blows: # Did they have a part in it before the victim was that low?
+		if clock - o[0] <= OUTSIDE and o[0] < _low[seat] and ((o[1] == by and (o[2] == seat or last.has(o[2]))) or (o[2] == by and (o[1] == seat or last.has(o[1])))):
+			return -1
 	return best
 
 

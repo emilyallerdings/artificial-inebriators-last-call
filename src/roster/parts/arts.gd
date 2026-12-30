@@ -217,6 +217,7 @@ static func blink(label: String, info: String, icon: String, cd: float, far: flo
 			c.fx().beam(from, from + way * go, c.f.def.color, 0.1, 0.22)
 			if c.mine():
 				c.f.global_position += way * go
+				c.f.stand_up()
 				c.f.reset_physics_interpolation()
 			c.sound("dash", 0.0, 1.6)) \
 		.at(0.14, func(c: Cast) -> void:

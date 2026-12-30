@@ -116,7 +116,7 @@ func _guns() -> void:
 	await shot("pistols")
 	await ticks(30)
 	var left: int = a.mem.rounds
-	say("pistols: %d shots in a second, %.1f damage" % [40 - left, lost(v)], 40 - left >= 12 and absf(fmod(lost(v) + 0.01, 1.5)) < 0.05 and lost(v) > 9.0)
+	say("pistols: %d shots in a second, %.1f damage" % [40 - left, lost(v)], 40 - left >= 12 and absf(fmod(lost(v) + 0.01, 1.1)) < 0.05 and lost(v) > 6.6)
 	await ticks(130)
 	say("they reload when empty", a.mem.get("reload", 0.0) > 0.0 or a.mem.rounds > 30, a.mem.rounds)
 	await shot("reload")

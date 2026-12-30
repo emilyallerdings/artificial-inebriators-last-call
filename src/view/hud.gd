@@ -112,6 +112,17 @@ func _bar(r: Rect2, share: float, color: Color, back := INK) -> void:
 		_slab(r, skew, r.size.x * share, color)
 
 
+## What a move that is ready would give back, next to the health that is left.
+func _back(r: Rect2, v: Fighter) -> void:
+	var back := v.def.gives_back(v)
+	if back <= 0.5:
+		return
+	var whole := v.def.max_health()
+	var from := clampf(v.health / whole, 0.0, 1.0)
+	var wide := minf(back / whole, 1.0 - from) * r.size.x
+	_slab(Rect2(r.position + Vector2(from * r.size.x, 0), r.size), r.size.y * 0.45, wide, Color("b14dff").lerp(Color("e2b8ff"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)))
+
+
 func _slab(r: Rect2, skew: float, w: float, color: Color) -> void:
 	var p := r.position
 	_on.draw_primitive(PackedVector2Array([p + Vector2(skew, 0), p + Vector2(skew + w, 0), p + Vector2(w, r.size.y), p + Vector2(0, r.size.y)]),
@@ -145,6 +156,7 @@ func _draw_panel() -> void:
 	_bar(hp, _lag, Color(1, 1, 1, 0.75))
 	var c := Color("ff3b4e").lerp(Color("ffc23d"), clampf(share * 2.0, 0, 1)).lerp(Color("4fe08a"), clampf(share * 2.0 - 1.0, 0, 1))
 	_bar(hp, share, c, Color(0, 0, 0, 0))
+	_back(hp, f)
 	_label(BOLD, hp.position + Vector2(_u(4), -_u(10)), "%d" % ceili(f.health), 50, Color.WHITE)
 	_label(SEMI, hp.position + Vector2(_u(78), -_u(12)), f.def.name, 26, f.color())
 	var pool := f.def.pool(f)
@@ -279,6 +291,7 @@ func _name_over(v: Fighter, who: Node3D) -> void:
 	var at := view.cam.unproject_position(top) * (size / Vector2(view.port.size))
 	var w := _u(lerpf(120.0, 60.0, clampf(far / 30.0, 0, 1)))
 	_bar(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v.health / v.def.max_health(), v.color())
+	_back(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v)
 	if far < 26.0:
 		_label(SEMI, at - Vector2(w, _u(15)), _who(v), 21, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)
 

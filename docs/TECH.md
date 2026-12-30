@@ -120,6 +120,11 @@ godot --headless --path . --fixed-fps 60 res://tools/check/deaths.tscn -- --nost
 godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nosteam                      # Shrek's onion, swamp and mud: every hit counted
 godot --headless --path . --fixed-fps 60 res://tools/check/rewrite_sonic.tscn -- --nosteam                # Sonic.exe: speed, string, spin, pad, ghost, bite and munch measured
 godot --path . res://tools/check/rewrite_sonic_look.tscn -- --windowed --shy --nosteam --out=folder [--only=run,ball,beast]   # pictures of the same
+godot --headless --path . --fixed-fps 60 res://tools/check/steps.tscn -- --nosteam [--attacks] [--only=id]  # everybody gets up small steps and not up high ones; --attacks: which moves only reach somebody without the step
+godot --headless --path . --fixed-fps 60 res://tools/check/knight.tscn -- --nosteam                       # the Roaring Knight's moves, counted, also on somebody who steps aside; what F gives back; whom the bird carries
+godot --path . res://tools/check/knight_frames.tscn -- --nosteam --windowed --out=folder                # his poses, each from where its sprite is seen
+godot --path . res://tools/check/knight_fit.tscn -- --windowed --nosteam --port=7788                     # with tools/check/knight_fit.py: looks for the pose that covers a sprite of his best (knight_boxes.json: where they are on the sheet)
+godot --path . --fixed-fps 60 res://tools/check/knight.tscn -- --nosteam --windowed --film=folder [--only=ult] [--map=last_call]   # and filmed; knight_look.tscn: his line and echoes from close by
 godot --path . res://tools/check/running.tscn -- --windowed --shy --nosteam --out=folder [--only=id]      # everybody standing, walking, running, as strips
 godot --headless --path . --import                                                          # after adding files or classes; must print no ERROR
 ```

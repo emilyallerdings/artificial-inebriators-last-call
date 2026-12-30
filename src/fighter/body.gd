@@ -15,6 +15,7 @@ const GAIT := {
 	"leg": 44.0, "knee": 78.0, "lift": 0.05, "lean": 11.0, "twist": 9.0, "sway": 3.0,
 	"arm": 46.0, "elbow": 78.0, "spread": 12.0, "head": 0.0,
 	"high": 0.12, ## Only for float: metres above the floor.
+	"poses": false, ## Only for float: standing still, the legs are as the stance has them.
 	"puff": 8.0, ## Only for swagger: how far the chest is stuck out, in degrees.
 	"fps": 0.0, ## Above 0: the body only changes that many times a second, like an old game. Walking, hits and the camera stay smooth.
 }
@@ -41,6 +42,7 @@ var clip_rate := 1.0
 var clip_weight := 0.0
 var phase := 0.0
 var now := {} ## The pose on screen, for smoothing.
+var leaves_ghosts := true ## Whether a dash leaves pictures of the body behind.
 var hang := {} ## Joints that are held like this in the air instead of the usual fall (a jet pack).
 
 const PRIVATE := 4 ## The first of the render layers only one seat sees, one per seat (eight).
@@ -227,6 +229,7 @@ func play(c: Clip, rate := 1.0) -> void:
 	clip_t = 0.0
 	clip_rate = rate
 	_at_once = true # A strike must not wait for its turn.
+	_since = 0.0
 
 
 ## Something they do in the menus while nobody needs them, for bodies without acts of their own (ui/idles.gd).
@@ -321,9 +324,10 @@ func animate(dt: float, vel: Vector3, state: String, aim_pitch: float) -> void:
 	_squash = clampf(_squash + _squash_v * dt, -0.35, 0.35)
 	if gait.fps > 0.0:
 		_since += dt
-		if dt <= 0.0 or (not _at_once and _since < 1.0 / gait.fps):
+		var due := clip != null and clip.jumps and clip.passes(clip_t, clip_t + _since * clip_rate) # Its next picture belongs to a blow and can't be late.
+		if dt <= 0.0 or (not _at_once and not due and _since < 1.0 / gait.fps):
 			return
-		dt = dt if _at_once else _since
+		dt = _since
 		_since = 0.0
 		_at_once = false
 	var local := vel * global_basis
@@ -420,6 +424,9 @@ func _ground(p: Dictionary, speed: float, local: Vector3, dt: float) -> void:
 				p.leg_r = Vector3(2.0 - run * 8.0, 2, 0)
 				p.shin_l = Vector3(16.0 + run * 8.0 + breath * 2.0, 0, 0)
 				p.shin_r = Vector3(30.0 + run * 14.0 - breath * 2.0, 0, 0)
+			if g.poses:
+				for j: String in ["leg_l", "leg_r", "shin_l", "shin_r"]:
+					p[j] = (stance[j] as Vector3).lerp(p[j], minf(run * 3.0, 1.0))
 		return
 	var back := -1.0 if local.z > 0.35 * speed else 1.0
 	phase = fmod(phase + speed * dt / (g.stride * height / 1.8) * TAU * back, TAU)
@@ -672,7 +679,7 @@ static func _stand_in() -> String:
 
 ## Leaves a fading picture of the whole body where it is now.
 func ghost(fx: Node3D, color: Color, secs := 0.24) -> void:
-	if model == null or not is_inside_tree() or DisplayServer.get_name() == "headless":
+	if model == null or not leaves_ghosts or not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
 	var g := model.duplicate(0) as Node3D
 	var mat := StandardMaterial3D.new()

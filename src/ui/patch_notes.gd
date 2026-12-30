@@ -7,6 +7,18 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["New fighter: Roaring Knight", ["The Knight from Deltarune, all black with a white outline and echoes trailing behind. Floats, moves in the frames of the game, turns into an orb to dodge and into static when he is hit. 100 health.",
+			"Black Knife: cut, cut, cleave. The echo of each cut strikes once more.", "Swordfall (right mouse): click, and a big sword shoots straight out of you where you aim. Or hold it, aim at somebody to mark them, and let go: the sword comes at them from another side. Only you see who is marked.",
+			"Black Wings (E): turns into a bird and shoots ahead. Whoever is in the way gets carried along until he cuts them loose.",
+			"Ignore (F): damage numbers appear all around him, 999 each. He slices them, they turn into 000, and he gets back 75% of the health he lost in the last 3 seconds. While it is ready, everybody sees how much that would be: the violet part of his health bar.",
+			"Red Lines (R): three long lines cross where you look and spin. Once they stop, they tear open.", "The Roaring (Q): stars come out of him in every direction, stop, turn red and burst. Then one long cut. He takes half damage during it."]],
+		["Moving around", ["Everybody walks, dodges and dashes up small steps (up to 20 cm) instead of getting stuck on them"]],
+		["Kill steals", ["Better at telling what a kill steal is: two or more people are in the middle of a fight, one of them is down to about 10% health, and somebody who had no part in it comes in and takes the kill.",
+			"Finishing off somebody who has already won their fight is not a kill steal, and neither is getting the kill in a fight you were part of."]],
+		["Zangief", ["Iron Muscle: he takes 75% damage (was 50%), and he can be grabbed during it. Knockback still does nothing to him."]],
+		["360 Noscoper", ["Akimbo Scorpions: 1.1 damage per bullet (was 1.5)"]],
+	]},
+	{"build": 36, "date": "December 29, 2026", "notes": [
 		["New fighter: Sonic.exe", ["He gathers speed for four seconds, stops dead, and his legs do not bend that way. 100 health.",
 			"A claw out of his chest for 3, 3 and 10. The string breaks if a blow misses or somebody hits him.",
 			"Spindash: hold for up to 3 seconds, for 5 to 25 damage. The longer, the faster and further, and the harder to steer. Being hit stops the charge.",

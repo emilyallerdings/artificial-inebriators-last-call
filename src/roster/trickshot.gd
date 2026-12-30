@@ -178,7 +178,7 @@ static func _spit(c: Cast, side: String) -> void:
 	arms.kick[side] = 1.0
 	var from := f.muzzle(0.75, 0.24 if side == "R" else -0.24)
 	var to: Vector3 = under_sight(f, _stray(c, spread(f))).at
-	c.shoot({"from": from, "dir": to - from, "dmg": 1.5, "knock": 1.0, "speed": 130.0, "life": 0.32, "radius": 0.1, "scale": 0.42, "color": Color("ffe2a0"), "trail": false, "tag": "spit"})
+	c.shoot({"from": from, "dir": to - from, "dmg": 1.1, "knock": 1.0, "speed": 130.0, "life": 0.32, "radius": 0.1, "scale": 0.42, "color": Color("ffe2a0"), "trail": false, "tag": "spit"})
 	c.fx().burst(arms.muzzle(side), {"count": 2, "dir": c.aim(), "spread": 14.0, "speed": 4.0, "color": Color(3.0, 2.0, 0.8), "size": 0.16, "life": 0.05, "gravity": 0.0})
 	var out := Basis(Vector3.UP, f.intent.yaw) * Vector3(1 if side == "R" else -1, 0.9, 0)
 	c.fx().burst(from - c.aim() * 0.25, {"count": 1, "dir": out, "spread": 14.0, "speed": 3.0, "color": Color("d9a441"), "add": false, "size": 0.035, "life": 0.5, "gravity": 14.0})

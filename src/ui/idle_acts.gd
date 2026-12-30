@@ -25,6 +25,7 @@ static func of(id: String) -> Array:
 		"harambe": return _harambe()
 		"koishi": return _koishi()
 		"ogreman": return _ogreman()
+		"roaring_knight": return _roaring_knight()
 		"rat_chef": return _rat_chef()
 		"rewrite_sonic": return _rewrite_sonic()
 		"suika": return _suika()
@@ -419,6 +420,18 @@ static func _rewrite_sonic() -> Array:
 	return [
 		{"secs": 4.2, "keys": [[0.5, POSE], [1.2, {"head": [4, 0, 5]}], [1.9, {"head": [2, 0, -4]}], [2.6, {"head": [4, 0, 5]}], [3.4, {"head": [2, 0, 0]}]]},
 		{"secs": 4.6, "keys": [[0.7, {"head": [0, 60, 0]}], [1.6, {"head": [0, 150, 0]}], [2.6, {"head": [6, 180, 8]}], [3.2, {"head": [6, 180, 8]}], [3.3, {"head": [0, 0, 0]}], [3.7, {"head": [0, 0, 10]}]]},
+	]
+
+
+# --- Beckons with one claw, the sword hanging. / Points ahead, lowers it, and lets the sword hang. (Frames of his sprites, see parts/knight_frames.gd.)
+static func _roaring_knight() -> Array:
+	const Frames := preload("res://src/roster/parts/knight_frames.gd")
+	var is_up := {"up": true}
+	var come := Frames.pose("beckon", 0.0, is_up)
+	var closer := come.merged({"fore_r": (come.fore_r as Vector3) + Vector3(26, 0, 0), "fist_r": Vector3(0.6, come.fist_r.y, come.fist_r.z)}, true) # The rest of it is how big his arm and head are.
+	return [
+		{"secs": 5.2, "steps": true, "keys": [[0.5, Frames.pose("hang", 0.0, is_up)], [1.1, come], [1.8, closer], [2.0, come], [2.3, closer], [2.5, come], [3.6, closer], [3.8, come], [4.4, Frames.pose("hang", 0.0, is_up)]]},
+		{"secs": 4.8, "steps": true, "keys": [[0.4, Frames.pose("low", 0.0, is_up)], [0.7, Frames.pose("point", 0.0, is_up)], [2.6, Frames.pose("idle", 0.0, is_up)], [3.0, Frames.pose("hang", 0.0, is_up)]]},
 	]
 
 

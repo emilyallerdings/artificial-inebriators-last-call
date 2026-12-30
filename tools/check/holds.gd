@@ -7,8 +7,8 @@ var w: Fighter
 
 func _ready() -> void:
 	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "training_ring", "minutes": 4, "drinks": false, "hazards": false}, true)
-	for who: String in ["zangief", "jotaro"]:
-		Game.seats = [Game.seat(Game.Kind.BOT, who), Game.seat(Game.Kind.BOT, "miku"), Game.seat(Game.Kind.BOT, "frank")]
+	for who: String in ["zangief", "two of him", "jotaro"]:
+		Game.seats = [Game.seat(Game.Kind.BOT, "jotaro" if who == "jotaro" else "zangief"), Game.seat(Game.Kind.BOT, "zangief" if who == "two of him" else "miku"), Game.seat(Game.Kind.BOT, "frank")]
 		arena = Arena.new()
 		add_child(arena)
 		arena.setup()
@@ -20,6 +20,8 @@ func _ready() -> void:
 		arena.phase = Arena.Phase.FIGHT
 		if who == "zangief":
 			await _zangief()
+		elif who == "two of him":
+			await _grabbed()
 		else:
 			await _jotaro()
 		arena.free()
@@ -73,11 +75,15 @@ func _zangief() -> void:
 	await anew()
 	cast(5)
 	await ticks(15)
+	var stood := a.global_position
 	hard(3)
 	await ticks(2)
-	hard(1, {"hold": 1.0, "knock": 0.0})
-	await ticks(2)
-	say("Iron Muscle: half the damage, on his feet, not grabbed", a.state == Fighter.S.FREE and absf(a.health - 145.0) < 0.1, [a.health, a.state])
+	hard(1)
+	await ticks(8)
+	say("Iron Muscle: 75% of the damage, not moved", a.state == Fighter.S.FREE and absf(a.health - 142.5) < 0.1 and a.global_position.distance_to(stood) < 0.2, [a.health, a.state])
+	await anew()
+	cast(5)
+	await ticks(23)
 	await ticks(180)
 	hard()
 	await ticks(3)
@@ -87,6 +93,24 @@ func _zangief() -> void:
 	cast(3)
 	await ticks(388) # Before the floor or a wall gets its share.
 	say("Storm Buster: %.1f" % (130.0 - v.health), absf(130.0 - v.health - 80.0) < 1.0)
+
+
+## Another Zangief gets hold of him while he is made of iron, and throws him.
+func _grabbed() -> void:
+	for iron: bool in [false, true]:
+		await anew()
+		if iron:
+			arena.cast_move.rpc(1, 5, 0, v.global_position, 0.0, 0.0, -1, 5)
+			await ticks(20)
+		var had := v.has_buff("Iron Muscle")
+		var held := false
+		var high := 0.0
+		cast(1)
+		for i in 110:
+			await ticks(1)
+			held = held or v.state == Fighter.S.HELD
+			high = maxf(high, v.global_position.y)
+		say("%s: a Helicopter Slam grabs him, lifts him and hurts him" % ("Iron Muscle" if iron else "without it"), had == iron and held and high > 2.0 and v.health < 142.0, [held, high, 150.0 - v.health])
 
 
 func _jotaro() -> void:

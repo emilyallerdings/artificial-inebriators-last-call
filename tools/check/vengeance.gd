@@ -8,7 +8,7 @@ const BUTTONS := ["ATTACK", "SPECIAL", "TRICK", "ULTIMATE", "POWER", "GADGET"]
 const WHEN := {"early": 1.3, "timed": 0.9, "late": 0.1} ## Seconds from the spell to the moment the attack gets to him. It is up for a second.
 ## These hurt nobody by themselves. The show leaves them out.
 const HARMLESS := ["Jump Pad", "Transform", "ZA WARUDO", "Po Pi Po", "Filthy Frank", "Salamander Man", "Pink Guy", "NYYYESSSSS", "Bubble Shield", "Gas Gas Gas", "Jet Pack", "Family Size", "Speed Dash", "Power Outage",
-	"The Enclosure", "Subconscious", "Mist", "Smonk", "Care Package", "Nicotine Rush", "Grappendix", "Drink", "Belly Shield", "Mushroom Juice", "Iron Muscle"]
+	"The Enclosure", "Subconscious", "Mist", "Smonk", "Care Package", "Nicotine Rush", "Grappendix", "Drink", "Belly Shield", "Mushroom Juice", "Iron Muscle", "Ignore"]
 const HOME := Vector3(0, 0.1, 5)
 
 var arena: Arena
@@ -21,6 +21,7 @@ var good := 0
 var none: PackedStringArray = []
 var sums := {} ## cast id -> what it did to him, at full strength
 var paid := 0.0
+var soft := 1.0 ## How much of a blow he took just before it: one that ends his move also ends what the move did for him.
 var late := 0 ## Hits after the spell was over.
 var took := 0.0
 var free := 0.0 ## Damage of attacks the spell did not catch.
@@ -77,7 +78,7 @@ func on_hit(h: Dictionary) -> void:
 		if him.stat("taken") <= 0.0:
 			immune = true
 		else:
-			paid += h.d / him.stat("taken")
+			paid += h.d / soft
 			if Game.args.has("out") and show:
 				_picture()
 
@@ -318,6 +319,7 @@ func _try(far: float, who: int, slot: int, m: Move, spell: float) -> void:
 			him.intent.held = Intent.SLOTS[slot] if t - start < minf(press, 2.0) else 0
 			if him.cast and him.intent.held == 0:
 				him.cast.released = true
+		soft = him.stat("taken")
 		await get_tree().physics_frame
 		t += 1.0 / 60.0
 		if him.cast and ((pk.state == Fighter.S.HELD and pk.held_by == him) or pk.shut_in() == 0):

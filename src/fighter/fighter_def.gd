@@ -170,6 +170,11 @@ func cheer() -> Clip:
 	return null
 
 
+## Health a move that is ready would give back right now. Everybody sees it, as another part of the health bar.
+func gives_back(_f: Fighter) -> float:
+	return 0.0
+
+
 ## How far something of theirs has run up (heat, 0-1), for the interface. Below 0: nothing to show in this slot.
 func gauge(_f: Fighter, _slot: int) -> float:
 	return -1.0

@@ -68,6 +68,14 @@ func mirrored() -> Clip:
 	return c
 
 
+## Whether a new key begins between these two times.
+func passes(from: float, to: float) -> bool:
+	for k: Array in keys:
+		if k[0] > from and k[0] <= to:
+			return true
+	return false
+
+
 static func ease_of(kind: String, x: float) -> float:
 	match kind:
 		"in": return x * x * x

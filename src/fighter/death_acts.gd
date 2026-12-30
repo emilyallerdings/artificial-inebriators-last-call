@@ -39,6 +39,7 @@ static func of(id: String) -> Array:
 		"ogreman": a = _ogreman()
 		"rat_chef": a = _rat_chef()
 		"rewrite_sonic": a = _rewrite_sonic()
+		"roaring_knight": a = _roaring_knight()
 		"suika": a = _suika()
 		"trickshot": a = _trickshot()
 		"foxtrot": a = _foxtrot()
@@ -392,6 +393,29 @@ static func _rewrite_sonic() -> Dictionary:
 			[1.4, {"head": [-60, 0, 0]}], [1.44, {"head": [0, 180, 0], "hips": [0, 0, 0], "spine": [0, 0, 0], "chest": [0, 0, 0], "arm_l": [0, 90], "arm_r": [0, 90], "fore_l": 0, "fore_r": 0}], [1.95, {"head": [0, 180, 0]}]],
 		"cues": [_hear(0.0, "sfx/rewrite_sonic/writhe", 0.0, 0.8), _hear(0.55, "sfx/rewrite_sonic/break", 0.0), _hear(0.85, "sfx/rewrite_sonic/break", 0.0, 0.8), _hear(1.13, "sfx/rewrite_sonic/break", 0.0, 1.3), _hear(1.43, "sfx/rewrite_sonic/break", 2.0, 0.6)],
 		"each": jerk, "after": func(d: Death) -> void: d.body.visible = true}
+
+
+# --- Straightens up once more, turns white from top to toe, and only the line round him is left. Then that goes, too.
+static func _roaring_knight() -> Dictionary:
+	const Frames := preload("res://src/roster/parts/knight_frames.gd")
+	return {"secs": 2.1, "leaves": false, "steps": true, "keys": [[0.02, Frames.pose("hit", 0.3, {"up": true})], [0.3, Frames.pose("land", 0.34, {"up": true})], [0.5, Frames.pose("curl", 0.4, {"up": true})], [0.8, Frames.pose("burst", 0.46, {"up": true})], [1.5, Frames.pose("arms", 0.5, {"up": true})]],
+		"cues": [_hear(0.0, "sfx/roaring_knight/hit_big", -4.0, 0.7), _hear(0.55, "sfx/roaring_knight/star", -2.0, 0.7), _hear(1.35, "sfx/roaring_knight/burst", -4.0, 0.8),
+			[0.5, func(d: Death) -> void: d.fx().light(d.spot(Vector3(0, 1.4, 0)), Color.WHITE, 6.0, 6.0, 1.0)]],
+		"each": func(d: Death, t: float) -> void:
+			if d.body.has_meta("ink"):
+				var ink: Node3D = d.body.get_meta("ink")
+				ink.glare(smoothstep(0.25, 0.8, t) * (1.0 - smoothstep(1.2, 1.5, t)))
+				ink.wild = smoothstep(0.4, 1.0, t)
+			if d.body.has_meta("sword"): # In the frames after the first he has none.
+				d.body.get_meta("sword").visible = t < 0.28
+			d.fade(smoothstep(1.35, 1.95, t))
+			if t > 1.2 and t < 1.8 and Engine.get_physics_frames() % 3 == 0:
+				d.fx().burst(d.bone(["head", "spine.003", "hips", "forearm.L", "forearm.R", "shin.L", "shin.R"].pick_random()), {"count": 4, "dir": Vector3.UP, "spread": 60.0, "speed": 2.6, "color": Color(1.4, 1.4, 1.5), "size": 0.05, "stretch": 5.0, "life": 0.6, "gravity": -1.0, "box": 0.15}),
+		"after": func(d: Death) -> void:
+			if d.body.has_meta("ink"):
+				d.body.get_meta("ink").glare(0.0)
+				d.body.get_meta("sword").visible = true
+				d.body.get_meta("ink").wild = 0.0}
 
 
 # --- Throws his pan up in fright, and it does come down again.

@@ -588,12 +588,12 @@ const IRON_FOR := 3.0
 ## Shows them his arms, and for a while nothing they do moves him.
 func _iron() -> Move:
 	var clap := {"spine": 2, "chest": -4, "head": -4, "arm_l": [74, -24], "arm_r": [74, -24], "fore_l": 34, "fore_r": 34, "fist_l": 0, "fist_r": 0}
-	return Move.new(IRON, "Flexes. For three seconds he takes half the damage, and nothing knocks him over, stuns him or grabs him.").time(0.7, 0.45) \
+	return Move.new(IRON, "Flexes. For three seconds he takes a quarter less damage, and no blow moves him. He can still be grabbed.").time(0.7, 0.45) \
 		.with({"cooldown": 10.0, "reach": 6.0, "icon": "IRON", "walk": 0.6, "tough": true, "light": true,
 			"anim": Clip.make(0.7, [[0.0, {}], [0.075, clap, "in"], [0.2, FLEX, "over"], [0.52, FLEX], [0.7, {}]])}) \
 		.at(0.08, func(c: Cast) -> void:
 			c.sound("chalk", 1.0)
-			c.f.buff(IRON, IRON_FOR, {"taken": 0.5, "anchored": true, "color": color})
+			c.f.buff(IRON, IRON_FOR, {"taken": 0.75, "braced": true, "color": color})
 			Chalk.puff(c.fx(), c.f.muzzle(0.75), Vector3.UP, 12, 0.36, 4.0, 180.0)) \
 		.at(0.2, func(c: Cast) -> void:
 			_shout(c, "roar", 0.0)

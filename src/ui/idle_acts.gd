@@ -6,6 +6,7 @@ const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const Kit2 := preload("res://src/roster/parts/roster2_kit.gd")
 const Props := preload("res://src/roster/parts/props.gd")
 const ChipBag := preload("res://src/roster/parts/chip_bag.gd")
+const GamePad := preload("res://src/roster/parts/game_pad.gd")
 
 const BACK := [0, 0, -1] ## Of the model: a palm that lies on somebody's front.
 
@@ -24,6 +25,7 @@ static func of(id: String) -> Array:
 		"freddy_fazbear": return _freddy()
 		"harambe": return _harambe()
 		"koishi": return _koishi()
+		"lowtiergod": return _lowtiergod()
 		"ogreman": return _ogreman()
 		"roaring_knight": return _roaring_knight()
 		"rat_chef": return _rat_chef()
@@ -445,6 +447,22 @@ static func _zangief() -> Array:
 		{"secs": 5.4, "keys": [[0.6, {"arm_l": [6, 92], "fore_l": [128, -90, 0], "fist_l": 1, "arm_r": [-10, 40], "fore_r": 70, "chest": [-4, 14, 0], "head": [2, 40, 0], "hips": [0, 8, 0]}], [0.85, {"fore_l": [138, -90, 0]}], [1.05, {"fore_l": [126, -90, 0]}], [1.3, {"fore_l": [138, -90, 0]}], [1.9, {"arm_r": [6, 92], "fore_r": [128, -90, 0], "fist_r": 1, "arm_l": [-10, 40], "fore_l": 70, "chest": [-4, -14, 0], "head": [2, -40, 0], "hips": [0, -8, 0]}], [2.15, {"fore_r": [138, -90, 0]}], [2.35, {"fore_r": [126, -90, 0]}], [2.6, {"fore_r": [138, -90, 0]}],
 			[3.2, {"arm_l": [4, 98], "arm_r": [4, 98], "fore_l": [130, -90, 0], "fore_r": [130, -90, 0], "chest": [-16, 0, 0], "spine": [2, 0], "head": [-8, 0, 0], "hips": [0, 0, 0], "hips_at": [0, -0.12, 0]}], [3.5, {"fore_l": [140, -90, 0], "fore_r": [140, -90, 0]}], [4.4, {"fore_l": [136, -90, 0], "fore_r": [136, -90, 0], "head": [-12, 0, 0]}]]},
 		{"secs": 5.0, "keys": [[0.65, {"reach_r": BEARD, "reach_l": HIP_L, "fist_r": 0.35, "fist_l": 0.3, "head": [-2, 8, 4], "spine": [4, 0], "chest": [-4, 0]}], [1.2, {"reach_r": BEARD_LOW, "head": [-8, 10, 4]}], [1.6, {"reach_r": BEARD}], [2.2, {"reach_r": BEARD_LOW, "head": [-6, -6, 6]}], [2.7, {"reach_r": BEARD, "head": [2, 0, 0]}], [2.95, {"head": [10, 0, 0]}], [3.2, {"head": [-2, 0, 0]}], [3.45, {"head": [10, 0, 0]}], [3.7, {"head": [-4, 0, 0]}], [4.2, {"reach_r": null, "reach_l": null}]]},
+	]
+
+
+# --- Mashes, loses, and can't believe it. / Explains to somebody with one finger what their problem is.
+static func _lowtiergod() -> Array:
+	const PAD_L := ["spine.003", [0.1, -0.06, 0.4], [-0.35, 0.25, 0.9], [-0.7, 0.6, -0.2], [1, -0.9, -0.1]]
+	const PAD_R := ["spine.003", [-0.1, -0.06, 0.4], [0.35, 0.25, 0.9], [0.7, 0.6, -0.2], [-1, -0.9, -0.1]]
+	var mash := func(i: int) -> Array:
+		var s := 1.0 if i % 2 == 0 else -1.0
+		return [[0.0, {"spine": [10 + 2 * i, 4 * s], "chest": [8, 6 * s], "head": [12, 0, -8 * s], "fist_l": 0.8, "fist_r": 0.3}], [0.11, {"fist_l": 0.3, "fist_r": 0.8}]]
+	var pound := func(i: int) -> Array: return [[0.0, {"arm_r": [128, 10], "fore_r": 88}], [0.14, {"arm_r": [84, 4], "fore_r": 60}]]
+	return [
+		{"secs": 5.4, "keys": [[0.5, {"reach_l": PAD_L, "reach_r": PAD_R, "fist_l": 0.5, "fist_r": 0.5, "head": [12, 0]}]] + _again(0.8, 0.24, 8, mash) + [[2.95, {"spine": [0, 0], "chest": [0, 0], "head": [24, 0, 0]}], [3.3, {"reach_l": null, "reach_r": null, "arm_l": [60, 74], "arm_r": [60, 74], "fore_l": 60, "fore_r": 60, "fist_l": 0, "fist_r": 0, "spine": [-10, 0], "chest": [-12, 0], "head": [-18, 0, 0]}],
+			[3.5, {"head": [-18, 22, 0]}], [3.7, {"head": [-18, -22, 0]}], [3.9, {"head": [-18, 18, 0]}], [4.4, {"arm_l": [8, 14], "arm_r": [8, 14], "head": [10, 0, 0], "chest": [4, 0], "spine": [4, 0]}]],
+			"props": [{"make": GamePad.make, "bone": "spine.003", "at": Vector3(0, -0.03, 0.43), "turn": Vector3(-14, 0, 0), "size": 1.4, "times": [[0.45, 3.05]]}]},
+		{"secs": 4.2, "keys": [[0.5, {"arm_l": [40, 30], "fore_l": 100, "fist_l": 0.4, "arm_r": [128, 10], "fore_r": 88, "fist_r": 0.9, "two_r": 0.5, "head": [-6, 0], "chest": [6, 0]}]] + _again(0.7, 0.3, 6, pound) + [[2.8, {"arm_r": [30, 66], "fore_r": 60, "fist_r": 0, "arm_l": [30, 66], "fore_l": 60, "fist_l": 0, "head": [-10, 0, 14], "chest": [-8, 0]}], [3.4, {"head": [-10, 0, -10]}]]},
 	]
 
 

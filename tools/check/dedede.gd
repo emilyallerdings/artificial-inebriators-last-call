@@ -74,8 +74,43 @@ func _dee() -> void:
 	_go(5)
 	me.intent.held = 0
 	await _wait(1.5)
-	var th: Thing = arena.things.get(me.mem.get("dee", ""))
-	say("there, and no second one", th != null and not me.can_use(5), "%.1f m from him" % (th.global_position.distance_to(me.global_position) if th else -1.0))
+	var th: Thing = Dee.all(me)[0] if not Dee.all(me).is_empty() else null
+	say("there, and the next one takes a while", th != null and not me.can_use(5) and me.def.ready(me, 5), "%.1f m from him" % (th.global_position.distance_to(me.global_position) if th else -1.0))
+	for i in 4:
+		me.cooldowns[5] = 0.0
+		say("room for number %d" % (i + 2), me.can_use(5))
+		_go(5)
+		me.intent.held = 0
+		await _wait(0.7)
+	me.cooldowns[5] = 0.0
+	await _wait(1.5)
+	var dees := Dee.all(me)
+	var close := 99.0
+	for x: Thing in dees:
+		for y: Thing in dees:
+			if x != y:
+				close = minf(close, x.global_position.distance_to(y.global_position))
+	say("five, side by side, and no sixth", dees.size() == 5 and not me.can_use(5) and close > 0.6, "%.2f m apart" % close)
+	if Game.args.has("out"):
+		return
+	foe.global_position = me.global_position + way * 4.0
+	foe.health = 100.0
+	foe.safe = 0.0
+	await _wait(1.0)
+	var before := {}
+	for x: Thing in dees:
+		before[x] = x.mem.count
+	var had := foe.health
+	await _wait(3.4)
+	say("all five get to poke", dees.all(func(x: Thing) -> bool: return x.mem.count > before[x]), "%.1f damage in 3.4 s, each blow %.1f" % [had - foe.health, Dee.DAMAGE])
+	foe.global_position = home + way * 16.0
+	dees[4].finish()
+	await _wait(0.1)
+	say("one of five gone: the next one takes a while", Dee.all(me).size() == 4 and me.cooldowns[5] > 11.0, "%.1f s" % me.cooldowns[5])
+	for x: Thing in Dee.all(me):
+		if x != th:
+			x.finish()
+	await _wait(0.1)
 	me.intent.move = -way
 	await _wait(1.2)
 	me.intent.move = Vector3.ZERO
@@ -98,14 +133,14 @@ func _dee() -> void:
 	say("attacks hurt it", th.health < hp, "%.1f of %.1f left" % [th.health, Dee.HEALTH])
 	arena.whack(foe, th.global_position, 1.0, {"dmg": 200.0})
 	await _wait(0.1)
-	say("beaten: gone, and the next one takes a while", not arena.things.has(th.key) if is_instance_valid(th) else not Dee.has(me) and me.cooldowns[5] > 11.0, "%.1f s" % me.cooldowns[5])
+	say("beaten: gone", Dee.all(me).is_empty())
 	me.cooldowns[5] = 0.0
 	_go(5)
 	await _wait(0.5)
-	var there := Dee.has(me)
+	var there := Dee.all(me).size() == 1
 	arena.map_hit(me, 900.0, Vector3.UP)
 	await _wait(0.3)
-	say("gone with him", there and not Dee.has(me))
+	say("gone with him", there and Dee.all(me).is_empty())
 
 
 # --- Pictures --------------------------------------------------------------------------------------------------------
@@ -159,6 +194,16 @@ func _pictures(a: Dictionary) -> void:
 			cam.look_at_from_position(at + side * 3.4 + Vector3.UP * 1.3, at + way * 0.5 + Vector3.UP * 0.7)
 		frames.append(await _shot(side, back, false))
 	_save(frames, "%s/dee%s.png" % [a.out, tag])
+	await _dee()
+	frames = []
+	for i in 8:
+		if i == 2:
+			foe.health = 9000.0
+			foe.global_position = me.global_position + way * 4.0
+		cam.look_at_from_position(me.global_position + way * 6.0 + side * 3.5 + Vector3.UP * 3.0, me.global_position + way * 0.8 + Vector3.UP * 0.6)
+		frames.append(await _shot(side, back, false))
+		await _wait(0.35)
+	_save(frames, "%s/five%s.png" % [a.out, tag])
 	# The mask.
 	_set_up(2.5)
 	foe.health = 900.0

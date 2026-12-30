@@ -59,6 +59,7 @@ func _lot(ids: Array) -> void:
 				f.dodge_t = 0.0
 				f._dash_left = 0.0
 				f.intent.yaw = 0.0
+				f.facing = 0.0
 			for i in 12:
 				await get_tree().physics_frame
 			for f in arena.fighters:
@@ -71,6 +72,8 @@ func _lot(ids: Array) -> void:
 			for i in 110 if how == "slow" else 55:
 				await get_tree().physics_frame
 			for f in arena.fighters:
+				if f.def.wheels and how == "dodge": # Cars don't.
+					continue
 				var over := f.global_position.z < -0.5 and f.global_position.y > high - 0.05
 				if over == (high <= Fighter.STEP):
 					good += 1

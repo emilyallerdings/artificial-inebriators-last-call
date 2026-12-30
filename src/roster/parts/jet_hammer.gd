@@ -54,6 +54,7 @@ void fragment() {
 static var _shader: Shader
 
 var f: Fighter
+var full := 0.0 ## 1 once it can't get any hotter: then the flame is half as big again, so that everybody sees it.
 var level := 0.0 ## How strong the flame is right now: 0 out, 1 all it has, more for the moment of the swing.
 var _shutness := 1.0
 var _whole: Node3D
@@ -150,7 +151,7 @@ func light_up() -> void:
 		var m := MeshInstance3D.new()
 		m.mesh = c
 		m.material_override = p
-		m.custom_aabb = AABB(Vector3.ONE * -5.0, Vector3.ONE * 10.0)
+		m.custom_aabb = AABB(Vector3.ONE * -8.0, Vector3.ONE * 16.0)
 		_show(m, _mouth)
 		_flames.append(m)
 	_glow.mesh = Fx._sprite(Vector2.ONE, Color(0.2, 1.0, 2.0, 0.3), true, Fx.dot())
@@ -242,6 +243,7 @@ func _process(dt: float) -> void:
 			burn = 0.28 + 0.72 * hold
 			if c.released:
 				burn *= 1.35 * (1.0 - smoothstep(0.46, OUT, c.t))
+	full = move_toward(full, 1.0 if c and hold >= 0.999 and burn > 0.0 else 0.0, dt * 9.0)
 	_shutness = move_toward(_shutness, 1.0 - open, dt * 14.0)
 	level = move_toward(level, burn, dt * (9.0 if burn > level else 6.0))
 	var shown := _shutness < 0.98
@@ -288,18 +290,19 @@ func _fire(power: float, _dt: float) -> void:
 	var way := _mouth.global_basis.y.normalized()
 	_lag = _lag.lerp(way, 1.0 - exp(-_dt * 16.0))
 	var flick := 1.0 + 0.1 * sin(_t * 53.0) + 0.07 * sin(_t * 91.0 + 1.0)
-	var long := (0.45 + 2.1 * power) * flick
+	var more := full + 0.5 * sin(full * PI) # It shoots out too far first.
+	var long := (0.45 + 2.1 * power) * flick * (1.0 + 0.6 * more)
 	var hang := _mouth.global_basis.inverse() * ((_lag - way) * long * 0.8)
 	hang += _mouth.global_basis.inverse() * (Vector3.UP * long * 0.12)
 	for i in 2:
 		var p: ShaderMaterial = _flames[i].material_override
 		p.set_shader_parameter("t", _t + i * 3.7)
 		p.set_shader_parameter("len", long * (1.0 if i == 0 else 0.66))
-		p.set_shader_parameter("wide", (0.3 + 0.14 * power) * (1.0 if i == 0 else 0.72))
+		p.set_shader_parameter("wide", (0.3 + 0.14 * power) * (1.0 + 0.85 * more) * (1.0 if i == 0 else 0.72))
 		p.set_shader_parameter("bend", hang * (1.0 if i == 0 else 0.6))
-	_glow.scale = Vector3.ONE * (0.9 + 1.3 * power) * flick
+	_glow.scale = Vector3.ONE * (0.9 + 1.3 * power) * flick * (1.0 + 0.8 * more)
 	_glow.position.y = 0.12
-	_light.light_energy = (0.8 + 3.6 * power) * flick
+	_light.light_energy = (0.8 + 3.6 * power) * flick * (1.0 + 0.6 * more)
 	_roar.volume_db = -11.0 + 10.0 * minf(power, 1.2)
 	_roar.pitch_scale = 0.7 + 0.75 * minf(power, 1.3)
 

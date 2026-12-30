@@ -47,24 +47,38 @@ func clip(event: String) -> AudioStream:
 	return Keep.file(path) if ResourceLoader.exists(path) else null
 
 
+## Which part of the clip that was picked last is to be heard, for a recording that is kept whole: {"from": , "secs": } or nothing.
+func _part(event: String) -> Dictionary:
+	var entry: Variant = index[event]
+	var f: Variant = (entry.files if entry is Dictionary else entry)[_last[event]]
+	return f if f is Dictionary else {}
+
+
 ## In the world. Names without a folder are shared sounds: "punch" is "common/punch".
 func at(event: String, where: Vector3, db := 0.0, pitch := 1.0, bus := &"Sfx") -> void:
-	var s := clip(event if "/" in event else "common/" + event)
+	event = event if "/" in event else "common/" + event
+	var s := clip(event)
 	var arena := Arena.current
 	if s == null or arena == null:
 		return
+	var part := _part(event)
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.bus = bus
 	p.volume_db = db
-	p.pitch_scale = pitch * randf_range(0.95, 1.06)
+	p.pitch_scale = pitch * (1.0 if part.has("from") else randf_range(0.95, 1.06)) # Those are to sound as they were recorded.
 	p.unit_size = 14.0
 	p.max_distance = 90.0
 	p.attenuation_filter_cutoff_hz = 20500.0
 	arena.add_child(p)
 	p.global_position = where
-	p.play()
+	p.play(part.get("from", 0.0))
 	p.finished.connect(p.queue_free)
+	if part.get("secs", 0.0) > 0.0:
+		var t := p.create_tween()
+		t.tween_interval(part.secs)
+		t.tween_property(p, "volume_db", -40.0, 0.12)
+		t.tween_callback(p.queue_free)
 
 
 func ui(event: String, db := 0.0, bus := &"Ui") -> void:

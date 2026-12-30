@@ -89,6 +89,10 @@ func play(slot: int) -> void:
 	if m == null:
 		return
 	_tall = TALL.get(m.name, 0.0)
+	if me.def.wheels:
+		if not await _road(slot, run):
+			done.emit()
+		return
 	if m.passive and slot == 3:
 		if not await _last_stand(run):
 			done.emit()
@@ -213,6 +217,36 @@ func _last_stand(run: int) -> bool:
 		left -= get_process_delta_time()
 	me.intent.move = Vector3.ZERO
 	return await _wait(2.0, run)
+
+
+## A car shows everything on the move: a run-up and through the sandbag, a drift, or a lap for the king.
+func _road(slot: int, run: int) -> bool:
+	_reset(FAR.get(me.def.pick(me, slot, 0).name, 3.0 if slot in [1, 2] else 9.0))
+	if await _wait(0.45, run):
+		return true
+	if slot in [1, 2]:
+		_cast(slot, 0)
+		return await _wait(1.8, run)
+	if slot != 0 and slot != 4:
+		_cast(slot, 0)
+		if await _wait(0.5, run):
+			return true
+	var t := 0.0
+	while t < (8.0 if slot == 3 else 1.9 if slot == 4 else 1.1):
+		var way := (bag.global_position - me.global_position) * Vector3(1, 0, 1)
+		me.intent.move = way.normalized()
+		me.intent.held = Intent.ATTACK if slot == 0 else 0
+		if slot == 4: # Round to the left, and out of it with a kick.
+			me.intent.move = -me.global_basis.z if t < 0.45 or t > 1.4 else -me.global_basis.x
+			me.intent.held = Intent.DODGE if t > 0.45 and t < 1.4 else 0
+		if slot == 5 and me.arena.clock - float(me.mem.get("rammed", {}).get(bag.get_instance_id(), -9.0)) < 0.8:
+			me.intent.move = Vector3.ZERO
+		if await _tick(run):
+			return true
+		t += get_process_delta_time()
+	me.intent.move = Vector3.ZERO
+	me.intent.held = 0
+	return await _wait(1.2, run)
 
 
 ## Up and round over the ring for as long as the button is held, and down again next to the sandbag, which gets a punch.

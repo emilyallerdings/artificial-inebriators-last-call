@@ -34,9 +34,11 @@ func _ready() -> void:
 			if a.has("slot") and n != int(a.slot):
 				continue
 			s.show_attack(n)
-			while s.stage.me.cast == null:
+			var m := s.stage.me.def.pick(s.stage.me, ShowcaseScreen.SLOTS[n], 0)
+			while s.stage.me.cast == null and not (m and m.pedal):
 				await get_tree().process_frame
-			var m := s.stage.me.cast.move
+			if not m or not m.pedal:
+				m = s.stage.me.cast.move
 			await get_tree().create_timer(float(a.late) if a.has("late") else clampf(m.duration * 0.55, 0.15, 1.4)).timeout
 			await RenderingServer.frame_post_draw
 			if a.has("out"):

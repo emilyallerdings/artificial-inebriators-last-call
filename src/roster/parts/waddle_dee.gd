@@ -1,14 +1,19 @@
 extends RefCounted
 ## Dedede's Waddle Dee: a Thing (thing.gd) that waddles along at his side with a little spear and pokes whoever comes near the two of them.
-## It has health of its own, shown over its head; every attack that breaks things hurts it. One at a time (see ready() in dedede.gd), and
-## the next one can be called AGAIN seconds after it is gone. His own machine decides where it goes and whom it hits.
+## It has health of its own, shown over its head; every attack that breaks things hurts it. Up to MOST at a time (see ready() in dedede.gd),
+## one every AGAIN seconds; if he had them all, the next one comes AGAIN seconds after one is gone. His own machine decides where it goes and whom it hits.
 
 const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const Kit2 := preload("res://src/roster/parts/roster2_kit.gd")
 
 const HEALTH := 35.0
 const AGAIN := 12.0
-const DAMAGE := 6.0
+const MOST := 5
+const ROOM := 0.85 ## They keep this far apart.
+const AROUND: Array[float] = [0.0, 0.7, -0.7, 1.4, -1.4] ## And where it stands round whoever they go for, seen from him to Dedede.
+## Where each of them walks: to his right and behind him, in metres.
+const PLACES: Array[Vector3] = [Vector3(1.35, 0, 0.6), Vector3(-1.35, 0, 0.6), Vector3(0.8, 0, 1.75), Vector3(-0.8, 0, 1.75), Vector3(0, 0, 2.7)]
+const DAMAGE := 5.0
 const EVERY := 1.1 ## Seconds between two pokes.
 const THRUST := 0.42 ## How long one takes...
 const MEETS := 0.2 ## ...and when it hits.
@@ -32,24 +37,28 @@ void fragment() {
 static var _shader: Shader
 
 
-static func has(f: Fighter) -> bool:
-	return f.arena != null and f.arena.things.has(f.mem.get("dee", ""))
+## All he has just now.
+static func all(f: Fighter) -> Array:
+	return [] if f.arena == null else f.arena.things.values().filter(func(th: Thing) -> bool: return th.mem.has("dee") and th.cast.f == f)
 
 
 static func come(c: Cast) -> void:
-	var at := _side(c.f)
+	var taken := all(c.f).map(func(o: Thing) -> int: return o.mem.dee)
+	var place := 0
+	while place in taken and place < MOST - 1:
+		place += 1
+	var at := _side(c.f, place)
 	var look := _build()
 	var th := c.thing({"at": at, "look": look, "life": 9999.0, "health": HEALTH, "wide": 0.8, "sync": true, "tick": _tick, "end": _out})
-	th.mem = {"hp": HEALTH, "hurt_at": -1.0, "wait": 0.6, "thrust": 0.0, "up": 5.5, "step": 0.0, "stuck": 0.0, "count": 0, "way": c.f.facing, "at": at, "hop": 0.0}
+	th.mem = {"dee": place, "hp": HEALTH, "hurt_at": -1.0, "wait": 0.6, "thrust": 0.0, "up": 5.5, "step": 0.0, "stuck": 0.0, "count": 0, "way": c.f.facing, "at": at, "hop": 0.0}
 	look.rotation.y = c.f.facing
-	c.f.mem.dee = th.key
 	_poof(c.arena, at)
 	Sfx.at("sfx/dedede/dee_hi", at + Vector3.UP * 0.5, 0.0)
 
 
-## A step behind him, to his right.
-static func _side(f: Fighter) -> Vector3:
-	var p := f.global_position + Basis(Vector3.UP, f.facing) * Vector3(1.35, 0, 0.6)
+## Its place next to him or behind him.
+static func _side(f: Fighter, place: int) -> Vector3:
+	var p := f.global_position + Basis(Vector3.UP, f.facing) * PLACES[place]
 	var wall := f.arena.ray(f.center(), Vector3(p.x, f.center().y, p.z))
 	if not wall.is_empty():
 		p = f.global_position
@@ -66,7 +75,7 @@ static func _out(th: Thing) -> void:
 	var f := th.cast.f
 	_poof(th.cast.arena, th.global_position)
 	Sfx.at("sfx/dedede/dee_out", th.global_position + Vector3.UP * 0.5, 1.0)
-	if is_instance_valid(f):
+	if is_instance_valid(f) and all(f).filter(func(o: Thing) -> bool: return o != th).size() >= MOST - 1:
 		f.cooldowns[5] = AGAIN
 		f.cooldown_full[5] = AGAIN
 
@@ -90,15 +99,28 @@ static func _tick(th: Thing, dt: float) -> void:
 			Sfx.at("sfx/dedede/dee_ouch", at + Vector3.UP * 0.5, -1.0, randf_range(0.95, 1.08))
 	m.wait -= dt
 	var foe := _foe(th)
-	var goal := foe.global_position if foe else _side(f)
+	var goal := foe.global_position if foe else _side(f, m.dee)
 	var near := 1.25 + foe.radius() if foe else 0.35
 	var way := (goal - at) * Vector3(1, 0, 1)
 	var gap := way.length()
 	var ahead := way / gap if gap > 0.01 else Vector3.ZERO
+	var walk := ahead
 	var fast := 0.0
 	if m.thrust <= 0.0 and gap > near:
 		fast = 7.5 if foe else clampf((gap - near * 0.5) * 3.5, 0.0, 11.0)
-	var v := Vector3(th.velocity.x, 0, th.velocity.z).move_toward(ahead * fast, 45.0 * dt)
+	if foe and m.thrust <= 0.0 and all(f).size() > 1: # Several of them stand around him, not in a row.
+		var home := (f.global_position - foe.global_position) * Vector3(1, 0, 1)
+		home = home.normalized() if home.length() > 0.05 else Vector3.FORWARD
+		var spot := (foe.global_position + home.rotated(Vector3.UP, AROUND[m.dee]) * (near - 0.1) - at) * Vector3(1, 0, 1)
+		if gap < near + 2.5:
+			walk = spot.normalized()
+			fast = minf(spot.length() * 6.0, 7.5) if spot.length() > 0.2 else 0.0
+	var v := Vector3(th.velocity.x, 0, th.velocity.z).move_toward(walk * fast, 45.0 * dt)
+	for o: Thing in all(f): # Not into each other.
+		var off := (at - o.global_position) * Vector3(1, 0, 1)
+		if o != th and off.length() < ROOM and absf(at.y - o.global_position.y) < 1.0:
+			var out := off.normalized() if off.length() > 0.05 else Vector3.RIGHT.rotated(Vector3.UP, m.dee * TAU / MOST)
+			v += out * (ROOM - off.length()) * 90.0 * dt
 	# One step: not into walls, not over an edge.
 	var go := v * dt
 	if go.length() > 0.0001:
@@ -124,7 +146,7 @@ static func _tick(th: Thing, dt: float) -> void:
 		stands = true
 	# Too far away, or no way through: back at his side.
 	if f.is_local and f.grounded() and (at.distance_to(f.global_position) > LOST or m.stuck > 1.2 or at.y < f.global_position.y - 6.0) and gap > 1.5:
-		at = _side(f)
+		at = _side(f, m.dee)
 		v = Vector3.ZERO
 		m.up = 4.0
 		m.stuck = 0.0

@@ -1,9 +1,4 @@
 {
-"ae86/Driving in My Car/3": {"far": 6.0, "health": 18.0, "roll": 5},
-"ae86/Gutter Run/1": {"far": 6.0, "health": 5.5, "roll": 5},
-"ae86/Inertia Drift/2": {"far": 2.2, "health": 10.0, "roll": 5},
-"ae86/Tail Flick/0": {"far": 2.2, "health": 22.1, "roll": 5},
-"ae86/Tofu Delivery/4": {"far": 3.0, "health": 11.25, "roll": 5},
 "cyborg/Fent Reactor/4": {"far": 6.0, "health": 2.8, "roll": 5},
 "cyborg/Piston Fists/0": {"far": 2.2, "health": 21.8, "roll": 5},
 "cyborg/Plasma Beam/5": {"far": 6.0, "health": 32.5, "roll": 5},

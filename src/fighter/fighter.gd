@@ -207,7 +207,7 @@ func has_buff(id: String) -> bool:
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
 ## fields: the numbers in stat() ("push": how far blows throw them; "wide" and "tall": only looks), plus root, frozen, reeling (sent flying, they don't get out of it before this is over), splat (with it: what the first wall costs them), stopped (time stands still for them; hits wait, see Arena._keep), anchored (blows hurt them, but nothing moves, stuns or grabs them), braced (the same, but they can be grabbed, and thrown from there), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), shy (true: ends when they attack, that is with any button but those in "keeps", which is E alone if it isn't there), peek (with shy: an attack doesn't end it, it only shows them until so many seconds after the attack; an ultimate still ends it), ambush (how much harder a blow out of hiding hits, where "damage" would count for all of them), tough,
-## shield (only in the buff called "shield": so much damage goes into it before any reaches their health), only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), unstoppable (time stopping only holds up their move), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), limp (see parts/limp.gd) (true/false), color (glow).
+## shield (only in the buff called "shield": so much damage goes into it before any reaches their health), only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), unstoppable (time stopping only holds up their move), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), afraid (runs away from the seat in "of" and can do nothing else), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
 	if fields.has("shield"):
@@ -298,6 +298,8 @@ func _physics_process(dt: float) -> void:
 	if is_local and flag("helpless"):
 		intent.move = Vector3.ZERO
 		intent.set_buttons(0)
+	elif is_local and flag("afraid"):
+		_flee()
 	if _reborn: # What was pressed on the way back doesn't count.
 		_reborn = false
 		intent.pressed = 0
@@ -790,7 +792,7 @@ func _choose() -> void:
 	if cast and cast.move.no_dodge and not cast.released: # Nor right afterwards, for having pressed it now.
 		_buffer.erase(Intent.DODGE)
 		_due &= ~Intent.DODGE
-	if _want(Intent.DODGE) and dodge_wait <= 0.0 and not flag("root") and (is_on_floor() or _air_dodge):
+	if _want(Intent.DODGE) and not def.wheels and dodge_wait <= 0.0 and not flag("root") and (is_on_floor() or _air_dodge):
 		if cast == null or cast.slot != 3:
 			_buffer.erase(Intent.DODGE)
 			_due &= ~Intent.DODGE
@@ -818,11 +820,29 @@ func _choose() -> void:
 			return
 
 
+## Scared: away from whoever it was, round walls and not over an edge, and no button does anything.
+func _flee() -> void:
+	intent.set_buttons(0)
+	intent.move = Vector3.ZERO
+	for b: Dictionary in buffs.values():
+		var by := arena.by_seat(int(b.fields.get("of", -1))) if b.fields.get("afraid", false) else null
+		if by == null or by == self:
+			continue
+		var way := ((global_position - by.global_position) * Vector3(1, 0, 1)).normalized()
+		for turn: float in [0.0, 40.0, -40.0, 80.0, -80.0]:
+			var to := way.rotated(Vector3.UP, deg_to_rad(turn))
+			var there := global_position + to * 1.7
+			if is_on_floor() and (arena.wall_between(center(), center() + to * 1.7) or arena.ray(there + Vector3.UP * 0.5, there + Vector3.DOWN * 7.0).is_empty()):
+				continue
+			intent.move = to
+			return
+
+
 func can_use(slot: int) -> bool:
 	if state != S.FREE or cooldowns[slot] > 0.0 or (slot == 3 and ult < 100.0) or not def.ready(self, slot):
 		return false
 	var m := def.pick(self, slot, _step if _step_left > 0.0 else 0)
-	if m == null or m.passive or (not m.air and not is_on_floor()):
+	if m == null or m.passive or m.pedal or (not m.air and not is_on_floor()):
 		return false
 	if cast == null:
 		return true
@@ -878,7 +898,8 @@ func begin_cast(slot: int, step: int, pos: Vector3, yaw: float, pitch: float, ta
 	if slot == 3:
 		ult = 0.0
 		arena.fx.ult_burst(self)
-	facing = yaw
+	if not def.wheels:
+		facing = yaw
 	_face_aim = m.duration + 0.25
 	_step_left = m.duration + 0.55
 	if m.anim:
@@ -1024,12 +1045,13 @@ func take(h: Dictionary) -> void:
 			held_by = null
 			velocity = h.k
 			var out: Vector3 = h.k
-			facing = atan2(out.x, out.z)
+			if not def.wheels:
+				facing = atan2(out.x, out.z)
 		elif state != S.LAUNCHED and state != S.HELD:
 			state = S.HURT
 			stun = h.st
 			velocity = h.k + Vector3(0, minf(velocity.y, 2.0), 0)
-			if by:
+			if by and not def.wheels:
 				var to := by.global_position - global_position
 				facing = atan2(-to.x, -to.z)
 		elif state == S.LAUNCHED:
@@ -1077,8 +1099,12 @@ func _wipe() -> void:
 	def.wiped(self)
 
 
-func die(vel: Vector3) -> void:
+## how: see Arena._ko.
+func die(vel: Vector3, how := "") -> void:
 	_told += 1
+	if def.wheels and vel.length() < Fx.ORBIT and not how in ["fall", "heart"]:
+		_drops = true
+		vel = Vector3(vel.x, 0, vel.z).limit_length(8.0) + Vector3.UP * clampf(vel.y, 0.0, 6.0)
 	_wipe()
 	state = S.DEAD
 	velocity = vel
@@ -1208,6 +1234,8 @@ func _show(dt: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z)
 	if not ladder.is_empty():
 		facing = lerp_angle(facing, atan2(-ladder.into.x, -ladder.into.z), 1.0 - exp(-dt * 16.0))
+	elif def.wheels:
+		_face_aim = 0.0
 	elif def.faces_aim and state == S.FREE and (cast == null or cast.move.turn):
 		facing = intent.yaw
 		_face_aim = maxf(_face_aim, 0.1)

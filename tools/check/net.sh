@@ -1,5 +1,5 @@
 #!/bin/bash
-# Online matches between real copies of the game on this PC, played by bots, and what differs between them.
+# Online matches between real copies of the game on this PC, played by bots, and what differs between them.  MORE="--fighters=ae86,miku" before it: who plays.
 #   tools/check/net.sh plain    two machines with two people each, and two bots
 #   tools/check/net.sh bad      three machines, two of them on a line with 80 ms delay each way and 5% loss
 #   tools/check/net.sh leave    one of three machines disappears in the middle
@@ -16,7 +16,7 @@ OUT=$(mktemp -d) || exit 1
 PORT=$((25000 + RANDOM % 4000)); T=${T:-25}
 one() { # id, arguments
   local id=$1; shift
-  timeout ${LIMIT:-55} "$G" --headless --path . -- --net --local --nosteam --port=$PORT --out="$(cygpath -m "$OUT")" --id=$id --time=$T "$@" > "$OUT/$id.log" 2>&1 &
+  timeout ${LIMIT:-55} "$G" --headless --path . -- --net --local --nosteam --port=$PORT --out="$(cygpath -m "$OUT")" --id=$id --time=$T $MORE "$@" > "$OUT/$id.log" 2>&1 &
 }
 case "$1" in
   plain) one host --host --people=2 --bots=2; one b --join=127.0.0.1 --people=2 ;;

@@ -31,7 +31,7 @@ static func strike(arena: Arena, from: Vector3, to: Vector3, o := {}) -> void:
 	var secs: float = o.get("secs", 0.2)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var path := _path(from, to, clampi(int(long / 0.8), 4, 30), clampf(long * 0.05, 0.12, 0.7))
+	var path := _path(from, to, clampi(int(long / 0.5), 4, 30), clampf(long * 0.035, 0.1, 0.45))
 	_ribbon(st, path, width, 1.0, 1.0)
 	for i in int(o.get("arms", 3)):
 		var at: Vector3 = path[randi_range(1, path.size() - 2)]

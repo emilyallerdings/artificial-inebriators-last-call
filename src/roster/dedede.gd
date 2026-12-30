@@ -12,7 +12,8 @@ const Seismic := preload("res://src/roster/parts/seismic.gd")
 const AROUND := [[0.0, -50, Vector3(-0.2, 0.9, 0.5), 82], [0.15, -70, Vector3(-0.24, 0.88, 0.44), 84], [0.24, -6, Vector3(-0.06, 0.9, 0.64), 88], [0.5, -6, Vector3(-0.06, 0.9, 0.64), 88], [0.62, 50, Vector3(0.02, 0.94, 0.5), 70], [0.8, 60, Vector3(-0.1, 1.0, 0.5), 40]]
 const DOWN := [[0.0, 60, Vector3(-0.1, 1.0, 0.5), 10], [0.2, 150, Vector3(-0.08, 1.5, 0.24), 6], [0.28, 165, Vector3(-0.08, 1.56, 0.18), 4], [0.345, -14, Vector3(-0.04, 0.72, 0.66), 0], [0.39, -8, Vector3(-0.04, 0.77, 0.66), 0], [0.44, -14, Vector3(-0.04, 0.72, 0.66), 0],
 	[0.64, -14, Vector3(-0.04, 0.72, 0.66), 0], [0.86, 60, Vector3(-0.1, 1.0, 0.5), 10]]
-const BAT := [[0.0, -50, Vector3(-0.2, 1.0, 0.5), 80], [0.11, -115, Vector3(-0.32, 1.05, 0.36), 82], [0.17, -4, Vector3(-0.08, 1.08, 0.6), 84], [0.22, 80, Vector3(0.2, 1.14, 0.48), 78], [0.4, 95, Vector3(0.22, 1.16, 0.44), 78], [0.55, 60, Vector3(0.0, 1.0, 0.5), 60]]
+## Not before the Gordo is in the air: until then his left hand has that.
+const BAT := [[0.27, -50, Vector3(-0.2, 1.0, 0.5), 80], [0.4, -108, Vector3(-0.32, 1.05, 0.36), 82], [0.49, -122, Vector3(-0.34, 1.05, 0.33), 82], [0.55, -4, Vector3(-0.08, 1.08, 0.6), 84], [0.6, 80, Vector3(0.2, 1.14, 0.48), 78], [0.78, 95, Vector3(0.22, 1.16, 0.44), 78], [0.95, 60, Vector3(0.0, 1.0, 0.5), 60]]
 ## Up over his shoulder, the fire past his head to the right, where whoever plays him sees it from behind; let go, and it goes back, down past his feet, up in front, over his head, and hangs there while he spins.
 const JET := [[0.0, 30, Vector3(-0.24, 0.9, 0.44), -10], [0.12, 112, Vector3(-0.34, 1.14, 0.3), -14, 34], [0.2, 106, Vector3(-0.34, 1.14, 0.32), -14, 34], [0.235, 140, Vector3(-0.34, 1.1, 0.1), 10, 12], [0.27, 245, Vector3(-0.3, 0.98, 0.16), 48],
 	[0.3, 340, Vector3(-0.12, 0.92, 0.5), 52], [0.335, 405, Vector3(-0.02, 1.1, 0.5), 44], [0.4, 450, Vector3(-0.02, 1.34, 0.34), 26], [0.6, 462, Vector3(-0.04, 1.36, 0.28), 14], [0.72, 420, Vector3(-0.14, 1.0, 0.46), 6], [0.95, 414, Vector3(-0.1, 1.0, 0.5), 6]]
@@ -34,11 +35,6 @@ func setup() -> void:
 	power = _super_jump()
 	gadget = _waddle_dee()
 	ult = _mask()
-	# At bat: weight on the back foot, a step into it, and the hammer carries his shoulders on round.
-	var stand := {"hips": [2, -30], "spine": [-4, -16], "chest": [-6, -26], "head": [2, 62], "hips_at": [0, -0.05, -0.1], "leg_l": [36, 12, 10], "shin_l": 44, "leg_r": [-10, 18, 16], "shin_r": 36}
-	var hit := {"hips": [6, 10], "spine": [8, 6], "chest": [8, 10], "head": [-14, -20], "hips_at": [0, -0.1, 0.1], "leg_l": [40, 16, 10], "shin_l": 44, "leg_r": [-24, 16, 14], "shin_r": 24, "foot_r": 26}
-	var through := {"hips": [4, 30], "spine": [2, 16], "chest": [-4, 28], "head": [-4, -60], "hips_at": [0, -0.06, 0.12], "leg_l": [34, 16, 10], "shin_l": 34, "leg_r": [-26, 14, 14], "shin_r": 30, "foot_r": 34}
-	special.anim = Clip.make(0.55, [[0.0, {}], [0.11, stand], [0.17, hit, "in"], [0.23, through], [0.4, through, "line"], [0.55, {}]])
 	for m: Move in [attack[0], attack[1]]: # Whoever these kill falls down on the spot.
 		m.drops = true
 
@@ -56,11 +52,17 @@ func _or_jet(m: Move) -> Move:
 		if c.released:
 			return
 		var held := c.t + c.charge * c.move.hold_max
+		_firm(c)
 		c.f.get_meta("hammer").set_meta("shiver", 0.5 * smoothstep(0.2, JET_AFTER, held))
 		if c.mine() and held >= JET_AFTER - 0.001: # His own machine says so, all the others only wait for it.
 			c.arena.cast_move.rpc(c.f.seat, 0, 2, c.f.global_position, c.f.intent.yaw, c.f.intent.pitch, c.target.seat if is_instance_valid(c.target) else -1, randi()))
 	m.after(func(c: Cast) -> void: c.f.get_meta("hammer").set_meta("shiver", 0.0))
 	return _keep_pose(m)
+
+
+## As long as he holds the hammer back for the jet, nobody knocks him out of it or grabs him. It hurts all the same.
+static func _firm(c: Cast) -> void:
+	Kit2.keep_buff(c.f, "charging", 0.12, {"anchored": true})
 
 
 ## One, two, one, two: the jet never comes by itself.
@@ -239,10 +241,11 @@ func _jet_hammer() -> Move:
 	var m := blow("Jet Hammer", "Hold the attack button to fire up the jet in the hammer, let go to swing it. The hotter it burns, the further it carries him and the harder it hits.", "JET", 0.95, 0.68, REACH,
 			Clip.make(0.95, [[0.0, {}], [0.12, up], [JetHammer.LET_GO, up, "line"], [0.235, back], [HIT, low, "in"], [0.38, high], [0.6, high, "line"], [0.72, stop], [0.95, {}]]))
 	m.with({"hold": JetHammer.LET_GO, "hold_max": 3.0, "lunge": 0.0, "walk": 0.6, "tough": true, "semi": true, "no_dodge": true})
-	# Every tick of the holding: the dust his feet kick up, and a jolt for each stage.
-	m.during(0.12, JetHammer.LET_GO + 0.001, func(c: Cast, _dt: float) -> void:
+	# Every tick of the holding (its clock stops up to a tick or two after LET_GO): the dust his feet kick up, and a jolt for each stage.
+	m.during(0.12, JetHammer.LET_GO + 0.05, func(c: Cast, _dt: float) -> void:
 		if c.released:
 			return
+		_firm(c)
 		var heat := JetHammer.heat(c)
 		var stage := JetHammer.stage(c)
 		c.f.get_meta("hammer").set_meta("shiver", 0.25 + heat)
@@ -258,6 +261,7 @@ func _jet_hammer() -> Move:
 			_shake(c, 0.035)
 		if Engine.get_physics_frames() % (9 - 2 * stage) == 0 and c.f.is_on_floor():
 			_kick_up(c, 3 + 3 * stage, 3.0 + 5.0 * heat))
+	m.during(0.0, 0.12, func(c: Cast, _dt: float) -> void: _firm(c))
 	m.at(0.05, func(c: Cast) -> void: c.sound("jet_open", 0.0))
 	# Let go: the jet has him.
 	m.at(JetHammer.LET_GO + 0.02, func(c: Cast) -> void:
@@ -301,25 +305,71 @@ static func _shake(c: Cast, much: float) -> void:
 		w.shake_at(c.f.center(), much)
 
 
-## Heavy and slow: he bats it, and it hops on ahead in the direction it was hit, always as high and as far, until it meets somebody.
+const BATS := 0.55 ## The hammer meets the Gordo.
+const TOSSES := 0.2 ## It leaves his hand.
+
+
+## Heavy and slow: out it comes, he tosses it up, winds up and bats it, and it hops on ahead in the direction it was hit, always as high and
+## as far, until it meets somebody. Whoever hits him before that stops it.
 func _gordo() -> Move:
 	const SPEED := 11.0
-	var m := Arts.hear(Arts.shots("Gordo Throw", "Bats a heavy spiky Gordo that hops along ahead of him, slowly. Whoever it meets is sent flying. Hit it and it goes back.", "GORDO", 5.5, {"speed": SPEED, "life": 4.5, "gravity": 20.0}), "hammer", 0.1)
-	m.events = m.events.filter(func(e: Array) -> bool: return e[0] < 0.15)
-	m.reach = 16.0
-	return m.at(0.17, func(c: Cast) -> void:
+	# At bat: weight on the back foot, a step into it, and the hammer carries his shoulders on round.
+	var shows := {"hips": [4, 8], "spine": [6, 6], "chest": [4, 10], "head": [6, 14], "hips_at": [0, -0.14, 0], "arm_l": [58, 14], "fore_l": 62, "hand_l": -40, "fist_l": 0.2, "leg_l": [40, 16, 10], "shin_l": 56, "leg_r": [16, 18, 14], "shin_r": 48}
+	var toss := {"hips": [-4, 4], "spine": [-8, 0], "chest": [-12, 0], "head": [-22, 6], "hips_at": [0, 0.05, 0], "arm_l": [152, 12], "fore_l": 14, "hand_l": -30, "fist_l": 0.0, "leg_l": [14, 14, 10], "shin_l": 14, "leg_r": [-6, 18, 14], "shin_r": 12, "foot_r": 24}
+	var stand := {"hips": [2, -30], "spine": [-4, -16], "chest": [-6, -26], "head": [-6, 62], "hips_at": [0, -0.05, -0.1], "leg_l": [36, 12, 10], "shin_l": 44, "leg_r": [-10, 18, 16], "shin_r": 36}
+	var back := stand.duplicate()
+	back.merge({"hips": [0, -36], "chest": [-8, -34], "head": [0, 70], "hips_at": [0, -0.1, -0.16], "leg_l": [58, 12, 10], "shin_l": 62}, true)
+	var hit := {"hips": [6, 10], "spine": [8, 6], "chest": [8, 10], "head": [-14, -20], "hips_at": [0, -0.1, 0.1], "leg_l": [40, 16, 10], "shin_l": 44, "leg_r": [-24, 16, 14], "shin_r": 24, "foot_r": 26}
+	var through := {"hips": [4, 30], "spine": [2, 16], "chest": [-4, 28], "head": [-4, -60], "hips_at": [0, -0.06, 0.12], "leg_l": [34, 16, 10], "shin_l": 34, "leg_r": [-26, 14, 14], "shin_r": 30, "foot_r": 34}
+	var m := Move.new("Gordo Throw", "Tosses up a heavy spiky Gordo and bats it. It hops along ahead of him, slowly, and whoever it meets is sent flying. Hit it and it goes back.").time(0.95, 0.8).with({"cooldown": 5.5, "reach": 16.0, "reach_min": 2.0, "icon": "GORDO", "walk": 0.6,
+		"anim": Clip.make(0.95, [[0.0, {}], [0.1, shows], [0.15, shows, "line"], [TOSSES + 0.03, toss, "in"], [0.28, toss, "line"], [0.4, stand], [0.49, back, "line"], [BATS, hit, "in"], [BATS + 0.06, through], [0.78, through, "line"], [0.95, {}]])})
+	m.at(0.04, func(c: Cast) -> void:
+		var n := Props.gordo()
+		c.data.gordo = n
+		c.arena.add_child(n)
+		_juggle(c)
+		n.reset_physics_interpolation()
+		c.fx().burst(n.global_position, {"count": 8, "speed": 3.5, "color": Color(1, 1, 1, 0.8), "add": false, "size": 0.4, "life": 0.35, "gravity": -0.5, "grow": 1.5, "drag": 5.0})
+		c.sound("bop", -6.0, 0.8))
+	m.during(0.04, BATS, func(c: Cast, _dt: float) -> void: _juggle(c))
+	m.at(TOSSES, func(c: Cast) -> void:
+		c.f.body.squash(0.1)
+		c.sound("heave", -5.0, 1.2))
+	m.at(BATS - 0.07, func(c: Cast) -> void: c.sound("hammer"))
+	m.at(BATS, func(c: Cast) -> void:
+		if is_instance_valid(c.data.get("gordo")):
+			c.data.gordo.queue_free()
 		var from := c.f.muzzle()
 		var to := c.arena.aim_point(c.f, 24.0, SPEED) - from
 		var over := Vector2(to.x, to.z).length()
 		var rise := clampf(to.y / maxf(over, 0.2), -0.5, 1.0)
 		var dir := (Vector3(to.x, 0, to.z).normalized() if over > 0.3 else c.flat()) + Vector3.UP * rise # As fast over the ground wherever he looks.
-		c.shoot({"made": Props.gordo, "scale": 1.35, "color": Color("e8c94e"), "from": from, "dir": dir, "speed": SPEED * dir.length(), "up": clampf(over / SPEED * 10.0, 1.5, 5.0), "gravity": 20.0, "life": 4.5, "bounces": 8, "bounce": 1.0, "hop": 7.5, "steady": true,
-			"radius": 0.75, "spin": -260.0, "bat": true, "dmg": 28.0, "knock": 24.0, "lift": 0.45, "sound": "sfx/dedede/big_hit", "word": "GORDO!",
+		c.shoot({"made": Props.gordo, "scale": GORDO, "color": Color("e8c94e"), "from": from, "dir": dir, "speed": SPEED * dir.length(), "up": clampf(over / SPEED * 10.0, 1.5, 5.0), "gravity": 20.0, "life": 4.5, "bounces": 8, "bounce": 1.0, "hop": 7.5, "steady": true,
+			"radius": 0.75, "spin": -260.0, "bat": true, "dmg": 20.0, "knock": 24.0, "lift": 0.45, "sound": "sfx/dedede/big_hit", "word": "GORDO!",
 			"on_bounce": func(s: Shot) -> void:
 				Sfx.at("sfx/dedede/pound", s.global_position, -7.0, 1.25)
 				c.fx().dust(s.global_position, 6)})
 		c.fx().light(from, Color("e8c94e"), 4.0, 4.0, 0.1)
 		c.sound("launcher", -2.0))
+	return m.after(func(c: Cast) -> void: # Knocked out of it: so is the Gordo.
+		if is_instance_valid(c.data.get("gordo")):
+			c.data.gordo.queue_free())
+
+
+const GORDO := 1.35 ## How big it is.
+
+
+## Where the Gordo is before he hits it: over his left hand, up, and down again to where the hammer meets it.
+static func _juggle(c: Cast) -> void:
+	if not is_instance_valid(c.data.get("gordo")):
+		return
+	var n: Node3D = c.data.gordo
+	var big := c.f.size()
+	var hand := c.f.global_position + Basis(Vector3.UP, c.f.facing) * Vector3(-0.5, 1.35, -0.95) * big
+	var k := clampf((c.t - TOSSES) / (BATS - TOSSES), 0.0, 1.0)
+	n.global_position = hand.lerp(c.f.muzzle(), k) + Vector3.UP * (4.0 * 1.5 * k * (1.0 - k) + 0.25 * smoothstep(0.1, TOSSES, c.t)) * big
+	n.scale = Vector3.ONE * GORDO * big * lerpf(0.25, 1.0, smoothstep(0.02, 0.12, c.t))
+	n.rotation = Vector3(-TAU * 1.5 * k, c.f.facing, 0.0)
 
 
 # --- Super Dedede Jump -----------------------------------------------------------------------------------------------
@@ -453,14 +503,13 @@ static func _stars(arena: Arena, at: Vector3, count: int, speed: float) -> void:
 
 func _waddle_dee() -> Move:
 	var call_ := {"spine": -6, "chest": [-8, -8], "head": [-8, 14], "arm_l": [150, 26], "fore_l": 20, "fist_l": 0.0}
-	return Move.new("Waddle Dee", "Calls a Waddle Dee with a spear. It stays by his side and pokes whoever comes near, until somebody beats it.").time(0.5, 0.3).with({"cooldown": WaddleDee.AGAIN, "reach": 14.0, "icon": "DEE", "walk": 0.8,
+	return Move.new("Waddle Dee", "Calls a Waddle Dee with a spear. It stays by his side and pokes whoever comes near, until somebody beats it. Up to five at a time.").time(0.5, 0.3).with({"cooldown": WaddleDee.AGAIN, "reach": 14.0, "icon": "DEE", "walk": 0.8,
 			"anim": Clip.make(0.5, [[0.0, {}], [0.13, call_], [0.34, call_, "line"], [0.5, {}]])}) \
 		.at(0.14, func(c: Cast) -> void: WaddleDee.come(c))
 
 
-## One at a time.
 func ready(f: Fighter, slot: int) -> bool:
-	return slot != 5 or not WaddleDee.has(f)
+	return slot != 5 or WaddleDee.all(f).size() < WaddleDee.MOST
 
 
 # --- Masked Dedede ---------------------------------------------------------------------------------------------------
@@ -517,8 +566,11 @@ func _mask() -> Move:
 
 
 
-## The bars on its button, while he holds it.
+## The bars on its button, while he holds it; and how many Waddle Dees he has.
 func stage(f: Fighter, slot: int) -> Vector2i:
+	if slot == 5:
+		var dees := WaddleDee.all(f).size()
+		return Vector2i(dees, WaddleDee.MOST) if dees > 0 else Vector2i.ZERO
 	if slot != 0 or f.cast == null or f.cast.move.icon != "JET" or f.cast.released:
 		return Vector2i.ZERO
 	return Vector2i(JetHammer.stage(f.cast) + 1, 3)

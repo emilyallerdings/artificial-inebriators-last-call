@@ -6,10 +6,12 @@ extends RefCounted
 ##   "leaves": false  no puff of smoke when the body goes: the act has seen to it
 ## They have Death.SECS (2.15) from the blow, so the body should lie still at about 1.6.
 
+const Ae86 := preload("res://src/roster/parts/ae86_driving.gd")
 const Death := preload("res://src/fighter/death.gd")
 const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const Kit2 := preload("res://src/roster/parts/roster2_kit.gd")
 const Mud := preload("res://src/roster/parts/mud.gd")
+const GamePad := preload("res://src/roster/parts/game_pad.gd")
 
 const BACK := [0, 0, -1]
 ## Kneeling upright, sitting with the legs out, and flat on the belly: where poses that no foot stands in begin.
@@ -40,6 +42,7 @@ static func of(id: String) -> Array:
 		"rat_chef": a = _rat_chef()
 		"rewrite_sonic": a = _rewrite_sonic()
 		"roaring_knight": a = _roaring_knight()
+		"lowtiergod": a = _lowtiergod()
 		"spy": a = _spy()
 		"suika": a = _suika()
 		"trickshot": a = _trickshot()
@@ -153,23 +156,31 @@ static func _master_chief() -> Dictionary:
 			_drop(0.2, "gun"), _fall(0.55, 0.6), _fall(1.28, 1.3, Vector3(0, 0, 0.9))]}
 
 
-# --- A cough, a bang under the bonnet, and all four wheels leave. The driver takes it hard.
+# --- Rolls onto its roof wherever it was, smokes, and goes up. Whoever is still close by goes with it.
 static func _ae86() -> Dictionary:
-	return {"secs": 2.0, "keys": [], "after": func(d: Death) -> void: d.f.get_meta("chassis").wreck = -1.0,
-		"cues": [_hear(0.0, "sfx/ae86/crash", -4.0), _hear(0.3, "sfx/ae86/blip", -2.0, 0.7), [0.72, func(d: Death) -> void:
-			d.sound("sfx/ae86/bump", 2.0, 0.8)
-			d.fx().sparks(d.spot(Vector3(0, 0.2, 1.0)), Vector3.UP, Color("ffb040"), 24)
-			d.fx().sparks(d.spot(Vector3(0, 0.2, -1.0)), Vector3.UP, Color("ffb040"), 24)
-			d.thud(1.3)], _hear(0.95, "sfx/ae86/horn", -2.0, 0.72)],
+	const BANG := 0.9
+	return {"secs": 2.0, "keys": [], "now": true, "leaves": false,
+		"after": func(d: Death) -> void:
+			d.f.get_meta("chassis").wreck = -1.0
+			d.f.body.model.visible = true,
+		"cues": [_hear(0.0, "sfx/ae86/crash", -2.0), _hear(0.5, "sfx/ae86/bump", 1.0, 0.8), [0.5, func(d: Death) -> void: d.thud(1.2)], [BANG, func(d: Death) -> void:
+			var at := d.f.center()
+			d.f.body.model.visible = false
+			d.fx().explosion(at, 6.5, Color("ff7326"))
+			d.fx().burst(at, {"count": 34, "speed": 13.0, "color": Color(0.1, 0.1, 0.12), "add": false, "size": 0.2, "life": 1.1, "gravity": 18.0})
+			d.fx().smoke(at + Vector3.UP * 0.6, 2.2, Color(0.1, 0.1, 0.12, 0.6), 26, 1.6)
+			for w: Variant in d.f.arena.views:
+				w.shake_at(at, 0.8)
+			if d.f.is_local:
+				Ae86.blow_up(d.f, at)]],
 		"each": func(d: Death, t: float) -> void:
 			var c: Node = d.f.get_meta("chassis")
-			if t < 0.72:
-				var shake := 1.0 if t < 0.2 or t > 0.3 and t < 0.45 or t > 0.55 else 0.2
-				c.pose(0.0, sin(t * 71.0) * 1.6 * shake, 0.0, sin(t * 53.0) * 2.4 * shake)
-			else:
-				c.wreck = t - 0.72
-			if t > 0.25 and Engine.get_physics_frames() % 5 == 0:
-				d.fx().smoke(c.point(Vector3(sin(t * 9.0) * 0.3, 0.95, 1.45)), 0.5, Color(0.12, 0.12, 0.14, 0.55) if t > 0.72 else Color(0.8, 0.8, 0.84, 0.4), 3, 1.3)}
+			c.wreck = t
+			var slows := exp(-(4.0 if d.f.is_on_floor() else 0.5) / 60.0)
+			d.f.velocity.x *= slows
+			d.f.velocity.z *= slows
+			if t < BANG and Engine.get_physics_frames() % 3 == 0:
+				d.fx().smoke(d.f.center() + Vector3.UP * 0.4, 0.6, Color(0.12, 0.12, 0.14, 0.6), 3, 1.2)}
 
 
 # --- Overload: jerks from one pose to the next with sparks flying, and then the current is gone. He stays on his knees, switched off.
@@ -483,6 +494,22 @@ static func _trickshot() -> Dictionary:
 			tw.tween_callback(x.hide)], _drop(0.3, "R"), _drop(0.32, "L"), [0.05, func(d: Death) -> void:
 				var arms: Object = d.f.get_meta("arms")
 				d.drop([arms.pistols.R, arms.pistols.L], Vector3(0, 0, 0.6))], _hear(0.3, "sfx/trickshot/spin", 0.0), _fall(0.9, 1.1, Vector3(0, 0, -0.8)), _hear(1.15, "sfx/trickshot/sad_violin", -8.0)]}
+
+
+# --- Got robbed. The controller goes first, then the floor pays for it, and then he lies on it.
+static func _lowtiergod() -> Dictionary:
+	var up := {"spine": [-6, 0], "chest": [-12, 0], "head": [-22, 0, 0], "arm_l": [168, 20], "arm_r": [168, 20], "fore_l": 40, "fore_r": 40, "fist_l": 1, "fist_r": 1}
+	var down := {"spine": [34, 0], "chest": [30, 0], "head": [-20, 0, 0], "arm_l": [64, 8], "arm_r": [64, 8], "fore_l": 6, "fore_r": 6}
+	var keys := [[0.1, {"spine": [18, 0], "head": [20, 0, 0], "hips_at": [0, -0.1, 0]}], [0.32, _with(KNEEL, up)]]
+	var cues := []
+	for i in 3: # He got robbed, and the floor pays for it.
+		keys.append_array([[0.42 + i * 0.24, down], [0.54 + i * 0.24, up]])
+		cues.append(_fall(0.42 + i * 0.24, 0.6, Vector3(0, 0, 0.7)))
+	keys.append([1.3, BELLY])
+	cues.append_array([[0.42, func(d: Death) -> void:
+		GamePad.shatter(d.f.arena, d.spot(Vector3(0, 0.15, 0.7)))
+		d.sound("sfx/lowtiergod/smash", -2.0)], _fall(1.3, 1.1, Vector3(0, 0, 0.8))])
+	return {"secs": 1.6, "keys": keys, "cues": cues}
 
 
 # --- Clutches where it hurts, goes over backwards, and even then nobody gets to look for long: the watch still works.

@@ -128,6 +128,27 @@ func _numbers() -> void:
 		say("dodge %s: %s" % [h[0], "yes" if h[2] else "no"], dodged == h[2] and (h[2] or me.cast != null))
 		me.intent.held = 0
 		await _wait(1.8)
+	_set_up(6.0)
+	await _wait(0.3)
+	_go(1)
+	me.intent.held = 0
+	await _wait(0.35)
+	arena.report_hit(foe, me, {"dmg": 5.0, "knock": 17.0}, way, 1)
+	await _wait(0.6)
+	say("knocked out of it: no Gordo", arena.shots.is_empty())
+	for h: Array in [["winding up", 0.3], ["charging", 0.9], ["full", 2.2]]: # Hit hard, and grabbed, in the middle of it.
+		for what: Dictionary in [{"dmg": 5.0, "knock": 30.0}, {"dmg": 5.0, "knock": 0.0, "hold": 1.0}]:
+			_set_up(12.0)
+			await _wait(0.5)
+			_go(0)
+			await _wait(h[1])
+			var was := me.global_position
+			arena.report_hit(foe, me, what, way, 1)
+			await _wait(0.15)
+			say("%s while %s: goes on, but hurt" % ["grabbed" if what.has("hold") else "hit", h[0]], me.cast != null and not me.cast.released and me.state == Fighter.S.FREE and me.health < me.def.max_health() and me.global_position.distance_to(was) < 0.3)
+			me.intent.held = 0
+			await _wait(1.0)
+	say("no longer once it is over", not me.has_buff("charging"))
 	_set_up(2.4)
 	await _wait(0.3)
 	_go(0)
@@ -141,7 +162,9 @@ func _numbers() -> void:
 	await _wait(0.3)
 	_go(1)
 	me.intent.held = 0
-	await _wait(0.25)
+	await _wait(0.3)
+	say("a Gordo in the air first", arena.shots.is_empty() and me.cast != null and is_instance_valid(me.cast.data.get("gordo")))
+	await _wait(0.33)
 	var s: Shot = arena.shots.values()[0] if not arena.shots.is_empty() else null
 	var from := s.global_position if s else Vector3.ZERO
 	var tops: Array[float] = []
@@ -164,7 +187,7 @@ func _numbers() -> void:
 	await _wait(0.3)
 	_go(1)
 	me.intent.held = 0
-	await _wait(1.6)
+	await _wait(2.0)
 	say("Gordo hits", foe.health < foe.def.max_health(), "%.1f damage, thrown to %.1f m" % [foe.def.max_health() - foe.health, foe.global_position.distance_to(me.global_position)])
 
 
@@ -180,7 +203,7 @@ func _pictures(a: Dictionary) -> void:
 		var frames: Array[Image] = []
 		var times: Array = [0.05, 0.1] if h[1] == 0.0 else [0.05, 0.1, 0.18]
 		if h[1] > 0.0:
-			times += [0.35, 0.48, 0.55, 0.62, 0.7, 0.95, 1.3, 1.9]
+			times += [0.35, 0.48, 0.55, 0.7, 0.95, 1.45, 1.6, 1.9]
 		var past := 0.0
 		for x: float in times:
 			await _wait(x - past)
@@ -208,8 +231,8 @@ func _gordo_pictures(a: Dictionary, side: Vector3) -> void:
 	me.intent.held = 0
 	var sheet := Image.create_empty(480 * 4, 360 * 3, false, Image.FORMAT_RGB8)
 	for i in 12:
-		await _wait(0.13)
-		cam.look_at_from_position(home + way * 6.0 + side * 13.0 + Vector3.UP * 3.0, home + way * 6.5 + Vector3.UP * 1.2)
+		await _wait(0.07)
+		cam.look_at_from_position(home + way * 1.6 + side * 5.0 + Vector3.UP * 1.8, home + way * 0.8 + Vector3.UP * 1.5)
 		sheet.blit_rect(await _shot(side, false, false), Rect2i(0, 0, 480, 360), Vector2i(i % 4 * 480, i / 4 * 360))
 	sheet.save_png("%s/gordo.png" % a.out)
 

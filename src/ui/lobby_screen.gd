@@ -140,7 +140,7 @@ func look_at_fighter(id: String, seat := -1) -> void:
 	var device: int = Net.seats[picked].device if Net.seats[picked].kind == Game.Kind.HUMAN else Pad.KBM
 	for i in 6:
 		var m: Move = list[i] if i < list.size() else null
-		_moves[i].text = "%s   %s" % [Pad.label(device, [0, 1, 2, 4, 5, 3][i]), m.name] if m else ""
+		_moves[i].text = "%s   %s" % [Pad.label(device, [0, 1, 2, 4, 5, 3][i], m), m.name] if m else ""
 		px = mini(px, Look.fit(Type.semi(), _moves[i].text, 25, 290))
 	for l in _moves:
 		l.add_theme_font_size_override("font_size", px)

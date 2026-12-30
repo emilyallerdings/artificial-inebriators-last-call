@@ -3,6 +3,7 @@ extends SubViewportContainer
 ## One person's window onto the arena: camera, shake, and their interface.
 
 const Ring := preload("res://src/roster/parts/storm_stage.gd")
+const AbsentDad := preload("res://src/roster/parts/absent_dad.gd")
 const BACK := 5.0
 const UP := 0.62
 const SIDE := 0.62
@@ -106,7 +107,7 @@ func _process(dt: float) -> void:
 	if _turns():
 		f.pad.turn_stick(dt)
 	line = []
-	if Ring.frame(self, dt):
+	if Ring.frame(self, dt) or AbsentDad.frame(self, dt):
 		return
 	if arena.director and arena.director.frame(self, dt):
 		cam.far = 260.0
@@ -138,8 +139,8 @@ func _process(dt: float) -> void:
 	var pitch := who.pad.intent.pitch if who.pad else who.intent.pitch
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0))
 	var scale_up := clampf(tall / 1.8, 0.9, 1.7)
-	var side := b.x * SIDE * scale_up
-	var want := BACK * scale_up
+	var side := b.x * SIDE * scale_up * who.def.view_side
+	var want := who.def.view_back if who.def.view_back > 0.0 else BACK * scale_up
 	# A spring arm: from the chest up to over the head, to the shoulder, then back, each as far as there is room. SpringArm3D does
 	# the same, but only 60 times a second.
 	cam.far = 900.0 if who.noclip or _rides(who) else 260.0

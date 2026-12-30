@@ -57,6 +57,7 @@ Rules that keep online play right:
 - Attack showcase (title menu): `src/ui/showcase_screen.gd` (pickers), `showcase_stage.gd` (plays moves on `src/roster/sandbag.gd` in `src/maps/training_ring.gd`), `hit_splats.gd`. Neither the sandbag nor the ring is in the lists for matches. Check every attack: `-- --attacks --windowed --nosteam --out=folder [--only=id,id]`.
 - Two-handed guns: `LongGun.hold()` in `src/roster/parts/long_gun.gd`, with `stance = RIFLE`.
 - Buff flags anybody can use: `parry` (the host sends blows back, `Arena._parry`; shots turn round in `Shot._touch`), `limp` (with `parts/limp.gd`), `deathless`; numbers `wide` (fat), `nimble` (dodges, dashes), `fall` (top falling speed). A hit with `heal` gives health.
+- A car: `FighterDef.wheels` leaves `Fighter.facing` to the fighter's own `drive()`, takes the dodge away and lets the wreck stay where it is; `Move.pedal` is a button that is held for what `drive()` makes of it and never starts a move, with `on_dodge` on the dodge button. `view_back` and `view_side` move the camera. See `parts/ae86_driving.gd` and `tools/check/ae86.tscn`.
 - Last stand: `FighterDef.last_stand(f)` true on the host turns a knockout down and tells every machine "last_stand"; `Arena.expire(f)` ends it. See `epic_gamer.gd`.
 - The ground breaking: `parts/seismic.gd`, on floors and walls. Shaders `src/fx/shaders/quake*`, pictures from `tools/import/quake_textures.py`; it breaks into the
   floor's own material (`_place()` leaves it on the collision shape as "looks"). Pictures of it: `tools/check/quake.tscn`.

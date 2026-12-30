@@ -22,6 +22,7 @@ const LINES := {
 	"jerma": {"kill": [], "spawn": [], "taunt": []},
 	"kled": {"spawn": [], "kill": [], "taunt": [], "flee": [], "back": [], "trap": [1], "frenzy": [], "juice": [], "charge": []},
 	"koishi": {"behind": [], "spawn": [], "taunt": [1]},
+	"lowtiergod": {"spawn": [], "kill": [], "taunt": [], "sucks": [], "rage": []},
 	"ogreman": {"spawn": [], "onion": [], "swamp": [], "roar": []},
 	"rat_chef": {"trick": [], "taunt": [1], "kill": []},
 	"rewrite_sonic": {},

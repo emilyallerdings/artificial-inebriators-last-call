@@ -70,12 +70,13 @@ func _process_modification_with_delta(dt: float) -> void:
 		var now := -1
 		if f.cast:
 			now = f.cast.slot * 10 + (f.cast.step % maxi(f.def.attack.size(), 1) if f.cast.slot == 0 else f.cast.step)
-		if paths.has(now):
+		var on: bool = paths.has(now) and f.cast.t >= paths[now][0][0] # A path may begin later than the move.
+		if on:
 			if soft > 0.0 and _hold > 0.5 and not is_same(path, paths[now]):
 				_into = 1.0
 			slot = f.cast.slot
 			path = paths[now]
-		_hold = move_toward(_hold, 1.0 if paths.has(now) and f.cast.t < path[-1][0] - 0.1 else 0.0, dt * (24.0 if paths.has(now) else 12.0))
+		_hold = move_toward(_hold, 1.0 if on and f.cast.t < path[-1][0] - 0.1 else 0.0, dt * (24.0 if on else 12.0))
 		if _hold <= 0.0:
 			piece.transform = carried
 			return

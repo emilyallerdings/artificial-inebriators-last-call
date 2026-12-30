@@ -128,7 +128,7 @@ func show_fighter(i: int, slot := -1) -> void:
 func _name_moves() -> void:
 	_form = stage.me.mem.get("who", 0)
 	for n in SLOTS.size():
-		_moves[n].text = "%s   %s" % [Pad.label(_device, SLOTS[n]), _title(n)]
+		_moves[n].text = "%s   %s" % [Pad.label(_device, SLOTS[n], stage.me.def.pick(stage.me, SLOTS[n], 0)), _title(n)]
 		_moves[n].add_theme_font_size_override("font_size", Look.fit(Type.bold(), _moves[n].text, 32, 278))
 		var secs := _cooldown(n)
 		_waits[n].text = _seconds(secs) if secs > 0.0 else "-"

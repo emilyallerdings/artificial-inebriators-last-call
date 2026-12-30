@@ -284,7 +284,7 @@ func sight(f: Fighter) -> Array:
 		for w: Variant in views:
 			if w is View and w.f == f and not w.line.is_empty() and way.angle_to(w.line[1]) < 0.2:
 				return [w.line[0] + w.line[1] * maxf((chest - w.line[0]).dot(w.line[1]), 0.0), w.line[1]]
-	var over := f.global_position + Vector3.UP * (tall * 0.86 + View.UP) + Basis(Vector3.UP, f.intent.yaw).x * View.SIDE * clampf(tall / 1.8, 0.9, 1.7)
+	var over := f.global_position + Vector3.UP * (tall * 0.86 + View.UP) + Basis(Vector3.UP, f.intent.yaw).x * View.SIDE * f.def.view_side * clampf(tall / 1.8, 0.9, 1.7)
 	return [over + way * (chest - over).dot(way), way]
 
 
@@ -793,7 +793,7 @@ func whack(f: Fighter, at: Vector3, reach: float, o: Dictionary) -> bool:
 		for s: Shot in shots.values():
 			if s.o.get("bat", false) and s.owner_f != f and s.global_position.distance_to(at) < reach + 0.8:
 				bat_shot.rpc(s.key, f.seat, f.aim())
-		if f.pad:
+		if f.pad and not o.get("ram", false):
 			map.struck(f, at, reach)
 	return any
 
@@ -1066,7 +1066,7 @@ func knocked(seat: int, by: int, vel: Vector3, how: String, scores_: Array, live
 	scores.assign(scores_)
 	lives.assign(lives_)
 	falls.assign(falls_)
-	v.die(vel)
+	v.die(vel, how)
 	fx.knockout(v, how)
 	streak[seat] = 0
 	if a and a != v:
@@ -1524,8 +1524,10 @@ func _bake_paths() -> void:
 		var way := NavigationLink3D.new()
 		way.start_position = l.at
 		way.end_position = l.out
+		way.navigation_layers = 2
 		add_child(way)
 
 
-func path(from: Vector3, to: Vector3) -> PackedVector3Array:
-	return NavigationServer3D.map_get_path(get_world_3d().navigation_map, from, to, true)
+## climbs: up and down ladders as well.
+func path(from: Vector3, to: Vector3, climbs := true) -> PackedVector3Array:
+	return NavigationServer3D.map_get_path(get_world_3d().navigation_map, from, to, true, 3 if climbs else 1)

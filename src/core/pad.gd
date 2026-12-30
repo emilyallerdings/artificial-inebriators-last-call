@@ -35,7 +35,10 @@ var blocked := false
 var intent := Intent.new()
 
 
-static func label(device_: int, slot: int) -> String:
+## m: the move in it, which may be on another button (see Move.on_dodge).
+static func label(device_: int, slot: int, m: Move = null) -> String:
+	if m and m.on_dodge:
+		return "SHIFT" if device_ == KBM else "B"
 	return SLOT_KEYS[slot] if device_ == KBM else SLOT_BUTTONS[slot]
 
 

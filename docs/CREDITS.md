@@ -20,6 +20,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `fighters/cyborg`, `weapons/cyborg_fist` | Supplied by the owner (`custom models/GD/cyborg.glb`, made light by `tools/import/fit_cyborg.py`) | the owner | - | - |
 | `fighters/epic_gamer` | Made for the owner in Blender from their pictures (`custom models/Epic Gamer`, on a CC0 Blender human base mesh; made light by `tools/import/fit_epic_gamer.py`) | the owner | - | - |
 | `fighters/zangief` | Made for the owner in Blender from their picture (`custom models/Zangief`, on a CC0 Blender human base mesh; made light by `tools/import/fit_zangief.py`) | the owner | - | - |
+| `fighters/lowtiergod` | Made for this game in Blender from code (`src_art/fighters_a/lowtiergod.py`), a cartoon of the streamer LowTierGod | this project | - | - |
 | `fighters/yandere_dev` | Supplied by the owner (`custom models/Yandere Dev`, made in Blender from their pictures on a CC0 Blender human base mesh; made light by `tools/import/fit_yandere_dev.py`) | the owner | - | - |
 | `fighters/frank`, `fighters/frank_pink`, `fighters/frank_salamander`, `fighters/frank_chin`, `weapons/recorder` | Supplied by the owner (`custom models/Frank`, made in Blender on a CC0 Blender human base mesh; made light by `tools/import/fit_frank.py`) | the owner | - | - |
 | `fighters/flowery` | Supplied by the owner (`custom models/Flowery/flowery.glb`, put on bones by `tools/import/fit_flowery.py`): Flowery from Deltarune, a Sketchfab download without its author's name in the file | not known | not stated | supplied by the owner, 2026-12-26 |
@@ -100,6 +101,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/map_concrete_disco` | Made for the map by `tools/import/concrete_disco_song.py`. Instruments: MuseScore_General and SGM-V2.01 sound fonts. Voices, cut up: https://www.myinstants.com/media/sounds/hey-chant_rWrZfMh.mp3, https://www.myinstants.com/media/sounds/cheekibreeki.mp3 | tune: own work; MuseScore_General: MIT; SGM: see its author's terms; voices: none stated, belong to their owners |
 | `common/sonic_boom` | Kenney's explosions (as above) layered with made bass and noise by `tools/import/sonic_boom_sound.py` | CC0 (public domain) |
 | `music/showcase` | Supplied by the owner: Old RuneScape Soundtrack, "Warriors' Guild" (Jagex; upload by OldScapeMusic) | none stated; belongs to its owner |
+| `music/ae86_gas` | Supplied by the owner with the first game: "Gas Gas Gas" (Manuel, Initial D) | none stated; belongs to its owner |
 | `music/ult_ae86` | Supplied by the owner: the "driving in my car right after a beer" song | none stated; belongs to its owner |
 | `music/ult_cruelty` | YouTube imxSXI1IYVs, "Toxic Crisis (Cruelty Squad OST)" | none stated; belongs to its owner |
 | `music/ult_dedede` | YouTube 1267sFz1DYk, "King Dedede's Theme (Brawl)" | none stated; belongs to its owner |
@@ -450,6 +452,7 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `sfx/ae86/gutter` | freesound.org (CC0) Metal scrape on concrete, freesound.org/s/488901 | CC0 (public domain) |
 | `sfx/ae86/idle` | youtube VYYWEm3t4ws "Davids AE86 4age engine REV" (Initial Dave Hunt), its tick-over made into a loop | none stated; belongs to its owner |
 | `sfx/ae86/land` | freesound.org (CC0) Car_Suspension_Creak over Ignis Door Slam and cardoor-slam, freesound.org/s/86234 /563934 /522332 | CC0 (public domain) |
+| `sfx/ae86/honk`, `sfx/ae86/skid_loop` | made for the first game (`tools/import/ae86_sounds.py` brings them over) | this project |
 | `sfx/ae86/latch` | freesound.org (CC0) open & close trunk of car, freesound.org/s/67148 | CC0 (public domain) |
 | `sfx/ae86/pull` | youtube RKKM9hwsOtw "Toyota Corolla AE86 SPRINTER TRUENO GT-APEX Exhaust Note" (jnr1989) | none stated; belongs to its owner |
 | `sfx/ae86/sideswipe` | freesound.org (CC0) car crash long 1 and Car Crash (with Glass), freesound.org/s/807437 and /592388 | CC0 (public domain) |
@@ -812,6 +815,26 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `sfx/zangief/palm` | YouTube ezWOjBOjmy8, "Cartoon Poofs SFX", with YouTube Psn_Mvmqua0, "Various Swing Sound Effect" (SOUND and IMAGE FX) | none stated; belongs to its owner |
 | `sfx/zangief/rotor` | Sound Ideas "Heavy Spinning Ripping Whoosh" (YouTube JmJ8kZ6eqRo) and Sound Effects Library "Big Hollow Swirling Whoosh" (YouTube Deq0JfO83oc) | none stated; belongs to its owner |
 | `sfx/zangief/rubble` | YouTube XsiCZCtYu_c, "Ground Crash Sound Effects" (Celestial SFX) | none stated; belongs to its owner |
+| `voice/lowtiergod/rage` | myinstants, https://www.myinstants.com/media/sounds/liu-kang-shout-lowtiergod.mp3; myinstants, https://www.myinstants.com/media/sounds/strings.mp3; myinstants, https://www.myinstants.com/media/sounds/dudes-doing-strings.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-wtf-just-happened.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-w-tf-w-as-t-hat-b-s.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-match-already-won.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-every-night.mp3; myinstants, https://www.myinstants.com/media/sounds/lowtiergod-bloop-uwaaaaa.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-f-ake-a-ss-l-agging-s-hit.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-s-ame-s-hit.mp3; YouTube LG "LowTierGod Destroying His Temu Controller Compilation", https://www.youtube.com/watch?v=vAahs4UjbgE; YouTube Nicholai "LowTierGod Controller Throw Compilation", https://www.youtube.com/watch?v=4tSkuEstgtY | none stated; belongs to its owner |
+| `voice/lowtiergod/sucks` | YouTube Red Dale "LTG Rage Compilation", https://www.youtube.com/watch?v=PCjAs0w2FJ8; YouTube LG "LowTierGod Destroying His Temu Controller Compilation", https://www.youtube.com/watch?v=vAahs4UjbgE; YouTube Red Dale "LowTierGod Rage Compilation VI", https://www.youtube.com/watch?v=g5ZTwznELnk | none stated; belongs to its owner |
+| `voice/lowtiergod/should` | myinstants, https://www.myinstants.com/media/sounds/low-tier-god.mp3 | none stated; belongs to its owner |
+| `voice/lowtiergod/love` | YouTube Worstcase "Low Tier God - Love Yourself NOW", https://www.youtube.com/watch?v=fjFki3ytC2Y | none stated; belongs to its owner |
+| `voice/lowtiergod/leaves` | YouTube LG "LowTierGod Destroying His Temu Controller Compilation", https://www.youtube.com/watch?v=vAahs4UjbgE | none stated; belongs to its owner |
+| `voice/lowtiergod/spawn` | myinstants, https://www.myinstants.com/media/sounds/ltg-here-we-go.mp3; myinstants, https://www.myinstants.com/media/sounds/2nd-game-lost-in-a-row.mp3 | none stated; belongs to its owner |
+| `voice/lowtiergod/kill` | myinstants, https://www.myinstants.com/media/sounds/betbanned.mp3; myinstants, https://www.myinstants.com/media/sounds/this-duu-was-horrible.mp3; myinstants, https://www.myinstants.com/media/sounds/is-garbage.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-take-the-w.mp3 | none stated; belongs to its owner |
+| `voice/lowtiergod/taunt` | myinstants, https://www.myinstants.com/media/sounds/ltg-wow.mp3; myinstants, https://www.myinstants.com/media/sounds/horrible.mp3; YouTube Red Dale "LowTierGod Rage Compilation VI", https://www.youtube.com/watch?v=g5ZTwznELnk; myinstants, https://www.myinstants.com/media/sounds/ltg-l-ook-a-t-t-his.mp3 | none stated; belongs to its owner |
+| `voice/lowtiergod/hurt` | myinstants, https://www.myinstants.com/media/sounds/rage-quit.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-bloop.mp3; YouTube LG "LowTierGod Destroying His Temu Controller Compilation", https://www.youtube.com/watch?v=vAahs4UjbgE | none stated; belongs to its owner |
+| `voice/lowtiergod/death` | myinstants, https://www.myinstants.com/media/sounds/ltg-see-got-robbed.mp3; myinstants, https://www.myinstants.com/media/sounds/ltg-i-got-robbed.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/bolt` | myinstants, https://www.myinstants.com/media/sounds/loud-lightning-strike_4Pl07y3.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/strike` | myinstants, https://www.myinstants.com/media/sounds/lightning-strike-cool.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/thunder` | myinstants, https://www.myinstants.com/media/sounds/magic-thunder-strike.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/smash` | myinstants, https://www.myinstants.com/media/sounds/controller-smash.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/baby` | myinstants, https://www.myinstants.com/media/sounds/crying-baby-sound.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/door` | myinstants, https://www.myinstants.com/media/sounds/door-slamming-sound-effect-no-repeats-or-silence-2016.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/gavel` | myinstants, https://www.myinstants.com/media/sounds/gavel-slamming.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/party` | myinstants, https://www.myinstants.com/media/sounds/partyblower.mp3 | none stated; belongs to its owner |
+| `sfx/lowtiergod/violin` | myinstants, https://www.myinstants.com/media/sounds/meme-violin-sad-violin.mp3 | none stated; belongs to its owner |
+| `music/lowtiergod_meme` | the owner's file; SerenityInHell "Low Tier God - Kill Yourself Now animation meme", https://www.youtube.com/watch?v=sWPpZNxB-9U | none stated; belongs to its owner |
 | `voice/suika/hurt` | YouTube "Heavy Female Hiccups" (The Hollywood Edge), https://www.youtube.com/watch?v=PjLO_AKlUrU | none stated; belongs to its owner |
 | `voice/trickshot/ult` | myinstants "tactical nuke incoming!!!", https://www.myinstants.com/en/instant/tactical-nuke-incoming/ (the words only) | none stated; belongs to its owner |
 | `voice/yandere_dev/hurt` | Senpai (Taro Yamada) in Yandere Simulator, YouTube "Yandere Simulator - Senpai (Taro Yamada) Voice Clips" (MuqriBlue), https://www.youtube.com/watch?v=VDYU9LmuI_c | none stated; belongs to its owner |

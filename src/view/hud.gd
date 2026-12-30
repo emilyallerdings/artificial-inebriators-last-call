@@ -234,7 +234,7 @@ func _moves(m: float) -> void:
 				_on.draw_rect(Rect2(x + gap + (wide + gap) * i, y + h - _u(14), wide, _u(8)), (Color("ff8ad8") if stage.x == stage.y else Color.WHITE) if on else Color(0, 0, 0, 0.6))
 		# The button, on a light key cap over the top edge.
 		var on_pad := f.pad != null and f.pad.device != Pad.KBM
-		var key := ("AUTO" if slot == 3 else "A" if on_pad else "SPACE") if mv.passive else Pad.label(f.pad.device if f.pad else Pad.KBM, slot)
+		var key := ("AUTO" if slot == 3 else "A" if on_pad else "SPACE") if mv.passive else Pad.label(f.pad.device if f.pad else Pad.KBM, slot, mv)
 		var cap := Rect2(x + w * 0.5 - _u(27), y - _u(19), _u(54), _u(30))
 		_on.draw_rect(cap, Color("fff1da") if ready else Color("a39a94"))
 		_center(cap.get_center(), key, _fit(key, 25, cap.size.x - _u(6)), Color("1a1020"))

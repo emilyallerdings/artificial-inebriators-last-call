@@ -7,6 +7,9 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
+		["360 Noscoper", ["Chopper gunner: 15 health (was 65)"]],
+	]},
+	{"build": 39, "date": "December 30, 2026", "notes": [
 		["Sonic.exe", ["Spindash: every stage charges 1.5 times as fast, 2 seconds for all of it (was 3)", "Being hit no longer stops the spindash, neither while it charges nor while he rolls. Grabs still do."]],
 	]},
 	{"build": 38, "date": "December 29, 2026", "notes": [

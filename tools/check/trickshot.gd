@@ -420,9 +420,9 @@ func _sky() -> void:
 		await ticks(4)
 		await shot("chopper_seen")
 		view.f = a
-	arena.whack(v, th.global_position + Vector3(3, 0, 0), 0.6, {"dmg": 30.0, "dir": Vector3.UP, "from_shot": true})
+	arena.whack(v, th.global_position + Vector3(3, 0, 0), 0.6, {"dmg": 10.0, "dir": Vector3.UP, "from_shot": true})
 	await ticks(2)
-	say("somebody hits it", is_instance_valid(th) and absf(th.health - 35.0) < 0.1)
+	say("somebody hits it", is_instance_valid(th) and absf(th.health - (Streaks.CHOPPER_LIFE - 10.0)) < 0.1)
 	arena.hurt_thing.rpc(th.key, 40.0)
 	await ticks(3)
 	say("shot down: he is back", a.cast == null and not a.flag("unseen") and a.shut_in() < 0)

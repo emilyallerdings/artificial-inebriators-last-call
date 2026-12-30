@@ -40,6 +40,7 @@ static func of(id: String) -> Array:
 		"tyler1": return _tyler1()
 		"yandere_dev": return _yandere_dev()
 		"yani": return _yani()
+		"yoda": return _yoda()
 		"zangief": return _zangief()
 	return []
 
@@ -423,6 +424,18 @@ static func _rewrite_sonic() -> Array:
 	return [
 		{"secs": 4.2, "keys": [[0.5, POSE], [1.2, {"head": [4, 0, 5]}], [1.9, {"head": [2, 0, -4]}], [2.6, {"head": [4, 0, 5]}], [3.4, {"head": [2, 0, 0]}]]},
 		{"secs": 4.6, "keys": [[0.7, {"head": [0, 60, 0]}], [1.6, {"head": [0, 150, 0]}], [2.6, {"head": [6, 180, 8]}], [3.2, {"head": [6, 180, 8]}], [3.3, {"head": [0, 0, 0]}], [3.7, {"head": [0, 0, 10]}]]},
+	]
+
+
+# --- Sits down in the air and thinks about nothing. / Looks round whether anybody is watching, and has a little something for his nerves.
+static func _yoda() -> Array:
+	const LOTUS := {"up": true, "hips_at": [0, -0.2, 0], "hips": [0, 0], "spine": [2, 0], "chest": [0, 0], "head": [10, 0, 0], "leg_l": [78, 44, 30], "leg_r": [78, 44, 30], "shin_l": 118, "shin_r": 118, "arm_l": [34, 30], "arm_r": [34, 30], "fore_l": 50, "fore_r": 50, "fist_l": 0.3}
+	const NECK := {"head": [-12, -8, -28], "arm_l": [104, 34], "fore_l": 134, "fist_l": 1.0}
+	return [
+		{"secs": 5.4, "hide": ["R"], "keys": [[0.4, {"hips_at": [0, -0.12, 0], "spine": [18, 0], "head": [8, 0, 0]}], [1.1, LOTUS.merged({"move": [0, 0.35, 0]})], [2.0, {"move": [0, 0.45, 0], "head": [14, 0, 2]}], [3.0, {"move": [0, 0.35, 0], "head": [10, 0, -2]}], [3.9, {"move": [0, 0.45, 0]}], [4.8, {"move": [0, 0, 0]}]],
+			"puffs": [[1.2, "", Vector3(0, 0.15, 0), Color(0.6, 1.0, 0.7, 0.3), 6, 0.5], [2.4, "", Vector3(0, 0.15, 0), Color(0.6, 1.0, 0.7, 0.3), 6, 0.5], [3.6, "", Vector3(0, 0.15, 0), Color(0.6, 1.0, 0.7, 0.3), 6, 0.5]]},
+		{"secs": 4.9, "keys": [[0.4, {"head": [-8, 52, 0]}], [0.9, {"head": [-8, 52, 0]}], [1.3, {"head": [-8, -50, 0]}], [1.7, {"head": [-8, -50, 0], "arm_l": [60, 40], "fore_l": 90, "fist_l": 1.0}], [2.1, NECK], [2.7, NECK], [3.0, {"head": [-34, 0, 10], "chest": [-8, 0], "arm_l": [10, 30], "fore_l": 30}], [3.8, {"head": [-30, 0, -12], "spine": [6, 0, 6]}], [4.3, {"head": [-10, 0, 4]}]],
+			"props": [{"make": func() -> Node3D: return Kit.model("syringe"), "bone": "hand.L", "at": Vector3(0, 0, 0.05), "size": 1.25, "times": [[1.6, 2.9]]}]},
 	]
 
 

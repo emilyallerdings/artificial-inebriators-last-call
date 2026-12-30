@@ -207,7 +207,7 @@ func has_buff(id: String) -> bool:
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
 ## fields: the numbers in stat() ("push": how far blows throw them; "wide" and "tall": only looks), plus root, frozen, reeling (sent flying, they don't get out of it before this is over), splat (with it: what the first wall costs them), stopped (time stands still for them; hits wait, see Arena._keep), anchored (blows hurt them, but nothing moves, stuns or grabs them), braced (the same, but they can be grabbed, and thrown from there), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), shy (true: ends when they attack, that is with any button but those in "keeps", which is E alone if it isn't there), peek (with shy: an attack doesn't end it, it only shows them until so many seconds after the attack; an ultimate still ends it), ambush (how much harder a blow out of hiding hits, where "damage" would count for all of them), tough,
-## shield (only in the buff called "shield": so much damage goes into it before any reaches their health), only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), unstoppable (time stopping only holds up their move), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), afraid (runs away from the seat in "of" and can do nothing else), limp (see parts/limp.gd) (true/false), color (glow).
+## shield (only in the buff called "shield": so much damage goes into it before any reaches their health), only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), unstoppable (time stopping only holds up their move), parry (hits on them go back to whoever sent them, see Arena._parry), deflects (shots and bullets go back to whoever fired them and do nothing to them; blows, beams and blasts get through), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), afraid (runs away from the seat in "of" and can do nothing else), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
 	if fields.has("shield"):
@@ -481,7 +481,7 @@ func _own_tick(dt: float) -> void:
 	var floor_now := is_on_floor()
 	if floor_now:
 		_coyote = 0.1
-		_air_jumps = 1
+		_air_jumps = def.air_jumps
 		_air_dodge = true
 	else:
 		_coyote -= dt
@@ -542,12 +542,13 @@ func _own_tick(dt: float) -> void:
 	velocity.y = maxf(velocity.y - g * dt, -38.0 * stat("fall"))
 	if _want(Intent.JUMP) and state == S.FREE and not rooted and (cast == null or cast.t >= cast.move.cancel or not cast.move.heavy(cast.slot)):
 		if _coyote > 0.0 or _air_jumps > 0:
-			if _coyote <= 0.0:
+			var aloft := _coyote <= 0.0
+			if aloft:
 				_air_jumps -= 1
 			_coyote = 0.0
 			_buffer.erase(Intent.JUMP)
 			velocity.y = JUMP * stat("jump")
-			arena.show_jump.rpc(seat, _air_jumps == 0)
+			arena.show_jump.rpc(seat, aloft)
 	_fall = velocity.y
 	_step_up(dt)
 	move_and_slide()
@@ -657,7 +658,7 @@ func _grab_ladder(floor_now: bool) -> void:
 	_stepping_off = false
 	_ashore = Vector3.ZERO
 	_coyote = 0.0
-	_air_jumps = 1
+	_air_jumps = def.air_jumps
 	_air_dodge = true
 
 
@@ -778,7 +779,7 @@ func _launched(dt: float) -> void:
 	elif _launch_t > _launch_for: # The blow has worn off. No hop, unlike with the button: they go on from here, and still have their second jump.
 		state = S.FREE
 		safe = maxf(safe, 0.25)
-		_air_jumps = maxi(_air_jumps, 1)
+		_air_jumps = maxi(_air_jumps, def.air_jumps)
 
 
 func get_up() -> void:

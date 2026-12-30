@@ -7,6 +7,13 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
+		["New fighter: Master Yoda", ["80 health. Slow on foot, nearly twice as fast in the air, and he has three jumps.",
+			"Lightsabre Strike (left mouse): 4, 4, 4 and 9 without slowing down. In the air every strike is a spin that hits everybody around him for 5.",
+			"Deflect (hold right mouse): up to 3 seconds, on the run or in the air. Shots, bullets and rockets go back to whoever fired them. Blows, beams and explosions get through.",
+			"Force Push (E): throws back everybody in front of him, up to 9 metres. 4 damage, and 18 more if they hit a wall.",
+			"Ketamine (F): for 8 seconds nothing hurts yet. Every hit is spread over the 10 seconds after it.",
+			"Maximum Pain I Must Endure (R): for 3 seconds nothing hurts or moves him, and all of that damage becomes a shield.",
+			"Ult, 2001 Honda Civic: straight ahead over everybody in the way, 12 damage, and they come along on the bonnet. Into a wall with them for 28 more. Jump or dodge to get out early."]],
 		["360 Noscoper", ["Chopper gunner: 15 health (was 65)"]],
 	]},
 	{"build": 48, "date": "December 30, 2026", "notes": [

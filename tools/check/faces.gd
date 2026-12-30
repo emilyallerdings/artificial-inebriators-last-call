@@ -54,6 +54,7 @@ const FRAMES := {
 	"rewrite_sonic": {"tall": 0.95, "up": 0.02},
 	"suika": {"tall": 0.6, "up": 0.03, "light": 0.8, "yaw": 28.0},
 	"trickshot": {"tall": 0.56, "up": -0.1, "light": 1.7, "yaw": 26.0},
+	"yoda": {"tall": 0.76, "up": 0.02, "light": 1.1},
 	"yani": {"tall": 0.5, "up": 0.02, "light": 0.8},
 }
 

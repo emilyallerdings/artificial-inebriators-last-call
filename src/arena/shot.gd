@@ -10,6 +10,7 @@ extends Node3D
 ##   stop it), steady (does as much from afar), judge (callable: shot, fighter, from, to, hit; the last look at a hit before it counts, to change it), ghost (goes through walls), again (with pierce: s until it can hit the same person or thing once more), moved (callable: shot, position, velocity; what Arena.move_shot says), bat (can be hit back), on_end (callable: cast, position), on_tick.
 
 var cast: Cast
+var turned: Cast ## Deflected: its blast belongs to whoever did that, so that it can hurt whoever fired it.
 var key := ""
 var o := {}
 var owner_f: Fighter
@@ -150,6 +151,9 @@ func _touch(from: Vector3, to: Vector3) -> void:
 		if v.flag("parry") and o.has("dmg") and not o.has("fuse"): # Back where it came from.
 			cast.arena.bat_shot.rpc(key, v.seat, owner_f.center() - v.center())
 			return
+		if v.flag("deflects") and (o.has("dmg") or o.has("blast")) and not o.has("fuse"): # The same, but nothing else than shots.
+			cast.arena.bat_shot.rpc(key, v.seat, owner_f.center() - v.center(), true)
+			return
 		if o.has("dmg"):
 			var h := o.duplicate()
 			h.dir = velocity
@@ -281,7 +285,7 @@ func end(at: Vector3, normal: Vector3) -> void:
 		b.melee = false
 		cast.arena.fx.explosion(b.at, b.get("radius", 3.0), o.get("color", owner_f.def.color))
 		Sfx.at(b.get("sound", "explosion"), at)
-		cast.blast(b)
+		(turned if turned else cast).blast(b)
 	else:
 		cast.arena.fx.sparks(at, normal, o.get("color", owner_f.def.color), 7)
 	if o.has("on_end"):
@@ -306,14 +310,24 @@ func move_to(place: Node3D) -> void:
 		_look.reparent(place, false)
 
 
-## Hit back by somebody: now it is theirs.
-func batted(by: Fighter, dir: Vector3) -> void:
+## Hit back by somebody: now it is theirs. deflected: straight back to where it came from (see "deflects" in Fighter.buff).
+func batted(by: Fighter, dir: Vector3, deflected := false) -> void:
 	owner_f = by
 	_hits.clear()
 	velocity = dir.normalized() * maxf(velocity.length() * 1.3, 24.0)
 	life = maxf(life, 1.5)
 	o = o.duplicate()
-	o.dmg = float(o.get("dmg", 8.0)) * 1.2
+	if cast.target == by: # Or it would turn round again.
+		o.homing = 0.0
+	if deflected:
+		o.gravity = 0.0
+		if o.has("blast"):
+			turned = Cast.new()
+			for field: String in ["arena", "move", "slot", "step", "id"]:
+				turned.set(field, cast.get(field))
+			turned.f = by
+	if o.has("dmg") or not deflected:
+		o.dmg = float(o.get("dmg", 8.0)) * 1.2
 
 
 func _point() -> void:

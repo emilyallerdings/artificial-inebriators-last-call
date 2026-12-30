@@ -358,7 +358,7 @@ func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1,
 		"st": float(o.get("stun", 0.24)), "melee": o.get("melee", true), "n": slot,
 		"r": not o.get("melee", true) or a.global_position.distance_to(v.global_position) > 6.0,
 	}
-	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"], ["far", "far"], ["orbit", "o"], ["drops", "dr"], ["heal", "e"], ["tint", "tn"]]:
+	for pair: Array in [["buff", "b"], ["hold", "h"], ["tag", "t"], ["word", "w"], ["sound", "snd"], ["flurry", "fl"], ["far", "far"], ["orbit", "o"], ["drops", "dr"], ["heal", "e"], ["tint", "tn"], ["bullet", "bu"]]:
 		if o.has(pair[0]):
 			h[pair[1]] = o[pair[0]]
 	if o.get("fire", false) or (o.has("buff") and o.buff[0] == "burn"):
@@ -389,7 +389,7 @@ func _clean_hit(h: Dictionary) -> Dictionary:
 	if by_seat(h.a) == null or by_seat(h.v) == null or h.a == h.v or not (h.k as Vector3).is_finite():
 		return {}
 	var out := {"a": h.a, "v": h.v, "d": clampf(h.d, 0.0, 120.0), "k": (h.k as Vector3).limit_length(80.0), "st": clampf(h.st, 0.0, 3.0),
-		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true, "q": h.get("q", false) == true, "f": h.get("f", false) == true, "dr": h.get("dr", false) == true,
+		"melee": h.get("melee", true) == true, "fl": h.get("fl", false) == true, "q": h.get("q", false) == true, "f": h.get("f", false) == true, "dr": h.get("dr", false) == true, "bu": h.get("bu", false) == true,
 		"n": clampi(h.n, -1, Intent.SLOTS.size() - 1) if h.get("n") is int else -1, "r": h.get("r", false) == true,
 		"c": h.c if h.get("c") is int else 0, "m": clampi(h.m, -1, 1) if h.get("m") is int else 0}
 	for key: String in ["t", "w", "snd"]:
@@ -467,7 +467,12 @@ func _judge(h: Dictionary) -> void:
 	if v.flag("parry") and h.a >= 0 and h.a != h.v and not (h.get("q", false) or h.has("kept") or h.get("t", "") in ["parried", "venged"] or h.get("how", "") == "map"):
 		_parry(h, v)
 		return
-	var d: float = h.d * _taken(h, v)
+	if h.get("bu", false) and v.flag("deflects") and h.a >= 0 and h.a != h.v:
+		_deflect(h, v)
+		return
+	var d: float = h.d * (1.0 if h.has("paid") else _taken(h, v))
+	if d > 0.0:
+		d = v.def.endures(v, h, d)
 	var knock: Vector3 = h.k
 	var weight := _weigh(h, v)
 	var launch := weight == Blow.LAUNCH
@@ -595,6 +600,16 @@ func _parry(h: Dictionary, v: Fighter) -> void:
 	way = way.normalized() if way.length() > 0.05 else v.global_basis.z
 	_judge({"a": h.v, "v": h.a, "d": clampf(h.d * 1.2, 9.0, 60.0), "k": (way * 0.85 + Vector3.UP * 0.5).normalized() * maxf((h.k as Vector3).length() * 1.25, 21.0),
 		"st": 0.3, "melee": true, "fl": true, "t": "parried"})
+
+
+## Host: a bullet that needs no time to get there ("bullet" in Cast) on somebody with "deflects". It goes back to whoever fired it, unless
+## there is a wall in between by now. Shots that fly are turned round on their way (see Shot._touch).
+func _deflect(h: Dictionary, v: Fighter) -> void:
+	var a := by_seat(h.a)
+	tell.rpc(h.v, "deflected", v.center(), a.center())
+	if a.alive() and not wall_between(v.center(), a.center()):
+		_judge({"a": h.v, "v": h.a, "d": clampf(h.d * 1.2, 0.0, 60.0), "k": (a.center() - v.center()).normalized() * (h.k as Vector3).length(), "st": h.st,
+			"melee": false, "r": true, "n": h.get("n", -1), "t": "deflected", "dr": h.get("dr", false)})
 
 
 const VENGEANCE_FOR := 8.0 ## Seconds after Vengeance in which an attack it caught is still given back; a move that goes on longer than that, until it is over.
@@ -899,6 +914,7 @@ func _splat(seat: int, at: Vector3, n: Vector3, speed: float) -> void:
 		hurt = float(v.buffs.reeling.fields.get("splat", hurt))
 	show_splat.rpc(seat, at, n, speed)
 	var by := v.last_hit_by if clock - v.last_hit_time < 6.0 else -1
+	hurt = v.def.endures(v, {"a": by, "v": seat, "how": "wall"}, hurt)
 	var hp := maxf(v.health - hurt, 0.0)
 	if hp <= 0.0 and _denied(v, by):
 		hp = 1.0
@@ -1442,9 +1458,12 @@ func named(what: String) -> Node3D:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func bat_shot(key: String, seat: int, dir: Vector3) -> void:
+func bat_shot(key: String, seat: int, dir: Vector3, deflected := false) -> void:
 	if shots.has(key) and by_seat(seat) and (_from(seat) or _from(shots[key].owner_f.seat)) and dir.is_finite():
-		shots[key].batted(by_seat(seat), dir)
+		shots[key].batted(by_seat(seat), dir, deflected)
+		if deflected:
+			by_seat(seat).def.told(by_seat(seat), "deflected", shots[key].global_position, by_seat(seat).center() + dir)
+			return
 		if by_seat(seat).flag("parry"):
 			by_seat(seat).def.told(by_seat(seat), "bounced", shots[key].global_position, dir) # A belly has a sound of its own for that.
 			return

@@ -55,6 +55,7 @@ static func of(id: String) -> Array:
 		"tyler1": a = _tyler1()
 		"yandere_dev": a = _yandere_dev()
 		"yani": a = _yani()
+		"yoda": a = _yoda()
 		"zangief": a = _zangief()
 	if a.is_empty():
 		return []
@@ -405,6 +406,18 @@ static func _rewrite_sonic() -> Dictionary:
 			[1.4, {"head": [-60, 0, 0]}], [1.44, {"head": [0, 180, 0], "hips": [0, 0, 0], "spine": [0, 0, 0], "chest": [0, 0, 0], "arm_l": [0, 90], "arm_r": [0, 90], "fore_l": 0, "fore_r": 0}], [1.95, {"head": [0, 180, 0]}]],
 		"cues": [_hear(0.0, "sfx/rewrite_sonic/writhe", 0.0, 0.8), _hear(0.55, "sfx/rewrite_sonic/break", 0.0), _hear(0.85, "sfx/rewrite_sonic/break", 0.0, 0.8), _hear(1.13, "sfx/rewrite_sonic/break", 0.0, 1.3), _hear(1.43, "sfx/rewrite_sonic/break", 2.0, 0.6)],
 		"each": jerk, "after": func(d: Death) -> void: d.body.visible = true}
+
+
+# --- Tired he is. Lets go of the saber, sits down, lies back, and there is nothing under the robe any more, and then no robe either.
+static func _yoda() -> Dictionary:
+	const LIE := {"up": true, "hips": [-84, 0, 0], "hips_at": [0, -0.4, -0.2], "spine": [2, 0], "chest": [0, 0], "head": [8, 0, 0], "arm_l": [30, 8], "arm_r": [30, 8], "fore_l": 74, "fore_r": 74, "leg_l": [6, 8], "leg_r": [4, 8], "shin_l": 10, "shin_r": 8, "foot_l": 20, "foot_r": 20}
+	var low := _with(SIT, {"hips_at": [0, -0.38, -0.1]}) # He has not far to go.
+	return {"secs": 2.1, "leaves": false, "keys": [[0.2, {"spine": [22, 0], "head": [16, 0, 0], "arm_r": [14, 16], "fore_r": 20, "fist_r": 0.1}], [0.62, low], [0.8, _with(low, {"head": [26, 0, 0]})], [1.15, LIE], [2.1, LIE]],
+		"cues": [[0.0, func(d: Death) -> void: d.f.get_meta("saber").out = 0.0], _drop(0.18, "R", Vector3(-0.3, 0, 0.25)), _fall(0.6, 0.4), _fall(1.12, 0.4, Vector3(0, 0, -0.5))],
+		"each": func(d: Death, t: float) -> void:
+			d.fade(smoothstep(1.15, 1.95, t))
+			if t > 1.1 and Engine.get_physics_frames() % 5 == 0:
+				d.fx().burst(d.middle(), {"count": 4, "dir": Vector3.UP, "spread": 30.0, "speed": 0.9, "color": Color(0.6, 1.0, 0.75, 0.8), "size": 0.06, "life": 1.0, "gravity": -0.8, "box": 0.4})}
 
 
 # --- Straightens up once more, turns white from top to toe, and only the line round him is left. Then that goes, too.

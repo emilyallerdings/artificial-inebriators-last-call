@@ -7,6 +7,12 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
+		["AE86 TRUENO", ["Running into somebody at full speed takes 45% of their health (was 88%). Slower still does less."]],
+		["Jotaro", ["Ora Rush (right mouse): goes wherever you aim, up and down too. He no longer falls while he winds up, and if he catches somebody in the air, both stay up there until it is over.",
+			"Star Finger (E): reaches as far as you can see (was 16 metres), and is a little wider.",
+			"JoJo Pose (R): nothing stuns him, grabs him or knocks him out of it any more. Hits still hurt."]],
+	]},
+	{"build": 44, "date": "December 30, 2026", "notes": [
 		["Last Call Bar", ["The jukebox works. Stand right in front of it and hit it, and you can pick any song in the game. Everybody in the match hears it, online at the same moment.",
 			"The fight goes on while you choose, and getting hit closes the list."]],
 		["New fighter: LowTierGod", ["100 health.",

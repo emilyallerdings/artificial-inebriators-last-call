@@ -209,12 +209,12 @@ func _bumper() -> void:
 				seen[2] = true
 				seen[0] = 1.0 - foe.health / foe.def.max_health()
 				seen[1] = Driving.along(me))
-		say("run into at %d m/s: %d percent of their health" % [fast, roundi(88.0 * fast / 17.0)], absf(seen[0] - 0.88 * fast / 17.0) < 0.07, "%.0f%%, car then %.1f m/s" % [seen[0] * 100.0, seen[1]])
+		say("run into at %d m/s: %d percent of their health" % [fast, roundi(100.0 * Driving.RAM_SHARE * fast / 17.0)], absf(seen[0] - Driving.RAM_SHARE * fast / 17.0) < 0.07, "%.0f%%, car then %.1f m/s" % [seen[0] * 100.0, seen[1]])
 		say("  it goes on slower, through them", seen[1] < fast * 0.75 and seen[1] > fast * 0.5 and me.global_position.z < HOME.z - 9.0)
 	await _set_up(9.0)
 	_cast(me, 5)
 	await _hold(Vector2(0, 1), 0, 0.75)
-	say("overclocked: faster, and not slowed by it", Driving.along(me) > 20.0 and foe.health < 20.0, "%.1f m/s, health %.0f" % [Driving.along(me), foe.health])
+	say("overclocked: faster, and not slowed by it", Driving.along(me) > 20.0 and foe.health < foe.def.max_health() * 0.6, "%.1f m/s, health %.0f" % [Driving.along(me), foe.health])
 	await _set_up(3.4)
 	foe.global_position.x += 0.3
 	await _hold(Vector2(0, 0.25), 0, 1.4)

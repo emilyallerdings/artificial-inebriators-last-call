@@ -22,8 +22,8 @@ const RUSH_END := LOCK + 2.36 ## The last blow. The shout (voice/jotaro/rush) st
 const STOP := 7.5
 const SWELL := 1.1 ## The sound of time going on again starts this long before it does, and is loudest when it does.
 const ORA := 0.27 ## When the big punch lands.
-const FINGER := 16.0
-const FINGER_WIDE := 1.0 ## Metres to either side of it, besides how wide they are themselves.
+const FINGER := 300.0 ## As far as there is anything: only walls stop it.
+const FINGER_WIDE := 1.35 ## Metres to either side of it, besides how wide they are themselves.
 const ARM := 13.0 ## Metres of vine...
 const ARM_SPEED := 55.0 ## ...and how many of them a second.
 const THROWN := 0.08 ## When it starts to grow.
@@ -133,9 +133,9 @@ func _ora(side: float) -> Move:
 		.after(func(c: Cast) -> void: _put_away(c, 0.7))
 
 
-## Half a second in which everybody can see where he will go; then he goes, and the first one he meets doesn't get away until it is over.
+## Half a second in which everybody can see where he will go, and in the air he hangs there meanwhile; then he goes that way, up and down as well, and the first one he meets doesn't get away until it is over.
 func _ora_rush() -> Move:
-	return Move.new("Ora Rush", "The floor shows where he is about to dash. Whoever he runs into is stuck there with him and gets every single punch, and the last one sends them flying.").time(RUSH, RUSH - 0.2).with(
+	return Move.new("Ora Rush", "He dashes wherever he aims, up and down too. Purple arrows show where, and in the air he doesn't fall meanwhile. Whoever he runs into is stuck there with him and gets every single punch, and the last one sends them flying.").time(RUSH, RUSH - 0.2).with(
 		{"cooldown": 9.5, "reach": 9.0, "walk": 0.1, "tough": true, "icon": "ORA", "anim": _calm(LOCK + 0.5, [[0.0, {}], [0.2, {"chest": [10, -12], "spine": 8, "head": [-2, 10, 4]}], [WINDUP, {"chest": [12, -14], "spine": 10, "head": [-4, 12, 4]}], [WINDUP + 0.06, {"chest": [16, 10], "spine": 16, "head": [-16, -8, 4]}], [LOCK, {"chest": [16, 10], "spine": 16, "head": [-16, -8, 4]}], [LOCK + 0.5, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.data.lane = Lane.draw(c.arena)
@@ -143,13 +143,18 @@ func _ora_rush() -> Move:
 			c.sound("stand", 0.0, 0.9)
 			c.sound("menacing", -2.0, 1.2)) \
 		.during(0.0, WINDUP, func(c: Cast, _dt: float) -> void:
+			if not c.f.grounded() and not c.f.has_buff("poised"): # Also if the floor ends under him meanwhile.
+				c.f.buff("poised", WINDUP + 0.05 - c.t, {"gravity": 0.0})
+				if c.mine():
+					c.f.velocity.y = 0.0
 			_plan(c)
 			if is_instance_valid(c.data.lane):
-				c.data.lane.lay(c.arena, c.f.global_position, c.data.way, c.data.far, c.t / WINDUP)
+				c.data.lane.lay(c.arena, c.f.global_position, c.data.way, c.data.far, c.t / WINDUP, c.data.free)
 			if Engine.get_physics_frames() % 5 == 0:
 				c.fx().burst(c.f.muzzle(0.2, 0.7), {"count": 3, "speed": 2.0, "color": PURPLE, "size": 0.12, "life": 0.3, "gravity": -2.0, "box": 0.6})) \
 		.at(WINDUP, func(c: Cast) -> void:
 			c.dash(c.data.way * DASH_SPEED, c.data.far / DASH_SPEED, false)
+			c.f.unbuff("poised")
 			_stand(c, "charge", 0.6, Vector3(0.8, 0.2, 0.25), Vector3(0.45, 0.2, -0.6), 0.0, 0.07)
 			_after_image(c)
 			c.sound("ora", 1.0, 0.95)
@@ -160,7 +165,7 @@ func _ora_rush() -> Move:
 		.at(LOCK + 0.08, func(c: Cast) -> void: c.data.wall = Fists.start(c.f, c.f.get_meta("stand"), 1.9)) \
 		.during(LOCK, RUSH, func(c: Cast, _dt: float) -> void: # Being hit holds him up for a moment; he catches up with the shout.
 			c.rate = 1.0 + clampf((c.arena.clock - float(c.data.get("began", c.arena.clock - c.t)) - c.t) * 6.0, 0.0, 1.0)
-			if c.mine() and c.f.is_on_floor():
+			if c.mine():
 				c.f.velocity = Vector3.ZERO
 			c.f.get_meta("reach").swell = smoothstep(LOCK + 2.14, RUSH_END, c.t) * (1.0 - smoothstep(RUSH - 0.25, RUSH - 0.05, c.t)) * 1.3) \
 		.every(LOCK + 0.14, RUSH_STEP, RUSH_HITS, func(c: Cast, i: int) -> void:
@@ -186,6 +191,7 @@ func _ora_rush() -> Move:
 			_shake(c, 0.55)) \
 		.after(func(c: Cast) -> void: # Broken off: the shout too, and they are free.
 			c.f.unbuff("rushing")
+			c.f.unbuff("poised")
 			_stop_wall(c)
 			if is_instance_valid(c.data.get("lane")) and c.t < WINDUP:
 				c.data.lane.go(0.1)
@@ -199,14 +205,18 @@ func _ora_rush() -> Move:
 			_put_away(c, RUSH - 0.2))
 
 
-## Which way, and how far until a wall.
+## Which way, and how far until a wall. Along the floor he stays on it, unless he aims up.
 static func _plan(c: Cast) -> void:
-	c.data.way = c.flat()
+	var way := (c.arena.aim_point(c.f, DASH) - c.f.center()).normalized()
+	if c.f.grounded() and way.y < 0.12:
+		way = c.flat()
+	c.data.way = way
+	c.data.free = absf(way.y) > 0.01 or not c.f.grounded()
 	var eye := c.f.center()
 	var far := DASH
 	for up: float in [-0.35, 0.5]:
 		var hit := c.arena.ray(eye + Vector3.UP * up, eye + Vector3.UP * up + c.data.way * (DASH + 0.8))
-		if not hit.is_empty() and absf(hit.normal.y) < 0.6: # Ramps are no walls.
+		if not hit.is_empty() and (absf(hit.normal.y) < 0.6 or absf(way.y) > 0.5): # Ramps are no walls, unless he comes from right above or below.
 			far = minf(far, eye.distance_to(hit.position) - 0.8)
 	c.data.far = maxf(far, 0.6)
 
@@ -215,6 +225,9 @@ static func _plan(c: Cast) -> void:
 func _run_in(c: Cast, _dt: float) -> void:
 	if c.data.has("got"):
 		return
+	if c.mine() and not c.data.has("slowed") and c.f._dash_left <= 0.0: # Or he would fly on up.
+		c.data.slowed = true
+		c.f.velocity.y *= 0.2
 	if Engine.get_physics_frames() % 3 == 0:
 		_after_image(c)
 		c.f.body.ghost(c.fx(), PURPLE, 0.2)
@@ -224,7 +237,7 @@ func _run_in(c: Cast, _dt: float) -> void:
 		for v in c.arena.targets(c.f):
 			var d := v.global_position - c.f.global_position
 			var far := Vector2(d.x, d.z).length() - v.radius() - c.f.radius()
-			if absf(d.y) < 1.9 and far < near and (far < 0.3 or c.data.way.angle_to(Vector3(d.x, 0, d.z)) < 0.9) and not c.arena.wall_between(c.f.center(), v.center()):
+			if absf(d.y) < 1.9 and far < near and (far < 0.3 or c.data.way.angle_to(v.center() - c.f.center()) < 0.9) and not c.arena.wall_between(c.f.center(), v.center()):
 				best = v
 				near = far
 		if best and c.hit(best, {"dmg": 2.0, "knock": 0.0, "hold": RUSH_END - LOCK + 0.5, "melee": false, "flurry": true, "key": "lock", "tag": "lock", "sound": "sfx/jotaro/punch"}):
@@ -247,7 +260,7 @@ func _locked(f: Fighter) -> void:
 	c.t = LOCK
 	c.rate = 1.0
 	c.data.began = c.arena.clock - LOCK
-	f.buff("rushing", RUSH_END - LOCK + 0.5, {"anchored": true}) # Nobody knocks him out of it.
+	f.buff("rushing", RUSH_END - LOCK + 0.5, {"anchored": true, "gravity": 0.0}) # Nobody knocks him out of it, and in the air both of them stay up there.
 	c.data.shout = c.voice("rush")
 	c.dash(Vector3.ZERO, 0.02, false)
 	if is_instance_valid(c.data.get("lane")):
@@ -272,7 +285,7 @@ static func _shake(c: Cast, much: float) -> void:
 
 ## His own finger, out and back in a blink. Whoever it touches is marked, and the same button is Time Skip until that is used or the mark is gone.
 func _star_finger() -> Move:
-	return Move.new("Star Finger", "A quick poke from sixteen metres away. It hardly hurts, but it marks them purple for eight seconds. Press again and it is Time Skip: time stops for less than a blink, and he stands behind whoever is marked, wherever they are, with an uppercut.").time(0.3, 0.2).with(
+	return Move.new("Star Finger", "A quick poke that reaches as far as he can see. It hardly hurts, but it marks them purple for eight seconds. Press again and it is Time Skip: time stops for less than a blink, and he stands behind whoever is marked, wherever they are, with an uppercut.").time(0.3, 0.2).with(
 		{"cooldown": 3.0, "reach": FINGER, "walk": 0.9, "icon": "☛", "anim": _calm(0.3, [[0.0, {}], [0.04, {"chest": [-5, 8], "head": [10, -8, 5]}], [0.17, {"chest": [-5, 8], "head": [10, -8, 5]}], [0.3, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.voice("trick")
@@ -483,10 +496,10 @@ func _jojo_pose() -> Move:
 	const POINT := {"hips": [0, -14, -7], "hips_at": [0.07, -0.05, 0], "spine": [-8, -14, 5], "chest": [-8, -26, 6], "head": [12, 34, -12],
 		"arm_l": [88, 16], "fore_l": 0, "fist_l": 0.9, "two_l": 1, "arm_r": [96, 26], "fore_r": 138, "fist_r": 0.35,
 		"leg_l": [20, 16, 14], "shin_l": 6, "leg_r": [-12, 20, 24], "shin_r": 34}
-	return Move.new("JoJo Pose", "He strikes a pose. If he holds it for one second, he gets a shield of %d health for %d seconds. Dodging, being grabbed or sent flying ruins it. It only recharges once the shield is gone." % [int(SHIELD), int(SHIELD_FOR)]).time(1.2, POSE + 0.03).with(
+	return Move.new("JoJo Pose", "He strikes a pose. If he holds it for one second, he gets a shield of %d health for %d seconds. Hits still hurt, but nothing stuns him, grabs him or knocks him out of it. Dodging ruins it. It only recharges once the shield is gone." % [int(SHIELD), int(SHIELD_FOR)]).time(1.2, POSE + 0.03).with(
 		{"cooldown": POSE_AGAIN, "reach": 4.0, "walk": 0.0, "tough": true, "icon": "POSE", "anim": _calm(1.2, [[0.0, {}], [0.07, POINT, "over"], [1.04, POINT, "line"], [1.2, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
-			c.f.buff("posing", POSE, {"color": PURPLE})
+			c.f.buff("posing", POSE, {"color": PURPLE, "anchored": true})
 			_stand(c, "pose", 1.06, Vector3(-0.2, 0.1, 0.2), Vector3(-0.75, 0.3, 0.6), 0.0, 0.08)
 			c.sound("menacing", 1.0)
 			c.sound("stand", -5.0, 1.15)
@@ -683,7 +696,7 @@ func habits(f: Fighter, b: Bot) -> void:
 	b.want[4] = 3.0
 	var marked := Mark.of(f)
 	b.want[2] = 1.5 if marked.is_empty() else 0.0
-	b.from[2] = Vector2(3.0, 16.0)
+	b.from[2] = Vector2(3.0, 30.0)
 	for v in marked: # Now it is Time Skip.
 		if v.global_position.distance_to(f.global_position) > 4.0 and not b.doing(1):
 			b.want[2] = 2.0

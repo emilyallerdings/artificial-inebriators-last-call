@@ -3,7 +3,7 @@ extends RefCounted
 ## looks. Stick or keys forward and back are throttle and brake, left and right steer. The handbrake lets the tail go, and a long drift pays
 ## out speed and nitro. A jump is a hop, a second one in the air a boost with a flip. Whoever the bumper touches at speed is run over.
 ## Only the owner's machine drives and hits; the others hear of nitro, handbrake, flips and crashes with Arena.tell (see told).
-## The numbers of the driving are the first game's. What a hit takes is the same share of somebody's health as there.
+## The numbers of the driving are the first game's. What a hit takes is a share of somebody's health as there, but about half of it.
 
 const TOP := 17.0 ## m/s
 const PULL := 30.0
@@ -43,7 +43,7 @@ const BOUNCE := 0.3
 const BUMPER := 1.5 ## The bumper is a ball this far ahead of the middle, the way the car is moving...
 const WIDE := 1.15 ## ...and this big.
 const RAM_FROM := 6.0 ## m/s. Slower, it only pushes people out of the way.
-const RAM_SHARE := 0.88 ## Of the victim's whole health, at top speed.
+const RAM_SHARE := 0.45 ## Of the victim's whole health, at top speed. 0.88 as in the first game was too much for the owner.
 const RAM_KNOCK := 19.0
 const RAM_AGAIN := 0.8
 const KEPT := 0.62 ## Speed left after a hit.

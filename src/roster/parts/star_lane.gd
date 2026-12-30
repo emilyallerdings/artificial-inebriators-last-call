@@ -1,5 +1,5 @@
 extends MeshInstance3D
-## Where Ora Rush is about to go: arrows on the floor, filling up while he winds up, and a bar where he will stop. Everybody sees it.
+## Where Ora Rush is about to go: arrows on the floor, or through the air if that is where he goes, filling up while he winds up, and a bar where he will stop. Everybody sees it.
 
 const Self := preload("res://src/roster/parts/star_lane.gd")
 const STEPS := 18
@@ -32,18 +32,25 @@ void fragment() { float x = abs(UV.x - 0.5) * 2.0; float m = UV.y * metres; floa
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
-## feet: where he stands. full: 0-1, how much of the windup is over.
-func lay(arena: Arena, feet: Vector3, way: Vector3, far: float, full: float) -> void:
-	var side := way.cross(Vector3.UP) * HALF
+## feet: where he stands. full: 0-1, how much of the windup is over. free: through the air.
+func lay(arena: Arena, feet: Vector3, way: Vector3, far: float, full: float, free := false) -> void:
+	var side := way.cross(Vector3.UP)
+	side = (side.normalized() if side.length() > 0.05 else Vector3.RIGHT) * HALF
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var y := feet.y
 	for i in STEPS + 1:
 		var k := float(i) / STEPS
 		var p := feet + way * far * k
-		var hit := arena.ray(Vector3(p.x, y + 1.0, p.z), Vector3(p.x, y - 4.0, p.z))
-		y = hit.position.y if not hit.is_empty() else y
-		p.y = y + 0.06
+		if free:
+			p.y += 0.06
+			var floor_ := arena.ray(p + Vector3.UP * 0.9, p) # Not into the ground.
+			if not floor_.is_empty():
+				p.y = floor_.position.y + 0.06
+		else:
+			var hit := arena.ray(Vector3(p.x, y + 1.0, p.z), Vector3(p.x, y - 4.0, p.z))
+			y = hit.position.y if not hit.is_empty() else y
+			p.y = y + 0.06
 		st.set_uv(Vector2(0, k))
 		st.add_vertex(p - side)
 		st.set_uv(Vector2(1, k))

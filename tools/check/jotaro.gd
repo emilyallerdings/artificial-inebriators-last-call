@@ -25,6 +25,7 @@ func _ready() -> void:
 		cam.make_current()
 	await _finger()
 	await _pose()
+	await _rush()
 	print("DONE")
 	get_tree().quit()
 
@@ -130,13 +131,74 @@ func _pose() -> void:
 		n += 1
 	say("it is gone after 6 s", absf((n + 5) / 60.0 - 6.0) < 0.15 and a.health == full, (n + 5) / 60.0)
 	say("and only now it recharges", a.cooldowns[5] > 11.8, a.cooldowns[5])
-	for how: String in ["dodge", "launch", "knocked out"]:
+	for how: String in ["stunned", "launched", "grabbed"]:
+		await anew(6.0)
+		press(5)
+		await ticks(20)
+		arena.report_hit(v, a, {"stunned": {"dmg": 5.0, "knock": 9.0, "stun": 1.0}, "launched": {"dmg": 5.0, "knock": 30.0}, "grabbed": {"dmg": 5.0, "knock": 0.0, "hold": 1.0}}[how], Vector3.RIGHT, 1)
+		await ticks(3)
+		say("%s while he poses: it hurts and he goes on" % how, a.health == full - 5.0 and a.state == Fighter.S.FREE and a.cast != null, a.state)
+		await ticks(50)
+		say("  and gets his shield", a.shield() == 33.0 and not a.flag("anchored"))
+	for how: String in ["dodge", "knocked out"]:
 		await anew(6.0)
 		press(5)
 		await ticks(20)
 		match how:
 			"dodge": arena.show_dodge.rpc(0, Vector3.RIGHT)
-			"launch": await blow.call(5.0, 30.0)
 			_: arena.harm(a, 999.0)
 		await ticks(70)
 		say("%s: no shield" % how, a.shield() == 0.0 and not a.has_buff("posing"), a.buffs.keys())
+
+
+## Up, level in the air, down, and along the floor; with somebody in the way and without.
+func _rush() -> void:
+	for t: Array in [["up", 0.0, 60.0], ["straight up", 0.0, 85.0], ["level in the air", 6.0, 0.0], ["down", 9.0, -50.0], ["along the floor", 0.0, 0.0], ["on the floor, aiming down", 0.0, -40.0]]:
+		for there: bool in [false, true]:
+			await anew(30.0)
+			var way := Vector3(0, sin(deg_to_rad(t[2])), -cos(deg_to_rad(t[2])))
+			var from := Vector3(0, 0.1 + t[1], 4.0)
+			a.global_position = from
+			a.velocity = Vector3(0, -6.0 if t[1] > 0.0 else 0.0, 0)
+			a.intent.yaw = 0.0
+			a.intent.pitch = deg_to_rad(t[2])
+			a.target = null
+			if there:
+				await ticks(1) # Without it he still believes that he stands on the floor, as when it ends under him.
+			from = a.global_position
+			var goal := way if t[1] > 0.0 or t[2] > 0.0 else Vector3.FORWARD
+			if there:
+				v.buff("still", 9.0, {"gravity": 0.0})
+				v.velocity = Vector3.ZERO
+				v.global_position = from + goal * 6.0
+			arena.cast_move.rpc(0, 1, 0, a.global_position, 0.0, a.intent.pitch, -1, 5)
+			var fell := 0.0
+			for i in 29:
+				await ticks(1)
+				fell = maxf(fell, absf(a.global_position.y - from.y))
+			var caught := false
+			var far := 0.0
+			var top := a.global_position
+			for i in 230:
+				await ticks(1)
+				if i < 24:
+					far = maxf(far, (a.global_position - from).dot(goal))
+				if i == 100:
+					caught = v.state == Fighter.S.HELD and v.held_by == a
+					top = a.global_position
+				if i > 40 and i < 100 and v.state == Fighter.S.HELD:
+					top = a.global_position
+			if there:
+				say("rush %s: catches them, and does it all" % t[0], caught and v.def.max_health() - v.health > 25.0, "%.1f damage, at %.1f m up" % [v.def.max_health() - v.health, top.y])
+			else:
+				say("rush %s: he doesn't fall before it (%.2f m), then goes that way" % [t[0], fell], fell < 0.12 and far > (6.0 if t[1] > 0.0 and t[2] < 0.0 else 9.5) and far < 13.5, "%.1f m" % far)
+	await anew(6.0)
+	for f: Fighter in [a, v]: # High over the map, where nothing is between them.
+		f.buff("still", 9.0, {"gravity": 0.0})
+		f.velocity = Vector3.ZERO
+		f.global_position = Vector3(0, 40.0, 30.0 if f == a else -30.0)
+	await ticks(3)
+	a.intent.look_toward(v.center() - arena.sight(a)[0], 1.0)
+	press(2)
+	await ticks(6)
+	say("the finger from %.0f m away" % a.global_position.distance_to(v.global_position), label() == "Time Skip" and v.health < v.def.max_health(), v.health)

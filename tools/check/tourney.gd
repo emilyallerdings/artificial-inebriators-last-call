@@ -3,6 +3,7 @@ extends Node
 ## whom, and every knockout. Changes nothing about the game: it only listens.
 ##   --headless --fixed-fps 60 res://tools/check/tourney.tscn -- --nosteam --jobs=<file> --out=<file>
 ## jobs: one JSON a line, {"id": 1, "map": "last_call", "seats": ["jotaro", "miku"], "seed": 1, "secs": 120, "level": 3}. out: one JSON a line.
+## "levels": [3, 4] gives every seat its own; "brains": [{"eye": 2.0, "wary": null}, {}] changes what a seat's level can do (see Bot.BRAINS; null: not at all).
 
 var arena: Counted
 var jobs: Array = []
@@ -108,8 +109,8 @@ func _play(job: Dictionary) -> void:
 	Game.rules.map = job.map
 	Game.rules.minutes = float(job.secs) / 60.0
 	Game.seats.clear()
-	for id: String in job.seats:
-		Game.seats.append(Game.seat(Game.Kind.BOT, id, {"level": int(job.level), "kit": 0}))
+	for i in job.seats.size():
+		Game.seats.append(Game.seat(Game.Kind.BOT, job.seats[i], {"level": int(job.levels[i] if job.has("levels") else job.level), "kit": 0}))
 	_casts = []
 	_seen = {}
 	_hp = []
@@ -120,6 +121,13 @@ func _play(job: Dictionary) -> void:
 	add_child(a)
 	a.setup()
 	for f in a.fighters:
+		if job.has("brains"):
+			f.bot.brain = f.bot.brain.duplicate()
+			for what: String in job.brains[f.seat]:
+				if job.brains[f.seat][what] == null:
+					f.bot.brain.erase(what)
+				else:
+					f.bot.brain[what] = job.brains[f.seat][what]
 		a.counted.append(0.0)
 		_hp.append(f.health)
 		_down.append(0)
@@ -138,7 +146,7 @@ func _play(job: Dictionary) -> void:
 		m[1] += int(c[3].landed > 0)
 	for key: String in a.dmg:
 		a.dmg[key][0] = snappedf(a.dmg[key][0], 0.1)
-	var line := {"id": job.id, "map": job.map, "seats": job.seats, "secs": job.secs, "seed": job.seed, "level": job.level, "moves": moves, "dmg": a.dmg, "kos": a.kos,
+	var line := {"id": job.id, "map": job.map, "seats": job.seats, "secs": job.secs, "seed": job.seed, "level": job.get("level", 0), "levels": job.get("levels", []), "brains": job.get("brains", []), "moves": moves, "dmg": a.dmg, "kos": a.kos,
 		"score": a.scores, "falls": a.falls, "dealt": a.dealt.map(func(x: float) -> float: return snappedf(x, 0.1)), "order": r.map(func(x: Dictionary) -> int: return x.seat),
 		"gap": range(_gap.size()).map(func(i: int) -> float: return snappedf(_gap[i] / maxf(_up[i], 1), 0.01)), "up": _up.map(func(n: int) -> float: return snappedf(n / 60.0, 0.1)),
 		"built": built, "ms": Time.get_ticks_msec() - from}

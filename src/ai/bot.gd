@@ -8,18 +8,22 @@ extends RefCounted
 ## slow: one attack at a time, no strings. skill, ult: chance to use an ability or the ult when it could. dodge: chance to dodge
 ## an ability, read: a basic attack, shots: something flying at it. again: seconds before it can notice the next one.
 ## up: gets out of being launched, and jumps after people in the air. hunt: how much rather it goes for people than for bots (metres).
-## The rest is multiplied into Fighter.stat(): damage, knock, taken, speed, haste, rage. Sober and Tipsy play by the same numbers as people.
+## idle: how much of the time it just stands there. eye: how much rather it goes for somebody nearly beaten or too busy to get away (metres).
+## punish: how much rather it uses its abilities on somebody who can't get out of the way, and then without waiting for its next decision.
+## wary: leaves people alone while hitting them does nothing. care: with less of its health than this it keeps away until an ability is ready, and goes for milk.
+## calm: doesn't dodge what isn't coming at it, nor out of its own big moves.
+## None of that makes anybody stronger: a level is only how well it plays. The exception is the last one, meant to be unfair: what else stands
+## there is multiplied into Fighter.stat() (damage, knock, taken, speed, haste, rage).
 const BRAINS: Array[Dictionary] = [
 	{},
-	{"assist": 1.0, "off": 4.0, "turn": 2.0, "wait": [4.0, 8.0], "slow": true, "walk": 0.45, "skill": 0.0, "ult": 0.0, "dodge": 0.0, "again": 0.7, "damage": 0.35, "knock": 0.5},
-	{"assist": 5.0, "off": 1.6, "turn": 5.0, "wait": [0.08, 0.55], "skill": 0.1, "ult": 0.25, "dodge": 0.1, "again": 0.7},
+	{"assist": 1.0, "off": 4.0, "turn": 2.0, "wait": [3.0, 6.0], "slow": true, "idle": 0.5, "skill": 0.0, "ult": 0.0, "dodge": 0.0, "again": 0.7},
+	{"assist": 4.0, "off": 1.9, "turn": 4.5, "wait": [0.15, 0.7], "skill": 0.1, "ult": 0.25, "dodge": 0.1, "again": 0.7},
 	{"assist": 8.0, "off": 0.8, "turn": 9.0, "wait": [0.08, 0.28], "skill": 0.22, "ult": 0.5, "dodge": 0.35, "again": 0.7},
-	{"assist": 12.0, "off": 0.35, "turn": 16.0, "wait": [0.08, 0.12], "skill": 0.45, "ult": 0.8, "dodge": 0.65, "read": 0.1, "shots": 0.25, "again": 0.6, "up": true,
-		"damage": 1.15, "knock": 1.05, "taken": 0.87},
-	{"assist": 14.0, "off": 0.2, "turn": 22.0, "wait": [0.06, 0.1], "skill": 0.55, "ult": 0.9, "dodge": 0.75, "read": 0.2, "shots": 0.4, "again": 0.5, "up": true, "hunt": 4.0,
-		"damage": 1.4, "knock": 1.12, "taken": 0.72, "speed": 1.08, "haste": 1.3, "rage": 1.15},
-	{"assist": 17.0, "off": 0.08, "turn": 32.0, "wait": [0.05, 0.08], "skill": 0.75, "ult": 1.0, "dodge": 0.88, "read": 0.4, "shots": 0.7, "again": 0.3, "up": true, "hunt": 14.0,
-		"damage": 1.75, "knock": 1.22, "taken": 0.54, "speed": 1.17, "haste": 1.8, "rage": 1.3},
+	{"assist": 10.0, "off": 0.55, "turn": 12.0, "wait": [0.08, 0.2], "skill": 0.35, "ult": 0.7, "dodge": 0.5, "shots": 0.15, "again": 0.6, "up": true},
+	{"assist": 14.0, "off": 0.25, "turn": 20.0, "wait": [0.05, 0.1], "skill": 0.6, "ult": 0.9, "dodge": 0.7, "read": 0.15, "shots": 0.45, "again": 0.45, "up": true, "hunt": 4.0,
+		"eye": 1.5, "punish": 1.5, "calm": true},
+	{"assist": 21.0, "off": 0.02, "turn": 50.0, "wait": [0.03, 0.05], "skill": 0.95, "ult": 1.0, "dodge": 0.9, "read": 0.4, "shots": 0.9, "again": 0.15, "up": true, "hunt": 14.0,
+		"eye": 3.0, "punish": 2.5, "wary": true, "calm": true, "care": 0.3},
 	{"assist": 22.0, "off": 0.0, "turn": 60.0, "wait": [0.05, 0.05], "skill": 1.0, "ult": 1.0, "dodge": 1.0, "read": 0.75, "shots": 0.95, "again": 0.12, "up": true, "hunt": 200.0,
 		"damage": 2.4, "knock": 1.4, "taken": 0.3, "speed": 1.3, "haste": 2.5, "rage": 1.5},
 ]
@@ -45,6 +49,8 @@ var _sated := 0.0 ## Not interested in drinks, for this much longer.
 var _way := Vector3.ZERO ## Where to dodge to.
 var _shaft := false ## Its way leads up or down a ladder right here.
 var _down := false
+var _idle := false ## Stands around, until it makes a new plan.
+var _open := false ## Its goal was busy a tick ago.
 
 # What the fighter it plays likes right now. FighterDef.habits() fills these in anew every tick; left alone, the bot plays as it always did.
 var keep := Vector2.ZERO ## Metres it wants to be from its goal, least and most. Zero: as close as the basic attack needs.
@@ -92,10 +98,10 @@ func think(dt_: float) -> void:
 		_plan = randf_range(0.8, 1.8)
 		_side = -1.0 if randf() < 0.5 else 1.0
 		goal = _choose_goal()
+		_idle = randf() < float(brain.get("idle", 0.0))
 		_off = Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * float(brain.off)
 	to = Vector3.ZERO
 	var dest := f.global_position
-	var walk := float(brain.get("walk", 1.0))
 	var now := 0
 	sight = false
 	if goal:
@@ -166,6 +172,8 @@ func think(dt_: float) -> void:
 	if f.mem.has("lure") and float(brain.dodge) > 0.3: # Something of theirs to pick up (see tyler1.gd). Beginners forget.
 		var there: Vector3 = f.mem.lure - f.global_position
 		move = Vector3(there.x, 0, there.z).limit_length(1.0) if Vector2(there.x, there.z).length() > 0.5 else Vector3.ZERO
+	if _idle and f.is_on_floor():
+		move = Vector3.ZERO
 	# Don't walk off the edge.
 	if f.is_on_floor() and move.length() > 0.1 and f.dodge_t <= 0.0 and not _shaft:
 		var probe := f.global_position + move.normalized() * 1.3 + Vector3.UP * 0.6
@@ -179,7 +187,7 @@ func think(dt_: float) -> void:
 			now |= Intent.JUMP | Intent.DODGE
 			_press = 0.25
 	it.pitch = clampf(it.pitch, -tilt, maxf(tilt - 0.05, 0.5))
-	it.move = move.limit_length(walk)
+	it.move = move.limit_length(1.0)
 	if now & Intent.DODGE and _way != Vector3.ZERO:
 		it.move = _way
 	if _child_in_the_way():
@@ -223,6 +231,7 @@ func _consider() -> void:
 		memo = {"fell": f.arena.falls[f.seat]}
 	if goal and not brain.has("slow"):
 		f.def.habits(f, self)
+		_use_wits()
 	if near > 7.0 and level > Game.VEGETABLE + 1 and not brain.has("slow") and look == Vector3.INF and (f.cast == null or f.cast.slot == 0): # Something of theirs up there: down with it.
 		var m := f.def.pick(f, 0, 0)
 		for t: Thing in f.arena.things.values():
@@ -230,6 +239,31 @@ func _consider() -> void:
 				look = t.global_position + t.velocity * 0.3
 				tilt = 1.2
 				hold |= Intent.ATTACK
+
+
+## What the better ones know about fighting, whoever they play. On top of the habits.
+func _use_wits() -> void:
+	var open := busy(goal)
+	if brain.has("punish"):
+		if open and not _open and sight: # Now, not at the next decision.
+			_react = minf(_react, 0.0)
+		if open:
+			for slot: int in [1, 2, 4, 5]:
+				want[slot] = float(want.get(slot, 1.0)) * float(brain.punish)
+	_open = open
+	if brain.has("wary") and _in_vain(goal):
+		for slot in range(1, 6): # Nothing big is wasted on them. Fists cost nothing.
+			want[slot] = 0.0
+	if life(f) < float(brain.get("care", 0.0)):
+		if not f.arena.drink.is_empty() and f.arena.drink.kind == "milk" and f.global_position.distance_to(f.arena.drink.at) < 30.0:
+			_thirst = maxf(_thirst, 1.0)
+		if go == Vector3.ZERO and near < 5.0 and f.cast == null and not open and life(goal) > life(f) and not [1, 2, 3, 4, 5].any(func(slot: int) -> bool: return f.can_use(slot)):
+			go = away()
+
+
+## Whether hitting somebody does nothing right now: just back, or behind a guard.
+static func _in_vain(v: Fighter) -> bool:
+	return v.untouchable() or v.buffs.values().any(func(b: Dictionary) -> bool: return float(b.fields.get("taken", 1.0)) <= 0.25)
 
 
 # --- For habits ------------------------------------------------------------------------------------------------------
@@ -341,6 +375,10 @@ func _choose_goal() -> Fighter:
 			s -= 5.0
 		if Game.seats[v.seat].kind == Game.Kind.HUMAN:
 			s -= float(brain.get("hunt", 0.0))
+		if brain.has("eye"):
+			s -= float(brain.eye) * ((1.0 - life(v)) + (0.5 if busy(v) else 0.0))
+			if _in_vain(v):
+				s += float(brain.eye)
 		if not brain.has("slow"):
 			s -= f.def.fancies(f, v)
 		if s < score:
@@ -398,6 +436,8 @@ func _defend() -> int:
 	for v in f.arena.enemies(f):
 		if v.cast and v.cast.t < 0.16 and not v.flag("stopped") and v.global_position.distance_to(f.global_position) < v.cast.move.reach + 1.5:
 			var odds: float = brain.dodge if v.cast.slot > 0 else brain.get("read", 0.0)
+			if brain.has("calm") and not _meant_for_me(v):
+				continue
 			if odds > 0.0 or v.cast.slot > 0:
 				_threat = brain.again
 				if randf() < odds:
@@ -422,6 +462,16 @@ func _defend() -> int:
 						return other
 					return _dodge_from(s.velocity)
 	return 0
+
+
+## Whether an attack is worth getting out of the way of: it comes at this one, and nothing better is about to land first.
+func _meant_for_me(v: Fighter) -> bool:
+	if f.cast and f.cast.slot > 0:
+		return false
+	var there := (f.center() - v.center()) * Vector3(1, 0, 1)
+	if there.length() > 2.5 and (v.aim() * Vector3(1, 0, 1)).angle_to(there) > 0.6:
+		return false
+	return v.cast.slot > 0 or f.cast == null
 
 
 ## To the side of where it comes from, or along with it, but never over an edge.

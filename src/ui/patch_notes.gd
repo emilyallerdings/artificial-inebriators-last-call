@@ -7,6 +7,12 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["Bots", ["Every difficulty but Liver Cirrhosis now has the same health, damage, speed and cooldowns as you. A higher difficulty only plays better.",
+			"Straight Edge no longer hits weakly, but often just stands around", "Slammed and Blackout go for whoever is nearly beaten or caught out, and no longer dodge attacks that would miss them anyway",
+			"Vegetable and Liver Cirrhosis are as they were"]],
+		["Character select", ["Suika, Jerma985 and 360 Noscoper now face the same way as everybody else"]],
+	]},
+	{"build": 34, "date": "December 29, 2026", "notes": [
 		["Ogreman is now Shrek", ["He has lines of his own when he arrives, throws his onion, uses his ultimate and dies", "Get Out! is now called Shrek Roar, and sounds like it", "Layers, Mud Bath and There and Back no longer send whoever they kill flying. Belly Bump now does."]],
 		["Master Chief", ["A new, far more detailed model"]],
 		["Square One", ["Random no longer picks this map. You can still choose it yourself."]],

@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 ## How to frame a head when the usual way (straight at the head bone) doesn't do: "tall" how many metres the picture shows from top to
-## bottom, "up" and "side" how far its middle is from the usual one (side: to the right in the picture), "at" where it is on somebody without a head, "yaw" how far they are turned.
+## bottom, "up" and "side" how far its middle is from the usual one (side: to the right in the picture), "at" where it is on somebody without a head, "yaw" how far they are turned (everybody looks to the right in the picture).
 ## "light": how bright, 1 is the usual. "held": with what they hold; otherwise their hands are empty, so nothing covers the face.
 const FRAMES := {
 	"ae86": {"yaw": 28.0, "tall": 1.95, "at": Vector3(0.04, 0.62, -1.7), "light": 1.5}, # A car's face is its front.
@@ -49,8 +49,8 @@ const FRAMES := {
 	"ogreman": {"tall": 1.12, "up": 0.03, "side": 0.09},
 	"pker": {"tall": 0.68, "up": 0.05},
 	"rat_chef": {"tall": 0.85, "up": 0.09},
-	"suika": {"tall": 0.6, "up": 0.03, "light": 0.8, "yaw": -24.0},
-	"trickshot": {"tall": 0.56, "up": -0.1, "light": 1.7},
+	"suika": {"tall": 0.6, "up": 0.03, "light": 0.8, "yaw": 28.0},
+	"trickshot": {"tall": 0.56, "up": -0.1, "light": 1.7, "yaw": 26.0},
 	"yani": {"tall": 0.5, "up": 0.02, "light": 0.8},
 }
 

@@ -95,7 +95,7 @@ if __name__=='__main__':
     json.dump({'size':[W,H],'frames':fr,'acts':table},open(OUT+'/film.json','w'),separators=(',',':'))
     # The small picture for the menus (goes to assets/ui/faces/jerma.png), straight from the footage because the sheet is too coarse for it.
     f=cut(ST,137.6667,138.0,3)[0]; b=box(f[...,3]); h=(b[3]-b[1])*.36; w=h*192/280; top=b[1]-h*.07; a=f[int(b[1]):int(b[1]+h*.5),:,3]; c=np.average(np.arange(a.shape[1]),weights=a.sum(0)+1e-6)
-    Image.fromarray(f).crop((int(c-w/2),int(top),int(c+w/2),int(top+h))).resize((192,280),Image.LANCZOS).save(OUT+'/face.png')
+    Image.fromarray(f).crop((int(c-w/2),int(top),int(c+w/2),int(top+h))).resize((192,280),Image.LANCZOS).transpose(Image.FLIP_LEFT_RIGHT).save(OUT+'/face.png') # Mirrored: everybody looks to the right there.
     # A proof: every action, every view, the anchor in the middle.
     z=70; rows=[(a,v) for a,v in keys]; T=Image.new('RGB',(60+14*110,len(rows)*150),(120,150,120)); d=ImageDraw.Draw(T)
     for j,k in enumerate(rows):

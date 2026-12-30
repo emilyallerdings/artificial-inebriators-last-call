@@ -7,6 +7,10 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
+		["Last Call Bar", ["The jukebox works. Stand right in front of it and hit it, and you can pick any song in the game. Everybody in the match hears it, online at the same moment.",
+			"The fight goes on while you choose, and getting hit closes the list."]],
+	]},
+	{"build": 43, "date": "December 30, 2026", "notes": [
 		["King Dedede", ["He can't dodge while he charges the hammer. He can again as soon as he lets go."]],
 	]},
 	{"build": 42, "date": "December 30, 2026", "notes": [

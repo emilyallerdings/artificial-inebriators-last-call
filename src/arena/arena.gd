@@ -7,6 +7,8 @@ signal finished(results: Array)
 signal knocked_out(victim: Fighter, by: Fighter, how: String)
 signal stolen(thief: Fighter, robbed: Fighter, victim: Fighter)
 signal announced(text: String, color: Color)
+signal at_jukebox(who: Fighter) ## Somebody who plays at this PC hit it, and wants to choose a song.
+signal tune_chosen(who: Fighter, title: String)
 
 enum Phase { INTRO, FIGHT, OVER }
 
@@ -56,6 +58,12 @@ var _king_left := 20.0
 var _king_points := {}
 var _send := 0
 var _second := 0.0
+var tune := "" ## Chosen at the jukebox: its file, and when it began on the host's stopwatch.
+var tune_from := 0.0
+var _watch := 0.0 ## The host's stopwatch minus this machine's, in seconds. See host_now.
+var _watches: Array[Array] = [] ## The last answers to that: how long there and back, and what came out.
+var _watch_wait := 0.0
+var _tune_on := 0.0 ## For how long it has been heard here.
 var _drift := 0.0 ## How far this machine's clock is behind the host's.
 
 
@@ -136,6 +144,7 @@ func _physics_process(dt: float) -> void:
 		left = maxf(left - step, 0.0)
 	map.time += step
 	map.tick(step)
+	_keep_tune(dt)
 	_send += 1
 	if _send % 2 == 0 and multiplayer.get_peers().size() > 0:
 		var out := PackedByteArray()
@@ -784,7 +793,84 @@ func whack(f: Fighter, at: Vector3, reach: float, o: Dictionary) -> bool:
 		for s: Shot in shots.values():
 			if s.o.get("bat", false) and s.owner_f != f and s.global_position.distance_to(at) < reach + 0.8:
 				bat_shot.rpc(s.key, f.seat, f.aim())
+		if f.pad:
+			map.struck(f, at, reach)
 	return any
+
+
+# --- The jukebox's song ----------------------------------------------------------------------------------------------
+# Everybody hears the same place in the song at the same moment. The match clock is not good enough for that: on every other machine it is
+# behind by as long as the line takes. So each one works out what the host's stopwatch says, and the host says when a song begins on it.
+
+const TUNE_LEAD := 0.3 ## Seconds until a chosen song begins, so that it has reached everybody by then.
+
+
+## The host's stopwatch, in seconds. It runs on whatever happens in the fight.
+func host_now() -> float:
+	return Time.get_ticks_usec() * 0.000001 + _watch
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _ask_watch(mine: int) -> void:
+	if host():
+		_tell_watch.rpc_id(multiplayer.get_remote_sender_id(), mine, Time.get_ticks_usec())
+
+
+## The answer that was quickest there and back is the best one: half of that time is how old it is.
+@rpc("authority", "call_remote", "unreliable")
+func _tell_watch(mine: int, theirs: int) -> void:
+	var now := Time.get_ticks_usec()
+	_watches.append([now - mine, (theirs - now + (now - mine) / 2) * 0.000001])
+	if _watches.size() > 12:
+		_watches.pop_front()
+	var best := _watches[0]
+	for w in _watches:
+		if w[0] < best[0]:
+			best = w
+	_watch = best[1]
+
+
+## Only asked for: the host decides, so two who choose at once don't leave everybody with a different song.
+func choose_tune(f: Fighter, file: String) -> void:
+	_ask_tune.rpc_id(1, f.seat, file)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask_tune(seat: int, file: String) -> void:
+	if host() and _from(seat) and phase == Phase.FIGHT and map.jukebox.is_finite() and Tunes.find(file) >= 0:
+		play_tune.rpc(seat, file, host_now() + (TUNE_LEAD if multiplayer.get_peers().size() > 0 else 0.0))
+
+
+@rpc("authority", "call_local", "reliable")
+func play_tune(seat: int, file: String, from: float) -> void:
+	var i := Tunes.find(file)
+	if phase == Phase.OVER or i < 0:
+		return
+	tune = file
+	tune_from = from
+	map.tune_changed()
+	tune_chosen.emit(by_seat(seat), Tunes.all()[i].title)
+
+
+func _keep_tune(dt: float) -> void:
+	if not map.jukebox.is_finite():
+		return
+	var online := multiplayer.get_peers().size() > 0
+	if online and not host():
+		_watch_wait -= dt
+		if _watch_wait <= 0.0:
+			_watch_wait = 0.25 if _watches.size() < 8 else 1.0
+			_ask_watch.rpc_id(1, Time.get_ticks_usec())
+	var on := host_now() - tune_from
+	if tune == "" or on < 0.0:
+		return
+	if Sfx.tune != tune:
+		Sfx.play_tune(tune, on)
+		_tune_on = 0.0
+	elif online: # Alone nobody has to agree, and a pause doesn't stop the song.
+		_tune_on += dt
+		if _tune_on > 0.2: # Then it is known how late the sound card really was, and it is put right once, before anybody is into the song.
+			Sfx.keep_time(tune, on, 0.02 if _tune_on < 1.0 else 0.12)
 
 
 ## Hurt by the map: from the host only. more: other fields of a hit, see _clean_hit.

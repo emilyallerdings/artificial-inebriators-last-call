@@ -23,6 +23,7 @@ var ladders: Array[Dictionary] = [] ## See ladder().
 var _ladders_by := {} ## The same by where they are, see ladders_near().
 var slim := false ## Doors and shafts are a metre wide and two high: nobody's body bumps into walls wider than that.
 var orbit := Vector3(0, 9, 24) ## Where the menu camera looks from.
+var jukebox := Vector3.INF ## Where one stands that people can choose the music at, if there is one.
 var arena: Arena ## Set before start(). Null in previews.
 var rng := RandomNumberGenerator.new() ## The same on every machine.
 var time := 0.0
@@ -419,6 +420,16 @@ func dust(center: Vector3, extents: Vector3, color := Color(1, 0.9, 0.7, 0.5), c
 	p.draw_pass_1 = q
 	add_child(p)
 	p.position = center
+
+
+## A blow of somebody who plays at this PC, for things that answer to one (see Arena.whack). reach: how far around `at` it goes.
+func struck(_f: Fighter, _at: Vector3, _reach: float) -> void:
+	pass
+
+
+## Somebody chose a song at the jukebox.
+func tune_changed() -> void:
+	pass
 
 
 # --- Things that take part --------------------------------------------------------------------------------------------

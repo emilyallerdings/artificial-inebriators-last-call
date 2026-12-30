@@ -4,6 +4,7 @@ extends Node
 const INDEX := "res://assets/audio/index.json"
 
 var index := {}
+var tune := "" ## The song that is on: its file below assets/audio.
 var _last := {}
 var _music: AudioStreamPlayer
 var _music_event := ""
@@ -146,15 +147,16 @@ func talking(who: Node3D) -> bool:
 	return is_instance_valid(_voices.get(who))
 
 
-## Keeps a song at the place where a map wants it, for one that drops when the map does. Small slips are caught up unheard.
-func keep_time(event: String, at: float) -> void:
+## Keeps a song at the place where a map wants it, for one that drops when the map does. Small slips are caught up unheard,
+## larger ones than `jump` seconds at once.
+func keep_time(event: String, at: float, jump := 0.3) -> void:
 	if event != _music_event or not _music.playing or Engine.time_scale != 1.0:
 		return
 	var secs := _music.stream.get_length()
 	var heard := _music.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
 	var off := fposmod(at - heard + secs * 0.5, secs) - secs * 0.5
 	var now := Time.get_ticks_msec()
-	if absf(off) > 0.3 and now > _sought + 4000: # Not over and over on a machine that cannot keep up.
+	if absf(off) > jump and now > _sought + 4000: # Not over and over on a machine that cannot keep up.
 		_sought = now
 		_music.pitch_scale = 1.0
 		_music.seek(fposmod(at + AudioServer.get_output_latency(), secs))
@@ -169,13 +171,37 @@ func music(event: String, fade := 0.6) -> void:
 	if s == null and event != "":
 		return
 	_music_event = event
+	if s and "loop" in s:
+		s.set("loop", true)
+	tune = s.resource_path.trim_prefix("res://assets/audio/") if s else ""
+	_change(s, fade)
+
+
+## One certain song from the list in Tunes, instead of what is on. The next music() replaces it.
+## from: how many seconds of it are over already, for whoever gets to hear of it late.
+func play_tune(file: String, from := 0.0, fade := 0.4) -> void:
+	var path := "res://assets/audio/" + file
+	if file == tune or not ResourceLoader.exists(path):
+		return
+	var s := (Keep.file(path) as AudioStream).duplicate() as AudioStream # Its own: ultimates play the same recordings, and those must not start to loop.
+	if "loop" in s:
+		s.set("loop", true)
+	_music_event = file
+	_sought = -9999
+	tune = file
+	_change(s, fade)
+	if from > 0.0:
+		_music.seek(fposmod(from + AudioServer.get_output_latency(), s.get_length()))
+	if _over > 0:
+		_music.volume_db = -20.0 # Somebody has a song of their own just now, see step_back.
+
+
+func _change(s: AudioStream, fade: float) -> void:
 	var old := _music
 	create_tween().tween_property(old, "volume_db", -50.0, fade).finished.connect(old.queue_free)
 	_music = AudioStreamPlayer.new()
 	_music.bus = &"Music"
 	add_child(_music)
 	if s:
-		if "loop" in s:
-			s.set("loop", true)
 		_music.stream = s
 		_music.play()

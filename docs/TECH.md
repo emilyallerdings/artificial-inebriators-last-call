@@ -111,6 +111,10 @@ metres)`, `glow`, `paint`, `lamp`, `spot`, `sun`, `sky`, `bounce`, `dust`, `sign
 Each person's own machine runs their fighter (host runs the bots). Positions go out 30 times a second. Hits are reported to the host, which
 owns health, knockouts, scores, drinks and time (`arena.gd`). The Arena is always `/root/Main/.../Arena` at the same path on all machines.
 
+**The jukebox's song.** `Tunes` (`src/core/tunes.gd`) lists every recording under `music/` in the sound index; give a new song a title there. A pick goes to the
+host (`Arena._ask_tune`), which tells everybody when the song begins on its stopwatch (`host_now()`, worked out from the quickest answers there and back, because
+the match clock is late by the length of the line). `Sfx.keep_time` then holds each machine to it. Check: `tools/check/net.sh song`: within about 20 ms.
+
 **Steam and controllers.** `src/net/steam_boot.gd` starts the game a second time when it wasn't started by Steam; without that, controllers go
 dead as soon as the game connects to Steam (why: top of the file). Not in checks, without a window, or from the editor's play button, so a
 controller may do nothing there: use `--nosteam`. `Options > Steam` turns all of it off. Check: `-- --steam` in a window, first line in the log.
@@ -126,6 +130,7 @@ godot --headless --path . --fixed-fps 60 res://tools/check/hush.tscn -- --nostea
 godot --headless --path . --fixed-fps 60 res://tools/check/drops.tscn -- --nosteam [--only=id]           # attacks that do not throw whoever they kill ("drops" in Cast): the body falls down where it is
 godot --headless --path . --fixed-fps 60 res://tools/check/spawns.tscn -- --nosteam --map=id             # room at every spawn, a way to and from it, how far apart matches begin
 godot --headless --path . --fixed-fps 60 res://tools/check/deaths.tscn -- --nosteam [--only=id]          # everybody's own death: the body is whole again in the next life and nothing stays behind. Strips: --path . ... --windowed --shy --out=folder
+godot --headless --path . --fixed-fps 60 res://tools/check/jukebox.tscn -- --nosteam --menus [--part=list|two|1|2|3|4|5]   # who opens the jukebox, choosing, every song
 godot --headless --path . --fixed-fps 60 res://tools/check/jotaro.tscn -- --nosteam                       # Star Finger that comes back as Time Skip, and JoJo Pose; in a window with --out: pictures
 godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nosteam                      # Shrek's onion, swamp and mud: every hit counted
 godot --headless --path . --fixed-fps 60 res://tools/check/rewrite_sonic.tscn -- --nosteam                # Sonic.exe: speed, string, spin, pad, ghost, bite and munch measured

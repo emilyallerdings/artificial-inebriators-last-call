@@ -100,6 +100,14 @@ func read() -> Intent:
 	return intent
 
 
+## Whether any button of a move is down, also while this is blocked.
+func pressing() -> bool:
+	if device == KBM:
+		return MOUSE.values().any(func(b: int) -> bool: return Input.is_mouse_button_pressed(b)) \
+			or KEYS.values().any(func(l: Array) -> bool: return l.any(func(k: int) -> bool: return Input.is_physical_key_pressed(k)))
+	return BUTTONS.values().any(func(l: Array) -> bool: return l.any(func(k: int) -> bool: return Input.is_joy_button_pressed(device, k)))
+
+
 ## Every press, from the view: read() could miss a quick one when frames are slow.
 func press(e: InputEvent) -> void:
 	if blocked or not e.is_pressed() or e.is_echo():

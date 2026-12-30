@@ -37,6 +37,7 @@ func setup(v: View) -> void:
 	add_child(_panel)
 	arena.announced.connect(func(t: String, c: Color) -> void: say(t, c))
 	arena.knocked_out.connect(_ko)
+	arena.tune_chosen.connect(func(who: Fighter, title: String) -> void: _add([_who(who), who.color(), "put on", title, Look.AMBER, 0.0]))
 	arena.stolen.connect(func(thief: Fighter, robbed: Fighter, v: Fighter) -> void: _theft = [thief, v, robbed, 0.0])
 
 
@@ -46,14 +47,18 @@ func say(text: String, color: Color) -> void:
 	_text_t = 0.0
 
 
+func _add(e: Array) -> void:
+	_feed.append(e)
+	if _feed.size() > 4:
+		_feed.pop_front()
+
+
 func _ko(v: Fighter, a: Fighter, how: String) -> void:
 	var verb: String = {"fall": "threw out", "wall": "flattened", "map": "fed to the bar", "heart": "gave a heart attack to", "nuke": "nuked", "child": "gets the credit: a child was hit by"}.get(how, "knocked out")
 	if a and a != v:
-		_feed.append([_who(a), a.color(), verb, _who(v), v.color(), 0.0])
+		_add([_who(a), a.color(), verb, _who(v), v.color(), 0.0])
 	else:
-		_feed.append(["", Color.WHITE, "", _who(v) + (" hit a child" if how == "child" else " knocked themselves out"), v.color(), 0.0])
-	if _feed.size() > 4:
-		_feed.pop_front()
+		_add(["", Color.WHITE, "", _who(v) + (" hit a child" if how == "child" else " knocked themselves out"), v.color(), 0.0])
 	if a == f and v != f:
 		say("KNOCKOUT", f.def.color)
 	elif v == f:

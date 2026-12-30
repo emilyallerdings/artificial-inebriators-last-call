@@ -17,6 +17,7 @@ var arena: Arena
 var port := SubViewport.new()
 var cam := Camera3D.new()
 var hud: Hud
+var jukebox: JukeboxMenu ## While they choose a song.
 var watching := 0
 var line := [] ## Through the middle of the picture, without the shaking: [where the camera is, the way it looks]. Empty while something else has the camera. See Arena.sight.
 var _shake := 0.0
@@ -89,6 +90,8 @@ func on_hit(h: Dictionary) -> void:
 		_shake = minf(_shake + clampf(h.d * 0.022 + (0.16 if h.l else 0.0), 0.05, 0.55) * float(Game.settings.shake), 1.0)
 		_kick += (h.k as Vector3).normalized() * (0.28 if h.l else 0.08)
 	hud.on_hit(h)
+	if is_instance_valid(jukebox):
+		jukebox.on_hit(h)
 
 
 func _process(dt: float) -> void:

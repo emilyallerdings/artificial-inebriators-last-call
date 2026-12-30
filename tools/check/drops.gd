@@ -9,7 +9,7 @@ const MOVES := [["jotaro", 2]] ## Who, and the button of the move.
 ## All that must not throw: the buttons (see Intent.SLOTS). Nothing else may.
 const LIST := {"jotaro": [2], "miku": [0, 1, 4], "master_chief": [0, 1, 4], "ae86": [4], "cyborg": [0, 5], "dedede": [0], "epic_gamer": [0], "flandre": [0, 1, 2, 4],
 	"flowery": [0, 5], "freddy_fazbear": [0, 1], "harambe": [0], "jerma": [0, 1, 2, 4, 5], "kled": [0, 1, 2], "koishi": [0, 4],
-	"ogreman": [0, 1, 5], "rat_chef": [0, 1, 4, 5], "rewrite_sonic": [0], "roaring_knight": [0, 2], "suika": [0, 4], "trickshot": [0, 1, 2], "foxtrot": [0, 4, 5], "frank": [0, 1], "pink": [0], "salamander": [], "grand_dad": [0, 4], "pker": [0, 1, 4],
+	"ogreman": [0, 1, 5], "rat_chef": [0, 1, 4, 5], "rewrite_sonic": [0], "roaring_knight": [0, 2], "spy": [0, 3], "suika": [0, 4], "trickshot": [0, 1, 2], "foxtrot": [0, 4, 5], "frank": [0, 1], "pink": [0], "salamander": [], "grand_dad": [0, 4], "pker": [0, 1, 4],
 	"yandere_dev": [0, 1, 2, 4], "yani": [0, 1, 4], "zangief": [0, 2]}
 
 var arena: Arena

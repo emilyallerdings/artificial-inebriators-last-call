@@ -224,7 +224,7 @@ func _consider() -> void:
 	nearest = null
 	for v in f.arena.enemies(f):
 		var d := v.global_position.distance_to(f.global_position)
-		if d < near and not v.flag("unseen"):
+		if d < near and not v.flag("unseen") and not v.def.fools(v, f):
 			near = d
 			nearest = v
 	if f.safe > 0.0 and memo.get("fell", -1) != f.arena.falls[f.seat]:
@@ -368,7 +368,7 @@ func _choose_goal() -> Fighter:
 	var best: Fighter = null
 	var score := INF
 	for v in f.arena.enemies(f):
-		if v.flag("unseen"):
+		if v.flag("unseen") or v.def.fools(v, f):
 			continue
 		var s := v.global_position.distance_to(f.global_position) + v.health * 0.05 + randf() * 7.0
 		if v.seat == f.last_hit_by:

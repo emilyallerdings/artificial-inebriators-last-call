@@ -115,9 +115,15 @@ func _bar(r: Rect2, share: float, color: Color, back := INK) -> void:
 ## What a move that is ready would give back, next to the health that is left.
 func _back(r: Rect2, v: Fighter) -> void:
 	var back := v.def.gives_back(v)
+	var whole := v.def.max_health()
+	var most := v.def.most(v)
+	if v.shield() > 0.0: # A strip on top of it.
+		var tall := r.size.y * 0.36
+		_slab(Rect2(r.position + Vector2(tall * 0.45, -tall), Vector2(r.size.x, tall)), tall * 0.45, minf(v.shield() / whole, 1.0) * r.size.x, Color("8fd8ff"))
+	if most < whole: # What they can't get back any more.
+		_slab(Rect2(r.position + Vector2(most / whole * r.size.x, 0), r.size), r.size.y * 0.45, (1.0 - most / whole) * r.size.x, Color(0.36, 0.35, 0.38))
 	if back <= 0.5:
 		return
-	var whole := v.def.max_health()
 	var from := clampf(v.health / whole, 0.0, 1.0)
 	var wide := minf(back / whole, 1.0 - from) * r.size.x
 	_slab(Rect2(r.position + Vector2(from * r.size.x, 0), r.size), r.size.y * 0.45, wide, Color("b14dff").lerp(Color("e2b8ff"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)))
@@ -159,6 +165,8 @@ func _draw_panel() -> void:
 	_back(hp, f)
 	_label(BOLD, hp.position + Vector2(_u(4), -_u(10)), "%d" % ceili(f.health), 50, Color.WHITE)
 	_label(SEMI, hp.position + Vector2(_u(78), -_u(12)), f.def.name, 26, f.color())
+	if f.shield() > 0.0:
+		_label(BOLD, hp.position + Vector2(hp.size.x + _u(16), _u(24)), "+%d" % ceili(f.shield()), 36, Color("8fd8ff"))
 	var pool := f.def.pool(f)
 	if not pool.is_empty(): # What they carry, above the health.
 		var r := Rect2(m + _u(9), hp.position.y - _u(84), _u(250), _u(17))
@@ -288,6 +296,8 @@ func _name_over(v: Fighter, who: Node3D) -> void:
 	var far := view.cam.global_position.distance_to(top)
 	if view.cam.is_position_behind(top) or far > 45.0:
 		return
+	if v.def.poses_as(v): # That is what everybody is meant to believe.
+		v = v.def.poses_as(v)
 	var at := view.cam.unproject_position(top) * (size / Vector2(view.port.size))
 	var w := _u(lerpf(120.0, 60.0, clampf(far / 30.0, 0, 1)))
 	_bar(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v.health / v.def.max_health(), v.color())

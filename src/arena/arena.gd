@@ -397,9 +397,14 @@ func _judge(h: Dictionary) -> void:
 	var launch := weight == Blow.LAUNCH
 	if v.ulting() or v.flag("anchored"):
 		h.erase("h") # Nobody grabs somebody out of their ultimate.
-	var hp := maxf(v.health - d, 0.0)
+	var lost := d
+	var shield := v.shield()
+	if shield > 0.0 and d > 0.0: # It goes first. Everybody is told what is left of it.
+		lost = maxf(d - shield, 0.0)
+		h.sh = maxf(shield - d, 0.0)
+	var hp := maxf(v.health - lost, 0.0)
 	if h.has("e") and hp > 0.0: # A hit that does them good.
-		hp = maxf(hp, minf(hp + float(h.e), v.def.max_health()))
+		hp = maxf(hp, minf(hp + float(h.e), v.def.most(v)))
 	var by: int = v.last_hit_by if h.get("own", false) else h.a # Who gets it if this is the end of them.
 	if hp <= 0.0 and _denied(v, by): # Not dead yet, and nothing moves them.
 		hp = 1.0
@@ -445,7 +450,7 @@ func _judge(h: Dictionary) -> void:
 	if h.a >= 0:
 		dealt[h.a] += d
 		for part: Array in (h.cs.values() if h.has("cs") else [[h.a, 1.0]]):
-			_blow(v, part[0], minf(d, v.health) * float(part[1]))
+			_blow(v, part[0], minf(lost, v.health) * float(part[1]))
 	apply_hit.rpc(h)
 	if hp <= 0.0:
 		_ko(h.v, by, knock, h.get("how", "hit"))
@@ -1086,7 +1091,7 @@ func drank(seat: int, kind: String) -> void:
 	var d: Array = DRINKS[kind]
 	take_drink_away()
 	if kind == "milk":
-		f.health = minf(f.health + 40.0, f.def.max_health())
+		f.health = minf(f.health + 40.0, f.def.most(f))
 	else:
 		var fields: Dictionary = d[3].duplicate()
 		fields.color = d[1]

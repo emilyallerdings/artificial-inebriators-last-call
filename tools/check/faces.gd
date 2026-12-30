@@ -46,6 +46,7 @@ const FRAMES := {
 	"kled": {"yaw": 34.0, "tall": 1.5, "at": Vector3(0.0, 1.72, 0.05), "light": 1.2}, # Skaarl has to be in it.
 	"koishi": {"tall": 0.56, "up": 0.03, "light": 0.8},
 	"master_chief": {"tall": 0.56, "light": 1.7},
+	"spy": {"tall": 0.47, "up": 0.0, "side": 0.03, "yaw": 38.0},
 	"roaring_knight": {"tall": 1.0, "up": 0.12, "side": 0.09, "yaw": 35.0},
 	"ogreman": {"tall": 1.12, "up": 0.03, "side": 0.09},
 	"pker": {"tall": 0.68, "up": 0.05},

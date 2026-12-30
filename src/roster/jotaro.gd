@@ -8,6 +8,7 @@ const Mark := preload("res://src/roster/parts/star_mark.gd")
 const Lane := preload("res://src/roster/parts/star_lane.gd")
 const Vine := preload("res://src/roster/parts/star_vine.gd")
 const Pockets := preload("res://src/roster/parts/pockets.gd")
+const Menace := preload("res://src/roster/parts/menace.gd")
 
 const PURPLE := Color("a66bff")
 const WINDUP := 0.5 ## The path of the rush shows for this long before he goes.
@@ -29,6 +30,11 @@ const THROWN := 0.08 ## When it starts to grow.
 const YANK := 0.42 ## When it comes back, with everybody it has touched.
 const PULL := 0.16 ## Seconds until they are in front of him.
 const GRAB_END := YANK + 0.42
+const EXACT := 1000000 ## Steps from here on say which half of Star Finger it is: this one the finger, the next one Time Skip.
+const AGAIN := 0.25 ## Seconds from the mark until Time Skip can be used.
+const POSE := 1.0 ## So long he has to pose for the shield: this much health, for so many seconds.
+const SHIELD := 50.0
+const SHIELD_FOR := 6.0
 const POCKETS := {"arm_l": Vector3(-14, 20, 0), "arm_r": Vector3(-14, 20, 0), "fore_l": Vector3(42, 0, 0), "fore_r": Vector3(42, 0, 0)}
 
 
@@ -65,9 +71,28 @@ func setup() -> void:
 					v.stop_cast()
 				v.buff("time", STOP, {"stopped": true, "frozen": true, "color": PURPLE}))
 	power = _star_grab()
-	gadget = _time_skip()
+	_skip = _time_skip()
+	gadget = _jojo_pose()
 	for m: Move in [trick]: # Whoever these kill falls down on the spot.
 		m.drops = true
+
+
+var _skip: Move
+
+
+## E is two moves: Star Finger, and as long as somebody wears its mark, Time Skip. His own machine says which one it is, so that all have the same.
+func version(f: Fighter, slot: int, step: int) -> int:
+	return EXACT + (0 if Mark.of(f).is_empty() else 1) if slot == 2 else step
+
+
+func pick(f: Fighter, slot: int, step: int) -> Move:
+	if slot == 2:
+		return _skip if (step > EXACT if step >= EXACT else not Mark.of(f).is_empty()) else trick
+	return super.pick(f, slot, step)
+
+
+func stage(f: Fighter, slot: int) -> Vector2i:
+	return Vector2i(1 if Mark.of(f).is_empty() else 2, 2) if slot == 2 else Vector2i.ZERO
 
 
 ## What Jotaro himself does while Star Platinum fights: next to nothing, and his hands stay in his pockets.
@@ -244,9 +269,9 @@ static func _shake(c: Cast, much: float) -> void:
 		w.shake_at(c.f.global_position, much)
 
 
-## His own finger, out and back in a blink. Whoever it touches can be found by Time Skip.
+## His own finger, out and back in a blink. Whoever it touches is marked, and the same button is Time Skip until that is used or the mark is gone.
 func _star_finger() -> Move:
-	return Move.new("Star Finger", "A quick poke from sixteen metres away. It hardly hurts, but it marks them purple, and Time Skip goes behind whoever is marked.").time(0.3, 0.2).with(
+	return Move.new("Star Finger", "A quick poke from sixteen metres away. It hardly hurts, but it marks them purple for eight seconds. Press again and it is Time Skip: time stops for less than a blink, and he stands behind whoever is marked, wherever they are, with an uppercut.").time(0.3, 0.2).with(
 		{"cooldown": 3.0, "reach": FINGER, "walk": 0.9, "icon": "☛", "anim": _calm(0.3, [[0.0, {}], [0.04, {"chest": [-5, 8], "head": [10, -8, 5]}], [0.17, {"chest": [-5, 8], "head": [10, -8, 5]}], [0.3, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.voice("trick")
@@ -272,13 +297,18 @@ func _star_finger() -> Move:
 
 ## Every machine, when his owner says so.
 func told(f: Fighter, what: String, a: Vector3, _b: Vector3) -> void:
-	var v := f.arena.by_seat(int(a.x)) if what in ["mark", "unmark"] else null
+	var v := f.arena.by_seat(int(a.x)) if what == "mark" else null
 	match what:
 		"mark":
 			if v and v != f and v.alive():
 				Mark.put(f, v)
 				f.arena.fx.ring(v.center(), 1.5, PURPLE, 0.25)
-		"unmark": Mark.wipe(f, int(a.x))
+				if f.cooldowns[2] > AGAIN: # It comes back as Time Skip.
+					f.cooldowns[2] = AGAIN
+					f.cooldown_full[2] = AGAIN
+		"unmark": # One skip for each finger, however many it has touched.
+			for seat: int in f.mem.get("marks", {}):
+				Mark.wipe(f, seat)
 		"lock": _locked(f)
 
 
@@ -389,7 +419,7 @@ func struck(f: Fighter, v: Fighter, tag: String) -> void:
 
 ## Time stops for less than a blink. Nobody saw him walk, but he is behind them.
 func _time_skip() -> Move:
-	return Move.new("Time Skip", "Stops time for less than a blink. If Star Finger has marked somebody he stands behind them when it goes on, wherever they are. Otherwise he is six metres further on.").time(0.72, 0.58).with(
+	return Move.new("Time Skip", "Stops time for less than a blink, and he stands behind whoever Star Finger has marked, wherever they are, with an uppercut.").time(0.72, 0.58).with(
 		{"cooldown": 8.0, "reach": 8.0, "reach_min": 2.5, "walk": 0.0, "icon": "SKIP", "anim": Clip.make(0.72, [
 			[0.0, {}], [0.08, {"chest": [-4, 0], "head": [14, 0, 0]}], [0.3, {"chest": [-4, -10], "head": [12, 6, 6]}], [0.36, {"chest": [6, 16], "head": [4, -14, 4]}, "in"], [0.55, {"chest": [6, 14], "head": [4, -12, 4]}], [0.72, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
@@ -405,7 +435,7 @@ func _time_skip() -> Move:
 				c.f.facing = atan2(-see.x, -see.z)
 			if c.mine():
 				if c.data.get("found", false):
-					c.arena.tell.rpc(c.f.seat, "unmark", Vector3(c.data.who.seat, 0, 0), Vector3.ZERO)
+					c.arena.tell.rpc(c.f.seat, "unmark", Vector3.ZERO, Vector3.ZERO)
 				c.f.global_position = to
 				c.f.velocity = Vector3.ZERO
 				c.f.intent.yaw = c.f.facing
@@ -424,7 +454,7 @@ func _time_skip() -> Move:
 		.after(func(c: Cast) -> void: _put_away(c, 0.6))
 
 
-## A place to stand behind the marked one nearest to where he looks, or beside them if there is a wall or no floor; else a few steps ahead.
+## A place to stand behind the marked one nearest to where he looks, or beside them if there is a wall or no floor. The mark went out just now: a few steps ahead.
 func _behind(c: Cast) -> Vector3:
 	var from := c.f.global_position
 	var v: Fighter = null
@@ -445,6 +475,31 @@ func _behind(c: Cast) -> Vector3:
 	var eye := c.f.center()
 	var wall := c.arena.ray(eye, eye + c.flat() * 6.8)
 	return from + c.flat() * (6.0 if wall.is_empty() else maxf(eye.distance_to(wall.position) - 0.9, 0.0))
+
+
+## He strikes a pose, Star Platinum strikes one behind him, and when he gets to hold it for a second he has a shield.
+func _jojo_pose() -> Move:
+	const POINT := {"hips": [0, -14, -7], "hips_at": [0.07, -0.05, 0], "spine": [-8, -14, 5], "chest": [-8, -26, 6], "head": [12, 34, -12],
+		"arm_l": [88, 16], "fore_l": 0, "fist_l": 0.9, "two_l": 1, "arm_r": [96, 26], "fore_r": 138, "fist_r": 0.35,
+		"leg_l": [20, 16, 14], "shin_l": 6, "leg_r": [-12, 20, 24], "shin_r": 34}
+	return Move.new("JoJo Pose", "He strikes a pose. If he holds it for one second, he gets a shield of 50 health for 6 seconds. Dodging, being grabbed or sent flying ruins it.").time(1.2, POSE + 0.03).with(
+		{"cooldown": 8.0, "reach": 4.0, "walk": 0.0, "tough": true, "icon": "POSE", "anim": _calm(1.2, [[0.0, {}], [0.07, POINT, "over"], [1.04, POINT, "line"], [1.2, {}]])}) \
+		.at(0.0, func(c: Cast) -> void:
+			c.f.buff("posing", POSE, {"color": PURPLE})
+			_stand(c, "pose", 1.06, Vector3(-0.2, 0.1, 0.2), Vector3(-0.75, 0.3, 0.6), 0.0, 0.08)
+			c.sound("menacing", 1.0)
+			c.sound("stand", -5.0, 1.15)
+			c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 2.4, PURPLE, 0.3)
+			Menace.rise(c.f, PURPLE, 1.2)) \
+		.at(POSE, func(c: Cast) -> void:
+			c.f.buff("shield", SHIELD_FOR, {"shield": SHIELD, "color": Color("8fd8ff")})
+			c.fx().ring(c.f.center(), 2.0, Color("8fd8ff"), 0.3)
+			c.fx().burst(c.f.center(), {"count": 18, "speed": 3.0, "color": Color("8fd8ff"), "size": 0.1, "life": 0.5, "gravity": -3.0, "box": 0.6})
+			c.sound("star", -3.0)
+			c.f.body.squash(0.12)) \
+		.after(func(c: Cast) -> void:
+			c.f.unbuff("posing")
+			_put_away(c, 1.04))
 
 
 ## Whoever is in the rush hangs where the fists land, and not inside Star Platinum.
@@ -475,11 +530,24 @@ func dress(f: Fighter, body: Body) -> void:
 		m.emission_energy_multiplier = 0.25
 	f.set_meta("stand", s)
 	f.set_meta("reach", Reach.grow(s, PURPLE))
+	var shell := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 2.0
+	shell.mesh = ball
+	shell.material_override = Kit2.bubble(Color("8fd8ff"), 0.5, 0.05)
+	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.position.y = 1.0
+	shell.visible = false
+	f.add_child(shell)
+	f.set_meta("shell", shell)
 	body.hang = POCKETS # Also in the air.
 	f.set_meta("pockets", Pockets.fill(body, func() -> bool:
-		return f.arena != null and (f.climbing or f.state != Fighter.S.FREE and f._death == null)))
+		return f.arena != null and (f.climbing or f.has_buff("posing") or f.state != Fighter.S.FREE and f._death == null)))
 
 
+const _FLEX := {"hips": [0, 16, 8], "spine": [-10, 12, -6], "chest": [-12, 22, -8], "head": [8, -30, 12], "arm_r": [22, 84], "fore_r": 112, "fist_r": 1, "arm_l": [40, 30], "fore_l": 118, "fist_l": 1,
+	"leg_l": [44, 18, 10], "shin_l": 66, "leg_r": [-12, 18, 20], "shin_r": 16}
 static var _POSES := {
 	"big": _big(),
 	"big_left": _big().mirrored(),
@@ -491,6 +559,7 @@ static var _POSES := {
 		[0.12, {"chest": [20, 0], "spine": 10, "head": [14, 0], "arm_r": [64, -14], "fore_r": 118, "arm_l": [64, -14], "fore_l": 118, "leg_l": [30, 10], "shin_l": 44, "leg_r": [6, 10], "shin_r": 48, "hips_at": [0, -0.12, 0]}],
 		[0.24, {"chest": [-20, 0], "spine": -10, "head": [-10, 0], "arm_r": [24, 66], "fore_r": 74, "arm_l": [24, 66], "fore_l": 74, "leg_l": [16, 20], "shin_l": 20, "leg_r": [-16, 20], "shin_r": 26}, "in"],
 		[1.0, {"chest": [-17, 0], "spine": -8, "head": [-8, 0], "arm_r": [22, 62], "fore_r": 80, "arm_l": [22, 62], "fore_l": 80, "leg_l": [14, 19], "shin_l": 22, "leg_r": [-14, 19], "shin_r": 28}]]),
+	"pose": Clip.make(1.2, [[0.0, {}], [0.08, _FLEX, "over"], [1.2, _FLEX, "line"]]),
 	"rush": Clip.make(RUSH - LOCK - 0.05, _rush_keys()),
 	"wind": Clip.make(LOCK + 0.1, [_blow_keys(0.0, 0.2, 0.3, 0.4)[0], _blow_keys(0.0, 0.2, 0.3, 0.4)[1], [LOCK + 0.1, _blow_keys(0.0, 0.2, 0.3, 0.4)[1][1]]]),
 	"charge": Clip.make(0.6, [_blow_keys(0.0, 0.0, 0.07, 0.6)[1], _blow_keys(0.0, 0.0, 0.07, 0.6)[2], _blow_keys(0.0, 0.0, 0.07, 0.6)[3]]),
@@ -551,8 +620,20 @@ static func _after_image(c: Cast) -> void:
 	s.ghost(c.arena.fx, PURPLE, 0.22)
 
 
+func wiped(f: Fighter) -> void:
+	super.wiped(f)
+	f.get_meta("shell").visible = false
+
+
 func tick(f: Fighter, dt: float) -> void:
 	var s: Body = f.get_meta("stand")
+	var shell: MeshInstance3D = f.get_meta("shell")
+	var left_of_it := f.shield() / SHIELD
+	shell.visible = left_of_it > 0.0
+	if shell.visible: # Fainter the less is left; flickers when its time is nearly up.
+		var ends: float = f.buffs.shield.left
+		shell.scale = Vector3(0.95, 1.25, 0.95) * smoothstep(0.0, 0.15, SHIELD_FOR - ends)
+		(shell.material_override as ShaderMaterial).set_shader_parameter("strength", (0.15 + 0.35 * left_of_it) * (1.0 if ends > 1.0 or sin(ends * 40.0) > 0.0 else 0.3))
 	if f.mem.get("stand", 0.0) > 0.0:
 		f.mem.stand -= dt
 		s.fade(clampf(1.0 - f.mem.stand * 7.0, 0.12, 1.0))
@@ -597,14 +678,16 @@ func habits(f: Fighter, b: Bot) -> void:
 	b.from[4] = Vector2(4.5, 12.5)
 	b.want[4] = 3.0
 	var marked := Mark.of(f)
-	b.want[2] = 0.3 if b.goal in marked else 1.5
+	b.want[2] = 1.5 if marked.is_empty() else 0.0
 	b.from[2] = Vector2(3.0, 16.0)
-	# Without a mark it only takes him six metres further on.
-	b.want[5] = 0.0
-	for v in marked:
+	for v in marked: # Now it is Time Skip.
 		if v.global_position.distance_to(f.global_position) > 4.0 and not b.doing(1):
-			b.want[5] = 2.0
-			b.anywhere = [5]
+			b.want[2] = 2.0
+			b.anywhere = [2]
+	b.want[5] = 0.0
+	if b.near > 6.5 and b.near < 25.0 and f.shield() <= 0.0 and not b.doing(1): # Before they are on him.
+		b.want[5] = 1.5
+		b.anywhere.append(5)
 	b.want[3] = 1.0 if b.around(12.0) > 0 else 0.0
 	b.from[3] = Vector2(0.0, 14.0)
 

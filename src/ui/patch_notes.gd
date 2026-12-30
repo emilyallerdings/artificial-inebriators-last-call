@@ -7,6 +7,20 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["New fighter: Spy", ["The Spy from Team Fortress 2. 100 health.",
+			"Revolver / Trickstab: he shoots from afar and takes the knife from close up. Everything deals double damage from behind. When he raises the knife, somebody has their back to him.",
+			"Stealth Watch (right mouse): invisible for 8 seconds, but he can't attack meanwhile. Press it again to come out sooner.",
+			"Disguise (E): turns into a copy of another fighter in the match, name and health bar included, until he attacks. That attack deals double damage.",
+			"Pornography of your Mother (F): throws down a file of photographs and stuns everybody nearby for 1.5 seconds",
+			"Cigarette (R): gives back 15 health over 10 seconds, but takes 5 off his maximum health until he is knocked out. Smoke as many at once as you like.",
+			"Right Behind You (Q): steps out behind somebody and stabs them for 80 damage. Watch for the smoke at your back."]],
+		["Koishi", ["Subconscious: she stays hidden for 7 seconds (was 3.5), but attacking ends it. Cooldown 18 seconds (was 10)."]],
+		["Jotaro", ["Star Finger (E) is now two attacks: hit somebody with it to mark them, and the same button becomes Time Skip. Press it again within 8 seconds to appear behind them. Then it recharges for 8 seconds.",
+			"Time Skip is no longer a move of its own", "New move, JoJo Pose (R): he strikes a pose, and if he holds it for one second he gets a shield of 50 health for 6 seconds. Dodging, being grabbed or sent flying ruins it. 8 seconds of recharge."]],
+		["Koishi", ["Subconscious (E): attacking no longer ends it. It shows her for a moment, then she is gone again, until the 7 seconds are over. Attacks out of hiding still do 25% more damage. Her ult does end it."]],
+		["Updates", ["Updating downloads far less: only what really changed"]],
+	]},
+	{"build": 37, "date": "December 29, 2026", "notes": [
 		["New fighter: Roaring Knight", ["The Knight from Deltarune, all black with a white outline and echoes trailing behind. Floats, moves in the frames of the game, turns into an orb to dodge and into static when he is hit. 100 health.",
 			"Black Knife: cut, cut, cleave. The echo of each cut strikes once more.", "Swordfall (right mouse): click, and a big sword shoots straight out of you where you aim. Or hold it, aim at somebody to mark them, and let go: the sword comes at them from another side. Only you see who is marked.",
 			"Black Wings (E): turns into a bird and shoots ahead. Whoever is in the way gets carried along until he cuts them loose.",

@@ -28,6 +28,7 @@ static func of(id: String) -> Array:
 		"roaring_knight": return _roaring_knight()
 		"rat_chef": return _rat_chef()
 		"rewrite_sonic": return _rewrite_sonic()
+		"spy": return _spy()
 		"suika": return _suika()
 		"trickshot": return _trickshot()
 		"foxtrot": return _foxtrot()
@@ -445,3 +446,19 @@ static func _zangief() -> Array:
 			[3.2, {"arm_l": [4, 98], "arm_r": [4, 98], "fore_l": [130, -90, 0], "fore_r": [130, -90, 0], "chest": [-16, 0, 0], "spine": [2, 0], "head": [-8, 0, 0], "hips": [0, 0, 0], "hips_at": [0, -0.12, 0]}], [3.5, {"fore_l": [140, -90, 0], "fore_r": [140, -90, 0]}], [4.4, {"fore_l": [136, -90, 0], "fore_r": [136, -90, 0], "head": [-12, 0, 0]}]]},
 		{"secs": 5.0, "keys": [[0.65, {"reach_r": BEARD, "reach_l": HIP_L, "fist_r": 0.35, "fist_l": 0.3, "head": [-2, 8, 4], "spine": [4, 0], "chest": [-4, 0]}], [1.2, {"reach_r": BEARD_LOW, "head": [-8, 10, 4]}], [1.6, {"reach_r": BEARD}], [2.2, {"reach_r": BEARD_LOW, "head": [-6, -6, 6]}], [2.7, {"reach_r": BEARD, "head": [2, 0, 0]}], [2.95, {"head": [10, 0, 0]}], [3.2, {"head": [-2, 0, 0]}], [3.45, {"head": [10, 0, 0]}], [3.7, {"head": [-4, 0, 0]}], [4.2, {"reach_r": null, "reach_l": null}]]},
 	]
+
+
+# --- Two fingers to the cigarette, a long breath, and the smoke goes up. / Nobody is looking: the crab.
+static func _spy() -> Array:
+	const CIG := ["head", [0.07, -0.03, 0.2], [-0.5, 0.75, -0.3], [-0.3, 0.1, -1.0], [0.6, -1.0, 0.1]]
+	const CRAB := {"up": true, "hips_at": [0, -0.42, 0], "hips": [6, 0, 0], "leg_l": [74, 34], "leg_r": [74, 34], "shin_l": 112, "shin_r": 112, "foot_l": 30, "foot_r": 30, "spine": [6, 0], "chest": [4, 0], "head": [-44, 0, 0],
+		"arm_l": [26, 66], "arm_r": [26, 66], "fore_l": 118, "fore_r": 118, "fist_l": 0.5, "fist_r": 0.5}
+	var crawl := [[0.5, CRAB]]
+	for i in 8:
+		var s := 1.0 if i % 2 == 0 else -1.0
+		crawl.append([0.7 + i * 0.22, {"move": [0.05 * s, 0, 0], "leg_l": [74 + 10 * s, 34], "leg_r": [74 - 10 * s, 34], "arm_l": [26, 66 + 10 * s], "arm_r": [26, 66 - 10 * s], "head": [-44, 0, 7 * s]}])
+	crawl.append([2.55, {"move": [0, 0, 0]}])
+	return [
+		{"secs": 4.4, "keys": [[0.6, {"reach_l": CIG, "fist_l": 0.35, "head": [2, 6, 0]}], [1.5, {"chest": [-4, 0], "head": [-2, 8, 0]}], [2.0, {"reach_l": null, "arm_l": [40, 30], "fore_l": 100, "head": [-20, 14, -4], "chest": [-8, 4]}], [3.2, {"head": [-18, 16, -4]}], [3.8, {"fist_l": null}]],
+			"puffs": [[2.05, "head", Vector3(0, -0.02, 0.2), Color(0.85, 0.84, 0.86, 0.5), 8, 0.9], [2.35, "head", Vector3(0, -0.02, 0.2), Color(0.85, 0.84, 0.86, 0.45), 8, 0.8], [2.65, "head", Vector3(0, -0.02, 0.2), Color(0.85, 0.84, 0.86, 0.4), 6, 0.7]]},
+		{"secs": 3.4, "keys": crawl, "hide": ["R"]}]

@@ -75,7 +75,7 @@ func _ready() -> void:
 		again.call(12.0)
 		a.global_position += side * wide
 		me.intent.pitch = 0.0
-		arena.cast_move.rpc(0, 2, 0, me.global_position, atan2(-way.x, -way.z), 0.0, -1, 5)
+		arena.cast_move.rpc(0, 2, 1000000, me.global_position, atan2(-way.x, -way.z), 0.0, -1, 5)
 		var hit_at := 0
 		for i in 20:
 			await ticks(1)

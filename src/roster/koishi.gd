@@ -14,7 +14,7 @@ func setup() -> void:
 	gait = {"kind": "skip", "stride": 6.6, "lift": 0.17, "lean": 3.0, "twist": 9.0, "sway": 4.5, "arm": 34.0, "elbow": 26.0, "spread": 30.0}
 	attack = [_prick(0), _twirl(), _prick(1), _prick(2), _surprise()]
 	special = Arts.hear(_release(), "power", 0.0, -3.0)
-	trick = Arts.hear(Arts.boost("Subconscious", "Closes her eye: nobody can see her for three and a half seconds.", "HIDE", 10.0, 3.5, {"unseen": true, "vanish": true, "speed": 1.25, "damage": 1.25}), "vanish")
+	trick = Arts.hear(Arts.boost("Subconscious", "Closes her eye: nobody can see her for seven seconds. Attacking shows her for a moment, then she is gone again. A blow out of hiding hits 25% harder.", "HIDE", 18.0, 7.0, {"unseen": true, "vanish": true, "shy": true, "peek": 0.5, "speed": 1.25, "ambush": 1.25}), "vanish")
 	power = Arts.hear(Arts.shots("Rorschach in Danmaku", "Two halves of an ink blot fold together on somebody.", "BLOT", 6.0, {}, 0), "power", 0.12) \
 		.every(0.17, 0.09, 4, func(c: Cast, i: int) -> void:
 			var from := c.f.muzzle(0.6, 0.0)
@@ -207,6 +207,14 @@ func _rose_ring(c: Cast, i: int) -> void:
 	c.sound("rose", -4.0, 1.0 if blue else 1.12)
 	c.sound("danmaku", -5.0)
 	c.fx().burst(c.data.at, {"count": 14, "dir": Vector3.UP, "spread": 80.0, "speed": 5.0, "color": fields.rose_color, "size": 0.09, "life": 0.9, "gravity": 3.0})
+
+
+## An attack, and everybody sees her again.
+func came_out(f: Fighter, _id: String) -> void:
+	var fx := f.arena.fx
+	fx.burst(f.center(), {"count": 16, "speed": 5.0, "color": ROSE, "add": false, "size": 0.12, "life": 0.5, "gravity": 0.0})
+	fx.ring(f.center(), 1.6, color, 0.25)
+	Sfx.at("sfx/koishi/aocf_bloom", f.center(), -6.0, 1.3)
 
 
 func dress(f: Fighter, body: Body) -> void:

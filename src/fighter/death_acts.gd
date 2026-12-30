@@ -40,6 +40,7 @@ static func of(id: String) -> Array:
 		"rat_chef": a = _rat_chef()
 		"rewrite_sonic": a = _rewrite_sonic()
 		"roaring_knight": a = _roaring_knight()
+		"spy": a = _spy()
 		"suika": a = _suika()
 		"trickshot": a = _trickshot()
 		"foxtrot": a = _foxtrot()
@@ -482,6 +483,19 @@ static func _trickshot() -> Dictionary:
 			tw.tween_callback(x.hide)], _drop(0.3, "R"), _drop(0.32, "L"), [0.05, func(d: Death) -> void:
 				var arms: Object = d.f.get_meta("arms")
 				d.drop([arms.pistols.R, arms.pistols.L], Vector3(0, 0, 0.6))], _hear(0.3, "sfx/trickshot/spin", 0.0), _fall(0.9, 1.1, Vector3(0, 0, -0.8)), _hear(1.15, "sfx/trickshot/sad_violin", -8.0)]}
+
+
+# --- Clutches where it hurts, goes over backwards, and even then nobody gets to look for long: the watch still works.
+static func _spy() -> Dictionary:
+	return {"secs": 2.1, "leaves": false, "keys": [[0.12, {"spine": [16, 0], "chest": [14, 8], "head": [20, 0, 0], "arm_l": [50, -34], "fore_l": 100, "fist_l": 0.3, "arm_r": [10, 30], "fore_r": 30, "hips_at": [0, -0.06, 0]}],
+			[0.42, {"spine": [-6, 0], "chest": [-10, 14], "head": [-22, 10, 8], "arm_r": [20, 60], "fore_r": 20, "fist_r": 0.1}], [0.62, {"up": true, "leg_l": [8, 6], "leg_r": [-4, 8], "shin_l": 10, "shin_r": 14, "foot_l": 18, "foot_r": 22}],
+			[1.08, {"head": [-6, 30, 0], "arm_l": [30, 6], "fore_l": 96, "arm_r": [30, 96], "fore_r": 24, "leg_l": [22, 8], "shin_l": 40}]],
+		"path": _topple(0.5, 1.08, "back"),
+		"cues": [_drop(0.4, "R", Vector3(-0.5, 0, 0.2)), _fall(1.08, 1.0, Vector3(0, 0, -0.9)), _hear(1.3, "sfx/spy/cloak", -2.0)],
+		"each": func(d: Death, t: float) -> void:
+			d.fade(smoothstep(1.4, 2.0, t))
+			if t > 1.35 and t < 1.9 and Engine.get_physics_frames() % 4 == 0:
+				d.fx().burst(d.bone(["head", "spine.003", "hips", "shin.L", "shin.R"].pick_random()), {"count": 4, "speed": 0.8, "color": Color(1.0, 0.42, 0.38), "size": 0.06, "life": 0.5, "gravity": -1.5, "box": 0.25})}
 
 
 # --- Divine light severed. He goes over sideways, stiff as a figure, and his legs don't know it yet.

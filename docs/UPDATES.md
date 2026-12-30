@@ -30,7 +30,7 @@ If the game doesn't start at all, run the install file again with the same folde
 
 **Releasing.** Push to `main`. That's all. GitHub builds the game (`.github/workflows/build.yml`), starts it once to check it, and publishes it as release *Build N*. Pushes that only touch things outside the game (`docs`, `tests`, `src_art`) are skipped. A newer push replaces a build that is still running. The newest 3 builds are kept.
 
-An update is about 50 MB, even after a tiny change: every build imports the models anew, and Godot numbers their parts differently each time.
+Players download what changed, in whole files: a few MB for a change to the code. Every build imports the models anew, and Godot numbers their parts differently each time, so `reuse_models.ps1` then puts back the ones of the last release wherever the model hasn't changed. If the build log has a `WARNING` there, that update is over 100 MB, but works.
 
 **It is public** (since 2026-12, the owner's choice), so installing and updating need no key. The game contains clips, music and character models that aren't ours; their owners can have it taken down.
 
@@ -50,6 +50,8 @@ A key can read the whole repository, sources and clips included, not only the bu
 **What it costs.** GitHub Free includes $12 of build time per month for private repositories. A Windows build machine costs $0.010 a minute (prices checked December 2026), so that is about 1200 minutes. Without a payment method GitHub stops building when it runs out; it doesn't charge you. Releases don't count towards the 500 MB artifact limit, so builds aren't stored as artifacts. If the minutes do run out, publish from your own PC, with everything pushed first:
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File tools/release/import.ps1
+powershell -ExecutionPolicy Bypass -File tools/release/reuse_models.ps1
 $n = powershell -ExecutionPolicy Bypass -File tools/release/number.ps1
 powershell -ExecutionPolicy Bypass -File tools/release/build.ps1 -Build $n -Commit (git rev-parse HEAD)
 powershell -ExecutionPolicy Bypass -File tools/release/publish.ps1 -Dir bin/release
@@ -67,7 +69,7 @@ powershell -ExecutionPolicy Bypass -File tools/release/publish.ps1 -Dir bin/rele
 | `src/update/update_job.gd` | On a thread: finds the newest release, takes unchanged pieces from the installed copy, downloads the others as byte ranges, checks the result's SHA-256. If the pieces don't add up it downloads the whole file. Works in `.update/` inside the game's folder. |
 | `src/update/update_access.gd` | Finds the sign-in: environment variable `LAST_CALL_TOKEN`, `gh`, Git's saved login (never asks), the key the player entered. |
 | `src/update/update_installer.gd`, `apply_update.ps1` | A running game can't replace itself, so this script waits for it to close, swaps the files, starts the new build and waits for its first screen. If it dies before that, the old files go back and that build is not tried again. Log: `%APPDATA%\ArtificialInebriatorsLastCall\update\apply.log`. |
-| `tools/release/import.ps1`, `number.ps1`, `build.ps1`, `publish.ps1` | What the workflow runs, in that order. |
+| `tools/release/import.ps1`, `reuse_models.ps1`, `number.ps1`, `build.ps1`, `publish.ps1` | What the workflow runs, in that order. |
 | `tools/release/make_manifest.gd` | Writes `manifest.json`: each file (exe, .pck, `steam_api64.dll`, the GodotSteam library), its SHA-256, and the pieces it consists of. A .pck is cut along the files inside it. |
 | `tools/release/smoke.ps1` | Starts the built game without a window. It fails if the first screen doesn't come up, a fighter or map doesn't load, a model misses its textures, the Steam library is missing, or the app id isn't 480. |
 

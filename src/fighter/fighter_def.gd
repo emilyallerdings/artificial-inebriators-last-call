@@ -129,6 +129,21 @@ func told(_f: Fighter, _what: String, _a: Vector3, _b: Vector3) -> void:
 	pass
 
 
+## Every machine: attacking has just ended a buff of theirs with "shy" (see Fighter.buff).
+func came_out(_f: Fighter, _id: String) -> void:
+	pass
+
+
+## Whose name and health stand over them instead of their own, while they look like somebody else. null: their own.
+func poses_as(_f: Fighter) -> Fighter:
+	return null
+
+
+## Whether a computer player takes them for somebody it has nothing against.
+func fools(_f: Fighter, _by: Fighter) -> bool:
+	return false
+
+
 ## Every machine, when this fighter is hit.
 func on_hurt(_f: Fighter, _by: Fighter, _dmg: float) -> void:
 	pass
@@ -235,6 +250,11 @@ func fancies(_f: Fighter, _v: Fighter) -> float:
 ## A computer player has seen an attack of v's coming (slot: which one, -1: something flying at it). The buttons it answers with; 0: it dodges.
 func answer(_f: Fighter, _b: Bot, _v: Fighter, _slot: int) -> int:
 	return 0
+
+
+## The most health they can have right now.
+func most(_f: Fighter) -> float:
+	return max_health()
 
 
 func max_health() -> float:

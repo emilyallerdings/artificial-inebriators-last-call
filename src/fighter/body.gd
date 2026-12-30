@@ -286,6 +286,16 @@ func show_only(mask: int) -> void:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Something put on the body while it is gone for the others is gone as well.
+func join(part: Node3D) -> void:
+	if _mask <= 0:
+		return
+	for n: GeometryInstance3D in part.find_children("*", "GeometryInstance3D", true, false):
+		_gone.append([n, n.layers, n.cast_shadow])
+		n.layers = _mask
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 var _mask := 0
 var hidden_from := -1 ## The seat hide_from() was last called with.
 var _aside := [] ## What that moved: mesh, its layers.

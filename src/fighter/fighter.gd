@@ -198,11 +198,18 @@ func has_buff(id: String) -> bool:
 # --- Effects over time -----------------------------------------------------------------------------------------------
 
 ## Changes numbers for a while, on whichever machine calls it (move timelines run everywhere, so from there it is everywhere).
-## fields: the numbers in stat() ("push": how far blows throw them), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), anchored (blows hurt them, but nothing moves, stuns or grabs them), braced (the same, but they can be grabbed, and thrown from there), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), tough,
-## only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), unstoppable (time stopping only holds up their move), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), limp (see parts/limp.gd) (true/false), color (glow).
+## fields: the numbers in stat() ("push": how far blows throw them), plus root, frozen, stopped (time stands still for them; hits wait, see Arena._keep), anchored (blows hurt them, but nothing moves, stuns or grabs them), braced (the same, but they can be grabbed, and thrown from there), helpless (nothing they press counts), unseen, vanish (with unseen: only whoever plays them still sees them, faintly), shy (true: ends when they attack, that is with any button but those in "keeps", which is E alone if it isn't there), peek (with shy: an attack doesn't end it, it only shows them until so many seconds after the attack; an ultimate still ends it), ambush (how much harder a blow out of hiding hits, where "damage" would count for all of them), tough,
+## shield (only in the buff called "shield": so much damage goes into it before any reaches their health), only (a seat: nobody but this one can hit or aim at them), deathless (nothing knocks them out), unstoppable (time stopping only holds up their move), parry (hits on them go back to whoever sent them, see Arena._parry), vengeance (attacks that get to them now hurt whoever sent them as well, see Arena._avenge), limp (see parts/limp.gd) (true/false), color (glow).
 func buff(id: String, secs: float, fields := {}) -> void:
 	buffs[id] = {"left": secs, "full": secs, "fields": fields}
+	if fields.has("shield"):
+		buffs[id].shield = float(fields.shield)
 	_apply_size()
+
+
+## What is left of their shield.
+func shield() -> float:
+	return buffs.get("shield", {}).get("shield", 0.0)
 
 
 func unbuff(id: String) -> void:
@@ -212,6 +219,8 @@ func unbuff(id: String) -> void:
 
 func flag(key: String) -> bool:
 	for b: Dictionary in buffs.values():
+		if b.get("shown", 0.0) > 0.0 and key in ["unseen", "vanish"]: # An attack has shown them for a moment (see "peek").
+			continue
 		if b.fields.get(key, false):
 			return true
 	return false
@@ -387,6 +396,8 @@ func _timers(dt: float) -> void:
 		gain_ult(dt * 100.0 / def.ult_time)
 	for id: String in buffs.keys():
 		buffs[id].left -= dt
+		if buffs[id].has("shown"):
+			buffs[id].shown = maxf(buffs[id].shown - dt, 0.0)
 		if buffs[id].left <= 0.0:
 			unbuff(id)
 	if state == S.HURT:
@@ -823,6 +834,8 @@ func begin_cast(slot: int, step: int, pos: Vector3, yaw: float, pitch: float, ta
 	if m == null:
 		return
 	safe = 0.0
+	unbuff("ambush")
+	_come_out(slot, m)
 	var c := Cast.new()
 	c.f = self
 	c.arena = arena
@@ -847,6 +860,24 @@ func begin_cast(slot: int, step: int, pos: Vector3, yaw: float, pitch: float, ta
 		body.play(m.anim, c.rate)
 	if m.lunge > 0.0 and is_local:
 		c.lunge(m.lunge)
+
+
+## Attacking gives away whoever hides behind a buff with "shy". What it did for their blows still counts for this attack, but not for the next.
+func _come_out(slot: int, m: Move) -> void:
+	for id: String in buffs.keys():
+		var b: Dictionary = buffs[id].fields
+		if not b.get("shy", false) or slot in b.get("keeps", [2]):
+			continue
+		var shown: float = buffs[id].get("shown", 0.0)
+		if b.has("peek") and slot != 3:
+			buffs[id].shown = maxf(shown, m.duration + float(b.peek))
+		else:
+			unbuff(id)
+		if shown > 0.0: # They were seen already.
+			continue
+		if b.has("damage") or b.has("ambush"):
+			buff("ambush", m.duration + 0.6, {"damage": b.get("ambush", b.get("damage"))})
+		def.came_out(self, id)
 
 
 func end_cast() -> void:
@@ -919,6 +950,13 @@ func take(h: Dictionary) -> void:
 	if h.has("kept"):
 		start_again()
 	health = h.hp
+	if h.has("sh") and has_buff("shield"):
+		buffs.shield.shield = h.sh
+		if h.sh <= 0.0:
+			unbuff("shield")
+			arena.fx.burst(center(), {"count": 26, "speed": 8.0, "color": Color("8fd8ff"), "size": 0.12, "life": 0.45, "gravity": 6.0, "box": 0.5})
+			arena.fx.ring(center(), 1.8, Color("8fd8ff"), 0.25)
+			Sfx.at("sfx/master_chief/shield_pop", center(), -4.0)
 	_drops = h.hp <= 0.0 and h.get("dr", false)
 	last_hit_by = h.a if h.a >= 0 else last_hit_by
 	last_hit_time = arena.clock
@@ -1177,7 +1215,16 @@ func _show(dt: float) -> void:
 		body.show_only(seen_by)
 	else:
 		body.vanish(seat if gone else -1)
-	body.fade(0.6 if gone else 0.88 if flag("unseen") else 0.0)
+	body.fade(0.6 if gone else 0.88 if flag("unseen") else _fading())
+
+
+## How far gone they are already, just before they are hidden again.
+func _fading() -> float:
+	for b: Dictionary in buffs.values():
+		var shown: float = b.get("shown", 0.0)
+		if shown > 0.0 and b.left > shown:
+			return clampf(1.0 - shown / 0.3, 0.0, 0.9)
+	return 0.0
 
 
 ## Where somebody this fighter holds hangs.

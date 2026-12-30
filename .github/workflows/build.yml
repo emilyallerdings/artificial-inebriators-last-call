@@ -70,6 +70,12 @@ jobs:
       - name: Import
         run: tools\release\import.ps1
 
+      # Models nobody touched are taken from the last release, or every player downloads all of them again.
+      - name: Keep unchanged models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools\release\reuse_models.ps1 -Repo $env:GITHUB_REPOSITORY
+
       - name: Choose the build number
         id: number
         env:

@@ -6,7 +6,6 @@ extends Node
 ## A line reads "button:how often@metres from the nearest enemy=damage while that move was going on"; a blow that lands later counts for the
 ## next move. "STOP": what waits for whom when Jotaro's time goes on.
 
-const Mark := preload("res://src/roster/parts/star_mark.gd")
 
 var arena: Arena
 var notes := {} ## seat -> name -> [how often, sum]
@@ -114,8 +113,8 @@ func _physics_process(_dt: float) -> void:
 			continue
 		match f.def.id:
 			"jotaro":
-				if slot == 5:
-					_note(f, "~skip marked", float(not Mark.of(f).is_empty()))
+				if slot == 2:
+					_note(f, "~finger is a skip", float(f.cast.move.name == "Time Skip"))
 				if f.mem.has("stop") and slot != 3:
 					_note(f, "~stop only 0/1", float(slot < 2))
 			"cyborg":

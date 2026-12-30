@@ -1,5 +1,5 @@
 extends Node3D
-## Somebody Star Finger has touched: a purple line round their whole body and a star over the head, for as long as Time Skip can find them.
+## Somebody Star Finger has touched: a purple line round their whole body and a star over the head, for as long as Star Finger is Time Skip.
 
 const Self := preload("res://src/roster/parts/star_mark.gd")
 const Fists := preload("res://src/roster/parts/star_fists.gd")

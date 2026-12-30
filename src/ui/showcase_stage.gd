@@ -107,9 +107,11 @@ func play(slot: int) -> void:
 		if await _demo(run):
 			return
 	else:
-		if m.name == "Time Skip": # It goes to whoever Star Finger has marked.
-			arena.tell.rpc(0, "mark", Vector3(1, 0, 0), Vector3.ZERO)
 		_cast(slot, 0)
+		if m.name == "Star Finger": # The mark, and then what it is for.
+			if await _wait(0.9, run):
+				return
+			_cast(slot, 0)
 		if m.name in COUNTERS:
 			if await _wait(0.15, run):
 				return

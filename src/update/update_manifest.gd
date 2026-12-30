@@ -159,7 +159,7 @@ static func _int(v: Variant) -> int:
 ## Joins missing segments into as few requests as makes sense: pieces closer together than `gap` are fetched as
 ## one (the bytes in between are cheaper than another request). The gap grows until there are at most
 ## `max_requests`.
-static func spans(missing: Array[Segment], gap: int = 128 * 1024, max_requests: int = 48) -> Array[Span]:
+static func spans(missing: Array[Segment], gap: int = 128 * 1024, max_requests: int = 160) -> Array[Span]:
 	var out: Array[Span] = []
 	while true:
 		out.clear()

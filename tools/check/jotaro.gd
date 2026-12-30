@@ -103,26 +103,33 @@ func _pose() -> void:
 		await ticks(3)
 	await anew(6.0)
 	var full := a.def.max_health()
+	var n := 0
 	press(5)
 	await ticks(30)
 	await shot("pose")
 	await blow.call(10.0)
 	say("while he poses a blow of 10 does 10, and he goes on", a.health == full - 10.0 and a.cast != null and a.shield() == 0.0, [a.health, a.shield()])
 	await ticks(45)
-	say("after a second: the shield", a.shield() == 50.0, a.shield())
+	say("after a second: the shield", a.shield() == 33.0, a.shield())
 	await shot("shield")
 	await blow.call(20.0)
-	say("a blow of 20 goes into it", a.health == full - 10.0 and a.shield() == 30.0, [a.health, a.shield()])
-	await blow.call(45.0)
-	say("one of 45 breaks it, and the other 15 get through", a.health == full - 25.0 and a.shield() == 0.0 and not a.has_buff("shield"), [a.health, a.shield()])
+	say("a blow of 20 goes into it", a.health == full - 10.0 and a.shield() == 13.0 and not press(5) and a.cooldowns[5] >= 11.9, [a.health, a.shield()])
+	await blow.call(28.0)
+	say("one of 28 breaks it, and the other 15 get through", a.health == full - 25.0 and a.shield() == 0.0 and not a.has_buff("shield"), [a.health, a.shield()])
+	n = 0
+	while not a.can_use(5) and n < 900:
+		await ticks(1)
+		n += 1
+	say("then it recharges for 12 s", absf(n / 60.0 - 12.0) < 0.6, n / 60.0)
 	await anew(6.0)
 	press(5)
 	await ticks(65)
-	var n := 0
+	n = 0
 	while a.shield() > 0.0 and n < 600:
 		await ticks(1)
 		n += 1
 	say("it is gone after 6 s", absf((n + 5) / 60.0 - 6.0) < 0.15 and a.health == full, (n + 5) / 60.0)
+	say("and only now it recharges", a.cooldowns[5] > 11.8, a.cooldowns[5])
 	for how: String in ["dodge", "launch", "knocked out"]:
 		await anew(6.0)
 		press(5)

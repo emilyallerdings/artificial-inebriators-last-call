@@ -16,6 +16,8 @@ var _columns := 8
 var _tiles: Array[FighterTile] = []
 var _cards: Array[SeatCard] = []
 var _stage := DollStage.new()
+var _voice: AudioStreamPlayer ## Whoever was picked last, saying something.
+var _said := {} ## fighter -> what they said last
 var _question: NeonSign
 var _name: NeonSign
 var _tag: Label
@@ -171,6 +173,7 @@ func _choose(id: String) -> void:
 	Net.choose(picked, id)
 	_cards[picked].pop()
 	_stage.dolls[0].pose()
+	_speak(id)
 
 
 # --- Right: the rules ------------------------------------------------------------------------------------------------
@@ -383,11 +386,36 @@ func chooses(seat: int) -> bool:
 
 
 func _unlock_all() -> void:
+	_hush()
 	_locked.clear()
 
 
 func locked(seat: int) -> bool:
 	return chooses(seat) and _locked.has(Net.seats[seat].device)
+
+
+## One of their quotes at random, never the same one twice in a row. Whoever was still talking stops.
+func _speak(id: String) -> void:
+	_hush()
+	var all := Quotes.of(id)
+	if all.is_empty():
+		return
+	var i := randi() % all.size()
+	if all.size() > 1 and i == _said.get(id, -1):
+		i = (i + randi_range(1, all.size() - 1)) % all.size()
+	_said[id] = i
+	_voice = Sfx.line(all[i][0], all[i][1], Game.def(id).voice_db)
+
+
+func _hush() -> void:
+	if is_instance_valid(_voice):
+		_voice.stop()
+		_voice.queue_free()
+	_voice = null
+
+
+func _exit_tree() -> void:
+	_hush()
 
 
 ## The first one who still has to lock in, or -1.
@@ -405,6 +433,7 @@ func _lock(seat: int) -> void:
 	Sfx.ui("ui_confirm")
 	look_at_fighter(Net.seats[seat].fighter, seat)
 	_stage.dolls[0].pose()
+	_speak(Net.seats[seat].fighter)
 	refresh()
 	_cards[seat].pop()
 

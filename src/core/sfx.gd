@@ -79,6 +79,30 @@ func ui(event: String, db := 0.0, bus := &"Ui") -> void:
 	p.finished.connect(p.queue_free)
 
 
+## One certain recording of an event, in the menus. The player is given back so that it can be cut short.
+func line(event: String, which: int, db := 0.0) -> AudioStreamPlayer:
+	if not index.has(event):
+		return null
+	var entry: Variant = index[event]
+	var files: Array = entry.files if entry is Dictionary else entry
+	if which >= files.size():
+		return null
+	var f: Variant = files[which]
+	var path: String = f.file if f is Dictionary else f
+	if not path.begins_with("res://"):
+		path = "res://assets/audio/" + path
+	if not ResourceLoader.exists(path):
+		return null
+	var p := AudioStreamPlayer.new()
+	p.stream = Keep.file(path)
+	p.bus = &"Voice"
+	p.volume_db = db
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+	return p
+
+
 ## A fighter's recorded line. One at a time per fighter, so nobody talks over themselves.
 func voice(who: Node3D, id: String, event: String) -> AudioStreamPlayer3D:
 	var s := clip("voice/%s/%s" % [id, event])

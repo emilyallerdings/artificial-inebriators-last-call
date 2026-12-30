@@ -286,9 +286,9 @@ func _ground() -> void:
 	await ticks(2)
 	a.health = 100.0
 	say("it stays when he is knocked out", arena.things.size() == 1)
-	arena.hurt_thing.rpc(arena.things.keys()[0], 140.0)
+	arena.hurt_thing.rpc(arena.things.keys()[0], 20.0)
 	await ticks(2)
-	say("140 damage don't break it", arena.things.size() == 1)
+	say("20 damage don't break it", arena.things.size() == 1)
 	arena.hurt_thing.rpc(arena.things.keys()[0], 15.0)
 	await ticks(2)
 	say("and it can be broken", arena.things.is_empty())

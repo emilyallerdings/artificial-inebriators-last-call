@@ -2,7 +2,8 @@ extends RefCounted
 ## Somebody else's looks, worn by a fighter: a body of theirs with everything they carry, moving the way its wearer moves. Every machine makes its own.
 ## It is dressed by their own script like a doll in the menus, so that nothing of it gets mixed up with its wearer.
 
-const WORN := "worn" ## f's meta: {body, holder, own}
+const WORN := "worn" ## f's meta: {body, own}
+const KEPT := 15.0 ## Seconds a body stays, unseen, after it was taken off: oil, glows and the like may still hold on to it.
 
 
 static func put_on(f: Fighter, like: Fighter) -> void:
@@ -16,10 +17,11 @@ static func put_on(f: Fighter, like: Fighter) -> void:
 	holder.intent = f.intent # Guns point where the wearer looks.
 	like.def.dress(holder, b)
 	b.wear(like.body.alt)
-	f.set_meta(WORN, {"body": b, "holder": holder, "own": f.body})
+	f.set_meta(WORN, {"body": b, "own": f.body})
 	f.change_body(b)
-	if not f.tree_exiting.is_connected(_let_go):
-		f.tree_exiting.connect(_let_go.bind(f))
+	b.tree_exiting.connect(func() -> void: # With its wearer or before.
+		holder._shape.free()
+		holder.free(), CONNECT_ONE_SHOT)
 
 
 static func on(f: Fighter) -> bool:
@@ -30,16 +32,9 @@ static func take_off(f: Fighter) -> void:
 	if not on(f):
 		return
 	var w: Dictionary = f.get_meta(WORN)
-	f.change_body(w.own)
-	f.remove_child(w.body)
-	w.body.queue_free()
-	_let_go(f)
-
-
-static func _let_go(f: Fighter) -> void:
-	if not on(f):
-		return
-	var holder: Fighter = f.get_meta(WORN).holder
 	f.remove_meta(WORN)
-	holder._shape.free()
-	holder.free()
+	f.change_body(w.own)
+	var b: Body = w.body
+	b.visible = false
+	b.process_mode = Node.PROCESS_MODE_DISABLED
+	f.create_tween().tween_callback(b.queue_free).set_delay(KEPT)

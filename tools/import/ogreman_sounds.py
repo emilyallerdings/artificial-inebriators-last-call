@@ -1,4 +1,4 @@
-"""Ogreman's sounds, layered from recordings that are in the game already (their origins: docs/CREDITS.md), and their lines in index.json.
+"""Shrek's sounds (he was called Ogreman at first) except his spoken lines (shrek_voice.py), layered from recordings that are in the game already (their origins: docs/CREDITS.md), and their lines in index.json.
   <python> tools/import/ogreman_sounds.py      (needs ffmpeg and ffprobe)
 A layer: file below assets/audio, pitch, dB, delay in ms, more ffmpeg filters."""
 import json
@@ -24,13 +24,10 @@ for i in (1, 2):
     S["leap_%d" % i] = (.6, [("sfx/rat_chef/swing_%d" % (i + 1), .55, -2, 30, ""), ("sfx/harambe/grunt_%d" % i, .92, -7, 0, "")])
     S["dash_%d" % i] = (.7, [("sfx/rat_chef/swing_%d" % (i + 2), .5, 0, 0, ""), ("sfx/rat_chef/splat_%d" % i, .8, -8, 0, DULL)])
 S["stomp_1"] = (1.1, [("sfx/rat_chef/giant_step_1", .5, 3, 0, ""), ("sfx/rat_chef/splat_1", .6, 3, 15, ""), ("sfx/rat_chef/splat_3", .8, 0, 130, "")])
-S["roar_1"] = (2.0, [("sfx/harambe/roar_1", .74, 2, 0, "highpass=f=70"), ("sfx/harambe/roar_1", .62, -4, 25, DULL), ("sfx/rat_chef/rumble_1", 1.0, -6, 0, LOW)])
 S["inhale_1"] = (.5, [("sfx/epic_gamer/wheeze_1", .7, 0, 0, "atrim=0:0.34")])
 S["start_1"] = (1.4, [("sfx/rat_chef/rumble_1", 1.1, 0, 0, ""), ("sfx/epic_gamer/burp_1", .62, -3, 60, "")])
 S["crash_1"] = (1.9, [("sfx/epic_gamer/quake_1", .8, 2, 0, ""), ("sfx/epic_gamer/flop_1", .6, 2, 0, ""), ("sfx/rat_chef/splat_2", .5, 3, 20, ""), ("sfx/rat_chef/splat_1", .65, 0, 180, "")])
 VOICE = {"hurt_%d" % i: (.7, [("sfx/harambe/grunt_%d" % i, .8, 0, 0, "")]) for i in (1, 2, 3)}
-VOICE["spawn_1"] = (1.2, [("sfx/epic_gamer/burp_1", .55, 2, 0, "")])
-VOICE["death_1"] = (2.6, [("sfx/harambe/roar_1", .56, 0, 0, "highpass=f=60")])
 
 
 def make(job):
@@ -52,7 +49,7 @@ with ThreadPoolExecutor(4) as pool:
     made = list(pool.map(make, jobs))
 path = os.path.join(A, "index.json")
 index = json.load(open(path, encoding="utf-8"))
-for k in [k for k in index if k.startswith(("sfx/ogreman/", "voice/ogreman/"))]:
+for k in [k for k in index if k.startswith(("sfx/ogreman/", "voice/ogreman/hurt"))]:
     del index[k]
 for out, sources in made:
     secs = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "%s/%s" % (A, out)]))

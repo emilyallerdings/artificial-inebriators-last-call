@@ -80,65 +80,6 @@ def main_joint(p, names):
     return np.array(names)[p["joints"][np.arange(len(p["pos"])), p["weights"].argmax(1)]]
 
 
-def chief(parts, rest, names):
-    """The download stands in an aiming twist, with loose hands and toes that point into the floor: square him up."""
-    at = {n: i for i, n in enumerate(names)}
-    a, b = rest[at["DEF-upper_arm.L"], :3, 3], rest[at["DEF-upper_arm.R"], :3, 3]
-    twist = np.arctan2(a[2] - b[2], a[0] - b[0])
-    legs = [n for n in names if n[4:].split(".")[0] in ("thigh", "shin", "foot", "toe")]
-    spine = {"root": 0, "DEF-hips": 0, "DEF-spine.001": 0.35, "DEF-spine.002": 0.7}
-
-    def share(y):
-        return np.clip((y - 1.1) / 0.35, 0, 1)
-
-    def spin(pos, k):  # about the vertical axis
-        c, s = np.cos(twist * k), np.sin(twist * k)
-        return np.column_stack([pos[:, 0] * c + pos[:, 2] * s, pos[:, 1], -pos[:, 0] * s + pos[:, 2] * c])
-
-    # The arms already point straight out: they move along with the shoulders but do not turn.
-    arms = {s: [i for i, n in enumerate(names) if n.endswith(s) and n not in legs and "shoulder" not in n] for s in (".L", ".R")}
-    move = {}
-    for s in arms:
-        pivot = rest[at["DEF-upper_arm" + s], :3, 3].copy()
-        move[s] = spin(pivot[None], 1)[0] - pivot
-    for p in parts:
-        k = np.where(np.isin(main_joint(p, names), legs), 0, share(p["pos"][:, 1]))
-        pos, nor = spin(p["pos"], k), spin(p["nor"], k)
-        for s in arms:
-            a = (p["weights"] * np.isin(p["joints"], arms[s])).sum(1, keepdims=True)
-            pos, nor = pos * (1 - a) + (p["pos"] + move[s]) * a, nor * (1 - a) + p["nor"] * a
-        p["pos"], p["nor"] = pos, nor / np.linalg.norm(nor, axis=1, keepdims=True)
-    for i, n in enumerate(names):
-        if any(i in arms[s] for s in arms):
-            rest[i, :3, 3] += move[n[-2:]]
-        elif n not in legs:
-            k = spine.get(n, 1)
-            rest[i, :3, 3] = spin(rest[i:i + 1, :3, 3], k)[0]
-            rest[i, :3, :3] = turn("y", twist * k) @ rest[i, :3, :3]
-    for side, s in ((".L", 1), (".R", -1)):
-        hand = [n for n in names if n.endswith(side) and n[4:].split(".")[0] in ("hand", "thumb", "f_index", "f_middle", "f_ring", "f_pinky")]
-        fore = max((p["pos"][main_joint(p, names) == "DEF-forearm" + side, 0] * s).max(initial=-9) for p in parts)
-        wrist = min((p["pos"][np.isin(main_joint(p, names), hand), 0] * s).min(initial=9) for p in parts)
-        shift = (wrist - fore + 0.03) * s
-        foot = ["DEF-foot" + side, "DEF-toe" + side]
-        ankle = rest[at[foot[0]], :3, 3].copy()
-        for p in parts:
-            who = main_joint(p, names)
-            p["pos"][np.isin(who, hand), 0] -= shift
-            f = np.isin(who, foot)
-            if f.any():
-                q = p["pos"][f]
-                heel, toe = q[q[:, 2] < ankle[2]], q[q[:, 2] > 0.1]
-                heel, toe = heel[heel[:, 1].argmin()], toe[toe[:, 1].argmin()]
-                r = turn("x", np.arctan2(toe[1] - heel[1], toe[2] - heel[2]))
-                print("   foot", side, "pitch", round(float(np.degrees(np.arctan2(toe[1] - heel[1], toe[2] - heel[2]))), 1), "hand moved", round(float(shift), 3))
-                q = (q - ankle) @ r.T + ankle
-                q[:, 1] -= q[:, 1].min()
-                p["pos"][f], p["nor"][f] = q, p["nor"][f] @ r.T
-        for n in hand:
-            rest[at[n], 0, 3] -= shift
-
-
 def dedede(old, new, remesh):
     """A downloaded statue (no skeleton): splits it into its pieces, smooths them and hangs them on the shared skeleton."""
     import os
@@ -613,8 +554,6 @@ MODELS = {
     "fighters/miku": {"src": C % "miku", "drop": ["^Leek"], "tex": 1024, "drop_mat": ["^nail"],
                       "mat": {"material0001": {"no_mr": True, "rough": 0.6}, "SKIN": {"rough": 0.55}, "hair": {"rough": 0.45}, "CLOTH": {"rough": 0.7},
                               "necktie": {"rough": 0.5}, "tighits": {"rough": 0.6}, "headparts": {"rough": 0.4}}},
-    "fighters/master_chief": {"src": C % "chief", "drop": ["^BattleRifle"], "rest": chief,
-                              "mat": {"1999": {"metal": 0.35}, "UNDERSUIT": {"metal": 0.0}, "VISOR": {"metal": 1.0, "rough": 0.35}}},
     "fighters/dedede": {"make": lambda *a: dedede(*a)[0], "scale": 1.9 / 2.05,
                         "mat": {"mat[12]": {"rough": 0.2}, "mat3": {"rough": 0.8}, "mat5": {"rough": 0.8}}},
     "weapons/dedede_hammer": {"make": dedede_hammer, "skin": False, "scale": 1.9 / 2.05, "mat": {"mat4": {"rough": 0.65}}},

@@ -2,23 +2,24 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2l5d5u0j3uv7"
-path="res://.godot/imported/master_chief_Image_4.jpg-017ed4eeb15bdbd242119f973e8d1f07.ctex"
+uid="uid://dg320j4puxbr8"
+path.s3tc="res://.godot/imported/master_chief_chief_image_4.jpg-8fcb67bd03a08ac5821ea615c05fb621.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "45c76cda1a0a0627965162cea63f0995"
+"md5": "81494f89ed9b26636a178788dd3ccd58"
 }
 
 [deps]
 
-source_file="res://assets/fighters/master_chief_Image_4.jpg"
-dest_files=["res://.godot/imported/master_chief_Image_4.jpg-017ed4eeb15bdbd242119f973e8d1f07.ctex"]
+source_file="res://assets/fighters/master_chief_chief_image_4.jpg"
+dest_files=["res://.godot/imported/master_chief_chief_image_4.jpg-8fcb67bd03a08ac5821ea615c05fb621.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

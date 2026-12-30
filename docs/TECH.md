@@ -114,7 +114,7 @@ godot --headless --path . --fixed-fps 60 res://tools/check/hush.tscn -- --nostea
 godot --headless --path . --fixed-fps 60 res://tools/check/drops.tscn -- --nosteam [--only=id]           # attacks that do not throw whoever they kill ("drops" in Cast): the body falls down where it is
 godot --headless --path . --fixed-fps 60 res://tools/check/spawns.tscn -- --nosteam --map=id             # room at every spawn, a way to and from it, how far apart matches begin
 godot --headless --path . --fixed-fps 60 res://tools/check/deaths.tscn -- --nosteam [--only=id]          # everybody's own death: the body is whole again in the next life and nothing stays behind. Strips: --path . ... --windowed --shy --out=folder
-godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nosteam                      # Ogreman's onion, swamp and mud: every hit counted
+godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nosteam                      # Shrek's onion, swamp and mud: every hit counted
 godot --path . res://tools/check/running.tscn -- --windowed --shy --nosteam --out=folder [--only=id]      # everybody standing, walking, running, as strips
 godot --headless --path . --import                                                          # after adding files or classes; must print no ERROR
 ```

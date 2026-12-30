@@ -22,6 +22,7 @@ var gait := {} ## Changes to Body.GAIT
 ## hits they land (punch, punch_heavy, launch), dash, whoosh, jump, land, step, ult_start, and every shared name their moves play with Cast.sound().
 var sounds := {}
 var voice_db := 0.0 ## Louder or quieter recorded lines.
+var keeps_talking := false ## A blow doesn't interrupt what they are saying with a cry of pain.
 var ult_voice := true ## Says their "ult" line with every ultimate. Otherwise a move has to do it.
 var crumples := true ## Falls over when a blow kills them without throwing them (see "drops" in Cast). Otherwise they just stay standing there.
 var faces_aim := false ## Always turned to where they look, whichever way they run. Others only while they attack.

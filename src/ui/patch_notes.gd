@@ -7,6 +7,11 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["Ogreman is now Shrek", ["He has lines of his own when he arrives, throws his onion, uses his ultimate and dies", "Get Out! is now called Shrek Roar, and sounds like it", "Layers, Mud Bath and There and Back no longer send whoever they kill flying. Belly Bump now does."]],
+		["Master Chief", ["A new, far more detailed model"]],
+		["Square One", ["Random no longer picks this map. You can still choose it yourself."]],
+	]},
+	{"build": 33, "date": "December 29, 2026", "notes": [
 		["Spawns", ["New spawns on every map except Wilderness and the two Meme Kits. They use far more of each map, and nobody starts right next to somebody else any more.",
 			"Every match starts in different places, and you no longer come back where somebody just did.", "On the big maps the fight can now start anywhere: on the school's roof, in the jungle of Summoners Rift, in Lumbridge's fields."]],
 		["Lumbridge and Wilderness", ["Fast attacks no longer push people through the ground"]],

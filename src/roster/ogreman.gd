@@ -1,5 +1,5 @@
 extends "res://src/roster/parts/guest.gd"
-## Ogreman: a big green ogre who only wants everybody off his swamp. Belly, mud, an onion, and a very loud voice.
+## Shrek (called Ogreman at first; his id, files and sounds still are): a big green ogre who only wants everybody off his swamp. Belly, mud, an onion, and a very loud voice.
 ## The model is the owner's (2026-12-29, tools/import/fit_ogreman.py). His hands are fists for good: it has no fingers to move.
 
 const Mud := preload("res://src/roster/parts/mud.gd")
@@ -20,10 +20,11 @@ const SPLAT := {"hips_at": [0, -0.68, 0], "hips": 84, "spine": -6, "chest": -6, 
 
 
 func setup() -> void:
-	guest("OGREMAN", "What are you doing in his swamp?", "Heavy", Weight.HEAVY, SKIN, 2.15, 0.62)
+	guest("SHREK", "What are you doing in his swamp?", "Heavy", Weight.HEAVY, SKIN, 2.15, 0.62)
 	tough = 150.0
 	speed = 7.6
-	ult_voice = false # The move roars by itself.
+	ult_voice = false # The move says it by itself.
+	keeps_talking = true
 	ult_ring = false
 	stance = {"hips_at": Vector3(0, -0.05, 0), "hips": Vector3(-3, 0, 0), "spine": Vector3(4, 0, 0), "chest": Vector3(2, 0, 0), "head": Vector3(-4, 0, 0), "arm_l": Vector3(14, 34, 0), "arm_r": Vector3(8, 36, 0),
 		"fore_l": Vector3(42, 0, 0), "fore_r": Vector3(48, 0, 0), "leg_l": Vector3(14, 12, 14), "leg_r": Vector3(-6, 13, 18), "shin_l": Vector3(18, 0, 0), "shin_r": Vector3(18, 0, 0)}
@@ -35,7 +36,7 @@ func setup() -> void:
 	power = _roar()
 	gadget = _bath()
 	ult = Arts.ult(_swamp())
-	for m: Move in attack: # Whoever these kill falls down on the spot.
+	for m: Move in [attack[0], special, gadget]: # Whoever these kill falls down on the spot. The belly still sends them flying.
 		m.drops = true
 
 
@@ -94,6 +95,7 @@ func _onion() -> Move:
 	return Move.new("Layers", "Throws an onion. Every bounce sheds a layer that bursts, and the heart of it makes people cry: they can hardly see where they are walking.").time(0.56, 0.42) \
 		.with({"cooldown": 6.0, "reach": 14.0, "reach_min": 2.5, "icon": "ONION", "walk": 0.6, "anim": Clip.make(0.56, [[0.0, {}], [0.16, wind], [0.23, throw, "in"], [0.4, throw], [0.56, {}]])}) \
 		.at(0.16, func(c: Cast) -> void: c.sound(SFX + "swing", 0.0, 0.9)) \
+		.at(0.2, func(c: Cast) -> void: c.voice("onion")) \
 		.at(0.22, func(c: Cast) -> void:
 			c.shoot({"made": onion, "color": ONION, "trail": false, "speed": 23.0, "up": 3.2, "gravity": 20.0, "spin": 540.0, "radius": 0.45, "life": 2.4, "bounces": 2, "bounce": 0.72, "scale": 0.85,
 				"on_tick": _shed,
@@ -142,12 +144,12 @@ func _stampede() -> Move:
 # --- F: the roar --------------------------------------------------------------------------------------------------------
 
 func _roar() -> Move:
-	return Move.new("Get Out!", "Breathes in, and roars everybody in front of him off his land.").time(0.95, 0.78) \
+	return Move.new("Shrek Roar", "Breathes in, and roars everybody in front of him off his land.").time(0.95, 0.78) \
 		.with({"cooldown": 8.0, "reach": 6.5, "icon": "ROAR", "walk": 0.2, "tough": true, "anim": Clip.make(0.95, [[0.0, {}], [0.26, INHALES], [0.35, ROARS, "in"], [0.74, ROARS], [0.95, {}]])}) \
 		.at(0.04, func(c: Cast) -> void: c.sound(SFX + "inhale", -2.0)) \
 		.at(0.32, func(c: Cast) -> void:
 			c.melee({"dmg": 9.0, "knock": 19.0, "lift": 0.35, "reach": 8.0, "arc": 75.0, "height": 3.0, "melee": false, "sound": SFX + "fist"})
-			c.sound(SFX + "roar", 3.0)
+			c.voice("roar")
 			c.f.body.squash(0.16)
 			for w: Variant in c.arena.views:
 				w.shake_at(c.f.global_position, 0.45)) \
@@ -211,9 +213,9 @@ func _swamp() -> Move:
 		.at(0.0, func(c: Cast) -> void:
 			Kit2.jam(c, "music/ult_ogreman", 3.4)
 			c.sound(SFX + "inhale", 0.0)) \
+		.at(0.3, func(c: Cast) -> void: c.voice("swamp")) \
 		.at(0.4, func(c: Cast) -> void:
 			var at := Kit.floor_at(c.arena, c.f.global_position)
-			c.sound(SFX + "roar", 6.0, 0.86)
 			c.sound(SFX + "stomp", 3.0, 0.8)
 			Mud.splash(c.fx(), at + Vector3.UP * 0.2, 50, 13.0)
 			for w: Variant in c.arena.views:

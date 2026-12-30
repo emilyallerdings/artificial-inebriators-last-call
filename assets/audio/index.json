@@ -1043,12 +1043,14 @@
   "sfx/ogreman/leap": {"files": ["sfx/ogreman/leap_1.ogg", "sfx/ogreman/leap_2.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/harambe/grunt, sfx/rat_chef/swing", "secs": [0.6, 0.6]},
   "sfx/ogreman/dash": {"files": ["sfx/ogreman/dash_1.ogg", "sfx/ogreman/dash_2.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/rat_chef/splat, sfx/rat_chef/swing", "secs": [0.7, 0.7]},
   "sfx/ogreman/stomp": {"files": ["sfx/ogreman/stomp_1.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/rat_chef/giant_step, sfx/rat_chef/splat", "secs": [0.96]},
-  "sfx/ogreman/roar": {"files": ["sfx/ogreman/roar_1.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/harambe/roar, sfx/rat_chef/rumble", "secs": [2.0]},
   "sfx/ogreman/inhale": {"files": ["sfx/ogreman/inhale_1.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/epic_gamer/wheeze", "secs": [0.5]},
   "sfx/ogreman/start": {"files": ["sfx/ogreman/start_1.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/epic_gamer/burp, sfx/rat_chef/rumble", "secs": [1.4]},
   "sfx/ogreman/crash": {"files": ["sfx/ogreman/crash_1.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/epic_gamer/flop, sfx/epic_gamer/quake, sfx/rat_chef/splat", "secs": [1.9]},
   "voice/ogreman/hurt": {"files": ["voice/ogreman/hurt_1.ogg", "voice/ogreman/hurt_2.ogg", "voice/ogreman/hurt_3.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/harambe/grunt", "secs": [0.7, 0.7, 0.7]},
-  "voice/ogreman/spawn": {"files": ["voice/ogreman/spawn_1.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/epic_gamer/burp", "secs": [1.2]},
-  "voice/ogreman/death": {"files": ["voice/ogreman/death_1.ogg"], "about": "layered from recordings already in the game (tools/import/ogreman_sounds.py): sfx/harambe/roar", "secs": [2.6]},
-  "music/ult_ogreman": {"files": ["music/ult_shared_1.ogg", "music/ult_shared_2.ogg"], "about": "Juhani Junkala (SubspaceAudio): Epic Boss Battle; cynicmusic: Battle Theme A", "secs": [20.0, 20.0]}
+  "voice/ogreman/spawn": {"files": ["voice/ogreman/spawn_1.ogg"], "about": "Shrek (DreamWorks), from myinstants: https://www.myinstants.com/en/instant/shrek-theme-song-hd/", "secs": [4.9]},
+  "voice/ogreman/death": {"files": ["voice/ogreman/death_1.ogg"], "about": "Shrek (DreamWorks), from myinstants: https://www.myinstants.com/en/instant/shrek-bye-bye-81289/", "secs": [0.92]},
+  "music/ult_ogreman": {"files": ["music/ult_shared_1.ogg", "music/ult_shared_2.ogg"], "about": "Juhani Junkala (SubspaceAudio): Epic Boss Battle; cynicmusic: Battle Theme A", "secs": [20.0, 20.0]},
+  "voice/ogreman/onion": {"files": ["voice/ogreman/onion_1.ogg"], "about": "Shrek (DreamWorks), from myinstants: https://www.myinstants.com/en/instant/shrek-ogres-are-like-onions-50918/", "secs": [2.02]},
+  "voice/ogreman/roar": {"files": ["voice/ogreman/roar_1.ogg"], "about": "Shrek (DreamWorks), from myinstants: https://www.myinstants.com/en/instant/shrek-roar-83650/", "secs": [3.1]},
+  "voice/ogreman/swamp": {"files": ["voice/ogreman/swamp_1.ogg"], "about": "Shrek (DreamWorks), from myinstants: https://www.myinstants.com/en/instant/what-are-you-doing-in-my-swamp-shrek-70339/", "secs": [2.95]}
 }

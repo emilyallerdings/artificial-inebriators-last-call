@@ -1,5 +1,5 @@
 extends Node3D
-## Ogreman's onion and swamp, counted: every hit on somebody who stands at different distances, and each layer the onion sheds.
+## Shrek's onion and swamp, counted: every hit on somebody who stands at different distances, and each layer the onion sheds.
 ##   godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nosteam
 
 const Ogre := preload("res://src/roster/ogreman.gd")
@@ -49,5 +49,32 @@ func _ready() -> void:
 		var ok: bool = sum >= t[3] - 0.01 and sum <= t[4] + 0.01 and shed >= t[5]
 		bad += 0 if ok else 1
 		print("%s button %d from %.1f m: %.1f damage, %d layers shed  [%s]" % ["ok " if ok else "BAD", t[0], t[1], sum, shed, " ".join(hits)])
-	print("OGREMAN %d wrong" % bad)
+	bad += await _lines(arena)
+	print("SHREK %d wrong" % bad)
 	get_tree().quit(bad)
+
+
+## Whether he says the right thing.
+func _lines(arena: Arena) -> int:
+	var bad := 0
+	var me := arena.fighters[0]
+	var wants := {"spawn": func() -> void: me.spawn(Vector3(0, 0.1, 14), 0.0)}
+	for b: Array in [["onion", 1], ["roar", 4], ["swamp", 3]]:
+		wants[b[0]] = func() -> void:
+			casts += 1
+			arena.cast_move.rpc(0, b[1], 0, me.global_position, 0.0, 0.0, -1, casts)
+	wants["death"] = func() -> void: me.die(Vector3.ZERO)
+	for line: String in wants:
+		me.stop_cast()
+		var old: Variant = Sfx._voices.get(me)
+		if is_instance_valid(old):
+			old.free()
+		wants[line].call()
+		for i in 27:
+			await get_tree().physics_frame
+		var p: Variant = Sfx._voices.get(me)
+		var got: String = p.stream.resource_path.get_file() if is_instance_valid(p) else "nothing"
+		var ok := got == line + "_1.ogg"
+		bad += 0 if ok else 1
+		print("%s says %s: %s" % ["ok " if ok else "BAD", line, got])
+	return bad

@@ -891,7 +891,7 @@ func take(h: Dictionary) -> void:
 			velocity += (h.k as Vector3) * 0.5 + Vector3.UP * 2.0
 	def.took(self, h)
 	_net_vel = velocity
-	if h.d > 4.0 and h.hp > 0.0 and randf() < 0.3:
+	if h.d > 4.0 and h.hp > 0.0 and randf() < 0.3 and not (def.keeps_talking and Sfx.talking(self)):
 		Sfx.voice(self, def.id, "hurt")
 
 

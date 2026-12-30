@@ -51,7 +51,7 @@ func _move_list() -> void:
 		if m == null:
 			continue
 		var wait := "  %d s" % ceili(m.cooldown) if m.cooldown > 0.0 else ("  when full" if slot == 3 else "")
-		put(Look.label(Pad.label(who.pad.device, slot), 40, Look.AMBER, Type.bold()), 800, y, 120, 50)
+		put(Look.label(Pad.label(who.pad.device, slot, m), 40, Look.AMBER, Type.bold()), 800, y, 120, 50)
 		put(Look.label(m.name + wait, 36, Look.CREAM, Type.bold()), 930, y - 2, 880, 46)
 		var l := Look.label(m.info, 27)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

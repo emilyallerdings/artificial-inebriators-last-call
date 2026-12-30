@@ -178,14 +178,13 @@ func _grappendix() -> Move:
 
 func _hook(c: Cast) -> void:
 	var f := c.f
-	var eye := f.global_position + Vector3.UP * (height * 0.95 * f.size() + 0.25)
-	var way := (c.arena.aim_point(f) - eye).normalized()
+	var eye: Vector3 = c.arena.sight(f)[0]
+	var way := (c.arena.aim_point(f, FAR) - eye).normalized()
 	var stop := c.arena.ray(eye, eye + way * FAR)
 	var end: Vector3 = stop.position if not stop.is_empty() else eye + way * FAR
 	var who: Fighter = null
 	for v in c.arena.targets(f):
-		var near := Geometry3D.get_closest_point_to_segment(v.center(), eye, end)
-		if near.distance_to(v.center()) < v.radius() + 0.45 and (who == null or v.global_position.distance_to(eye) < who.global_position.distance_to(eye)):
+		if v.off_line(eye, end) < v.radius() + 0.45 and (who == null or v.global_position.distance_to(eye) < who.global_position.distance_to(eye)):
 			who = v
 	c.sound(S + "hook")
 	c.data.caught = who != null or not stop.is_empty()

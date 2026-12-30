@@ -690,7 +690,7 @@ func _plasma_beam() -> Move:
 		_hum(c, "beam_charge", 1.0))
 	m.during(0.0, LIT, func(c: Cast, _dt: float) -> void:
 		var eye: Vector3 = (c.f.get_meta("eye") as Node3D).global_position
-		c.data.way = (c.arena.aim_point(c.f) - eye).normalized()
+		c.data.way = (c.arena.aim_point(c.f, 26.0) - eye).normalized()
 		_face(c)
 		_shine(c.f, 1.0 + 5.0 * c.t / LIT)
 		var x := c.t / LIT
@@ -723,7 +723,7 @@ func _plasma_beam() -> Move:
 			return
 		var last := i == 24
 		for v in c.arena.targets(c.f):
-			if _off_path(c.data.path, v.center()) > 0.32 + v.radius():
+			if _off_path(c.data.path, v) > 0.32 + v.radius():
 				continue
 			# It shoves them a little now and then; the rest only burns.
 			c.hit(v, {"dmg": 1.15, "knock": 12.0 if last else (2.0 if i % 4 == 0 else 0.0), "stun": 0.1, "melee": false, "fire": true, "flurry": not last, "quiet": not last and i % 4 != 0, "sound": "sfx/cyborg/burn", "dir": c.data.way, "key": "e%d" % i}))
@@ -760,7 +760,7 @@ static func _stream(c: Cast, dt: float) -> void:
 		return
 	var eye: Vector3 = (c.f.get_meta("eye") as Node3D).global_position
 	var way: Vector3 = c.data.way
-	var want := (c.arena.aim_point(c.f) - eye).normalized()
+	var want := (c.arena.aim_point(c.f, 26.0) - eye).normalized()
 	var off := way.angle_to(want)
 	if off > 0.0005:
 		way = way.slerp(want, minf(1.0, deg_to_rad(SWING) * dt / off)).normalized()
@@ -787,16 +787,16 @@ static func _stream(c: Cast, dt: float) -> void:
 		for w: Variant in c.arena.views:
 			w.shake_at(eye, 0.09)
 	for v in c.arena.enemies(c.f):
-		if _off_path(path, v.center()) < 0.32 + v.radius() and not v.untouchable():
+		if _off_path(path, v) < 0.32 + v.radius() and not v.untouchable():
 			c.data.burnt[v] = true
 			if n % 3 == 0:
 				c.fx().burst(v.center() - way * v.radius(), {"count": 11, "dir": -way + Vector3.UP * 0.4, "spread": 60.0, "speed": 13.0, "color": hot, "size": 0.05, "life": 0.4, "gravity": 18.0, "stretch": 7.0})
 
 
-static func _off_path(path: PackedVector3Array, p: Vector3) -> float:
+static func _off_path(path: PackedVector3Array, v: Fighter) -> float:
 	var best := INF
 	for i in path.size() - 1:
-		best = minf(best, Geometry3D.get_closest_point_to_segment(p, path[i], path[i + 1]).distance_to(p))
+		best = minf(best, v.off_line(path[i], path[i + 1]))
 	return best
 
 

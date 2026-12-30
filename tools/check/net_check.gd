@@ -5,6 +5,7 @@ extends Node
 ##   --lag=ms --loss=percent   a bad line between this machine and the host
 ##   --leave=N   this machine is gone after N seconds of fighting    --slow=N   takes N seconds longer to load
 ##   --child   on Gorilla World: this machine's fighter hits the child 3 s after he has come
+##   --song   chooses songs at the jukebox, at 4 and 6 s one after the other and at 9 s all at once, and prints when each song began for whoever listens here
 ##   --rude   sends nonsense and speaks for other people's fighters; nobody fights in this one
 
 var a: Dictionary
@@ -125,8 +126,24 @@ func _physics_process(_dt: float) -> void:
 	if a.has("leave") and arena.clock > float(a.leave):
 		print("LEAVES")
 		get_tree().quit()
+	if a.has("song"):
+		_song(arena, s)
 	if a.has("rude") and s % 2 == 0:
 		_be_rude(arena)
+
+
+func _song(arena: Arena, s: int) -> void:
+	var mine := 0
+	while not arena.fighters[mine].is_local or Game.seats[mine].kind != Game.Kind.HUMAN:
+		mine += 1
+	var all := Tunes.all()
+	if s == (8 if a.has("host") else 12) or s == 18:
+		arena.choose_tune(arena.fighters[mine], all[(5 + mine * 3 + s) % all.size()].file)
+	var m := Sfx._music
+	if arena.tune != "" and Sfx.tune == arena.tune and m.playing:
+		var heard := m.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+		# Everybody here is on the same PC, so its clock tells who is early.
+		print("SONG %d %s %.4f %.4f" % [s, Sfx.tune, fposmod(Time.get_unix_time_from_system(), 86400.0) - heard, m.stream.get_length()])
 
 
 func _be_rude(arena: Arena) -> void:
@@ -134,6 +151,8 @@ func _be_rude(arena: Arena) -> void:
 	arena._splat.rpc_id(1, 0, Vector3.ZERO, Vector3.UP, 99.0)
 	arena._splat.rpc_id(1, 77, Vector3.ZERO, Vector3.UP, 99.0)
 	arena._ask_drink.rpc_id(1, 0)
+	arena._ask_tune.rpc_id(1, 0, "music/menu_1.ogg")
+	arena.play_tune.rpc_id(1, 0, "music/menu_1.ogg", 0.0)
 	arena.cast_move.rpc_id(1, 0, 1, 0, Vector3.ZERO, 0.0, 0.0, 1, 5)
 	arena.cast_move.rpc_id(1, -4, 9, -1, Vector3(NAN, 0, 0), NAN, 0.0, 99, 5)
 	arena.show_dodge.rpc_id(1, 55, Vector3(INF, 0, 0))

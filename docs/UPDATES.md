@@ -59,6 +59,8 @@ powershell -ExecutionPolicy Bypass -File tools/release/build.ps1 -Build $n -Comm
 powershell -ExecutionPolicy Bypass -File tools/release/publish.ps1 -Dir bin/release
 ```
 
+**Building on your own PC.** `Upload-Build.bat` does all of those steps with one double-click (`tools/release/local.ps1`; about 1:20 plus the upload). Push first: it only sends out what is on GitHub's main, stops if anything in the folder isn't committed or changes meanwhile, and stops GitHub's own build of the same version. `Upload-Build.bat -Try` does everything but the upload.
+
 **Running from a git clone.** `Play.bat` in the project folder pulls the newest version (only when that needs no merging; your own changes are never touched), imports what changed and starts the game. It needs Git and Godot 4.7.2 (set `GODOT` to its path if it isn't found). A game started this way has no build number and doesn't update itself.
 
 **Another repository name.** It is written in one place, `REPO` in `src/update/update_config.gd`. Everything else reads it from there. Installed copies move over with the first build that carries the new name, so publish that one in the old place too.

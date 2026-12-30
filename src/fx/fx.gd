@@ -6,6 +6,21 @@ static var _dot: Texture2D
 static var _puff: Texture2D
 
 
+var only := 0 ## Above 0: whatever is made meanwhile only shows on these render layers (see Body.eyes).
+
+
+func _init() -> void:
+	child_entered_tree.connect(func(n: Node) -> void: keep_for(n, only))
+
+
+static func keep_for(n: Node, mask: int) -> void:
+	if mask <= 0:
+		return
+	for x: Node in [n] + n.find_children("*", "VisualInstance3D", true, false):
+		if x is VisualInstance3D:
+			x.layers = mask
+
+
 static func _soft(inner: float) -> Texture2D:
 	var g := Gradient.new()
 	g.set_color(0, Color.WHITE)

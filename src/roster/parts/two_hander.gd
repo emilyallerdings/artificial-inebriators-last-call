@@ -2,7 +2,7 @@ extends "res://src/roster/parts/long_gun.gd"
 ## A long weapon swung with both hands. The weapon follows its own path and the arms reach for it, so its striking face always
 ## leads the swing and both hands stay on the shaft. Weapon: head along +Z, striking faces along Y, right hand at the origin.
 ##   path: [time, turn, hands, tilt] for the move in `slot`. turn in degrees: 0 the head is ahead, 90 above, 180 behind, 270 below,
-##   and on round. hands: (left, up, forward) in metres for a body of 1.8 m. tilt: how far the low side of the circle leans out to his right.
+##   and on round. A fifth number turns all of it to his right, in degrees. hands: (left, up, forward) in metres for a body of 1.8 m. tilt: how far the low side of the circle leans out to his right.
 
 var slot := 5
 var path: Array = []
@@ -16,6 +16,9 @@ var _carry := Transform3D.IDENTITY ## From the hand bone to the weapon.
 ## It goes with his chest.
 var rest: Array = []
 var _chest := -1
+var soft := 0.0 ## Seconds it takes to get from one path into another, for moves that go over into each other. 0: at once.
+var _was := Transform3D.IDENTITY
+var _into := 0.0 ## What is left of that.
 
 
 static func swing(f_: Fighter, body_: Body, what: Node3D, slot_: int, path_: Array) -> SkeletonModifier3D:
@@ -67,10 +70,13 @@ func _process_modification_with_delta(dt: float) -> void:
 		var now := -1
 		if f.cast:
 			now = f.cast.slot * 10 + (f.cast.step % maxi(f.def.attack.size(), 1) if f.cast.slot == 0 else f.cast.step)
-		if paths.has(now):
+		var on: bool = paths.has(now) and f.cast.t >= paths[now][0][0] # A path may begin later than the move.
+		if on:
+			if soft > 0.0 and _hold > 0.5 and not is_same(path, paths[now]):
+				_into = 1.0
 			slot = f.cast.slot
 			path = paths[now]
-		_hold = move_toward(_hold, 1.0 if paths.has(now) and f.cast.t < path[-1][0] - 0.1 else 0.0, dt * (24.0 if paths.has(now) else 12.0))
+		_hold = move_toward(_hold, 1.0 if on and f.cast.t < path[-1][0] - 0.1 else 0.0, dt * (24.0 if on else 12.0))
 		if _hold <= 0.0:
 			piece.transform = carried
 			return
@@ -91,6 +97,22 @@ func _process_modification_with_delta(dt: float) -> void:
 	var up := Vector3.UP.rotated(Vector3.BACK, -deg_to_rad(lerpf(a[3], b[3], k)))
 	var along := Vector3.BACK * cos(turn) + up * sin(turn)
 	var face := up * cos(turn) - Vector3.BACK * sin(turn) # The way the head travels.
+	if a.size() > 4 or b.size() > 4:
+		var round_ := Basis(Vector3.UP, -deg_to_rad(lerpf(a[4] if a.size() > 4 else 0.0, b[4] if b.size() > 4 else 0.0, k)))
+		along = round_ * along
+		face = round_ * face
+	var shiver: float = piece.get_meta("shiver", 0.0) # An engine running in it.
+	if shiver > 0.0:
+		at += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.012 * shiver
+	if soft > 0.0:
+		var there := Transform3D(Basis(face.cross(along), face, along), at)
+		if _into > 0.0:
+			_into = maxf(_into - dt / soft, 0.0)
+			there = there.interpolate_with(_was, _into)
+			at = there.origin
+			along = there.basis.z
+			face = there.basis.y
+		_was = there
 	piece.transform = Transform3D(Basis(face.cross(along), face, along).scaled(Vector3.ONE * s), at)
 	if not paths.is_empty() and _hold < 1.0:
 		piece.transform = carried.interpolate_with(piece.transform, _hold)

@@ -231,6 +231,7 @@ func _vine() -> void:
 	for i in 130:
 		if i > 10 and i < 60:
 			aim(-minf((i - 10) * 0.2, 1.5))
+			me.intent.pitch = -0.13 # At them, not over their heads.
 		if i == 20:
 			say("she knows that she steers it", me.def.steering(me) > 0.0, me.def.steering(me))
 		if i > 20 and b.has_buff("thorns0") and not me.mem.has("slowed"):

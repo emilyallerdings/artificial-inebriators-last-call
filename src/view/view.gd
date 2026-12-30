@@ -3,6 +3,7 @@ extends SubViewportContainer
 ## One person's window onto the arena: camera, shake, and their interface.
 
 const Ring := preload("res://src/roster/parts/storm_stage.gd")
+const AbsentDad := preload("res://src/roster/parts/absent_dad.gd")
 const BACK := 5.0
 const UP := 0.62
 const SIDE := 0.62
@@ -17,7 +18,9 @@ var arena: Arena
 var port := SubViewport.new()
 var cam := Camera3D.new()
 var hud: Hud
+var jukebox: JukeboxMenu ## While they choose a song.
 var watching := 0
+var line := [] ## Through the middle of the picture, without the shaking: [where the camera is, the way it looks]. Empty while something else has the camera. See Arena.sight.
 var _shake := 0.0
 var _kick := Vector3.ZERO
 var _far := BACK
@@ -88,6 +91,8 @@ func on_hit(h: Dictionary) -> void:
 		_shake = minf(_shake + clampf(h.d * 0.022 + (0.16 if h.l else 0.0), 0.05, 0.55) * float(Game.settings.shake), 1.0)
 		_kick += (h.k as Vector3).normalized() * (0.28 if h.l else 0.08)
 	hud.on_hit(h)
+	if is_instance_valid(jukebox):
+		jukebox.on_hit(h)
 
 
 func _process(dt: float) -> void:
@@ -101,7 +106,8 @@ func _process(dt: float) -> void:
 	BlackRoom.look(cam, own)
 	if _turns():
 		f.pad.turn_stick(dt)
-	if Ring.frame(self, dt):
+	line = []
+	if Ring.frame(self, dt) or AbsentDad.frame(self, dt):
 		return
 	if arena.director and arena.director.frame(self, dt):
 		cam.far = 260.0
@@ -133,8 +139,8 @@ func _process(dt: float) -> void:
 	var pitch := who.pad.intent.pitch if who.pad else who.intent.pitch
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0))
 	var scale_up := clampf(tall / 1.8, 0.9, 1.7)
-	var side := b.x * SIDE * scale_up
-	var want := BACK * scale_up
+	var side := b.x * SIDE * scale_up * who.def.view_side
+	var want := who.def.view_back if who.def.view_back > 0.0 else BACK * scale_up
 	# A spring arm: from the chest up to over the head, to the shoulder, then back, each as far as there is room. SpringArm3D does
 	# the same, but only 60 times a second.
 	cam.far = 900.0 if who.noclip or _rides(who) else 260.0
@@ -161,7 +167,9 @@ func _process(dt: float) -> void:
 	if who.state == Fighter.S.DEAD and not _rides(who) and who.velocity.length() > Fx.ORBIT and pos.distance_to(cam.global_position) > 1.0: # Watch yourself go.
 		var bye := cam.global_transform.looking_at(pos, Vector3.UP).basis
 		cam.global_transform.basis = cam.global_transform.basis.orthonormalized().slerp(bye.orthonormalized(), smoothstep(2.0, 45.0, pos.distance_to(cam.global_position)))
+	var calm := cam.global_basis
 	cam.rotation += Vector3(jitter.x * 0.045, jitter.y * 0.045, jitter.z * 0.06)
+	calm = calm * cam.global_basis.inverse() # Takes the shaking out again.
 	var fast := Vector2(who.velocity.x, who.velocity.z).length()
 	_fov = lerpf(_fov, 74.0 + clampf(fast - 9.0, 0.0, 16.0) * 0.8, 1.0 - exp(-dt * 7.0))
 	cam.fov = _fov
@@ -170,6 +178,7 @@ func _process(dt: float) -> void:
 		f.pad.low = Pad.LOW
 	if who.state != Fighter.S.DEAD:
 		who.def.camera(who, self, dt)
+	line = [cam.global_position, -(calm * cam.global_basis).z.normalized()]
 	_hide_body(who, pos, tall)
 
 

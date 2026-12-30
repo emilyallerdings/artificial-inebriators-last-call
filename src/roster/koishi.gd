@@ -18,9 +18,9 @@ func setup() -> void:
 	power = Arts.hear(Arts.shots("Rorschach in Danmaku", "Two halves of an ink blot fold together on somebody.", "BLOT", 6.0, {}, 0), "power", 0.12) \
 		.every(0.17, 0.09, 4, func(c: Cast, i: int) -> void:
 			var from := c.f.muzzle(0.6, 0.0)
-			var to := c.arena.aim_point(c.f) - from
+			var to := c.arena.aim_point(c.f, 20.0, 20.0) - from
 			var way := to.normalized()
-			var far := from.distance_to(c.target.center()) if is_instance_valid(c.target) and c.target.alive() else to.length()
+			var far := to.length()
 			var meet := clampf(far, 4.0, 20.0) / 17.5 # Seconds until the halves fold together.
 			for side: float in [-1.0, 1.0]: # Mirror images: they swing out and meet again.
 				var turn := deg_to_rad(52.0 - i * 9.0) * side

@@ -35,7 +35,10 @@ var blocked := false
 var intent := Intent.new()
 
 
-static func label(device_: int, slot: int) -> String:
+## m: the move in it, which may be on another button (see Move.on_dodge).
+static func label(device_: int, slot: int, m: Move = null) -> String:
+	if m and m.on_dodge:
+		return "SHIFT" if device_ == KBM else "B"
 	return SLOT_KEYS[slot] if device_ == KBM else SLOT_BUTTONS[slot]
 
 
@@ -98,6 +101,14 @@ func read() -> Intent:
 	intent.set_buttons(now)
 	intent.assist = 7.0 if device != KBM else 2.0
 	return intent
+
+
+## Whether any button of a move is down, also while this is blocked.
+func pressing() -> bool:
+	if device == KBM:
+		return MOUSE.values().any(func(b: int) -> bool: return Input.is_mouse_button_pressed(b)) \
+			or KEYS.values().any(func(l: Array) -> bool: return l.any(func(k: int) -> bool: return Input.is_physical_key_pressed(k)))
+	return BUTTONS.values().any(func(l: Array) -> bool: return l.any(func(k: int) -> bool: return Input.is_joy_button_pressed(device, k)))
 
 
 ## Every press, from the view: read() could miss a quick one when frames are slow.

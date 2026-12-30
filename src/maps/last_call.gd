@@ -5,6 +5,7 @@ extends MapKit
 ## balcony hung over the dance floor, joined by bridges, one of them to the top of the tower. Below (-3.6 m): the keg cellar under the counter, with
 ## a stair on either side and a hatch behind the bar.
 ## Gimmick: the bell rings and trays race round the whole counter.
+## Whoever hits the jukebox by the door chooses what it plays (JukeboxMenu).
 
 const AMBER := Color("ffad4f")
 const PINK := Color("ff3f9b")
@@ -24,6 +25,7 @@ const RING := 16.0 ## The bell, seconds into each round.
 const GO := 18.0
 const SPEED := 25.0
 const TRAYS := 4
+const NEAR := 1.15 ## How far from the jukebox somebody may stand to hit it, from skin to wood.
 
 var _round := -1
 var _trays: Array[Node3D] = []
@@ -33,6 +35,10 @@ var _far := PackedFloat32Array() ## How far along each of those points is.
 var _edge: StandardMaterial3D ## The line of light along the counter.
 var _bell: Node3D
 var _mirror: Node3D
+var _juke_light: OmniLight3D
+var _juke_flash := 0.0
+var _fought := {} ## seat -> when they last had somebody in front of them or hit somebody
+var _swings := {} ## seat -> [which basic attack, since when, whether it has reached the jukebox]
 var _bottles: Array = [[], [], [], [], [], []]
 
 var _wood: Material
@@ -613,6 +619,7 @@ func _lounge() -> void:
 	sign_text("EXIT", Vector3(0, 3.36, D - 0.2), 180, Color("7dff5a"), 0.0035, 2.0)
 	# Jukebox
 	var j := Vector3(-4.6, 0, D - 0.55)
+	jukebox = j
 	var arch := func(w: float, h: float) -> Array:
 		var l := [Vector2(-w, 0), Vector2(w, 0)]
 		for i in 13:
@@ -625,7 +632,7 @@ func _lounge() -> void:
 	box(j + Vector3(0, 0.75, -0.46), Vector3(0.56, 0.3, 0.04), glow(AMBER, 2.4), 0, Vector3.ZERO, false, 0.0)
 	for i in 5:
 		box(j + Vector3(0, 0.16 + i * 0.1, -0.47), Vector3(0.56, 0.04, 0.03), _brass, 0, Vector3.ZERO, false, 0.01)
-	lamp(j + Vector3(0, 1.3, -1.0), PINK, 2.4, 5.0)
+	_juke_light = lamp(j + Vector3(0, 1.3, -1.0), PINK, 2.4, 5.0)
 	for p: Vector3 in [Vector3(6.6, 0, 15.8), Vector3(-19.0, 0, -1.0), Vector3(19.0, 0, -1.0), Vector3(-13.0, 0, -2.6), Vector3(13.0, 0, -2.6), Vector3(-15.0, UPPER, 16.4), Vector3(15.0, UPPER, 16.4)]:
 		cyl(p + Vector3.UP * 0.95, 0.75, 0.08, mat("Wood097", Color("8a5638"), 1.2, {"roughness": 0.4}))
 		cyl(p, 0.07, 0.95, _iron, -1, false)
@@ -675,7 +682,64 @@ func start() -> void:
 
 
 ## Every 22 s: the bell, 2 s in which the counter's edge flashes, then the trays race round it, one way and the next time the other.
-func tick(_dt: float) -> void:
+# --- Jukebox ---------------------------------------------------------------------------------------------------------
+
+## A basic attack counts for everybody, also for those who shoot: it is enough that they stand right in front of it.
+func _watch_jukebox(dt: float) -> void:
+	_juke_flash = move_toward(_juke_flash, 0.0, dt * 1.6)
+	_juke_light.light_energy = 2.4 + 9.0 * _juke_flash
+	for f in arena.fighters:
+		if f.pad == null or f.cast == null:
+			continue
+		if f.cast.landed > 0 or _somebody_ahead(f): # From the start of the swing: the blow knocks them out of the way.
+			_fought[f.seat] = time
+		if f.cast.slot != 0:
+			continue
+		var s: Array = _swings.get(f.seat, [-1, 0.0, false])
+		if s[0] != f.cast.id:
+			s = [f.cast.id, time, false]
+			_swings[f.seat] = s
+		if not s[2] and time - float(s[1]) > 0.1:
+			s[2] = true
+			_knock(f)
+
+
+## The other moves, if they are blows. Not ultimates: nobody wants a list of songs in the middle of one.
+func struck(f: Fighter, at_: Vector3, reach: float) -> void:
+	if f.cast and not f.cast.slot in [0, 3] and at_.distance_to(jukebox + Vector3.UP) < reach + 1.0:
+		_knock(f)
+
+
+## Opens it, if they stand right next to it, look at it and nobody is in between who the blow was meant for.
+func _knock(f: Fighter) -> void:
+	var to := jukebox - f.global_position
+	if absf(to.y) > 1.2 or Vector2(maxf(absf(to.x) - 0.62, 0.0), maxf(absf(to.z) - 0.4, 0.0)).length() - f.radius() > NEAR or not _ahead(f, to):
+		return
+	if time - float(_fought.get(f.seat, -9.0)) < 1.5 or _somebody_ahead(f):
+		return
+	_juke_flash = 1.0
+	Sfx.at("metal_hit", jukebox + Vector3.UP, -4.0, 0.8)
+	arena.at_jukebox.emit(f)
+
+
+func _somebody_ahead(f: Fighter) -> bool:
+	return arena.targets(f).any(func(v: Fighter) -> bool:
+		return v.global_position.distance_to(f.global_position) < 3.2 and _ahead(f, v.global_position - f.global_position))
+
+
+func _ahead(f: Fighter, to: Vector3) -> bool:
+	var a := f.aim().slide(Vector3.UP)
+	to.y = 0.0
+	return a.length() > 0.01 and a.angle_to(to) < deg_to_rad(60.0)
+
+
+func tune_changed() -> void:
+	_juke_flash = 1.0
+	Sfx.at("pickup", jukebox + Vector3.UP)
+
+
+func tick(dt: float) -> void:
+	_watch_jukebox(dt)
 	if not Game.rules.hazards:
 		return
 	var t := fmod(time, EVERY)

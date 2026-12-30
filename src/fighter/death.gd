@@ -30,7 +30,7 @@ func _init(f_: Fighter, who: String) -> void:
 
 func tick(dt: float) -> void:
 	if t < 0.0:
-		if not f.grounded():
+		if not f.grounded() and not acts[0].raw.get("now", false):
 			body.animate(dt, f.velocity, "hurt", 0.0)
 			return
 		t = 0.0

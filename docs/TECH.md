@@ -27,6 +27,12 @@ plus `.during(from, to, func(c, dt))`, `.every(from, step, count, func(c, i))`, 
 The **Cast** `c` is the toolbox: `melee`, `blast`, `line`, `shoot`, `thing`, `dash`, `hop`, `lunge`, `sound`, `voice`, `fx()`, `aim()`, `flat()`,
 `c.f` (the fighter), `c.target`, `c.arena`, `c.rng`, `c.data`, `c.charge`. Hit fields are listed in `cast.gd`.
 
+**Aiming.** The reticle is the middle of a camera over the right shoulder, not the line `aim()` from the head or the hand. Whatever flies or reaches far has to go
+from where it comes out to `c.arena.aim_point(c.f, how_far_it_gets, how_fast_it_flies)`: the first person, thing or wall under the reticle. `shoot` without a `dir`
+does that by itself, and works out the arc if there is `gravity` (a fan: `turn`, in degrees). `Kit.aim_floor(c, far)`: the floor there. `c.level()`: for what rolls along the floor.
+`arena.steer(f, at)`: for what is steered. `arena.sight(f)`: the line itself. `c.aim()` and `c.flat()` are for blows and dashes. The PKer still aims from his head (`Arena.HEAD_LINE`).
+Check: `tools/check/crosshair.tscn` (every move of everybody; run a new fighter through it with `--who=id --ults`).
+
 Rules that keep online play right:
 - **Every machine runs every timeline.** `melee/blast/line/hit` only count on the owner's machine by themselves, so call them normally and don't
   put anything visible inside `if c.mine()`. `melee()` returns who was hit **only on the owner's machine**: effects on the victim
@@ -51,6 +57,7 @@ Rules that keep online play right:
 - Attack showcase (title menu): `src/ui/showcase_screen.gd` (pickers), `showcase_stage.gd` (plays moves on `src/roster/sandbag.gd` in `src/maps/training_ring.gd`), `hit_splats.gd`. Neither the sandbag nor the ring is in the lists for matches. Check every attack: `-- --attacks --windowed --nosteam --out=folder [--only=id,id]`.
 - Two-handed guns: `LongGun.hold()` in `src/roster/parts/long_gun.gd`, with `stance = RIFLE`.
 - Buff flags anybody can use: `parry` (the host sends blows back, `Arena._parry`; shots turn round in `Shot._touch`), `limp` (with `parts/limp.gd`), `deathless`; numbers `wide` (fat), `nimble` (dodges, dashes), `fall` (top falling speed). A hit with `heal` gives health.
+- A car: `FighterDef.wheels` leaves `Fighter.facing` to the fighter's own `drive()`, takes the dodge away and lets the wreck stay where it is; `Move.pedal` is a button that is held for what `drive()` makes of it and never starts a move, with `on_dodge` on the dodge button. `view_back` and `view_side` move the camera. See `parts/ae86_driving.gd` and `tools/check/ae86.tscn`.
 - Last stand: `FighterDef.last_stand(f)` true on the host turns a knockout down and tells every machine "last_stand"; `Arena.expire(f)` ends it. See `epic_gamer.gd`.
 - The ground breaking: `parts/seismic.gd`, on floors and walls. Shaders `src/fx/shaders/quake*`, pictures from `tools/import/quake_textures.py`; it breaks into the
   floor's own material (`_place()` leaves it on the collision shape as "looks"). Pictures of it: `tools/check/quake.tscn`.
@@ -105,6 +112,10 @@ metres)`, `glow`, `paint`, `lamp`, `spot`, `sun`, `sky`, `bounce`, `dust`, `sign
 Each person's own machine runs their fighter (host runs the bots). Positions go out 30 times a second. Hits are reported to the host, which
 owns health, knockouts, scores, drinks and time (`arena.gd`). The Arena is always `/root/Main/.../Arena` at the same path on all machines.
 
+**The jukebox's song.** `Tunes` (`src/core/tunes.gd`) lists every recording under `music/` in the sound index; give a new song a title there. A pick goes to the
+host (`Arena._ask_tune`), which tells everybody when the song begins on its stopwatch (`host_now()`, worked out from the quickest answers there and back, because
+the match clock is late by the length of the line). `Sfx.keep_time` then holds each machine to it. Check: `tools/check/net.sh song`: within about 20 ms.
+
 **Steam and controllers.** `src/net/steam_boot.gd` starts the game a second time when it wasn't started by Steam; without that, controllers go
 dead as soon as the game connects to Steam (why: top of the file). Not in checks, without a window, or from the editor's play button, so a
 controller may do nothing there: use `--nosteam`. `Options > Steam` turns all of it off. Check: `-- --steam` in a window, first line in the log.
@@ -120,6 +131,7 @@ godot --headless --path . --fixed-fps 60 res://tools/check/hush.tscn -- --nostea
 godot --headless --path . --fixed-fps 60 res://tools/check/drops.tscn -- --nosteam [--only=id]           # attacks that do not throw whoever they kill ("drops" in Cast): the body falls down where it is
 godot --headless --path . --fixed-fps 60 res://tools/check/spawns.tscn -- --nosteam --map=id             # room at every spawn, a way to and from it, how far apart matches begin
 godot --headless --path . --fixed-fps 60 res://tools/check/deaths.tscn -- --nosteam [--only=id]          # everybody's own death: the body is whole again in the next life and nothing stays behind. Strips: --path . ... --windowed --shy --out=folder
+godot --headless --path . --fixed-fps 60 res://tools/check/jukebox.tscn -- --nosteam --menus [--part=list|two|1|2|3|4|5]   # who opens the jukebox, choosing, every song
 godot --headless --path . --fixed-fps 60 res://tools/check/jotaro.tscn -- --nosteam                       # Star Finger that comes back as Time Skip, and JoJo Pose; in a window with --out: pictures
 godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nosteam                      # Shrek's onion, swamp and mud: every hit counted
 godot --headless --path . --fixed-fps 60 res://tools/check/rewrite_sonic.tscn -- --nosteam                # Sonic.exe: speed, string, spin, pad, ghost, bite and munch measured

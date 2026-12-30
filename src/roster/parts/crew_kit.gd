@@ -10,11 +10,9 @@ static func floor_at(arena: Arena, p: Vector3) -> Vector3:
 
 ## Where on the floor the fighter is aiming, at most `far` metres away. The same on every machine that knows the aim.
 static func aim_floor(c: Cast, far: float) -> Vector3:
-	var p := c.f.global_position + c.flat() * far * 0.7
-	if is_instance_valid(c.target) and c.target.alive():
+	var p := c.arena.aim_point(c.f)
+	if c.f.bot and is_instance_valid(c.target) and c.target.alive():
 		p = c.target.global_position
-	else:
-		p = c.arena.aim_point(c.f)
 	var d := p - c.f.global_position
 	d.y = 0.0
 	p = c.f.global_position + d.limit_length(far)

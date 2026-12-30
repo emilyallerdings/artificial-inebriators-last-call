@@ -5,7 +5,7 @@ enum Kind { EMPTY, HUMAN, BOT }
 enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 
 const FIGHTERS: Array[String] = [
-	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "jerma", "kira", "kled", "koishi",
+	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "jerma", "kira", "kled", "koishi", "lowtiergod",
 	"marisa_bot", "ogreman", "rat_chef", "rewrite_sonic", "roaring_knight", "spy", "suika", "surfer", "trickshot",
 	"foxtrot", "frank", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
 ]

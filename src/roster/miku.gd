@@ -61,7 +61,7 @@ func _beat(i: int) -> Move:
 		c.sound("whoosh", -9.0, 1.2)
 		c.f.body.squash(0.12 if last else -0.05)
 		for k in 3 if last else 0: # The end of the bar: the chord flies off.
-			c.shoot({"look": "none", "scale": 0.8, "color": [LEEK, color, PINK][k], "from": c.f.muzzle(1.0, 0.0), "dir": c.aim().rotated(Vector3.UP, deg_to_rad(16.0 * (k - 1))), "speed": 17.0, "life": 0.45, "dmg": 0.8, "knock": 1.0, "trail": false, "on_tick": _note}))
+			c.shoot({"look": "none", "scale": 0.8, "color": [LEEK, color, PINK][k], "from": c.f.muzzle(1.0, 0.0), "dir": (c.arena.aim_point(c.f, 7.6) - c.f.muzzle(1.0, 0.0)).normalized().rotated(Vector3.UP, deg_to_rad(16.0 * (k - 1))), "speed": 17.0, "life": 0.45, "dmg": 0.8, "knock": 1.0, "trail": false, "on_tick": _note}))
 	return pirouette(m, 0.03, 0.28) if i == 2 else m
 
 
@@ -215,7 +215,7 @@ func _shines(c: Cast, dt: float, from: float) -> void:
 	if hits:
 		_burn(c, {"dmg": 2.6, "knock": 0.0, "quiet": true, "key": "b%d" % n, "buff": ["beamed", 0.3, {"speed": 0.55, "color": color}]})
 	var hand: Vector3 = c.f.get_meta("hands").light()
-	var way := c.arena.aim_point(c.f) - hand
+	var way := c.arena.aim_point(c.f, Hands.FAR) - hand
 	var stop := c.arena.ray(hand, hand + way.normalized() * Hands.FAR)
 	var end: Vector3 = hand + way.normalized() * Hands.FAR if stop.is_empty() else stop.position
 	if is_instance_valid(c.data.get("beam")):
@@ -227,8 +227,7 @@ func _shines(c: Cast, dt: float, from: float) -> void:
 		c.fx().burst(end, {"count": 14, "speed": 10.0, "color": PINK if n % 2 else color, "size": 0.18, "life": 0.45, "gravity": 6.0})
 		c.fx().light(end, color, 6.0, 8.0, 0.2)
 	for v in c.arena.enemies(c.f): # Sparks on whoever it touches, on every machine.
-		var near := Geometry3D.get_closest_point_to_segment(v.center(), hand, end)
-		if v.alive() and near.distance_to(v.center()) <= WIDE + v.radius():
+		if v.alive() and v.off_line(hand, end) <= WIDE + v.radius():
 			c.fx().burst(v.center(), {"count": 9, "dir": way.normalized(), "spread": 60.0, "speed": 9.0, "color": Color.WHITE if n % 2 else color, "size": 0.13, "life": 0.3, "gravity": 0.0})
 	if n % 4 == 0:
 		for w: Variant in c.fx()._views():
@@ -237,7 +236,7 @@ func _shines(c: Cast, dt: float, from: float) -> void:
 
 func _burn(c: Cast, o: Dictionary) -> void:
 	var from := c.f.muzzle(0.3, 0.0)
-	var h := {"from": from, "dir_line": c.arena.aim_point(c.f) - from, "length": Hands.FAR, "width": WIDE, "melee": false, "flurry": true, "stun": 0.2}
+	var h := {"from": from, "dir_line": c.arena.aim_point(c.f, Hands.FAR) - from, "length": Hands.FAR, "width": WIDE, "melee": false, "flurry": true, "stun": 0.2}
 	h.merge(o, true)
 	c.line(h)
 

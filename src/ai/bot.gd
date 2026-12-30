@@ -491,7 +491,7 @@ func _dodge_from(dir: Vector3) -> int:
 func _walk_to(dest: Vector3, dt: float) -> Vector3:
 	if _repath <= 0.0:
 		_repath = randf_range(0.35, 0.6)
-		_path = f.arena.path(f.global_position, dest)
+		_path = f.arena.path(f.global_position, dest, not f.def.wheels)
 		_path_i = 1
 	while _path_i < _path.size() and Vector2(_path[_path_i].x - f.global_position.x, _path[_path_i].z - f.global_position.z).length() < 0.7:
 		_path_i += 1

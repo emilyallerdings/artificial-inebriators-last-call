@@ -221,8 +221,8 @@ func _line(i: int, two: bool) -> Move:
 		s._look.scale = Vector3.ONE * clampf(0.25 + s._flown / 3.5, 0.25, 1.0)
 	var toss := func(c: Cast, side: float) -> void:
 		var from := c.f.muzzle(0.7, side) + Vector3.DOWN * (0.0 if side > 0.0 else 0.25)
-		var line := c.shoot({"from": from, "dir": c.arena.aim_point(c.f) + Vector3.DOWN * (0.0 if side > 0.0 else 0.45) - from, "made": Dev.code.bind(i + (2 if side < 0.0 else 0), (1.6 if two else 1.2) * (1.3 if last else 1.0), two), "color": GOLD if two else Dev.NAME, "speed": 40.0, "life": 0.75,
-			"spread": 1.0, "radius": 0.5 if two else 0.36, "dmg": (3.0 if last else 1.4) * (0.85 if two else 1.0), "knock": 9.0 if last else 1.2, "stun": 0.18, "lift": 0.3, "buff": SPAGHETTI, "tag": "code", "sound": "sfx/yandere_dev/ding" if last else "sfx/yandere_dev/code_hit", "flurry": not last, "trail": two,
+		var line := c.shoot({"from": from, "dir": c.arena.aim_point(c.f, 30.0, 40.0) - from, "made": Dev.code.bind(i + (2 if side < 0.0 else 0), (1.6 if two else 1.2) * (1.3 if last else 1.0), two), "color": GOLD if two else Dev.NAME, "speed": 40.0, "life": 0.75,
+			"spread": 0.5, "radius": 0.5 if two else 0.36, "dmg": (3.0 if last else 1.4) * (0.85 if two else 1.0), "knock": 9.0 if last else 1.2, "stun": 0.18, "lift": 0.3, "buff": SPAGHETTI, "tag": "code", "sound": "sfx/yandere_dev/ding" if last else "sfx/yandere_dev/code_hit", "flurry": not last, "trail": two,
 			"on_tick": grow})
 		grow.call(line, 0.0)
 	var m := Move.new("If-Else Chain" if not two else "Both Hands", "Lines of his code, thrown one after another. They tangle people up; the last one closes the chain and hits hardest.").time(secs, secs) \

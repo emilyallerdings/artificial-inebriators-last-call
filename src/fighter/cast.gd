@@ -76,13 +76,21 @@ func flat() -> Vector3:
 	return a.normalized() if a.length_squared() > 0.001 else -f.global_basis.z
 
 
+## The same for what rolls along the floor from their feet: the way it has to go to get to what is under the reticle, not past it on the left.
+func level() -> Vector3:
+	var a := flat()
+	var line := arena.sight(f)
+	var aside: Vector3 = (line[0] - f.global_position).slide(Vector3.UP).slide(a)
+	return (a * maxf((arena.aim_point(f) - f.global_position).dot(a), 4.0) + aside).normalized()
+
+
 # --- Hitting ---------------------------------------------------------------------------------------------------------
 # Fields every hit understands: dmg, knock (m/s; 10 and up launches), lift (0-1, how much of it goes up), stun (s),
 # buff ([id, seconds, {...}], see Fighter.buff), hold (s, grabbed by the attacker), tag (passed to FighterDef.on_hit),
 # word (comic word), fire (true: counts as fire, see Fighter.stat), key (hits each person once per key; default once per cast), flurry (true: doesn't count for the chain),
 # more (true: the move goes on hitting after this; flurry says so too), last (true: it doesn't, though it is a flurry or holds them),
 # orbit (m/s: if this hit kills, they are thrown out of the map this fast), drops (true: if it kills, they aren't thrown at all but fall down on the spot),
-# dir (Vector3; default away from the attacker), sound (event name).
+# dir (Vector3; default away from the attacker), sound (event name), slot (counts as a hit of this button instead: basic attacks never launch anybody).
 
 ## Everybody in a wedge in front. reach, arc (degrees), height. Returns who was hit (owner's machine only).
 func melee(o: Dictionary) -> Array[Fighter]:
@@ -144,13 +152,18 @@ func line(o: Dictionary) -> Array[Fighter]:
 	if not mine():
 		return out
 	for v in arena.targets(f):
-		var p := Geometry3D.get_closest_point_to_segment(v.center(), from, from + dir * length)
-		if p.distance_to(v.center()) <= width + v.radius():
+		if v.off_line(from, from + dir * length, o.get("low", false)) <= width + v.radius():
 			var h := o.duplicate()
 			if not h.has("dir"):
 				h.dir = dir
 			if hit(v, h):
 				out.append(v)
+	for t: Thing in arena.things.values():
+		if t.health > 0.0 and t.cast.f != f and Geometry3D.get_closest_point_to_segment(t.global_position, from, from + dir * length).distance_to(t.global_position) < width + float(t.o.get("wide", 0.6)):
+			var key := "%s/%s" % [o.get("key", ""), t.key]
+			if not _hit.has(key):
+				_hit[key] = true
+				arena.hurt_thing.rpc(t.key, float(o.get("dmg", 5.0)))
 	return out
 
 
@@ -164,9 +177,12 @@ func hit(v: Fighter, o: Dictionary) -> bool:
 	if v.untouchable():
 		return false
 	_hit[key] = true
+	if v is Phantom: # Nobody was there: not a hit.
+		v.struck()
+		return false
 	landed += 1
 	var dir: Vector3 = o.get("dir", v.global_position - f.global_position)
-	arena.report_hit(f, v, o.merged({"drops": true}) if move.drops else o, dir, slot, id)
+	arena.report_hit(f, v, o.merged({"drops": true}) if move.drops else o, dir, o.get("slot", slot), id)
 	return true
 
 

@@ -37,9 +37,16 @@ static func grow(stand_: Body, color: Color) -> RefCounted:
 func to(kind_: String, at: Vector3, how_far: float) -> void:
 	if kind != kind_:
 		_rest()
+	if kind == "" and kind_ == "finger":
+		_margin(320.0) # The finger reaches across the whole map.
 	kind = kind_
 	target = at
 	out = how_far
+
+
+func _margin(far: float) -> void:
+	for m: MeshInstance3D in Body._meshes(stand.turner):
+		m.extra_cull_margin = far
 
 
 ## Where his forefinger begins, in the world.
@@ -49,6 +56,8 @@ func knuckle() -> Vector3:
 
 
 func home() -> void:
+	if kind == "finger":
+		_margin(18.0)
 	gone = false
 	kind = ""
 	out = 0.0

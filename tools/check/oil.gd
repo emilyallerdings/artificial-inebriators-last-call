@@ -47,7 +47,11 @@ func place(at: Vector3) -> void:
 
 
 func use(slot: int, target := -1) -> void:
-	arena.cast_move.rpc(0, slot, 0, me.global_position, me.intent.yaw, 0.0, target, 5)
+	me.intent.pitch = 0.0
+	if target >= 0: # The reticle is on them, not over their heads.
+		var to: Vector3 = arena.by_seat(target).center() - arena.sight(me)[0]
+		me.intent.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+	arena.cast_move.rpc(0, slot, 0, me.global_position, me.intent.yaw, me.intent.pitch, target, 5)
 
 
 ## A throw that is just these patches: [metres ahead, radius].

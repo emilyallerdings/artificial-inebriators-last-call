@@ -258,6 +258,9 @@ static func _hips(t: float) -> float:
 	return (1.0 - 0.12 * sin((t - FIRED) * 45.0) * exp(-(t - FIRED) * 14.0)) * (1.0 - smoothstep(0.36, 0.58, t))
 
 
+const HIP_FAR := 21.0 ## How far the laser gets.
+
+
 func _thrust() -> Move:
 	const BACK := {"head": [-12, 0], "arm_l": [20, 26], "arm_r": [20, 26], "fore_l": 64, "fore_r": 64, "fist_l": 1, "fist_r": 1}
 	const OUT := {"head": [14, 0], "arm_l": [-44, 20], "arm_r": [-44, 20], "fore_l": 92, "fore_r": 92, "fist_l": 1, "fist_r": 1}
@@ -265,7 +268,7 @@ func _thrust() -> Move:
 		.with({"reach": 19.0, "walk": 0.8, "semi": true, "icon": "HIP", "anim": Clip.make(0.6, [[0.0, {}], [LOADED, BACK], [FIRED, OUT, "in"], [0.36, OUT], [0.6, {}]])}) \
 		.at(FIRED, func(c: Cast) -> void:
 			var from := _buckle(c.f)
-			c.line({"from": from, "dir_line": c.arena.aim_point(c.f) - from, "length": 22.0, "width": 0.2, "melee": false, "sound": "sfx/frank/laser_hit", "dmg": 7.5, "knock": 4.0, "stun": 0.2})
+			c.line({"from": from, "dir_line": c.arena.aim_point(c.f, HIP_FAR) - from, "length": HIP_FAR + 1.0, "width": 0.2, "melee": false, "sound": "sfx/frank/laser_hit", "dmg": 7.5, "knock": 4.0, "stun": 0.2})
 			c.fx().sparks(c.data.line_end, from - c.data.line_end, RED, 9, 7.0)
 			c.sound("hip_fire", -1.0)
 			c.sound("dash", -8.0, 1.2)) \
@@ -291,7 +294,7 @@ func _spread_shot() -> Move:
 		.every(FIRST, NEXT, ROUNDS, func(c: Cast, i: int) -> void:
 			var from: Vector3 = c.f.get_meta("guns").muzzle("R" if i % 2 == 0 else "L")
 			var last := i == ROUNDS - 1
-			c.shoot({"from": from, "dmg": 3.0 if last else 1.6, "knock": 8.0 if last else 0.7, "more": not last, "stun": 0.1, "speed": 95.0, "life": 0.3, "spread": 1.3, "scale": 0.45, "color": Color("ffd257"), "sound": "sfx/frank/bullet_hit"})
+			c.shoot({"from": from, "dmg": 3.0 if last else 1.6, "knock": 8.0 if last else 0.7, "more": not last, "stun": 0.1, "speed": 95.0, "life": 0.3, "spread": 0.7, "scale": 0.45, "color": Color("ffd257"), "sound": "sfx/frank/bullet_hit"})
 			c.fx().burst(from, {"count": 6, "dir": c.aim(), "spread": 24.0, "speed": 9.0, "color": Color("ffb648"), "size": 0.04, "stretch": 3.0, "life": 0.09, "gravity": 0.0})
 			c.fx().light(from, Color("ffc66a"), 1.3, 3.0, 0.05)
 			var side := c.aim().cross(Vector3.UP).normalized() * (1.0 if i % 2 == 0 else -1.0) # Out of the right one to the right, out of the left one to the left.

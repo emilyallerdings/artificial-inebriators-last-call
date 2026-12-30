@@ -37,6 +37,7 @@ func setup(v: View) -> void:
 	add_child(_panel)
 	arena.announced.connect(func(t: String, c: Color) -> void: say(t, c))
 	arena.knocked_out.connect(_ko)
+	arena.tune_chosen.connect(func(who: Fighter, title: String) -> void: _add([_who(who), who.color(), "put on", title, Look.AMBER, 0.0]))
 	arena.stolen.connect(func(thief: Fighter, robbed: Fighter, v: Fighter) -> void: _theft = [thief, v, robbed, 0.0])
 
 
@@ -46,14 +47,18 @@ func say(text: String, color: Color) -> void:
 	_text_t = 0.0
 
 
+func _add(e: Array) -> void:
+	_feed.append(e)
+	if _feed.size() > 4:
+		_feed.pop_front()
+
+
 func _ko(v: Fighter, a: Fighter, how: String) -> void:
 	var verb: String = {"fall": "threw out", "wall": "flattened", "map": "fed to the bar", "heart": "gave a heart attack to", "nuke": "nuked", "child": "gets the credit: a child was hit by"}.get(how, "knocked out")
 	if a and a != v:
-		_feed.append([_who(a), a.color(), verb, _who(v), v.color(), 0.0])
+		_add([_who(a), a.color(), verb, _who(v), v.color(), 0.0])
 	else:
-		_feed.append(["", Color.WHITE, "", _who(v) + (" hit a child" if how == "child" else " knocked themselves out"), v.color(), 0.0])
-	if _feed.size() > 4:
-		_feed.pop_front()
+		_add(["", Color.WHITE, "", _who(v) + (" hit a child" if how == "child" else " knocked themselves out"), v.color(), 0.0])
 	if a == f and v != f:
 		say("KNOCKOUT", f.def.color)
 	elif v == f:
@@ -229,7 +234,7 @@ func _moves(m: float) -> void:
 				_on.draw_rect(Rect2(x + gap + (wide + gap) * i, y + h - _u(14), wide, _u(8)), (Color("ff8ad8") if stage.x == stage.y else Color.WHITE) if on else Color(0, 0, 0, 0.6))
 		# The button, on a light key cap over the top edge.
 		var on_pad := f.pad != null and f.pad.device != Pad.KBM
-		var key := ("AUTO" if slot == 3 else "A" if on_pad else "SPACE") if mv.passive else Pad.label(f.pad.device if f.pad else Pad.KBM, slot)
+		var key := ("AUTO" if slot == 3 else "A" if on_pad else "SPACE") if mv.passive else Pad.label(f.pad.device if f.pad else Pad.KBM, slot, mv)
 		var cap := Rect2(x + w * 0.5 - _u(27), y - _u(19), _u(54), _u(30))
 		_on.draw_rect(cap, Color("fff1da") if ready else Color("a39a94"))
 		_center(cap.get_center(), key, _fit(key, 25, cap.size.x - _u(6)), Color("1a1020"))
@@ -251,7 +256,7 @@ func _center(at: Vector2, text: String, px: float, color: Color) -> void:
 
 func _reticle(dot := true) -> void:
 	var at := size * 0.5
-	var on := is_instance_valid(f.target) and f._on_reticle(f.target)
+	var on := f.on_somebody()
 	var c := Color("ff5a5a") if on else Color(1, 1, 1, 0.9)
 	if dot:
 		draw_circle(at, _u(5.0), Color(0, 0, 0, 0.45))
@@ -288,6 +293,9 @@ func _names() -> void:
 		for d: Node3D in v.get_meta("doubles", []): # Nobody is told which one is real.
 			if not arena.wall_between(view.cam.global_position, d.middle()):
 				_name_over(v, d)
+	for p in arena.phantoms: # Nor here.
+		if p.fooled == f and is_instance_valid(p.of) and not arena.wall_between(view.cam.global_position, p.center()):
+			_name_over(p.of, p)
 
 
 ## Their health and name over them, or over somebody who looks like them.

@@ -2,12 +2,12 @@ class_name Shot
 extends Node3D
 ## Something flying. Every machine flies its own copy; only the shooter's machine decides what it hits.
 ## Fields: dmg, knock, lift, stun, buff, tag, word, sound (as for hits, see Cast), plus
-##   speed, gravity, radius (how near counts), life (s), pierce (goes through people), bounces, homing (degrees a second),
+##   speed, gravity, radius (how near counts), life (s), pierce (goes through people), bounces, hop (m/s: off a floor it always jumps up this fast and keeps going forward), on_bounce (callable: shot), homing (degrees a second),
 ##   made (callable that returns a ready Node3D, instead of look), look ("bolt", "orb", "ball", or a model name in assets/weapons), color, scale, spin (degrees a second), trail (true),
-##   spread (degrees), from (Vector3), source (Vector3: who throws it, if that isn't the shooter), dir (Vector3), blast ({radius, dmg, knock...} when it ends), stick (stays where it lands
+##   up (m/s: thrown up by that much; without a dir as much as it takes to come down under the reticle), spread (degrees), from (Vector3), source (Vector3: who throws it, if that isn't the shooter), dir (Vector3; without it, to what is under the reticle), turn (degrees to the left of that), blast ({radius, dmg, knock...} when it ends), stick (stays where it lands
 ##   until its life ends), fuse (s: sticks to whatever it touches, people too, goes along with them, and ends that long afterwards;
 ##   on_stick: callable: shot, the fighter it sticks to or null), bores (with fuse: flies at people's heads and goes inside; walls
-##   stop it), steady (does as much from afar), judge (callable: shot, fighter, from, to, hit; the last look at a hit before it counts, to change it), ghost (goes through walls), bat (can be hit back), on_end (callable: cast, position), on_tick.
+##   stop it), steady (does as much from afar), judge (callable: shot, fighter, from, to, hit; the last look at a hit before it counts, to change it), ghost (goes through walls), again (with pierce: s until it can hit the same person or thing once more), moved (callable: shot, position, velocity; what Arena.move_shot says), bat (can be hit back), on_end (callable: cast, position), on_tick.
 
 var cast: Cast
 var key := ""
@@ -18,7 +18,8 @@ var life := 2.0
 var stuck := false
 var host: Node3D ## What it sticks to, if that can move.
 var _bounces := 0
-var _hits := {}
+var _hits := {} ## seat -> what was left of its life then.
+var _rest := INF ## With "again": what was left of its life when it last hit a thing.
 var _over := false
 var _flown := 0.0
 var _look: Node3D
@@ -35,14 +36,20 @@ func launch(c: Cast, key_: String, o_: Dictionary) -> void:
 	_bounces = o.get("bounces", 0)
 	var from: Vector3 = o.get("from", owner_f.muzzle())
 	var dir: Vector3 = o.get("dir", Vector3.ZERO)
+	var speed: float = o.get("speed", 40.0)
+	var up: float = o.get("up", 0.0)
 	if dir == Vector3.ZERO:
-		dir = (c.arena.aim_point(owner_f) - from).normalized()
+		var way := c.arena.aim_point(owner_f, speed * life, speed) - from
+		dir = way.normalized().rotated(Vector3.UP, deg_to_rad(o.get("turn", 0.0)))
+		var falls: float = o.get("gravity", 0.0)
+		if falls > 0.0 and owner_f.def.id not in Arena.HEAD_LINE: # Up by just so much that it comes down again under the reticle; as far as its own throw gets, or a bit further.
+			up = minf(falls * way.length() / speed * 0.5, maxf(up, speed * 0.3))
 	var spread: float = o.get("spread", 0.0)
 	if spread > 0.0:
 		dir = dir.rotated(Vector3.UP, deg_to_rad(c.rng.randf_range(-spread, spread)))
 		dir = dir.rotated(dir.cross(Vector3.UP).normalized(), deg_to_rad(c.rng.randf_range(-spread, spread) * 0.6))
-	velocity = dir.normalized() * float(o.get("speed", 40.0))
-	velocity.y += o.get("up", 0.0)
+	velocity = dir.normalized() * speed
+	velocity.y += up
 	position = from
 	# Don't start on the far side of a wall.
 	var w := c.arena.ray(o.get("source", owner_f.center()), from)
@@ -107,9 +114,14 @@ func _physics_process(dt: float) -> void:
 			cast.arena.fx.sparks(global_position, wall.normal, o.get("color", owner_f.def.color), 6)
 		elif _bounces > 0:
 			_bounces -= 1
-			velocity = velocity.bounce(wall.normal) * float(o.get("bounce", 0.8))
+			if o.has("hop") and wall.normal.y > 0.6:
+				velocity.y = o.hop
+			else:
+				velocity = velocity.bounce(wall.normal) * float(o.get("bounce", 0.8))
 			global_position = wall.position + wall.normal * 0.06
 			_hits.clear()
+			if o.has("on_bounce"):
+				o.on_bounce.call(self)
 		else:
 			end(wall.position, wall.normal)
 		return
@@ -119,14 +131,17 @@ func _physics_process(dt: float) -> void:
 func _touch(from: Vector3, to: Vector3) -> void:
 	var r: float = o.get("radius", 0.35)
 	for v in cast.arena.targets(owner_f):
-		if _hits.has(v.seat):
+		if _hits.has(v.seat) and (not o.has("again") or _hits[v.seat] - life < float(o.again)):
 			continue
 		var tall := Vector3.UP * v.def.height * 0.38 * v.size()
 		var near := Geometry3D.get_closest_points_between_segments(from, to, v.center() - tall, v.center() + tall)
 		if near[0].distance_to(near[1]) > r + v.radius():
 			continue
-		_hits[v.seat] = true
+		_hits[v.seat] = life
 		if v.untouchable():
+			continue
+		if v is Phantom: # Goes on as if nobody had been there, because nobody was.
+			v.struck()
 			continue
 		if v == cast.arena.bystander: # Nothing sticks to him or goes on through him.
 			cast.arena.report_hit(owner_f, v, o, velocity)
@@ -166,8 +181,12 @@ func _touch(from: Vector3, to: Vector3) -> void:
 			var way := (to - node.global_position).normalized()
 			cast.arena.stick_shot.rpc(key, what, node.global_transform.affine_inverse() * (node.global_position + way * minf(to.distance_to(node.global_position), 0.45)), way)
 		return
-	if cast.arena.whack(owner_f, to, r + 0.3, {"dmg": o.get("dmg", 0.0), "dir": velocity, "from_shot": true}) and not o.get("pierce", false):
-		cast.arena.end_shot.rpc(key, to, -velocity.normalized())
+	if o.has("again") and (r < 0.0 or _rest - life < float(o.again)):
+		return
+	if cast.arena.whack(owner_f, to, r + 0.3, {"dmg": o.get("dmg", 0.0), "dir": velocity, "from_shot": true}):
+		_rest = life
+		if not o.get("pierce", false):
+			cast.arena.end_shot.rpc(key, to, -velocity.normalized())
 
 
 const LIMBS: Array[String] = ["DEF-head", "DEF-spine.003", "DEF-spine.001", "DEF-upper_arm.L", "DEF-upper_arm.R", "DEF-thigh.L", "DEF-thigh.R", "DEF-shin.L", "DEF-shin.R"]

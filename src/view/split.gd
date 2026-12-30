@@ -23,6 +23,7 @@ var _warm := 3.0
 var _dead_for := {}
 var _swap := 0.0
 var _turn := 0.0
+var _letting_go := {} ## Whoever just left the jukebox -> for how long they are still waited for. See _hands_free.
 
 
 func setup(arena_: Arena) -> void:
@@ -56,6 +57,7 @@ func setup(arena_: Arena) -> void:
 	resized.connect(_layout)
 	_layout()
 	_hold_mouse()
+	arena.at_jukebox.connect(_jukebox)
 	arena.finished.connect(func(_r: Array) -> void:
 		over = true
 		_hold_mouse())
@@ -164,16 +166,47 @@ func _keep_up(dt: float) -> void:
 # --- Mouse and watching ----------------------------------------------------------------------------------------------
 
 func _hold_mouse() -> void:
+	for f in people:
+		if f and f.pad:
+			f.pad.blocked = paused or over or _choosing(f) or _letting_go.has(f)
 	if not is_inside_tree() or DisplayServer.get_name() == "headless" or Game.args.has("shy"):
 		return
 	if demo:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		return
-	var needed := people.any(func(f: Fighter) -> bool: return f == null or (f.pad != null and f.pad.device == Pad.KBM))
+	var needed := people.any(func(f: Fighter) -> bool: return f == null or (f.pad != null and f.pad.device == Pad.KBM and not _choosing(f)))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if needed and not paused and not over and get_window().has_focus() else Input.MOUSE_MODE_VISIBLE
-	for f in people:
-		if f and f.pad:
-			f.pad.blocked = paused or over
+
+
+# --- Jukebox ---------------------------------------------------------------------------------------------------------
+
+func _choosing(f: Fighter) -> bool:
+	return views.any(func(v: View) -> bool: return v.own == f and is_instance_valid(v.jukebox))
+
+
+func _jukebox(f: Fighter) -> void:
+	var i := people.find(f)
+	if i < 0 or paused or over or f.pad.blocked or views[i].f != f:
+		return
+	var v := views[i]
+	v.jukebox = JukeboxMenu.make(f)
+	v.add_child(v.jukebox)
+	v.jukebox.closed.connect(func(by_hand: bool) -> void:
+		v.jukebox = null
+		if by_hand:
+			_letting_go[f] = 1.0
+		_hold_mouse())
+	_hold_mouse()
+
+
+## The button that chose the song must not be an attack as well, which would open the jukebox again: they get their controls back once
+## they have let go of everything.
+func _hands_free(dt: float) -> void:
+	for f: Fighter in _letting_go.keys():
+		_letting_go[f] -= dt
+		if _letting_go[f] <= 0.0 or not f.pad.pressing():
+			_letting_go.erase(f)
+			_hold_mouse()
 
 
 func _notification(what: int) -> void:
@@ -184,6 +217,7 @@ func _notification(what: int) -> void:
 
 func _process(dt: float) -> void:
 	_keep_up(dt)
+	_hands_free(dt)
 	_swap -= dt
 	for i in views.size():
 		var own := people[i]

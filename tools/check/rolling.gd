@@ -26,8 +26,7 @@ func _ready() -> void:
 	await ticks(60)
 	var starts := arena.map.spawns.slice(0, 4)
 	for n in starts.size():
-		for who in 2:
-			await _roll(arena.fighters[who], starts[n], 0 if who == 0 else 3)
+		await _roll(arena.fighters[1], starts[n], 3)
 	var k := arena.fighters[2]
 	for pitch: float in [0.0, 0.5, 1.0, -0.5]:
 		k.stop_cast()

@@ -51,7 +51,7 @@ const JET_AFTER := 0.5 ## ...and after this many seconds of holding it is the je
 
 ## Either swing goes over into the Jet Hammer (the third of `attack`) when the button is held.
 func _or_jet(m: Move) -> Move:
-	m.with({"hold": WAITS, "hold_max": 1.0, "semi": true})
+	m.with({"hold": WAITS, "hold_max": 1.0, "semi": true, "no_dodge": true})
 	m.during(WAITS - 0.02, WAITS + 0.03, func(c: Cast, _dt: float) -> void:
 		if c.released:
 			return
@@ -238,7 +238,7 @@ func _jet_hammer() -> Move:
 	var stop := {"hips": [16, 8], "spine": [16, 6], "chest": [10, 8], "head": [-20, -10], "hips_at": [0, -0.16, 0.06], "leg_l": [50, 20, 10], "shin_l": 62, "leg_r": [-8, 24, 16], "shin_r": 44}
 	var m := blow("Jet Hammer", "Hold the attack button to fire up the jet in the hammer, let go to swing it. The hotter it burns, the further it carries him and the harder it hits.", "JET", 0.95, 0.68, REACH,
 			Clip.make(0.95, [[0.0, {}], [0.12, up], [JetHammer.LET_GO, up, "line"], [0.235, back], [HIT, low, "in"], [0.38, high], [0.6, high, "line"], [0.72, stop], [0.95, {}]]))
-	m.with({"hold": JetHammer.LET_GO, "hold_max": 3.0, "lunge": 0.0, "walk": 0.6, "tough": true, "semi": true})
+	m.with({"hold": JetHammer.LET_GO, "hold_max": 3.0, "lunge": 0.0, "walk": 0.6, "tough": true, "semi": true, "no_dodge": true})
 	# Every tick of the holding: the dust his feet kick up, and a jolt for each stage.
 	m.during(0.12, JetHammer.LET_GO + 0.001, func(c: Cast, _dt: float) -> void:
 		if c.released:

@@ -7,6 +7,9 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
+		["King Dedede", ["He can't dodge while he charges the hammer. He can again as soon as he lets go."]],
+	]},
+	{"build": 42, "date": "December 30, 2026", "notes": [
 		["Aiming", ["Shots, beams and throws now go exactly where the crosshair is, whatever they come out of. They used to fly past on one side, because the camera looks over the shoulder.",
 			"Moves that land on the floor go where the crosshair is as well, instead of jumping to the nearest enemy.", "Thrown things (onion, tofu, boulder, plasma grenade, cigarette ends) come down on the crosshair as long as it is within reach.",
 			"Aim help only counts when you just miss somebody. Aim at a head and it goes to the head.", "Filthy Frank: Hip Fire hits the middle of the crosshair, and Spread Shot scatters about half as much."]],

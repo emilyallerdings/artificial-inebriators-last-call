@@ -110,6 +110,24 @@ func _numbers() -> void:
 		await _wait(0.2)
 		say("%s: jet, stage %d" % [h[0], h[2] + 1], jet and stage == h[2] and foe.health < foe.def.max_health() and foe.global_position.distance_to(home) > 6.0, "%.1f damage, carried him %.1f m, over %.2f s after letting go, they are %.1f m away" % [foe.def.max_health() - foe.health, moved, t, foe.global_position.distance_to(me.global_position)])
 		await _wait(1.6)
+	for h: Array in [["winding up", 0.2, false], ["charging", 1.2, false], ["after letting go", 1.2, true]]: # The dodge button in the middle of it.
+		_set_up(12.0)
+		me.dodge_wait = 0.0
+		await _wait(0.3)
+		_go(0)
+		await _wait(h[1])
+		if h[2]:
+			me.intent.held = 0
+			await _wait(0.1)
+		me.intent.pressed = Intent.DODGE
+		var dodged := false
+		for i in 20:
+			await get_tree().physics_frame
+			me.intent.pressed = 0
+			dodged = dodged or me.dodge_t > 0.0
+		say("dodge %s: %s" % [h[0], "yes" if h[2] else "no"], dodged == h[2] and (h[2] or me.cast != null))
+		me.intent.held = 0
+		await _wait(1.8)
 	_set_up(2.4)
 	await _wait(0.3)
 	_go(0)

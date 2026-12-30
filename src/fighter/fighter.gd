@@ -787,6 +787,9 @@ func get_up() -> void:
 
 ## Turns what is pressed into dodges and moves.
 func _choose() -> void:
+	if cast and cast.move.no_dodge and not cast.released: # Nor right afterwards, for having pressed it now.
+		_buffer.erase(Intent.DODGE)
+		_due &= ~Intent.DODGE
 	if _want(Intent.DODGE) and dodge_wait <= 0.0 and not flag("root") and (is_on_floor() or _air_dodge):
 		if cast == null or cast.slot != 3:
 			_buffer.erase(Intent.DODGE)

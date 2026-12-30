@@ -151,7 +151,7 @@ func _dance() -> void:
 			"walks": me.intent.move = Vector3(0, 0, 1)
 			"jumps": me.velocity.y = 8.0
 			"attacks": _cast(0)
-			"hit": arena.fighters[0].take({"by": 1, "dmg": 5.0, "knock": 3.0, "lift": 0.0, "stun": 0.3, "dir": Vector3.BACK})
+			"hit": arena._judge({"a": 1, "v": 0, "d": 5.0, "k": Vector3.BACK * 3.0, "st": 0.3, "melee": true, "n": 0, "r": true, "snd": "", "own": true})
 		if how == "all of it":
 			await _wait(790)
 			on = on and me.cast != null

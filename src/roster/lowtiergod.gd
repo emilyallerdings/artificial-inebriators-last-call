@@ -395,9 +395,9 @@ static func _shut_window(c: Cast) -> void:
 
 func _dance() -> Move:
 	var m := Move.new("Animation Meme", "He dances to his own meme. It does nothing at all. Walk, jump, dodge or attack, and he stops.").time(Dance.SECS, 0.3) \
-		.with({"cooldown": 1.0, "reach": 0.0, "icon": "DANCE", "walk": 0.0, "turn": false, "air": false, "semi": true, "anim": Dance.clip()}) \
+		.with({"cooldown": 1.0, "reach": 0.0, "icon": "DANCE", "light": true, "turn": false, "air": false, "semi": true, "anim": Dance.clip()}) \
 		.at(0.0, Dance.sing) \
-		.during(0.3, Dance.SECS, func(c: Cast, _dt: float) -> void:
+		.during(0.1, Dance.SECS, func(c: Cast, _dt: float) -> void:
 			if c.mine() and not c.data.has("enough") and (c.f.intent.move.length() > 0.3 or not c.f.is_on_floor()):
 				c.data.enough = true
 				c.arena.tell.rpc(c.f.seat, "enough", Vector3.ZERO, Vector3.ZERO)) \

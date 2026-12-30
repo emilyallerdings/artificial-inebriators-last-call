@@ -183,8 +183,6 @@ func on_hurt(f: Fighter, _by: Fighter, dmg: float) -> void:
 	if dmg <= 0.0:
 		return
 	f.mem.combo = 0
-	if _charging(f):
-		f.stop_cast()
 
 
 func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
@@ -282,12 +280,13 @@ func _lines(c: Cast, n: int, down: bool) -> void:
 # --- RMB: Spin Dash --------------------------------------------------------------------------------------------------
 
 func _spin() -> Move:
-	var m := Move.new("Spin Dash", "Hold up to 3 s: further, faster and harder each second, but harder to steer. Hurting him cancels it.").time(2.2, 2.2).with({"cooldown": 6.0, "icon": "@",
-		"hold": 0.1, "hold_max": 3.0, "walk": 0.0, "turn": false, "reach": 13.0})
+	var m := Move.new("Spin Dash", "Hold up to 2 s: further, faster and harder in three stages, but harder to steer. Blows do not stop him.").time(2.2, 2.2).with({"cooldown": 6.0, "icon": "@",
+		"hold": 0.1, "hold_max": 2.0, "walk": 0.0, "turn": false, "reach": 13.0})
 	m.at(0.0, func(c: Cast) -> void:
 		c.data.next = 0.0
 		if c.mine():
 			c.f.mem.run = 0.0)
+	m.during(0.0, 2.2, func(c: Cast, _dt: float) -> void: c.f.buff("spinning", 0.1, {"braced": true})) # Blows hurt him, but only a grab gets him out of it.
 	m.during(0.0, 0.2, func(c: Cast, dt: float) -> void: # While it waits its clock stands still at the moment of `hold`, or a tick after it.
 		if c.released and c.t > 0.1:
 			return

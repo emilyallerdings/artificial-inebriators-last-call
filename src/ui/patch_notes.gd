@@ -6,7 +6,10 @@ extends RefCounted
 ## notes: [heading, [lines]]
 
 const BUILDS := [
-	{"build": 0, "date": "December 29, 2026", "notes": [
+	{"build": 0, "date": "December 30, 2026", "notes": [
+		["Sonic.exe", ["Spindash: every stage charges 1.5 times as fast, 2 seconds for all of it (was 3)", "Being hit no longer stops the spindash, neither while it charges nor while he rolls. Grabs still do."]],
+	]},
+	{"build": 38, "date": "December 29, 2026", "notes": [
 		["New fighter: Spy", ["The Spy from Team Fortress 2. 100 health.",
 			"Revolver / Trickstab: he shoots from afar and takes the knife from close up. Everything deals double damage from behind. When he raises the knife, somebody has their back to him.",
 			"Stealth Watch (right mouse): invisible for 8 seconds, but he can't attack meanwhile. Press it again to come out sooner.",

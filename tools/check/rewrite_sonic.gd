@@ -117,7 +117,7 @@ func _string() -> void:
 
 func _spins() -> void:
 	# [seconds held, least and most damage, least and most metres, metres a second]
-	for t: Array in [[0.0, 5.0, 5.2, 9.0, 11.0], [0.95, 6.7, 7.0, 9.0, 11.0], [1.5, 10.0, 12.0, 16.0, 18.0], [2.5, 19.0, 21.0, 23.0, 25.5], [3.4, 25.0, 25.0, 23.0, 25.5]]:
+	for t: Array in [[0.0, 5.0, 5.2, 9.0, 11.0], [0.63, 6.7, 7.0, 9.0, 11.0], [1.0, 10.0, 12.0, 16.0, 18.0], [1.67, 19.0, 21.0, 23.0, 25.5], [2.3, 25.0, 25.0, 23.0, 25.5]]:
 		await fresh(40.0)
 		me.global_position = Vector3(0, 0.05, 25)
 		foe.global_position = Vector3(0, 0.05, 18)
@@ -131,11 +131,23 @@ func _spins() -> void:
 		check("  metres at %.1f m/s" % top, 25.0 - me.global_position.z, t[3], t[4])
 	await fresh(6.0)
 	me.intent.set_buttons(Intent.SPECIAL)
-	await ticks(60)
-	arena.report_hit(foe, me, {"dmg": 1.0, "knock": 0.0, "melee": false}, Vector3.FORWARD, 0)
-	await ticks(3)
-	check("still winding up after a hit", 1.0 if me.cast else 0.0, 0.0, 0.0)
+	await ticks(30)
+	for knock: float in [0.0, 12.0, 30.0]: # A scratch, a stagger, and one that would send him flying.
+		var had := me.health
+		arena._judge({"a": foe.seat, "v": me.seat, "d": 5.0, "k": Vector3(1, 0.4, 0).normalized() * knock, "st": 0.5, "melee": true, "n": 1})
+		await ticks(3)
+		check("still winding up after a blow of %d" % knock, 1.0 if me.cast and not me.cast.released else 0.0, 1.0, 1.0)
+		check("  which hurt him", had - me.health, 5.0, 5.0)
+	foe.global_position = Vector3(9, 0.05, 0)
+	await ticks(90)
 	me.intent.set_buttons(0)
+	await ticks(20)
+	var there := me.global_position
+	arena._judge({"a": foe.seat, "v": me.seat, "d": 5.0, "k": Vector3(1, 0.4, 0).normalized() * 30.0, "st": 0.5, "melee": true, "n": 1})
+	await ticks(20)
+	check("rolls on after a blow, metres in a third of a second", me.global_position.distance_to(there), 6.0, 7.0)
+	await ticks(100)
+	check("nothing left of it", 1.0 if me.has_buff("spinning") else 0.0, 0.0, 0.0)
 
 
 func _pads() -> void:

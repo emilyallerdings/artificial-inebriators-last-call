@@ -49,6 +49,7 @@ const FRAMES := {
 	"ogreman": {"tall": 1.12, "up": 0.03, "side": 0.09},
 	"pker": {"tall": 0.68, "up": 0.05},
 	"rat_chef": {"tall": 0.85, "up": 0.09},
+	"rewrite_sonic": {"tall": 0.95, "up": 0.02},
 	"suika": {"tall": 0.6, "up": 0.03, "light": 0.8, "yaw": 28.0},
 	"trickshot": {"tall": 0.56, "up": -0.1, "light": 1.7, "yaw": 26.0},
 	"yani": {"tall": 0.5, "up": 0.02, "light": 0.8},

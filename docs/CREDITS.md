@@ -43,6 +43,8 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `fighters/miku` | Hatsune Miku (project Diva Mega Mix) | oscar3dmodel | CC Attribution | https://sketchfab.com/3d-models/hatsune-miku-project-diva-mega-mix-c5b3a5b136ed4185bd4cba3686af13e2 |
 | `fighters/ogreman` | ogreman.glb: a Shrek model (its materials and pictures are named so; the character belongs to DreamWorks), renamed bones by `tools/import/fit_ogreman.py` | not known | not stated; belongs to its owner | supplied by the owner, 2026-12-29 |
 | `fighters/rat_chef`, `npc/rat`, `npc/giant_rat` | Modular chef kit with rats | not known | not stated | supplied by the owner, 2026-10-18 |
+| `fighters/rewrite_sonic` | Rewrite Sonic, fitted by `tools/import/fit_rewrite_sonic.gd` (`fighters/rewrite_sonic_ball.png` is drawn from it by `bake_ball_face.gd`); the character belongs to Sega | Sonic122345 / krose16_s | CC-BY-4.0 | https://sketchfab.com/3d-models/rewrite-sonic-ac93cb643a884e29a148c3efcde576ef |
+| `npc/goner_miles` | miles.fbx; the character belongs to Sega | not known | not stated | supplied by the owner, 2026-12-29 |
 | `fighters/suika` | MMD Touhou - Suika Ibuki (Montecore style) | Montecore, OrientalCrimsonMMD | Free to use and edit; no commercial use; no redistribution, even edited; credit Montecore (see read me.txt) | DeviantArt: orientalcrimsonmmd, 'mmd_touhou_montecore_styled_suika_ibuki_dl' (dahdup6); supplied by the owner |
 | `fighters/surfer` | CT urban | 3axapV | CC Attribution | https://sketchfab.com/3d-models/ct-urban-ed08a88e145846479c389174ef5a1d66 |
 | `fighters/trickshot` | Full Ghillie Suits | darlak97 | CC Attribution | https://sketchfab.com/3d-models/full-ghillie-suits-d9120c3d7bcd478a9af85143ffd27ebf |
@@ -681,6 +683,7 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `sfx/miku/swing` | YouTube "Stick Swing" (Game Sound Cloud), https://www.youtube.com/watch?v=b88QrUkqtD0; "SFX: Stick Swoosh Whoosh" (Snax Edits), https://www.youtube.com/watch?v=hSf3HGfZ_-Q | none stated; belongs to its owner |
 | `voice/ogreman/onion`, `roar`, `swamp`, `spawn`, `death` | Shrek (DreamWorks) and "All Star" (Smash Mouth), clips picked by the owner on myinstants.com, cut by `tools/import/shrek_voice.py` (pages: index.json) | none stated, belong to their owners |
 | `sfx/ogreman/*`, `voice/ogreman/hurt` | Layered by `tools/import/ogreman_sounds.py` from the game's `sfx/epic_gamer`, `sfx/rat_chef` and `sfx/harambe/grunt` (see there; index.json says which for each) | roar and grunts: none stated, belong to their owners; the rest CC0 |
+| `sfx/rewrite_sonic/*` | Layered by `tools/import/exe_sounds.py` from sounds of Kled, Flandre, Rat Chef, Jerma985, Freddy, Epic Gamer, Koishi, Frank, Harambe and Zangief (see there; index.json says which for each) | as those: some CC0, the rest none stated, belongs to its owners |
 | `sfx/rat_chef/burst` | freesound.org (CC0) 415125 "Balloon Pop", 394872 "Various Mushy Impacts or Wet Splats", 288941 "rat-squeak" | CC0 (public domain) |
 | `sfx/rat_chef/dash` | freesound.org (CC0) 463763 "throw swish x12" | CC0 (public domain) |
 | `sfx/rat_chef/ding` | Team Fortress 2 frying pan, youtube puBWf_PUV3I "TF2 SFX Golden Pan/Frying Pan"; freesound.org (CC0) 529567 "Hit with frying pan" | CC0 (public domain) for what is marked so; the rest: none stated, belongs to its owner |
@@ -809,4 +812,5 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `ui/smonk.webp` | "smonk.mp4", given by the owner (2026-12-29), cut out and mirrored by `tools/import/hand_films.py` | not known |
 | `ui/smonk_af.png`, `ui/smonk_cat.png`, `ui/smonk_cod420.webp` | af.png (the "awesome face"), cat.png (Nyan Cat), cod420.png, given by the owner (2026-12-29), prepared by `tools/import/smonk_logos.py` | not known; belong to their owners |
 | `ui/mlg_overlay.webp` | first 40 frames of the overlay in the sniper minigame of the owner's The Amazing Digital Gangbang 2 | supplied by the owner; where it came from before that is not known |
+| `ui/exe/*` | the pictures and films of the owner's folder "exe screens" (2026-12-29), made smaller | not known; belong to their owners |
 | `weapons/wunderwaffe` | "WunderWaffe Fan Art LowPoly", a fan's model from Sketchfab, given by the owner (2026-12-29) | author and licence not in the file; to be filled in |

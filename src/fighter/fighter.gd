@@ -49,6 +49,7 @@ var dodge_wait := 0.0
 var dodge_dir := Vector3.ZERO
 var facing := 0.0
 var held_by: Fighter
+var mash := 0.0 ## How far they have got out of the hold they are in, 0-1 (see FighterDef.struggle). Only on their own machine.
 var noclip := false ## Flies through everything, for looking around (Pad.CODE). Never online.
 var ladder := {} ## The one they are on (see ArenaMap.ladder). Only on their own machine; the others know `climbing`.
 var climbing := false
@@ -182,7 +183,7 @@ func aim() -> Vector3:
 ## fire), rage (how fast the ult fills), size, gravity, haste (how fast moves recharge), quick (how fast the basic attack goes), jump, grip (how fast walking turns and stops),
 ## fall (the most they fall at), wide (how fat they are), nimble (how far dodges and dashes go).
 func stat(key: String) -> float:
-	var v := 1.0
+	var v := def.nature(self, key)
 	for b: Dictionary in buffs.values():
 		v *= float(b.fields.get(key, 1.0))
 	if bot:
@@ -447,7 +448,9 @@ func _own_tick(dt: float) -> void:
 		else:
 			stun -= dt
 			velocity = Vector3.ZERO
+			_struggle(dt)
 		return
+	mash = 0.0
 	var floor_now := is_on_floor()
 	if floor_now:
 		_coyote = 0.1
@@ -518,6 +521,38 @@ func _own_tick(dt: float) -> void:
 			arena.show_jump.rpc(seat, _air_jumps == 0)
 	_fall = velocity.y
 	move_and_slide()
+
+
+## Hammering the jump button gets them out of some holds. A little of it is lost again all the time. Computer players hammer as well as they fight.
+func _struggle(dt: float) -> void:
+	var much := held_by.def.struggle(held_by, self)
+	if much <= 0.0:
+		return
+	mash = maxf(mash - 0.2 * dt, 0.0)
+	if intent.pressed & Intent.JUMP:
+		mash += much
+	if bot:
+		mash += much * lerpf(1.5, 7.5, clampf(bot.level / float(Game.LEVELS.size() - 1), 0.0, 1.0)) * dt
+	if mash >= 1.0:
+		mash = 0.0
+		arena.break_free.rpc(seat)
+
+
+## Every machine: out of somebody's hold by themselves.
+func break_free() -> void:
+	if state != S.HELD:
+		return
+	var from := held_by
+	state = S.FREE
+	held_by = null
+	stun = 0.0
+	safe = maxf(safe, 0.6)
+	if is_instance_valid(from):
+		var out := ((global_position - from.global_position) * Vector3(1, 0, 1)).normalized()
+		velocity = out * 9.0 + Vector3.UP * 8.0
+		_net_vel = velocity
+	arena.fx.burst(center(), {"count": 16, "speed": 6.0, "spread": 180.0, "color": Color.WHITE, "size": 0.08, "life": 0.35})
+	Sfx.at("dash", center(), 0.0, 1.2)
 
 
 ## Walking against a ladder takes hold of it, and so does stepping into the shaft from above.

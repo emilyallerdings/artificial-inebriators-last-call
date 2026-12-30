@@ -118,7 +118,8 @@ func _process(dt: float) -> void:
 	if _turn % 3 == 0:
 		_winners[0].act()
 	else:
-		_winners[0].body.play(_cheer)
+		var own := Game.def(Game.seats[_order()[0].seat].fighter).cheer()
+		_winners[0].body.play(own if own else _cheer)
 
 
 func _table() -> void:

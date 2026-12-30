@@ -38,6 +38,7 @@ static func of(id: String) -> Array:
 		"koishi": a = _koishi()
 		"ogreman": a = _ogreman()
 		"rat_chef": a = _rat_chef()
+		"rewrite_sonic": a = _rewrite_sonic()
 		"suika": a = _suika()
 		"trickshot": a = _trickshot()
 		"foxtrot": a = _foxtrot()
@@ -374,6 +375,23 @@ static func _ogreman() -> Dictionary:
 		"each": func(d: Death, t: float) -> void:
 			if t > 0.35 and t < 1.9 and Engine.get_physics_frames() % 7 == 0:
 				d.fx().burst(d.spot(Vector3(randf_range(-0.6, 0.6), 0.08, randf_range(-0.6, 0.6))), {"count": 6, "dir": Vector3.UP, "spread": 28.0, "speed": 2.8, "color": Color("4a4a1c"), "add": false, "size": 0.12, "life": 0.55, "gravity": 9.0, "grow": 0.7})}
+
+
+# --- Something in him breaks: he stops in the middle of falling over, jerks from one impossible pose into the next, and goes out like a picture.
+static func _rewrite_sonic() -> Dictionary:
+	var jerk := func(d: Death, t: float) -> void:
+		if t > 0.5 and t < 1.95:
+			var wild := smoothstep(0.5, 1.8, t)
+			if Engine.get_physics_frames() % 4 == 0:
+				d.body.visible = randf() > 0.12 + 0.4 * wild
+				d.fx().burst(d.middle() + Vector3(randf_range(-0.5, 0.5), randf_range(-0.6, 0.6), randf_range(-0.5, 0.5)), {"count": 3, "speed": 0.6, "color": [Color("ff1f2e"), Color("0a0adf"), Color(0.02, 0.0, 0.02)].pick_random(), "add": false, "size": 0.16, "life": 0.3, "gravity": -1.0, "box": 0.2})
+		elif t >= 1.95:
+			d.body.visible = false
+	return {"secs": 2.0, "leaves": false, "keys": [[0.14, {"up": true, "spine": [-20, 0, 0], "chest": [-18, 0, 0], "head": [-24, 0, 0], "arm_l": [10, 60], "arm_r": [10, 60]}], [0.5, {"hips": [-26, 0, 0], "hips_at": [0, -0.12, -0.12], "arm_l": [60, 80], "arm_r": [60, 80], "head": [-30, 0, 0]}],
+			[0.56, {"head": [0, 80, 30], "arm_l": [170, 10], "fore_l": 130}], [0.8, {"head": [0, 80, 30]}], [0.85, {"head": [40, -90, -30], "arm_r": [-90, 40], "spine": [40, 60, 0]}], [1.1, {"head": [40, -90, -30]}], [1.14, {"hips": [30, 0, 40], "chest": [-50, 0, 0], "arm_l": [90, 90], "arm_r": [170, 20], "head": [-60, 0, 0]}],
+			[1.4, {"head": [-60, 0, 0]}], [1.44, {"head": [0, 180, 0], "hips": [0, 0, 0], "spine": [0, 0, 0], "chest": [0, 0, 0], "arm_l": [0, 90], "arm_r": [0, 90], "fore_l": 0, "fore_r": 0}], [1.95, {"head": [0, 180, 0]}]],
+		"cues": [_hear(0.0, "sfx/rewrite_sonic/writhe", 0.0, 0.8), _hear(0.55, "sfx/rewrite_sonic/break", 0.0), _hear(0.85, "sfx/rewrite_sonic/break", 0.0, 0.8), _hear(1.13, "sfx/rewrite_sonic/break", 0.0, 1.3), _hear(1.43, "sfx/rewrite_sonic/break", 2.0, 0.6)],
+		"each": jerk, "after": func(d: Death) -> void: d.body.visible = true}
 
 
 # --- Throws his pan up in fright, and it does come down again.

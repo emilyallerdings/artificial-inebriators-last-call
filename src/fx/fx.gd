@@ -163,8 +163,8 @@ func ring(at: Vector3, radius: float, color: Color, secs := 0.35, normal := Vect
 	tw.chain().tween_callback(m.queue_free)
 
 
-## The bright sweep behind a swing: an arc in front of a fighter. from/to in degrees (0 ahead, + left).
-func slash(f: Fighter, color: Color, reach := 2.4, from := -70.0, to := 70.0, tilt := 12.0, secs := 0.2, high := 0.6) -> void:
+## The bright sweep behind a swing: an arc in front of a fighter. from/to in degrees (0 ahead, + left). thick: below 1 it is more of a line.
+func slash(f: Fighter, color: Color, reach := 2.4, from := -70.0, to := 70.0, tilt := 12.0, secs := 0.2, high := 0.6, thick := 1.0) -> void:
 	var steps := 18
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
@@ -172,7 +172,7 @@ func slash(f: Fighter, color: Color, reach := 2.4, from := -70.0, to := 70.0, ti
 		var x := float(i) / steps
 		var a := deg_to_rad(lerpf(from, to, x))
 		var d := Vector3(-sin(a), 0, -cos(a))
-		var wide := sin(x * PI) * 0.3 + 0.02
+		var wide := (sin(x * PI) * 0.3 + 0.02) * thick
 		st.set_color(Color(1, 1, 1, x))
 		st.add_vertex(d * reach)
 		st.set_color(Color(1, 1, 1, 0))

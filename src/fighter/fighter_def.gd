@@ -150,6 +150,26 @@ func holds(f: Fighter, _v: Fighter) -> Variant:
 	return f.hold_point() if f.alive() else null
 
 
+## What they are by nature, on top of every buff: a factor for one of the numbers in Fighter.stat.
+func nature(_f: Fighter, _key: String) -> float:
+	return 1.0
+
+
+## How much of a blow from another fighter gets through to them (1: all of it). Not asked for the map, falls and what they do to themselves.
+func takes(_f: Fighter) -> float:
+	return 1.0
+
+
+## How much of the way out of their hold each press of the jump button is for whoever they hold, 0-1 (see Fighter.mash). 0: nobody gets out by themselves.
+func struggle(_f: Fighter, _v: Fighter) -> float:
+	return 0.0
+
+
+## How they celebrate on the results screen. null: like everybody.
+func cheer() -> Clip:
+	return null
+
+
 ## How far something of theirs has run up (heat, 0-1), for the interface. Below 0: nothing to show in this slot.
 func gauge(_f: Fighter, _slot: int) -> float:
 	return -1.0

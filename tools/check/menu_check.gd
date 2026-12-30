@@ -1,6 +1,6 @@
 extends Node
 ## Walks through every menu and takes pictures:  -- --windowed --nosteam --shy --menus --out=folder
-##   --only=title,lobby,...  just these    --views=2,3,4  a match with that many people on this PC instead
+##   --only=title,lobby,...  just these    --fighter=id  who is on the results screen    --views=2,3,4  a match with that many people on this PC instead
 
 
 var menus: Menus
@@ -125,7 +125,7 @@ func _screens() -> void:
 		menus.back()
 	if _want("results"):
 		menus.versus_cpu()
-		Net.choose(0, ids[0])
+		Net.choose(0, str(Game.args.get("fighter", ids[0])))
 		Net.start_match()
 		while not Net.fighting:
 			await get_tree().process_frame

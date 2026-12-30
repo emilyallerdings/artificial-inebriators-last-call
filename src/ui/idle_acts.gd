@@ -26,6 +26,7 @@ static func of(id: String) -> Array:
 		"koishi": return _koishi()
 		"ogreman": return _ogreman()
 		"rat_chef": return _rat_chef()
+		"rewrite_sonic": return _rewrite_sonic()
 		"suika": return _suika()
 		"trickshot": return _trickshot()
 		"foxtrot": return _foxtrot()
@@ -409,6 +410,15 @@ static func _ogreman() -> Array:
 			[4.2, {"reach_r": null, "arm_r": [62, 60], "fore_r": 20, "head": [0, -34, 0]}], [4.7, {"arm_r": [40, 50], "fore_r": 40}]]},
 		{"secs": 5.6, "keys": [[0.5, {"chest": [-6, 0], "spine": [-4, 0], "head": [10, 0, 0]}]] + _again(0.7, 0.7, 4, rub) + [[3.6, {"chest": [6, 0], "head": [12, 0, 0]}], [3.95, {"chest": [-12, 0], "spine": [-6, 0], "head": [-16, 6, 0]}], [4.5, {"head": [-12, -6, 0]}], [4.9, {"reach_l": null, "reach_r": null, "head": [0, 0, 0]}]],
 			"puffs": [[3.95, "head", Vector3(0, -0.02, 0.36), Color(0.6, 0.75, 0.25, 0.45), 10, 1.6]]},
+	]
+
+
+# --- Finger up, hand on his hip, and that smile. / Looks round, further than anybody's neck goes, and back as if nothing had been.
+static func _rewrite_sonic() -> Array:
+	const POSE := {"hips": [0, 0, -3], "spine": [-3, 0, 2], "chest": [-3, 0, 0], "head": [2, 0, 0], "arm_r": [-14, 52, 0], "fore_r": [122, 70, 0], "hand_r": [24, 0, 0], "fist_r": 0.6, "arm_l": [36, 72, 0], "fore_l": [90, -72, 0], "fist_l": 1.0, "two_l": 1.0}
+	return [
+		{"secs": 4.2, "keys": [[0.5, POSE], [1.2, {"head": [4, 0, 5]}], [1.9, {"head": [2, 0, -4]}], [2.6, {"head": [4, 0, 5]}], [3.4, {"head": [2, 0, 0]}]]},
+		{"secs": 4.6, "keys": [[0.7, {"head": [0, 60, 0]}], [1.6, {"head": [0, 150, 0]}], [2.6, {"head": [6, 180, 8]}], [3.2, {"head": [6, 180, 8]}], [3.3, {"head": [0, 0, 0]}], [3.7, {"head": [0, 0, 10]}]]},
 	]
 
 

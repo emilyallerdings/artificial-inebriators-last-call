@@ -7,6 +7,14 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 29, 2026", "notes": [
+		["New fighter: Sonic.exe", ["He gathers speed for four seconds, stops dead, and his legs do not bend that way. 100 health.",
+			"A claw out of his chest for 3, 3 and 10. The string breaks if a blow misses or somebody hits him.",
+			"Spindash: hold for up to 3 seconds, for 5 to 25 damage. The longer, the faster and further, and the harder to steer. Being hit stops the charge.",
+			"Jump Pad: throws anybody 10 metres up. From up there his claw strikes below him, and the spindash slams straight down.",
+			"Goner: something that used to be Miles comes for the nearest player", "Chomp: a bite right in front of him that stuns for half a second",
+			"Ult, Transform: 12 seconds as something larger that eats people and takes only a quarter of the damage. Mash jump to get out."]],
+	]},
+	{"build": 35, "date": "December 29, 2026", "notes": [
 		["Bots", ["Every difficulty but Liver Cirrhosis now has the same health, damage, speed and cooldowns as you. A higher difficulty only plays better.",
 			"Straight Edge no longer hits weakly, but often just stands around", "Slammed and Blackout go for whoever is nearly beaten or caught out, and no longer dodge attacks that would miss them anyway",
 			"Vegetable and Liver Cirrhosis are as they were"]],

@@ -370,6 +370,11 @@ func harm(v: Fighter, dmg: float, more := {}) -> void:
 		_judge({"a": -1, "v": v.seat, "d": dmg, "k": Vector3.UP * 2.0, "st": 0.1, "melee": false, "n": 0, "r": true, "snd": "", "own": true}.merged(more, true))
 
 
+static func _taken(h: Dictionary, v: Fighter) -> float:
+	var theirs: bool = h.a >= 0 and h.a != h.v and h.get("how", "") != "map"
+	return v.stat("taken") * (v.def.takes(v) if theirs else 1.0)
+
+
 ## Host: what a hit really does.
 func _judge(h: Dictionary) -> void:
 	var v := by_seat(h.v)
@@ -385,7 +390,7 @@ func _judge(h: Dictionary) -> void:
 	if v.flag("parry") and h.a >= 0 and h.a != h.v and not (h.get("q", false) or h.has("kept") or h.get("t", "") in ["parried", "venged"] or h.get("how", "") == "map"):
 		_parry(h, v)
 		return
-	var d: float = h.d * v.stat("taken")
+	var d: float = h.d * _taken(h, v)
 	var knock: Vector3 = h.k
 	var weight := _weigh(h, v)
 	var launch := weight == Blow.LAUNCH
@@ -625,7 +630,7 @@ func _keep(h: Dictionary) -> void:
 		if h.has(key):
 			k[key] = h[key]
 	var weight := _weigh(h, v)
-	var show := {"a": h.a, "v": h.v, "k": knock, "d": h.d * v.stat("taken"), "melee": h.get("melee", true), "q": h.get("q", false), "l": weight == Blow.LAUNCH, "g": weight == Blow.STAGGER and knock.length() >= 10.0, "held": true}
+	var show := {"a": h.a, "v": h.v, "k": knock, "d": h.d * _taken(h, v), "melee": h.get("melee", true), "q": h.get("q", false), "l": weight == Blow.LAUNCH, "g": weight == Blow.STAGGER and knock.length() >= 10.0, "held": true}
 	for key: String in ["t", "w", "snd"]:
 		if h.has(key):
 			show[key] = h[key]
@@ -1148,6 +1153,12 @@ func release(seat: int) -> void:
 func show_dodge(seat: int, dir: Vector3) -> void:
 	if _from(seat) and dir.is_finite():
 		by_seat(seat).begin_dodge(dir.limit_length(1.0))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func break_free(seat: int) -> void:
+	if _from(seat):
+		by_seat(seat).break_free()
 
 
 @rpc("any_peer", "call_local", "unreliable")

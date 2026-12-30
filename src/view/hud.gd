@@ -129,6 +129,7 @@ func _draw() -> void:
 	if own < 2:
 		_names()
 	_reticle(own == 0)
+	_mash()
 	_steal()
 	_words()
 
@@ -245,6 +246,17 @@ func _reticle(dot := true) -> void:
 		for a in 4:
 			var d := Vector2.from_angle(PI * 0.25 + a * PI * 0.5)
 			draw_line(at + d * far, at + d * (far + _u(17.0 if _mark_big else 10.0)), Color(Color("ffcf4d") if _mark_big else Color.WHITE, _mark), _u(4.0), true)
+
+
+## Somebody has hold of them, and there is a way out.
+func _mash() -> void:
+	if f.state != Fighter.S.HELD or not is_instance_valid(f.held_by) or f.held_by.def.struggle(f.held_by, f) <= 0.0:
+		return
+	var beat := 1.0 + 0.12 * absf(sin(Time.get_ticks_msec() * 0.02))
+	var on_pad := f.pad != null and f.pad.device != Pad.KBM
+	_label(BOLD, Vector2(0, size.y * 0.66), "MASH " + ("A" if on_pad else "SPACE"), 66.0 * beat, Color("ffe14d"), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	if f.is_local:
+		_bar(Rect2(size.x * 0.5 - _u(170), size.y * 0.66 + _u(22), _u(340), _u(22)), clampf(f.mash, 0.0, 1.0), Color("ffe14d"))
 
 
 func _names() -> void:

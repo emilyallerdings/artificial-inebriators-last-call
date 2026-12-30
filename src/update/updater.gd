@@ -18,6 +18,7 @@ signal changed(text: String, progress: float)
 const FIRST_CHECK := 1.0
 const CHECK_AGAIN := 20.0 * 60.0
 const HELPER_TIMEOUT := 20.0
+const OWN_TIMEOUT := 180.0 ## Under Wine the helper first checks the files.
 const LOOKING := "Looking for updates..."
 const NO_KEY := "To get updates, enter the update key you got from the owner of the game."
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 	for a in _args:
 		if a.begins_with("--update-api=http://127.0.0.1:"):
 			_test_api = a.trim_prefix("--update-api=")
+			_installer.own = _installer.own or OS.has_environment("UPDATE_TEST_OWN")
 	var real := OS.has_feature("template") and OS.has_feature("windows") and build > 0
 	set_process(real)
 	_enabled = real and not _args.has("--no-update") and (DisplayServer.get_name() != "headless" or _test_api != "")
@@ -174,6 +176,7 @@ static func _missing_parts(dir: String) -> PackedStringArray:
 
 func _start() -> void:
 	_next_check = CHECK_AGAIN
+	UpdateInstaller.clean_up(_dir())
 	_job = UpdateJob.new()
 	_job.config = _config
 	_job.current_build = build
@@ -229,10 +232,15 @@ func _wait_for_helper(dt: float) -> void:
 	_helper_wait += dt
 	if UpdateInstaller.helper_ready():
 		get_tree().quit()
-	elif _helper_wait > HELPER_TIMEOUT:
+	elif UpdateInstaller.last_result().get("ok", true) == false: # Already over, and the game never closed.
 		_helper_wait = -1.0
 		ready_build = 0
-		_say("Update: Windows didn't let the installer run.")
+		_next_check = FIRST_CHECK
+		_say("Update: %s." % UpdateInstaller.last_result().get("reason", "it didn't work"))
+	elif _helper_wait > (OWN_TIMEOUT if _installer.own else HELPER_TIMEOUT):
+		_helper_wait = -1.0
+		ready_build = 0
+		_say("Update: the installer didn't run." if _installer.own else "Update: Windows didn't let the installer run.")
 
 
 func _say_ready() -> void:

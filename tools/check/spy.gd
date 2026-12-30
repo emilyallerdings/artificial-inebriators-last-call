@@ -22,6 +22,7 @@ func _ready() -> void:
 			await _smokes()
 			await _masks(0, 1)
 		"moves": await _moves()
+		"oily": await _oily()
 		"smokes": await _smokes()
 		"masks1": await _masks(0, 3)
 		"masks2": await _masks(1, 3)
@@ -38,6 +39,7 @@ func _moves() -> void:
 	await _quiet()
 	await _ult()
 	await _bots()
+	await _oily()
 	await _open("koishi", "sandbag")
 	await _cloak(2, "Subconscious", 7.0)
 
@@ -303,6 +305,24 @@ func _masks(offset: int, every: int) -> void:
 		await _wait(20)
 		var second: float = arena.dealt[0] - before - first
 		_say(inside and both and out and (id in ["kled", "zangief"] or absf(first - second * 2.0) < 0.1 and second > 0.0), "as %s: in %s, hidden with it %s, out %s, then %.1f and %.1f" % [id, inside, both, out, first, second])
+
+
+## Covered in the Rat Chef's oil or milk while he is disguised, and then he attacks: the shine and the blobs were on a body he no longer has.
+func _oily() -> void:
+	for how: String in ["oiled up", "drenched"]:
+		await _open("spy", "rat_chef" if how == "oiled up" else "yandere_dev")
+		_place(1.6, 0.0)
+		var me := arena.fighters[0]
+		_cast(2, 1)
+		await _wait(40)
+		me.buff(how, 30.0, {})
+		await _wait(5)
+		var worn := me.body
+		_cast.call_deferred(0) # After everybody's tick, as when the Chef has the seat before him.
+		await _wait(40)
+		_say(me.body != worn and me.body == me.get_meta("own") and me.get_meta("shine_of", me.body) == me.body, "%s, then out of the disguise: his own body has it" % how)
+		await _wait(1100)
+		_say(not is_instance_valid(worn), "and the one he wore is gone in the end")
 
 
 func _film(folder: String) -> void:

@@ -18,8 +18,8 @@ const GUARD_IN := 15.0 ## How far the sentry gun sees, in metres.
 const GUARD_OUT := 30.0
 const GUARD_ARC := 100.0 ## Degrees, all of it.
 const GUARD_FOR := 30.0 ## Also when he is knocked out meanwhile.
-const GUARD_LIFE := 150.0
-const GUARD_DMG := 3.0
+const GUARD_LIFE := 25.0
+const GUARD_DMG := 2.4
 const GUARD_EVERY := 0.1
 
 const MISSILE_NEAR := 2.8 ## Metres round the spot where it does 65.

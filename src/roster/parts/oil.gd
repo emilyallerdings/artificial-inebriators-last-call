@@ -410,12 +410,14 @@ static func catch_fire(arena: Arena, v: Fighter) -> void:
 
 static func _dry(v: Fighter) -> void:
 	var was: Array = v.get_meta("shine")
+	v.remove_meta("shine")
+	if not is_instance_valid(v.get_meta("shine_of")): # That body is no more.
+		return
 	var b: Body = v.get_meta("shine_of")
 	for i in mini(was.size(), b.materials.size()):
 		b.materials[i].roughness = was[i][0]
 		b.materials[i].metallic_specular = was[i][1]
 		b.materials[i].clearcoat_enabled = was[i][2]
-	v.remove_meta("shine")
 
 
 ## How it shows on people: they shine and drip, and burn with more than one flame. Called every tick for one fighter.

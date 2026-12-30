@@ -37,6 +37,7 @@ Rules that keep online play right:
 - `c.f.buff(id, secs, fields)` from a timeline runs on every machine, so it just works.
 - Moving other people only through hits (knock, `dir`, `hold`). Never set another fighter's position.
 - Guest fighters are themed on their source. They build on `src/roster/parts/guest.gd`: move shapes in `guest_arts.gd` (on top of `arts.gd`), objects made of shapes in `props.gd`. A shot can fly as any object: `{"made": Props.pizza}`.
+- What a fighter says when picked in the character select: `src/ui/quotes.gd` (`voice/<id>/pick` plus chosen other lines; a new fighter needs an entry there). Audio only, no text. Check: `tools/check/quotes.tscn`.
 - A fighter's sounds are their own: `sounds = {"punch": "sfx/<id>/fist", "launch": ""}` in `setup()` swaps the shared ones (hits, dash, jump, landing, steps, the start of the ultimate, everything `c.sound()` plays); `""` is silence. `Sfx.at` bends every pitch a little at random: for music use a player of your own.
 - Chains, cords and hooks with physics: `src/roster/parts/rope.gd` (looks only; each machine works out its own).
 - Demo: after a minute without input in the main menu (no other screen), `src/ui/menus.gd` starts four bots on a random map (`--demo=5` shortens the wait and also counts without focus). A key or button goes back; moving the mouse or a stick does not.

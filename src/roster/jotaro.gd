@@ -33,8 +33,9 @@ const GRAB_END := YANK + 0.42
 const EXACT := 1000000 ## Steps from here on say which half of Star Finger it is: this one the finger, the next one Time Skip.
 const AGAIN := 0.25 ## Seconds from the mark until Time Skip can be used.
 const POSE := 1.0 ## So long he has to pose for the shield: this much health, for so many seconds.
-const SHIELD := 50.0
+const SHIELD := 33.0
 const SHIELD_FOR := 6.0
+const POSE_AGAIN := 12.0 ## Recharge, from the moment the shield is gone. If he never got it: from the pose.
 const POCKETS := {"arm_l": Vector3(-14, 20, 0), "arm_r": Vector3(-14, 20, 0), "fore_l": Vector3(42, 0, 0), "fore_r": Vector3(42, 0, 0)}
 
 
@@ -482,8 +483,8 @@ func _jojo_pose() -> Move:
 	const POINT := {"hips": [0, -14, -7], "hips_at": [0.07, -0.05, 0], "spine": [-8, -14, 5], "chest": [-8, -26, 6], "head": [12, 34, -12],
 		"arm_l": [88, 16], "fore_l": 0, "fist_l": 0.9, "two_l": 1, "arm_r": [96, 26], "fore_r": 138, "fist_r": 0.35,
 		"leg_l": [20, 16, 14], "shin_l": 6, "leg_r": [-12, 20, 24], "shin_r": 34}
-	return Move.new("JoJo Pose", "He strikes a pose. If he holds it for one second, he gets a shield of 50 health for 6 seconds. Dodging, being grabbed or sent flying ruins it.").time(1.2, POSE + 0.03).with(
-		{"cooldown": 8.0, "reach": 4.0, "walk": 0.0, "tough": true, "icon": "POSE", "anim": _calm(1.2, [[0.0, {}], [0.07, POINT, "over"], [1.04, POINT, "line"], [1.2, {}]])}) \
+	return Move.new("JoJo Pose", "He strikes a pose. If he holds it for one second, he gets a shield of %d health for %d seconds. Dodging, being grabbed or sent flying ruins it. It only recharges once the shield is gone." % [int(SHIELD), int(SHIELD_FOR)]).time(1.2, POSE + 0.03).with(
+		{"cooldown": POSE_AGAIN, "reach": 4.0, "walk": 0.0, "tough": true, "icon": "POSE", "anim": _calm(1.2, [[0.0, {}], [0.07, POINT, "over"], [1.04, POINT, "line"], [1.2, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.f.buff("posing", POSE, {"color": PURPLE})
 			_stand(c, "pose", 1.06, Vector3(-0.2, 0.1, 0.2), Vector3(-0.75, 0.3, 0.6), 0.0, 0.08)
@@ -629,6 +630,9 @@ func tick(f: Fighter, dt: float) -> void:
 	var s: Body = f.get_meta("stand")
 	var shell: MeshInstance3D = f.get_meta("shell")
 	var left_of_it := f.shield() / SHIELD
+	if left_of_it > 0.0: # Doesn't recharge while he has it.
+		f.cooldowns[5] = POSE_AGAIN
+		f.cooldown_full[5] = POSE_AGAIN
 	shell.visible = left_of_it > 0.0
 	if shell.visible: # Fainter the less is left; flickers when its time is nearly up.
 		var ends: float = f.buffs.shield.left

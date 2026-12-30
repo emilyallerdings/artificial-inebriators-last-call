@@ -9,6 +9,13 @@ const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
 		["360 Noscoper", ["Chopper gunner: 15 health (was 65)"]],
 	]},
+	{"build": 41, "date": "December 30, 2026", "notes": [
+		["Character select", ["Everybody has something to say when you pick them, and not always the same: every fighter has several recorded lines, picked at random"]],
+		["Jotaro", ["JoJo Pose: the shield takes 33 damage (was 50). It recharges for 12 seconds (was 8), and only starts once the shield is gone."]],
+		["Spy", ["Fixed a crash when he attacked out of a disguise while covered in the Rat Chef's oil"]],
+		["360 Noscoper", ["Sentry gun: 25 health (was 150), and 2.4 damage per bullet (was 3)"]],
+		["Linux", ["The game now updates itself under Proton and Wine too"]],
+	]},
 	{"build": 39, "date": "December 30, 2026", "notes": [
 		["Sonic.exe", ["Spindash: every stage charges 1.5 times as fast, 2 seconds for all of it (was 3)", "Being hit no longer stops the spindash, neither while it charges nor while he rolls. Grabs still do."]],
 	]},
@@ -20,10 +27,9 @@ const BUILDS := [
 			"Pornography of your Mother (F): throws down a file of photographs and stuns everybody nearby for 1.5 seconds",
 			"Cigarette (R): gives back 15 health over 10 seconds, but takes 5 off his maximum health until he is knocked out. Smoke as many at once as you like.",
 			"Right Behind You (Q): steps out behind somebody and stabs them for 80 damage. Watch for the smoke at your back."]],
-		["Koishi", ["Subconscious: she stays hidden for 7 seconds (was 3.5), but attacking ends it. Cooldown 18 seconds (was 10)."]],
 		["Jotaro", ["Star Finger (E) is now two attacks: hit somebody with it to mark them, and the same button becomes Time Skip. Press it again within 8 seconds to appear behind them. Then it recharges for 8 seconds.",
 			"Time Skip is no longer a move of its own", "New move, JoJo Pose (R): he strikes a pose, and if he holds it for one second he gets a shield of 50 health for 6 seconds. Dodging, being grabbed or sent flying ruins it. 8 seconds of recharge."]],
-		["Koishi", ["Subconscious (E): attacking no longer ends it. It shows her for a moment, then she is gone again, until the 7 seconds are over. Attacks out of hiding still do 25% more damage. Her ult does end it."]],
+		["Koishi", ["Subconscious (E): she stays hidden for 7 seconds (was 3.5). Cooldown 18 seconds (was 10).", "Attacking no longer ends it. It shows her for a moment, then she is gone again, until the 7 seconds are over. Attacks out of hiding still do 25% more damage. Her ult does end it."]],
 		["Updates", ["Updating downloads far less: only what really changed"]],
 	]},
 	{"build": 37, "date": "December 29, 2026", "notes": [

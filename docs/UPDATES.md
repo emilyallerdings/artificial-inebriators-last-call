@@ -12,6 +12,8 @@ Push to `main` on GitHub, and a few minutes later everybody's copy of the game u
 
 **What happens on an update.** You don't have to do anything. The game looks for a new build when it starts, and now and then while it runs, and downloads only what changed. To look right away, press *Check for updates* in the main menu. The main menu shows how far it is. When it is ready you can press the button in the menu to restart into it. If you don't, it installs itself the next time you start the game: a small window says so and the new version opens. It never interrupts a match. Without internet the game just starts as it is.
 
+**Linux (Proton or Wine).** The Windows version runs there and updates itself too, from the first build that has `apply_update.gd` on. The install file doesn't work there: download `LastCall.exe`, `LastCall.pck` and the two `.dll` files from the newest release into one folder, and start the exe with Proton.
+
 **Playing together.** Everybody needs the same build (the number in the main menu). For playing through Steam, Steam must be running; it shows the game as "Spacewar". If a controller does nothing, switch *Options > Steam* off and start the game again: then the game reads it directly, but can only be played online through the network.
 
 | The main menu says | Do this |
@@ -69,6 +71,7 @@ powershell -ExecutionPolicy Bypass -File tools/release/publish.ps1 -Dir bin/rele
 | `src/update/update_job.gd` | On a thread: finds the newest release, takes unchanged pieces from the installed copy, downloads the others as byte ranges, checks the result's SHA-256. If the pieces don't add up it downloads the whole file. Works in `.update/` inside the game's folder. |
 | `src/update/update_access.gd` | Finds the sign-in: environment variable `LAST_CALL_TOKEN`, `gh`, Git's saved login (never asks), the key the player entered. |
 | `src/update/update_installer.gd`, `apply_update.ps1` | A running game can't replace itself, so this script waits for it to close, swaps the files, starts the new build and waits for its first screen. If it dies before that, the old files go back and that build is not tried again. Log: `%APPDATA%\ArtificialInebriatorsLastCall\update\apply.log`. |
+| `src/update/apply_update.gd` | The same job under Wine and Proton, which have no PowerShell: `update_installer.gd` notices that and starts a windowless copy of the game's exe with only this script in it, from `.update/helper/`. To test it on Windows: set `UPDATE_TEST_OWN=1` before `test_update.ps1`. |
 | `tools/release/import.ps1`, `reuse_models.ps1`, `number.ps1`, `build.ps1`, `publish.ps1` | What the workflow runs, in that order. |
 | `tools/release/make_manifest.gd` | Writes `manifest.json`: each file (exe, .pck, `steam_api64.dll`, the GodotSteam library), its SHA-256, and the pieces it consists of. A .pck is cut along the files inside it. |
 | `tools/release/smoke.ps1` | Starts the built game without a window. It fails if the first screen doesn't come up, a fighter or map doesn't load, a model misses its textures, the Steam library is missing, or the app id isn't 480. |

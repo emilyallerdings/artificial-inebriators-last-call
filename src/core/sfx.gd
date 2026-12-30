@@ -79,6 +79,14 @@ func ui(event: String, db := 0.0, bus := &"Ui") -> void:
 	p.finished.connect(p.queue_free)
 
 
+## How many recordings there are of an event.
+func count(event: String) -> int:
+	if not index.has(event):
+		return 0
+	var entry: Variant = index[event]
+	return (entry.files if entry is Dictionary else entry).size()
+
+
 ## One certain recording of an event, in the menus. The player is given back so that it can be cut short.
 func line(event: String, which: int, db := 0.0) -> AudioStreamPlayer:
 	if not index.has(event):

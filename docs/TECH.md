@@ -27,6 +27,12 @@ plus `.during(from, to, func(c, dt))`, `.every(from, step, count, func(c, i))`, 
 The **Cast** `c` is the toolbox: `melee`, `blast`, `line`, `shoot`, `thing`, `dash`, `hop`, `lunge`, `sound`, `voice`, `fx()`, `aim()`, `flat()`,
 `c.f` (the fighter), `c.target`, `c.arena`, `c.rng`, `c.data`, `c.charge`. Hit fields are listed in `cast.gd`.
 
+**Aiming.** The reticle is the middle of a camera over the right shoulder, not the line `aim()` from the head or the hand. Whatever flies or reaches far has to go
+from where it comes out to `c.arena.aim_point(c.f, how_far_it_gets, how_fast_it_flies)`: the first person, thing or wall under the reticle. `shoot` without a `dir`
+does that by itself, and works out the arc if there is `gravity` (a fan: `turn`, in degrees). `Kit.aim_floor(c, far)`: the floor there. `c.level()`: for what rolls along the floor.
+`arena.steer(f, at)`: for what is steered. `arena.sight(f)`: the line itself. `c.aim()` and `c.flat()` are for blows and dashes. The PKer still aims from his head (`Arena.HEAD_LINE`).
+Check: `tools/check/crosshair.tscn` (every move of everybody; run a new fighter through it with `--who=id --ults`).
+
 Rules that keep online play right:
 - **Every machine runs every timeline.** `melee/blast/line/hit` only count on the owner's machine by themselves, so call them normally and don't
   put anything visible inside `if c.mine()`. `melee()` returns who was hit **only on the owner's machine**: effects on the victim

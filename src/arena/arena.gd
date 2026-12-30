@@ -30,6 +30,7 @@ var fighters: Array[Fighter] = []
 var shots := {}
 var things := {}
 var loose: Array[LooseProp] = []
+var phantoms: Array[Phantom] = [] ## Copies of somebody that only one player on this machine sees.
 var bystander: ZooChild ## Somebody in the way who is nobody's enemy. Null on most maps.
 var director: ChildWrath ## Takes the cameras of some people for a while (its frame(), see View). Null on most maps.
 var phase := Phase.INTRO
@@ -204,6 +205,9 @@ func targets(f: Fighter) -> Array[Fighter]:
 	var all := enemies(f)
 	if bystander and bystander.here:
 		all.append(bystander)
+	for p in phantoms:
+		if p.fooled == f:
+			all.append(p)
 	return all
 
 
@@ -253,16 +257,76 @@ func aimed_at(f: Fighter) -> Fighter:
 	return best
 
 
-## The point under the reticle, with a little help onto a target near it.
-func aim_point(f: Fighter) -> Vector3:
-	var eye := f.global_position + Vector3.UP * (f.def.height * 0.95 * f.size() + 0.25)
-	var dir := f.aim()
-	if is_instance_valid(f.target) and f.target.alive():
-		var to := f.target.center() - eye
-		if dir.angle_to(to) < deg_to_rad(f.intent.assist):
+## Whose shots go along a line from their head instead of through the reticle, as everybody's did before: the owner wants him left alone.
+const HEAD_LINE: Array[String] = ["pker"]
+
+
+## The line through the middle of the reticle: [a point on it level with the fighter, the way it goes]. Everything that flies or reaches far aims with it,
+## not with f.aim() from wherever it comes out: the camera is over their right shoulder, so those two lines are half a metre apart.
+## On other machines, where nobody knows their camera, it is worked out from where they look; only pictures depend on it there.
+func sight(f: Fighter) -> Array:
+	var way := f.aim()
+	var tall := f.def.height * f.size()
+	var person: bool = f.pad != null or (f.bot == null and f.seat < Game.seats.size() and Game.seats[f.seat].kind == Game.Kind.HUMAN)
+	if not person or f.def.id in HEAD_LINE: # Computer players look out of their own heads.
+		return [f.global_position + Vector3.UP * (tall * 0.95 + 0.25), way]
+	var chest := f.center()
+	if f.pad:
+		for w: Variant in views:
+			if w is View and w.f == f and not w.line.is_empty() and way.angle_to(w.line[1]) < 0.2:
+				return [w.line[0] + w.line[1] * maxf((chest - w.line[0]).dot(w.line[1]), 0.0), w.line[1]]
+	var over := f.global_position + Vector3.UP * (tall * 0.86 + View.UP) + Basis(Vector3.UP, f.intent.yaw).x * View.SIDE * clampf(tall / 1.8, 0.9, 1.7)
+	return [over + way * (chest - over).dot(way), way]
+
+
+## The point under the reticle: on the first person, thing or wall there, with a little help onto a target near it. Shoot from anywhere to this point and it
+## goes where the reticle is.
+## far: how far the attack gets; with nothing nearer there, the point is that far away, so that it also ends under the reticle.
+## fast: how fast it flies (m/s; 0: at once), to find whoever will have run into the reticle by then. help: how much of the usual aim help counts.
+func aim_point(f: Fighter, far := 80.0, fast := 0.0, help := 1.0) -> Vector3:
+	var line := sight(f)
+	var from: Vector3 = line[0]
+	var dir: Vector3 = line[1]
+	var near: bool = is_instance_valid(f.target) and f.target.alive() and dir.angle_to(f.target.center() - from) < deg_to_rad(f.intent.assist * help)
+	if f.pad == null or f.def.id in HEAD_LINE: # Somebody on another machine as well: it says whom they aim at, and ends the shot where it hit.
+		if near:
 			return f.target.center()
-	var hit := ray(eye, eye + dir * 80.0)
-	return hit.position if not hit.is_empty() and eye.distance_to(hit.position) > 1.5 else eye + dir * 80.0
+	if f.bot or f.def.id in HEAD_LINE:
+		var stop := ray(from, from + dir * 80.0)
+		return stop.position if not stop.is_empty() and from.distance_to(stop.position) > 1.5 else from + dir * 80.0
+	far = clampf(far, 3.0, 80.0)
+	var wall := ray(from, from + dir * far)
+	if not wall.is_empty():
+		far = from.distance_to(wall.position)
+	var on := far
+	for v in targets(f):
+		on = minf(on, _meets(from, dir, far, v, v.center()))
+	for t: Thing in things.values():
+		if t.health > 0.0 and t.cast.f != f:
+			var at := Geometry3D.get_closest_point_to_segment(t.global_position, from, from + dir * far)
+			if at.distance_to(t.global_position) < float(t.o.get("wide", 0.6)):
+				on = minf(on, from.distance_to(at))
+	if on == far and fast > 0.0:
+		for v in enemies(f):
+			if not v.flag("unseen"):
+				on = minf(on, _meets(from, dir, far, v, v.center() + v.velocity * minf(from.distance_to(v.center()) / fast, 1.0)))
+	if on == far and near: # Only for whoever just misses: on somebody, it goes exactly where they aim.
+		return from + (f.target.center() - from).limit_length(maxf(on, 1.5))
+	return from + dir * maxf(on, 1.5) # Never beside or behind the hand it comes from.
+
+
+## How far along a line it meets somebody's body, if their middle were there; `far` if it doesn't.
+static func _meets(from: Vector3, dir: Vector3, far: float, v: Fighter, middle: Vector3) -> float:
+	var tall := Vector3.UP * maxf(v.def.height * v.size() * 0.5 - v.radius(), 0.05)
+	var near := Geometry3D.get_closest_points_between_segments(from, from + dir * far, middle - tall, middle + tall)
+	return from.distance_to(near[0]) if near[0].distance_to(near[1]) < v.radius() + 0.1 else far
+
+
+## Which way something goes on from `at` that is steered with the reticle: onto the line through its middle, and then along it.
+func steer(f: Fighter, at: Vector3) -> Vector3:
+	var line := sight(f)
+	var dir: Vector3 = line[1]
+	return (line[0] + dir * (maxf((at - line[0]).dot(dir), 0.0) + 4.0) - at).normalized()
 
 
 # --- Hits ------------------------------------------------------------------------------------------------------------
@@ -272,6 +336,9 @@ func aim_point(f: Fighter) -> Vector3:
 func report_hit(a: Fighter, v: Fighter, o: Dictionary, dir: Vector3, slot := -1, id := 0) -> void:
 	if v == bystander and v != null:
 		bystander.hit_by(a)
+		return
+	if v is Phantom:
+		v.struck()
 		return
 	var flat := Vector3(dir.x, 0, dir.z)
 	flat = flat.normalized() if flat.length() > 0.05 else -a.global_basis.z
@@ -741,9 +808,12 @@ func _splat(seat: int, at: Vector3, n: Vector3, speed: float) -> void:
 		return
 	n = n.limit_length(1.0)
 	speed = clampf(speed, 0.0, 60.0)
+	var hurt := 14.0 if v.has_buff("starred") else 6.0 # Flying as one of Dedede's stars, it hurts more.
+	if v.has_buff("reeling") and not v.buffs.reeling.get("splat", false): # Once.
+		hurt = float(v.buffs.reeling.fields.get("splat", hurt))
 	show_splat.rpc(seat, at, n, speed)
 	var by := v.last_hit_by if clock - v.last_hit_time < 6.0 else -1
-	var hp := maxf(v.health - 6.0, 0.0)
+	var hp := maxf(v.health - hurt, 0.0)
 	if hp <= 0.0 and _denied(v, by):
 		hp = 1.0
 	set_health.rpc(seat, hp)
@@ -755,6 +825,9 @@ func _splat(seat: int, at: Vector3, n: Vector3, speed: float) -> void:
 func show_splat(seat: int, at: Vector3, n: Vector3, speed: float) -> void:
 	var v := by_seat(seat)
 	if v:
+		v.unbuff("starred")
+		if v.has_buff("reeling"):
+			v.buffs.reeling.splat = true
 		v.freeze = 0.12
 		v.body.squash(-0.35)
 		fx.splat(at, n, speed)
@@ -1233,10 +1306,20 @@ func show_bounce(seat: int, at: Vector3) -> void:
 
 func add_shot(c: Cast, key: String, o: Dictionary) -> Shot:
 	var s := Shot.new()
-	shots[key] = s
+	if not c.f is Phantom: # Theirs are in nobody's way.
+		shots[key] = s
 	add_child(s)
 	s.launch(c, key, o)
+	if c.f is Phantom:
+		c.f.adopt(s)
 	return s
+
+
+## Where one that doesn't simply fly straight on really is, from whoever decides what it hits.
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func move_shot(key: String, at: Vector3, vel: Vector3) -> void:
+	if shots.has(key) and shots[key].o.has("moved") and _from(shots[key].owner_f.seat) and at.is_finite() and vel.is_finite():
+		shots[key].o.moved.call(shots[key], at, vel.limit_length(80.0))
 
 
 @rpc("any_peer", "call_local", "reliable")

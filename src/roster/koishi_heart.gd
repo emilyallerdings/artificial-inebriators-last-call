@@ -135,7 +135,7 @@ func _cord(i: int) -> Move:
 				c.fx().ring(c.f.center(), 1.7, PINK_RING, 0.3)) \
 		.at(0.13, func(c: Cast) -> void:
 			var from := Cords.root(c.f, c.f.global_position)
-			c.data.way = (c.arena.aim_point(c.f) - from).normalized()
+			c.data.way = (c.arena.aim_point(c.f, FAR[i]) - from).normalized()
 			c.data.far = 0.0
 			c.data.how = "out"
 			c.data.cords = Cords.start(c.f)
@@ -203,7 +203,7 @@ func _fly(c: Cast, dt: float, i: int, from: Vector3) -> void:
 	var near := INF
 	for v in c.arena.targets(c.f):
 		var p := Geometry3D.get_closest_point_to_segment(v.center(), a, b)
-		if p.distance_to(v.center()) <= WIDE + v.radius() and p.distance_to(from) < near and not c.arena.wall_between(from, v.center()):
+		if v.off_line(a, b) <= WIDE + v.radius() and p.distance_to(from) < near and not c.arena.wall_between(from, v.center()):
 			near = p.distance_to(from)
 			first = v
 	c.data.cords.tip = b
@@ -288,7 +288,7 @@ func _briar() -> Move:
 		.time(1.0, 0.82).with({"cooldown": 6.5, "reach": 11.0, "icon": "BRIAR", "walk": 0.6, "anim": clip}) \
 		.at(0.0, func(c: Cast) -> void: c.sound("aocf_vine")) \
 		.at(0.1, func(c: Cast) -> void:
-			var vine := Briar.sprout(c.f, c.f.muzzle(0.5, 0.2), (c.arena.aim_point(c.f) - c.f.muzzle(0.5, 0.2)).normalized())
+			var vine := Briar.sprout(c.f, c.f.muzzle(0.5, 0.2), c.arena.steer(c.f, c.f.muzzle(0.5, 0.2)))
 			c.thing({"at": c.f.global_position, "look": vine, "life": 6.0, "tick": func(t: Thing, dt: float) -> void: _creep(c, t, dt, vine),
 				"end": func(_t: Thing) -> void: _untangle(c), "gone": func(_t: Thing) -> void: _untangle(c)})
 			c.f.body.squash(0.1))
@@ -301,7 +301,7 @@ func _creep(c: Cast, t: Thing, dt: float, vine: Node3D) -> void:
 			c.fx().ring(vine.tip(), 0.9, Color("ff5a7c"), 0.25, vine.way)
 			_flower(t, vine)
 		else:
-			vine.grow(dt, c.aim())
+			vine.grow(dt, c.arena.steer(c.f, vine.tip()))
 			c.f.mem.vine = clampf(1.0 - maxf(vine.length() / VINE, t.age), 0.0, 1.0)
 			if c.mine():
 				c.arena.whack(c.f, vine.tip(), 0.2, {"dmg": 3.0, "dir": vine.way})

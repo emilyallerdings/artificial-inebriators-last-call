@@ -342,9 +342,7 @@ func _grapple() -> Move:
 
 ## The point under the reticle, without the help other moves get.
 static func _straight(f: Fighter) -> Vector3:
-	var eye := f.global_position + Vector3.UP * (f.def.height * 0.95 * f.size() + 0.25)
-	var hit := f.arena.ray(eye, eye + f.aim() * 80.0)
-	return hit.position if not hit.is_empty() and eye.distance_to(hit.position) > 1.5 else eye + f.aim() * 80.0
+	return f.arena.aim_point(f, THROW, 38.0, 0.0)
 
 
 ## The grapple he is in the middle of, if he is.
@@ -423,7 +421,7 @@ func _whirling_death() -> Move:
 			c.f.mem.giants = 2
 			for hand: String in ["axe_r", "axe_l"]:
 				(c.f.get_meta(hand) as Node3D).visible = false
-			var way := c.flat()
+			var way := c.level()
 			var far: float = minf(Lane.reach(c.arena, c.f.global_position, way)[2], ULT_FAR)
 			var one := {} # One pass hits everybody once, whichever of the two it is.
 			var two := {}

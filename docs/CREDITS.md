@@ -109,6 +109,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/epic_gamer/*` | The owner's own joke clips from The Amazing Digital Gangbang 2 (`custom audio/Epic Gamer`, cut by `tools/import/epic_gamer_voice.py`) | supplied by the owner |
 | `voice/flowery/*`, `sfx/flowery/*` | Deltarune (Toby Fox): Flowery's voice clips, https://deltarune.wiki/w/Flowery/Voice_Clips, and sounds from chapter 5 of the owner's installed game | none stated; belongs to its owner |
 | `music/ult_freddy_fazbear` | myinstants "fnaf toreador march" | none stated; belongs to its owner |
+| `music/grand_dad_car` | YouTube "Slider - Super Mario 64" (SiIvaGunner), https://www.youtube.com/watch?v=DrCLBuf0Yec, the beginning | none stated; belongs to its owner |
 | `music/ult_grand_dad` | myinstants "GRAND DAD's Theme", https://www.myinstants.com/en/instant/grand-dads-theme/ | none stated; belongs to its owner |
 | `music/ult_jotaro` | YouTube _VUx9Ke70vw, "Jotaro's theme best part looped" | none stated; belongs to its owner |
 | `music/ult_koishi` | myinstants "Koishi's Theme Sample", https://www.myinstants.com/en/instant/koishis-theme-sample-160/ | none stated; belongs to its owner |
@@ -296,7 +297,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/grand_dad/death` | myinstants "Fred Flintstone dies", https://www.myinstants.com/en/instant/fred-flintstone-dies-40422/ | none stated; belongs to its owner |
 | `voice/grand_dad/kill` | myinstants "Vinesauce Joel", https://www.myinstants.com/en/instant/vinesauce-joel-grand-dad-19188/ | none stated; belongs to its owner |
 | `voice/grand_dad/kill` | myinstants "Joel grand dad reaction lol", https://www.myinstants.com/en/instant/joel-grand-dad-reaction-lol-29/ | none stated; belongs to its owner |
-| `voice/grand_dad/spawn` | myinstants "It's a me, GRAND DAD", https://www.myinstants.com/en/instant/its-a-me-grand-dad/ | none stated; belongs to its owner |
+| `voice/grand_dad/spawn` | YouTube "'It's a me, Mario!' (Original Mix) - Super Mario 64" (SiIvaGunner), https://www.youtube.com/watch?v=vXPDydGyD1c | none stated; belongs to its owner |
 | `voice/grand_dad/taunt` | myinstants "GRAND DAD", https://www.myinstants.com/en/instant/grand-dad/ | none stated; belongs to its owner |
 | `voice/grand_dad/taunt` | myinstants "Vincesauce Grand Dad", https://www.myinstants.com/en/instant/vincesauce-grand-dad/ | none stated; belongs to its owner |
 | `voice/grand_dad/taunt` | myinstants "Mario 7/7 Grand Dad", https://www.myinstants.com/en/instant/mario-7-7-grand-dad/ | none stated; belongs to its owner |
@@ -514,6 +515,8 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `sfx/dedede/heave` | freesound.org CC0: "Very Big Whoosh" by Paul368 (s/237980), "Whoosh - Big stick" by Sadiquecat (s/855704), "Woosh (stick swung in the air)" by Dalesome (s/352719) | CC0 (public domain) |
 | `sfx/dedede/inhale` | freesound.org CC0: "Short Wind/Air Woosh" by NIKOKnecht (s/569109), "Creepy Wind Suction" by KatDhamphir (s/186674) | CC0 (public domain) |
 | `sfx/dedede/jet` | freesound.org CC0: "Flamethrower" by LilMati (s/459884), "Basic Fire whoosh" (s/260554) | CC0 (public domain) |
+| `sfx/dedede/jet_open`, `jet_burn`, `jet_up_1`, `jet_up_2`, `jet_blast`, `jet_close` | layered out of recordings listed here (`tools/import/jet_hammer_sounds.py`) | as those |
+| `sfx/dedede/dee_hi`, `dee_poke`, `dee_ouch`, `dee_out` | made from nothing (`tools/import/waddle_dee_sounds.py`) | this project |
 | `sfx/dedede/jet_swing` | freesound.org CC0: "Basic Fire whoosh" (s/260554), "Flamethrower" by LilMati (s/459884), "Whoosh - Big stick" by Sadiquecat (s/855704) | CC0 (public domain) |
 | `sfx/dedede/land` | freesound.org CC0: "Body - Fall, heavy dangerous" by Vrymaa (s/734629), "thump_thud_slam_fist_heavy" by bouncyballblue (s/529396) | CC0 (public domain) |
 | `sfx/dedede/launch` | freesound.org CC0: "Very Big Whoosh" (s/237980), "thump_thud_slam_fist_heavy" by bouncyballblue (s/529396) | CC0 (public domain) |
@@ -630,6 +633,8 @@ Real recordings, cut, evened out and sometimes laid over each other. They replac
 | `sfx/grand_dad/take` | YouTube "H B's Head Takes SFX" (Myles Moss), https://www.youtube.com/watch?v=mVUdmDz-LeI | none stated; belongs to its owner |
 | `sfx/grand_dad/tiptoe` | YouTube "H B Fred Flintstone's Bowling SFX" (Myles Moss), https://www.youtube.com/watch?v=j_Xtmjvn6gY, his toes | none stated; belongs to its owner |
 | `sfx/grand_dad/wind` | YouTube "H B Fred Flintstone's Bowling SFX" (Myles Moss), https://www.youtube.com/watch?v=j_Xtmjvn6gY, before the throw | none stated; belongs to its owner |
+| `sfx/grand_dad/static` | Made for the game: filtered white noise (ffmpeg) | our own |
+| `sfx/grand_dad/yahoo` | myinstants "mario 64 yahoo", https://www.myinstants.com/media/sounds/sm64_mario_yahoo-online-audio-converter.mp3 | none stated; belongs to its owner |
 | `sfx/grand_dad/zip` | YouTube "Hanna Barbera's Heavy Swish with Whistle Zip Out SFX" (Myles Moss), https://www.youtube.com/watch?v=DP539BAWl1w | none stated; belongs to its owner |
 | `sfx/harambe/cage` | "Industrial Cage Door Slam Close", Dr. Sound Effects, YouTube https://www.youtube.com/watch?v=UUkLoM_WwlE; body fall, nathanolson, watch?v=IMIC_Ttf3NU | none stated; belongs to its owner |
 | `sfx/harambe/cage_break` | "Hitting A Wire Cage SOUND Effect", SOUND Effects Public Domain, YouTube https://www.youtube.com/watch?v=V382fHDfpy4 | none stated; belongs to its owner |

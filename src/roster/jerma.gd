@@ -204,8 +204,8 @@ static func _mouth(c: Cast) -> Vector3:
 
 
 static func _wave(c: Cast, i: int, k: int, jungle: bool) -> void:
-	var way := c.aim().normalized()
 	var mouth := _mouth(c)
+	var way := (c.arena.aim_point(c.f, JUNGLE_FAR if jungle else VOICE) - mouth).normalized()
 	var right := way.cross(Vector3.UP).normalized() if absf(way.y) < 0.98 else Vector3.RIGHT
 	var up := right.cross(way)
 	var reach := JUNGLE_FAR if jungle else VOICE

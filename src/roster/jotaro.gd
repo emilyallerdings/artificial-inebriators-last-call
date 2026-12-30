@@ -280,7 +280,7 @@ func _star_finger() -> Move:
 		.at(0.03, func(c: Cast) -> void:
 			c.sound("finger", -2.0)
 			var from := c.f.muzzle(0.9, 0.5)
-			var way := (c.arena.aim_point(c.f) - from).normalized()
+			var way := (c.arena.aim_point(c.f, FINGER) - from).normalized()
 			for v in c.line({"from": from, "dir_line": way, "length": FINGER, "width": FINGER_WIDE, "dmg": 3.0, "knock": 2.0, "stun": 0.1, "sound": "sfx/jotaro/punch"}):
 				c.arena.tell.rpc(c.f.seat, "mark", Vector3(v.seat, 0, 0), Vector3.ZERO)
 			c.data.end = c.data.line_end
@@ -325,7 +325,7 @@ func _star_grab() -> Move:
 		.at(THROWN, func(c: Cast) -> void:
 			c.sound("vine", 1.0)
 			c.sound("ora", -1.0, 0.95)
-			c.data.vine = Vine.start(c.f, c.f.get_meta("stand"), c.f.muzzle(1.5, 0.5), c.aim())
+			c.data.vine = Vine.start(c.f, c.f.get_meta("stand"), c.f.muzzle(1.5, 0.5), c.arena.steer(c.f, c.f.muzzle(1.5, 0.5)))
 			c.data.vine.speed = ARM_SPEED
 			c.data.vine.bend = 13.0 # As tight a curve as ever.
 			c.f.get_meta("reach").gone = true
@@ -348,7 +348,7 @@ func _star_grab() -> Move:
 func _creep(c: Cast, dt: float) -> void:
 	var vine: Node3D = c.data.vine
 	if vine.length() < ARM:
-		vine.grow(minf(dt, (ARM - vine.length()) / ARM_SPEED), c.aim())
+		vine.grow(minf(dt, (ARM - vine.length()) / ARM_SPEED), c.arena.steer(c.f, vine.tip()))
 	if not c.mine():
 		return
 	var touched: Array = c.data.get_or_add("touched", [])

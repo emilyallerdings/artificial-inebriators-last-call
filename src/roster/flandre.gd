@@ -107,7 +107,7 @@ func _starbow() -> Move:
 	m.anim = Clip.make(0.5, [[0.0, {}], [0.1, wound], [0.17, flung, "in"], [0.32, flung], [0.5, {}]])
 	return m.at(0.17, func(c: Cast) -> void:
 		var from := c.f.muzzle()
-		var way := (c.arena.aim_point(c.f) - from).normalized()
+		var way := (c.arena.aim_point(c.f, 28.0, 30.0) - from).normalized()
 		c.sound("starbow")
 		for i in 7:
 			c.shoot({"made": Props.gem.bind(RAINBOW[i], 1.3), "color": RAINBOW[i], "from": from, "dir": way.rotated(Vector3.UP, deg_to_rad((i - 3) * 9.0)), "dmg": 3.6, "knock": 4.0, "speed": 30.0, "life": 0.95, "sound": "sfx/flandre/shard"}))
@@ -178,7 +178,7 @@ func _four_of_a_kind() -> Move:
 						continue # Nobody to throw at.
 					b.play(throws[i % 3])
 					var from := b.hands()
-					var way := c.aim()
+					var way := c.arena.aim_point(c.f, 35.0, 27.0) - from
 					if b.target: # Where they will be by the time it gets there.
 						way = b.target.center() + b.target.velocity * (from.distance_to(b.target.center()) / 27.0) * 0.6 - from
 					var paint := RAINBOW[(i + int(t.age / EVERY)) % RAINBOW.size()]

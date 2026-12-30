@@ -438,12 +438,13 @@ static func _beside(f: Fighter) -> Vector3:
 static func _under(f: Fighter) -> Fighter:
 	var best: Fighter = null
 	var least := 1.0
-	var eye := f.global_position + Vector3.UP * 1.9 * f.size()
+	var line := f.arena.sight(f)
+	var eye: Vector3 = line[0]
 	for v in f.arena.enemies(f):
 		var to := v.center() - eye
 		if v.flag("unseen") or to.length() > 34.0:
 			continue
-		var off := f.aim().angle_to(to) / deg_to_rad(lerpf(22.0, 7.0, clampf(to.length() / 20.0, 0.0, 1.0)))
+		var off := (line[1] as Vector3).angle_to(to) / deg_to_rad(lerpf(22.0, 7.0, clampf(to.length() / 20.0, 0.0, 1.0)))
 		if off < least and not f.arena.wall_between(f.center(), v.center()):
 			least = off
 			best = v
@@ -456,7 +457,7 @@ static func _where(f: Fighter) -> Vector3:
 	var v := _under(f)
 	if v == null:
 		return at
-	var eye := f.global_position + Vector3.UP * (f.def.height * 0.95 * f.size() + 0.25)
+	var eye: Vector3 = f.arena.sight(f)[0]
 	return eye + (at - eye).limit_length(eye.distance_to(v.center()))
 
 
@@ -629,7 +630,7 @@ func _rifts() -> Move:
 			for way: Vector3 in c.data.ways:
 				Marks.tear(c.arena, at, way, RIFT, WIDE, HIGH, 0.4, 0.0, 0.0, 1.7)
 				for half: float in [-1.0, 1.0]:
-					c.line({"from": at + Vector3.UP * 0.95, "dir_line": way * half, "length": RIFT * 0.5, "width": 1.0, "dmg": 13.0, "knock": 11.0, "lift": 0.6, "melee": false, "key": "rift", "dir": Vector3.UP * 0.6 + way * half, "sound": SFX + "hit_big"})
+					c.line({"from": at + Vector3.UP * 0.95, "dir_line": way * half, "length": RIFT * 0.5, "width": 1.0, "dmg": 13.0, "knock": 11.0, "lift": 0.6, "melee": false, "low": true, "key": "rift", "dir": Vector3.UP * 0.6 + way * half, "sound": SFX + "hit_big"})
 			for w: Variant in c.arena.views:
 				w.shake_at(at, 0.4))
 
@@ -645,7 +646,7 @@ func _roaring() -> Move:
 		.during(0.0, CUT + 0.1, _stars) \
 		.at(LINE - 0.05, func(c: Cast) -> void: c.f.body.get_meta("sword").visible = true) \
 		.at(LINE, func(c: Cast) -> void:
-			c.data.way = c.flat()
+			c.data.way = c.level()
 			c.data.foot = Kit.floor_at(c.arena, c.f.global_position)
 			Marks.warn(c.arena, c.data.foot + c.data.way * LONG * 0.5, c.data.way, LONG, CUT - LINE, 0.0, 3.0)
 			Sfx.at(SFX + "lines", c.f.center(), 2.0, 0.7)) \
@@ -657,7 +658,7 @@ func _roaring() -> Move:
 				return
 			var way: Vector3 = c.data.way
 			var at: Vector3 = c.data.foot
-			c.line({"from": at + Vector3.UP * 1.0, "dir_line": way, "length": LONG, "width": 1.7, "dmg": 20.0, "knock": 24.0, "lift": 0.45, "melee": false, "key": "cut", "dir": way, "sound": SFX + "hit_big"})
+			c.line({"from": at + Vector3.UP * 1.0, "dir_line": way, "length": LONG, "width": 1.7, "dmg": 20.0, "knock": 24.0, "lift": 0.45, "melee": false, "low": true, "key": "cut", "dir": way, "sound": SFX + "hit_big"})
 			c.sound(SFX + "slash", 6.0, 0.8)
 			Marks.crescent(c.f, 5.0, -95.0, 95.0, 62.0, 0.55, 0.5, 0.6)
 			Marks.tear(c.arena, at + way * LONG * 0.5, way, LONG, 3.8, 6.0, 0.6, 1.0)

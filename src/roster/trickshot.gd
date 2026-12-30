@@ -240,8 +240,9 @@ func _tomahawk() -> Move:
 		.at(0.15, func(c: Cast) -> void:
 			var spun: bool = c.f.mem.get("spun", false)
 			var from := c.f.muzzle(0.7, -0.2)
-			var to: Vector3 = under_sight(c.f, Vector2.ZERO, 0.0 if spun and c.f.bot else 1.0).at # They have thought of where the others are going.
-			c.shoot({"from": from, "dir": to - from, "made": Props.tomahawk, "color": Color("ffd23a") if spun else Color("c8d0d8"), "dmg": 12.0, "knock": 12.0, "speed": 38.0, "up": 1.5, "gravity": 7.0, "life": 2.4,
+			var on := under_sight(c.f, Vector2.ZERO, 0.0)
+			var to: Vector3 = on.at if c.f.pad and on.v else under_sight(c.f, Vector2.ZERO, 0.0 if spun and c.f.bot else 1.0).at # On somebody already: exactly there, their head too. They have thought of where the others are going.
+			c.shoot({"from": from, "dir": to - from, "made": Props.tomahawk, "color": Color("ffd23a") if spun else Color("c8d0d8"), "dmg": 12.0, "knock": 12.0, "speed": 38.0, "up": minf((to - from).length() * 7.0 / 38.0 * 0.5, 1.5), "gravity": 7.0, "life": 2.4,
 				"bounces": 3, "bounce": 0.95, "spin": -1400.0, "steady": true, "sound": "sfx/trickshot/tomahawk_hit", "judge": func(_s: Shot, v: Fighter, a: Vector3, b: Vector3, h: Dictionary) -> void:
 					var skull := v.head_point()
 					var head := Geometry3D.get_closest_point_to_segment(skull, a, b + (b - a).normalized() * v.radius()).distance_to(skull) < skull_size(v) + 0.12

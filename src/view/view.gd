@@ -18,6 +18,7 @@ var port := SubViewport.new()
 var cam := Camera3D.new()
 var hud: Hud
 var watching := 0
+var line := [] ## Through the middle of the picture, without the shaking: [where the camera is, the way it looks]. Empty while something else has the camera. See Arena.sight.
 var _shake := 0.0
 var _kick := Vector3.ZERO
 var _far := BACK
@@ -101,6 +102,7 @@ func _process(dt: float) -> void:
 	BlackRoom.look(cam, own)
 	if _turns():
 		f.pad.turn_stick(dt)
+	line = []
 	if Ring.frame(self, dt):
 		return
 	if arena.director and arena.director.frame(self, dt):
@@ -161,7 +163,9 @@ func _process(dt: float) -> void:
 	if who.state == Fighter.S.DEAD and not _rides(who) and who.velocity.length() > Fx.ORBIT and pos.distance_to(cam.global_position) > 1.0: # Watch yourself go.
 		var bye := cam.global_transform.looking_at(pos, Vector3.UP).basis
 		cam.global_transform.basis = cam.global_transform.basis.orthonormalized().slerp(bye.orthonormalized(), smoothstep(2.0, 45.0, pos.distance_to(cam.global_position)))
+	var calm := cam.global_basis
 	cam.rotation += Vector3(jitter.x * 0.045, jitter.y * 0.045, jitter.z * 0.06)
+	calm = calm * cam.global_basis.inverse() # Takes the shaking out again.
 	var fast := Vector2(who.velocity.x, who.velocity.z).length()
 	_fov = lerpf(_fov, 74.0 + clampf(fast - 9.0, 0.0, 16.0) * 0.8, 1.0 - exp(-dt * 7.0))
 	cam.fov = _fov
@@ -170,6 +174,7 @@ func _process(dt: float) -> void:
 		f.pad.low = Pad.LOW
 	if who.state != Fighter.S.DEAD:
 		who.def.camera(who, self, dt)
+	line = [cam.global_position, -(calm * cam.global_basis).z.normalized()]
 	_hide_body(who, pos, tall)
 
 

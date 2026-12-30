@@ -42,7 +42,7 @@ static func shots(label: String, info: String, icon: String, cd: float, o: Dicti
 		var from := c.f.muzzle()
 		one.from = from
 		if fan > 0.0 and count > 1:
-			one.dir = (c.arena.aim_point(c.f) - from).normalized().rotated(Vector3.UP, deg_to_rad(lerpf(-fan, fan, i / float(count - 1)) * 0.5))
+			one.turn = lerpf(-fan, fan, i / float(count - 1)) * 0.5
 		c.shoot(one)
 		if every > 0.0 or i == 0:
 			c.fx().light(from, o.get("color", c.f.def.color), 4.0, 4.0, 0.1)
@@ -142,7 +142,7 @@ static func hook(label: String, info: String, icon: String, cd: float, far: floa
 	return _move(label, info, icon, cd, 0.5, far, _THROW, {"reach_min": 2.5}) \
 		.at(0.17, func(c: Cast) -> void:
 			var from := c.f.muzzle()
-			var way := c.arena.aim_point(c.f) - from
+			var way := c.arena.aim_point(c.f, far) - from
 			var h := {"from": from, "dir_line": way, "length": far, "width": 0.5, "dmg": 6.0, "knock": 9.5, "lift": 0.4, "stun": 0.5, "dir": -way}
 			h.merge(hit, true)
 			c.line(h)
@@ -157,7 +157,7 @@ static func beam(label: String, info: String, icon: String, cd: float, far: floa
 		.every(wait, 0.09, ticks, func(c: Cast, i: int) -> void:
 			var from := c.f.muzzle()
 			var last := i == ticks - 1
-			var h := {"from": from, "dir_line": c.arena.aim_point(c.f) - from, "length": far, "width": width, "dmg": 8.0, "melee": false, "key": "b%d" % i, "flurry": not last}
+			var h := {"from": from, "dir_line": c.arena.aim_point(c.f, far) - from, "length": far, "width": width, "dmg": 8.0, "melee": false, "key": "b%d" % i, "flurry": not last}
 			h.merge(hit, true)
 			h.knock = float(hit.get("knock", 13.0)) if last else 0.6
 			c.line(h)

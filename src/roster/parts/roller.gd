@@ -1,5 +1,5 @@
 extends RefCounted
-## Things that roll: hand roll() to a shot as on_tick, or call follow() from your own. They keep to one straight line seen from above and
+## Things that roll: call follow() from a shot's on_tick. They keep to one straight line seen from above and
 ## follow whatever floor is under it: up and down slopes, over steps, off ledges and on along the floor below. The shot has to be a ghost,
 ## because the walls are looked after here. Every machine works it out from the same floor.
 
@@ -7,17 +7,7 @@ const FLOOR := 0.45 ## How level (normal.y) it has to be to roll on. Fighters ca
 const SWING := 3.0 ## Radians a second a steady one turns at most.
 
 
-## high: from the floor to the middle of it. step: how high a kerb it hops over; anything higher is a wall, and there it ends.
-static func roll(s: Shot, dt: float, high: float, step := 0.6) -> void:
-	if not s.has_meta("way"): # Where it was thrown, at full speed however far up or down that was.
-		var flat := s.velocity * Vector3(1, 0, 1)
-		s.set_meta("way", (flat if flat.length() > 0.1 else s.cast.flat()).normalized())
-	var way: Vector3 = s.get_meta("way")
-	if follow(s, dt, way * float(s.o.speed), high, {"step": step}):
-		s.end(s.global_position + way * high, -way)
-
-
-## Sets velocity and height for this tick. flat: how fast it goes, seen from above. o: step; climb (m: how high a wall it rolls up, if there
+## Sets velocity and height for this tick. flat: how fast it goes, seen from above. high: from the floor to the middle of it. o: step (how high a kerb it hops over; anything higher is a wall); climb (m: how high a wall it rolls up, if there
 ## is room on top); fall (m/s2); bridge (true: straight on where there is no floor at all); steady
 ## (true: never turns round, but comes back backward). Returns whether a wall is in the way: ending it
 ## there is up to the caller, else it goes through.

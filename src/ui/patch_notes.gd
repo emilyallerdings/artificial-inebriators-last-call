@@ -7,6 +7,20 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
+		["Aiming", ["Shots, beams and throws now go exactly where the crosshair is, whatever they come out of. They used to fly past on one side, because the camera looks over the shoulder.",
+			"Moves that land on the floor go where the crosshair is as well, instead of jumping to the nearest enemy.", "Thrown things (onion, tofu, boulder, plasma grenade, cigarette ends) come down on the crosshair as long as it is within reach.",
+			"Aim help only counts when you just miss somebody. Aim at a head and it goes to the head.", "Filthy Frank: Hip Fire hits the middle of the crosshair, and Spread Shot scatters about half as much."]],
+		["Grand Dad", ["100 health (was 125)", "GRAND DAD?! is now on the right mouse button. Caveman Club is gone.", "New ultimate, Grand Slam: one swing of the club. It does 6 damage, but it sends everybody in front of him flying, and they can't get out of it for 3 seconds. The first wall they hit does 45.", "New move, Bargain Bin (R): lobs a cartridge onto the floor where you look. After a second it turns invisible for everybody but you. Whoever comes within 2 meters sets off a burst of static: 10 damage to everybody around it, 80% slower for 0.2 seconds, and glitched, copies and all. Three at a time, 25 seconds each.", "Bowling Night: the balls have real physics now. They bounce off walls, off each other and off people, last 5 seconds (was 2.6), and can hit the same person again. A slow ball hurts less. Look up to lob one.",
+			"Bootleg Cartridge: whoever it hits sees five more Grand Dads running around, throwing balls and screaming. Nobody else sees them, and nothing they do hurts. Hit one and it glitches out of existence. Hitting somebody with it also resets the cooldown of Bargain Bin.",
+			"Footmobile: he now drives for 4 seconds (was 0.6) with a song of its own, goes where you look, and can run the same person over again after 1.5 seconds. Dodge to get out. Cooldown 10 seconds (was 6.5).", "New line when he comes into the match", "His cartridges have the right label now"]],
+		["King Dedede", ["Hammer Swing (left mouse): the Jet Hammer is part of the main attack now. Let go within half a second for a normal swing. Keep holding, and the hammer cracks open and a real jet burns out of it, hotter in three stages. The hotter, the further it carries him and the harder it hits: 12 to 26 damage. No cooldown.",
+			"Gordo Throw (right mouse): the Gordo is bigger and about half as fast, and hops along ahead until it meets somebody. 28 damage (was 12), and it throws them much further.",
+			"Inhale (E): hold it, for up to 3 seconds. A huge cone of wind pulls in everybody up to 12 metres away while he walks at a quarter of his speed. Whoever reaches his mouth is swallowed. Let go, and they shoot out as a star that hits whoever is in the way. Turning back costs them 12 damage, and hitting a wall as a star 14 more.",
+			"Super Dedede Jump (F): goes over 9 metres up and comes down like a meteor. Everybody around the landing is sent flying. Whoever is right under him is flattened: 18 damage, and half as fast for 2 seconds.",
+			"New move, Waddle Dee (R): a Waddle Dee with a spear stays by his side and pokes whoever comes near for 6 damage. It has 35 health. Once it is beaten, the next one takes 12 seconds.",
+			"Masked Dedede (Q): spins for 4 seconds (was under 2), faster and faster, and every hit does more damage than the last one. Then the finish."]],
+	]},
+	{"build": 41, "date": "December 30, 2026", "notes": [
 		["Character select", ["Everybody has something to say when you pick them, and not always the same: every fighter has several recorded lines, picked at random"]],
 		["Jotaro", ["JoJo Pose: the shield takes 33 damage (was 50). It recharges for 12 seconds (was 8), and only starts once the shield is gone."]],
 		["Spy", ["Fixed a crash when he attacked out of a disguise while covered in the Rat Chef's oil"]],

@@ -251,7 +251,7 @@ func _center(at: Vector2, text: String, px: float, color: Color) -> void:
 
 func _reticle(dot := true) -> void:
 	var at := size * 0.5
-	var on := is_instance_valid(f.target) and f._on_reticle(f.target)
+	var on := f.on_somebody()
 	var c := Color("ff5a5a") if on else Color(1, 1, 1, 0.9)
 	if dot:
 		draw_circle(at, _u(5.0), Color(0, 0, 0, 0.45))
@@ -288,6 +288,9 @@ func _names() -> void:
 		for d: Node3D in v.get_meta("doubles", []): # Nobody is told which one is real.
 			if not arena.wall_between(view.cam.global_position, d.middle()):
 				_name_over(v, d)
+	for p in arena.phantoms: # Nor here.
+		if p.fooled == f and is_instance_valid(p.of) and not arena.wall_between(view.cam.global_position, p.center()):
+			_name_over(p.of, p)
 
 
 ## Their health and name over them, or over somebody who looks like them.

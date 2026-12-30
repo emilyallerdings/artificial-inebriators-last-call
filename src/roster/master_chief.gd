@@ -168,16 +168,16 @@ func _laser() -> Move:
 				c.data.noise.queue_free()) \
 		.during(0.0, CHARGE, func(c: Cast, _dt: float) -> void:
 			var from := _lens(c.f)
-			var stop := c.arena.ray(from, c.arena.aim_point(c.f))
+			var stop := c.arena.ray(from, c.arena.aim_point(c.f, 33.0))
 			var x := c.t / CHARGE
 			if is_instance_valid(c.data.noise) and absf(c.data.noise.get_playback_position() - c.t) > 0.12:
 				c.data.noise.seek(c.t) # He was held up by a hit.
-			c.fx().beam(from, stop.position if not stop.is_empty() else from + (c.arena.aim_point(c.f) - from).limit_length(34.0), RED, 0.008 + 0.014 * x * x, 0.04)
+			c.fx().beam(from, stop.position if not stop.is_empty() else from + (c.arena.aim_point(c.f, 33.0) - from).limit_length(34.0), RED, 0.008 + 0.014 * x * x, 0.04)
 			if c.rng.randf() < 0.3 + 0.5 * x:
 				c.fx().burst(from, {"count": 2, "speed": 1.6, "color": RED, "size": 0.05 + 0.09 * x, "life": 0.18, "gravity": 0.0})) \
 		.at(CHARGE, func(c: Cast) -> void:
 			var from := c.f.muzzle()
-			c.line({"from": from, "dir_line": c.arena.aim_point(c.f) - from, "length": 34.0, "width": 0.55, "dmg": 24.0, "knock": 22.0, "melee": false})
+			c.line({"from": from, "dir_line": c.arena.aim_point(c.f, 33.0) - from, "length": 34.0, "width": 0.55, "dmg": 24.0, "knock": 22.0, "melee": false})
 			c.fx().light(_lens(c.f), RED, 9.0, 9.0, 0.5)
 			c.fx().burst(c.data.line_end, {"count": 34, "speed": 11.0, "color": RED, "size": 0.2, "life": 0.6, "gravity": 7.0})
 			c.f.body.squash(-0.2)) \

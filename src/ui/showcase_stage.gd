@@ -306,6 +306,11 @@ func _string(run: int) -> bool:
 		_aim(1.0)
 		var m := me.def.pick(me, 0, i)
 		_cast(0, i)
+		if m.hold_max > 1.5: # It gets better with holding.
+			me.intent.held = Intent.ATTACK
+			if await _wait(1.5, run):
+				return true
+			me.intent.held = 0
 		if await _wait(m.cancel if i < n - 1 else m.duration, run):
 			return true
 	return false

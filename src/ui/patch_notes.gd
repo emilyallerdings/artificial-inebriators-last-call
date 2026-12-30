@@ -15,7 +15,7 @@ const BUILDS := [
 			"You Should... NOW (E): everybody within 9 metres in front of him runs away for 1.6 seconds and is sad for 6: 15% less damage and speed. In a team match, aim at a teammate and he tells them to love themselves instead, which gives them a shield of 30.",
 			"THIS GAME SUCKS (F): so he changes it. 12% more damage, 6% faster and 6% less damage taken until he dies, up to three times. Cooldown 40 seconds.",
 			"Deny Child Support (Q): somebody within 14 metres grows up without him. 46 damage, half as much again if they are sad already, and they are sad afterwards.",
-			"Animation Meme (R): he dances to his own meme, all 14 seconds of it. It does nothing. Move and he stops. The song is on the jukebox too."]],
+			"Animation Meme (R): he dances to his own meme, all 14 seconds of it. It does nothing. Move or get hit and he stops. The song is on the jukebox too."]],
 		["AE86 TRUENO", ["Rebuilt. It is a real car now, like in the first Artificial Inebriators: gas and brake forward and back, steering left and right. It can't sidestep, dodge or turn on the spot, and nothing is aimed. 90 health (was 125).",
 			"It hits people with itself. Run into somebody at full speed and 88% of their health is gone; slower does less, and at a crawl it only pushes them aside.",
 			"Nitro (hold left mouse): faster, in the air too, for as long as the tank lasts.", "Handbrake (hold Shift, B on a controller): drift. It is there instead of the dash. That fills the nitro, and a long drift ends in a burst of speed.",

@@ -296,7 +296,7 @@ func _film(out: String) -> void:
 						cam.global_position = mid + Vector3(1.0, 0.1, -2.3)
 					if slot == 5:
 						mid = at + Vector3(0, 0.95, 0)
-						cam.global_position = mid + Vector3(0.4, 0.3, -3.6)
+						cam.global_position = mid + Vector3(0.4, 0.3, -3.6) * (0.65 if Game.args.has("close") else 1.0)
 					if slot == 4: # As whoever plays him sees it.
 						cam.global_position = at + Vector3(0.62, 2.2, 4.6)
 						mid = cam.global_position + Vector3(0, -0.08, -1)

@@ -186,8 +186,10 @@ static func _ae86() -> Dictionary:
 				d.fx().smoke(d.f.center() + Vector3.UP * 0.4, 0.6, Color(0.12, 0.12, 0.14, 0.6), 3, 1.2)}
 
 
-# --- Overload: jerks from one pose to the next with sparks flying, and then the current is gone. He stays on his knees, switched off.
+# --- Overload: jerks from one pose to the next with sparks flying, and then the current is gone. He stays on his knees, switched off,
+# until his eye lights up once more and his head blows off.
 static func _droyd() -> Dictionary:
+	const BANG := 1.7
 	var fit := func(i: int) -> Array:
 		var s := 1.0 if i % 2 == 0 else -1.0
 		return [[0.0, {"chest": [-12, 26 * s, 0], "head": [-10, -30 * s, 22 * s], "arm_l": [50 + 45 * s, 40], "arm_r": [50 - 45 * s, 40], "fore_l": 70 - 40 * s, "fore_r": 70 + 40 * s, "fist_l": 0.5 + 0.5 * s, "fist_r": 0.5 - 0.5 * s, "spine": [-6, 0, 6 * s]}],
@@ -204,10 +206,19 @@ static func _droyd() -> Dictionary:
 	var spark := func(d: Death) -> void:
 		d.fx().sparks(d.bone(["head", "spine.003", "forearm.R", "upper_arm.L"].pick_random()), Vector3.UP, Color("ff9a50"), 14, 8.0)
 		d.sound("sfx/cyborg/clink", -2.0, randf_range(0.9, 1.3))
-	return {"secs": 1.7, "keys": keys, "cues": [_hear(0.0, "sfx/cyborg/overload", -4.0), [0.1, spark], [0.25, spark], [0.4, spark], [0.55, spark], [0.7, spark], _fall(0.92, 0.8), _hear(1.15, "sfx/cyborg/jet_stop", 0.0, 0.7), _hear(1.45, "sfx/cyborg/servo", -4.0, 0.7)],
+	return {"secs": 1.7, "keys": keys, "cues": [_hear(0.0, "sfx/cyborg/overload", -4.0), [0.1, spark], [0.25, spark], [0.4, spark], [0.55, spark], [0.7, spark], _fall(0.92, 0.8), _hear(1.15, "sfx/cyborg/jet_stop", 0.0, 0.7), _hear(1.45, "sfx/cyborg/servo", -4.0, 0.7), [BANG, func(d: Death) -> void:
+			var at := d.bone("head", Vector3(0, 0.1, 0.03))
+			d.head(false)
+			d.fx().explosion(at, 1.3, Color("ff7326"))
+			d.fx().burst(at, {"count": 26, "dir": Vector3.UP, "spread": 80.0, "speed": 7.0, "color": Color(0.4, 0.41, 0.44), "add": false, "size": 0.1, "life": 0.9, "gravity": 18.0}) # What it was made of.
+			d.sound("sfx/cyborg/blast", 2.0, 1.1)], [BANG + 0.12, func(d: Death) -> void:
+			d.fx().sparks(d.bone("neck"), Vector3.UP, Color("ff9a50"), 14, 6.0)
+			d.sound("sfx/cyborg/clink", -4.0)], [BANG + 0.28, func(d: Death) -> void: d.fx().sparks(d.bone("neck"), Vector3.UP, Color("ff9a50"), 10, 5.0)]],
 		"each": func(d: Death, t: float) -> void:
-			d.f.set_meta("lamp_power", (0.3 + 2.2 * float(int(t * 23.0) % 2)) if t < 0.85 else maxf(0.0, 0.8 - (t - 0.85) * 2.5)),
-		"after": func(d: Death) -> void: d.f.set_meta("lamp_power", 1.0)}
+			d.f.set_meta("lamp_power", (0.3 + 2.2 * float(int(t * 23.0) % 2)) if t < 0.85 else maxf(0.0, 0.8 - (t - 0.85) * 2.5) if t < BANG - 0.25 else 4.0 * smoothstep(BANG - 0.25, BANG, t) if t < BANG else 0.0),
+		"after": func(d: Death) -> void:
+			d.f.set_meta("lamp_power", 1.0)
+			d.head(true)}
 
 
 # --- On his royal belly, and he won't have it: fists and feet hammer the floor until he has no breath left.

@@ -4,6 +4,7 @@ extends MenuScreen
 ## One person steers (mouse, arrows or the pad that opened it). Everybody else with a pad presses A to sit down and then
 ## moves a marker of their own over the fighters. A again locks their choice in; the fight waits until all of them have.
 
+const Ranks := preload("res://src/ui/ranks.gd")
 const ROWS := 4
 
 var title := "PLAY"
@@ -493,6 +494,12 @@ class FighterTile:
 			Look.write(self, Type.sign(), Vector2(0, 98), "?" if d == null else d.name.left(1), 78, Color(c.lightened(0.5), 0.9), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		draw_rect(Rect2(0, size.y - 30, size.x, 30), Look.AMBER if on else Look.INK)
 		Look.write(self, Type.bold(), Vector2(4, size.y - 8), (d.name if d else "RANDOM").to_upper(), 21, Look.INK if on else Look.CREAM, size.x - 8, HORIZONTAL_ALIGNMENT_CENTER)
+		var rank := Ranks.of(id)
+		if not rank.is_empty():
+			var box := Rect2(size.x - 34, 4, 30, 28)
+			draw_rect(box, Color(Look.INK, 0.92))
+			draw_rect(box, rank[1], false, 2.0)
+			draw_string(Type.bold(), box.position + Vector2(0, 23), rank[0], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 24, rank[1])
 		# Who has picked this one.
 		var n := 0
 		for i in Net.PLACES:

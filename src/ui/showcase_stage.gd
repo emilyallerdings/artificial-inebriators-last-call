@@ -97,6 +97,10 @@ func play(slot: int) -> void:
 		if not await _last_stand(run):
 			done.emit()
 		return
+	if m.passive and slot == 4:
+		if not await _set_off(run):
+			done.emit()
+		return
 	if m.passive:
 		if not await _fly(run):
 			done.emit()
@@ -105,6 +109,7 @@ func play(slot: int) -> void:
 	if await _wait(0.05 if swaps(slot) else 0.45, run):
 		return
 	if slot == 0:
+		me.cooldowns[4] = 9.0 # So that no passive gets into it.
 		if await _string(run):
 			return
 	elif slot == 3 and me.def.has_method("demo"):
@@ -191,6 +196,22 @@ func _swing_by(slot: int, run: int) -> bool:
 		left -= get_process_delta_time()
 	me.intent.held = 0
 	return await _wait(1.6, run)
+
+
+## A passive that changes the basic attack: one blow to set it off, and then the ones it changes.
+func _set_off(run: int) -> bool:
+	_reset(1.9)
+	me.cooldowns[4] = 0.0
+	if await _wait(0.45, run):
+		return true
+	for i in 5:
+		_aim(1.0)
+		var m := me.def.pick(me, 0, 0)
+		_cast(0, me.def.version(me, 0, 0))
+		while me.cast and (i == 4 or me.cast.t < m.cancel): # Not by the clock: every hit stops it for a moment.
+			if await _tick(run):
+				return true
+	return await _wait(0.6, run)
 
 
 ## The sandbag gets the last hit in, and that was not a good idea.

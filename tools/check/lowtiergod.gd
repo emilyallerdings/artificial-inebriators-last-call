@@ -141,6 +141,20 @@ func _patch() -> void:
 
 func _dance() -> void:
 	var me := arena.fighters[0]
+	_place(6.0)
+	await _wait(20)
+	me.cooldowns[4] = 40.0
+	me.cooldowns[2] = 12.0
+	_cast(5)
+	await _wait(120)
+	_say(absf(me.cooldowns[4] - 34.0) < 0.2 and absf(me.cooldowns[2] - 10.0) < 0.1, "two seconds of dancing: THIS GAME SUCKS 40 -> %.1f, another move 12 -> %.1f" % [me.cooldowns[4], me.cooldowns[2]])
+	me.intent.move = Vector3(0, 0, 1)
+	await _wait(10)
+	me.intent.move = Vector3.ZERO
+	var left: float = me.cooldowns[4]
+	await _wait(60)
+	_say(me.cast == null and absf(left - me.cooldowns[4] - 1.0) < 0.05, "stopped: as fast as always again, %.2f in a second" % (left - me.cooldowns[4]))
+	me.cooldowns.fill(0.0)
 	for how: String in ["all of it", "walks", "jumps", "attacks", "hit"]:
 		_place(6.0)
 		await _wait(20)

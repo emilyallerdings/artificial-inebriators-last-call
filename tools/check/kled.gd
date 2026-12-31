@@ -174,13 +174,50 @@ func _ready() -> void:
 		a.global_position = v.global_position + Vector3(0, 0, 1.6)
 		a.intent.yaw = 0.0
 		await ticks(2)
-		go(4)
-		for i in 4:
-			await ticks(15)
-			if foot:
-				await shot("wild_%d" % i)
-		await ticks(14) # Every blow holds the clock a little.
-		say("frenzy %s: four hits, the last one launches" % ("on foot" if foot else "mounted"), absf(v.def.max_health() - v.health - 17.0) < 0.1 and v.state == Fighter.S.LAUNCHED, v.def.max_health() - v.health)
+		var where := "on foot" if foot else "mounted"
+		var base := 4.2 if foot else 7.0
+		a.cooldowns[4] = 0.0
+		say("violent tendencies %s: the button does nothing" % where, not a.can_use(4) and not a.mem.has("wild"))
+		a.global_position = v.global_position + Vector3(0, 0, 9.0)
+		go(0)
+		await ticks(26)
+		say("  a miss doesn't set it off", not a.mem.has("wild") and a.cooldowns[4] == 0.0)
+		var took := []
+		var began := 0
+		var flew := false
+		for i in 6: # The one that sets it off, two wild ones, a miss, the other two.
+			a.global_position = v.global_position + Vector3(0, 0, 9.0 if i == 3 else 1.6)
+			a.intent.yaw = 0.0
+			var was := v.health
+			var next := a.def.pick(a, 0, 0)
+			if i == 1:
+				began = Engine.get_physics_frames()
+			go(0)
+			for tick in 60:
+				await ticks(1)
+				flew = flew or (i == 5 and v.state == Fighter.S.LAUNCHED)
+				if foot and tick == 9:
+					await shot("wild_%d" % i)
+				if a.cast == null or a.cast.t >= next.cancel:
+					break
+			if i == 0:
+				say("  the first hit does", a.mem.has("wild") and a.has_buff("wild") and a.def.stage(a, 4) == Vector2i(4, 4))
+			took.append(snappedf(was - v.health, 0.01))
+		var all := (Engine.get_physics_frames() - began) / 60.0
+		say("  then four hits, and a miss doesn't count", str(took) == str([base, base, base, 0.0, base, snappedf(base + 8.0, 0.01)]), took)
+		say("  the last one launches, and it is over", flew and not a.mem.has("wild") and not a.has_buff("wild") and a.cooldowns[4] > 7.0, [flew, a.cooldowns[4]])
+		say("  quick: seconds for five swings", all < 1.9, all)
+		await ticks(20)
+		a.cooldowns[4] = 0.0
+		v.state = Fighter.S.FREE
+		v.global_position = Vector3(0, 0.1, 0)
+		v.velocity = Vector3.ZERO
+		a.global_position = Vector3(0, 0.1, 1.6)
+		go(0)
+		await ticks(30)
+		var on: bool = a.mem.has("wild")
+		await ticks(250)
+		say("  and over after 4 s without it", on and not a.mem.has("wild") and a.cooldowns[4] > 6.0, [on, a.cooldowns[4]])
 	await on_foot()
 	a.global_position = v.global_position + Vector3(0, 0, 3.0)
 	a.intent.yaw = 0.0

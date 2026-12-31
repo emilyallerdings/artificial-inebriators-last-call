@@ -151,6 +151,12 @@ func drop(what: Variant, out := Vector3(0, 0, 0.3)) -> void:
 		fall(put(copy, from), out)
 
 
+## Takes their head off, or puts it back: everything on that bone shrinks to nothing.
+func head(on: bool) -> void:
+	if body.poser:
+		body.poser.sk.set_bone_pose_scale(body.poser._find("DEF-head"), Vector3.ONE * (1.0 if on else 0.001))
+
+
 ## Fades the body, 0 solid to 1 gone, and its shadow with it.
 func fade(much: float) -> void:
 	body.fade(much)

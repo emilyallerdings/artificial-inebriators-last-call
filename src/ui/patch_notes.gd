@@ -7,6 +7,14 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 31, 2026", "notes": [
+		["LowTierGod", ["Animation Meme (R): THIS GAME SUCKS (F) recharges 3 times as fast while he dances."]],
+		["Kled", ["Violent Tendencies (F) is now a passive: when it is ready, his next axe hit sets it off. The next four hits come twice as fast, and the last one does 8 more damage and sends people flying."]],
+		["Character select", ["Every fighter from the last bot tournament has a rank in the top right corner, F to S+."]],
+		["Hatsune Miku", ["Miku Miku Beam (Q) starts at \"Miku Miku Beam\" without the counting: it fires after 0.7 s instead of 5.2 s."]],
+		["The Droyd", ["His head explodes at the end of his death animation."]],
+		["Sonic.exe", ["Scratch (LMB) does 15% more damage: 3.45, 3.45, 11.5.", "Spin Dash (RMB) charges 15% faster.", "Goner (F) does 18 damage, was 15.", "Chomp (R) stuns for 1.5 s, was 0.5.", "His ult takes 10% longer to charge."]],
+	]},
+	{"build": 57, "date": "December 31, 2026", "notes": [
 		["Steve", ["Orange potion swirls around him for as long as his ult lasts.", "Flint and Steel (F) and his ult have the fire sounds from Minecraft."]],
 	]},
 	{"build": 56, "date": "December 31, 2026", "notes": [

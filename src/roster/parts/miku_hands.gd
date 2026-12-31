@@ -8,8 +8,10 @@ const LIPS := Vector3(0, 1.405, 0.085) ## Of the model at rest.
 const TURNS := 2.6 ## Of the leek, a second.
 const MIC := 0.42
 
-## The song (sfx/miku/beam): she starts to sing "beam" here, and holds it this long.
-const FIRES := 5.2
+## The song (sfx/miku/beam) begins here, with "Miku Miku": the counting before it is left out.
+const SONG := 4.471
+## Seconds into the ultimate at which she starts to sing "beam", and how long she holds it.
+const FIRES := 5.2 - SONG
 const BEAM := 4.0
 const FAR := 40.0
 

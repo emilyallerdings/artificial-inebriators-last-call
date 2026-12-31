@@ -84,11 +84,11 @@ func _speed() -> void:
 func _string() -> void:
 	await fresh(3.5)
 	var was := 0.0
-	for want: float in [3.0, 3.0, 10.0, 3.0]:
+	for want: float in [3.45, 3.45, 11.5, 3.45]:
 		foe.global_position = Vector3(0, 0.05, 10.5)
 		await press(0)
 		await ticks(40)
-		check("blow of the string", hurt() - was, want, want)
+		check("blow of the string", hurt() - was, want - 0.01, want + 0.01)
 		was = hurt()
 	await fresh(3.5)
 	await press(0)
@@ -98,17 +98,17 @@ func _string() -> void:
 	await ticks(28)
 	foe.global_position = Vector3(0, 0.05, 10.5)
 	was = hurt()
-	for want: float in [3.0, 3.0]:
+	for want: float in [3.45, 3.45]:
 		await press(0)
 		await ticks(28)
-		check("after a miss", hurt() - was, want, want)
+		check("after a miss", hurt() - was, want - 0.01, want + 0.01)
 		was = hurt()
 		foe.global_position = Vector3(0, 0.05, 10.5)
 	arena.report_hit(foe, me, {"dmg": 1.0, "knock": 0.0}, Vector3.FORWARD, 1)
 	await ticks(4)
 	await press(0)
 	await ticks(28)
-	check("after he was hurt", hurt() - was, 3.0, 3.0)
+	check("after he was hurt", hurt() - was, 3.44, 3.46)
 	await fresh(4.4 + 0.42 + 0.7)
 	await press(0)
 	await ticks(28)
@@ -117,7 +117,7 @@ func _string() -> void:
 
 func _spins() -> void:
 	# [seconds held, least and most damage, least and most metres, metres a second]
-	for t: Array in [[0.0, 5.0, 5.2, 9.0, 11.0], [0.63, 6.7, 7.0, 9.0, 11.0], [1.0, 10.0, 12.0, 16.0, 18.0], [1.67, 19.0, 21.0, 23.0, 25.5], [2.3, 25.0, 25.0, 23.0, 25.5]]:
+	for t: Array in [[0.0, 5.0, 5.2, 9.0, 11.0], [0.55, 6.7, 7.0, 9.0, 11.0], [0.87, 10.0, 12.0, 16.0, 18.0], [1.45, 19.0, 21.0, 23.0, 25.5], [2.0, 25.0, 25.0, 23.0, 25.5]]:
 		await fresh(40.0)
 		me.global_position = Vector3(0, 0.05, 25)
 		foe.global_position = Vector3(0, 0.05, 18)
@@ -127,7 +127,7 @@ func _spins() -> void:
 		for i in 130:
 			await ticks(1)
 			top = maxf(top, Vector2(me.velocity.x, me.velocity.z).length())
-		check("spin held %.1f s, damage" % t[0], hurt(), t[1], t[2])
+		check("spin held %.2f s, damage" % t[0], hurt(), t[1], t[2])
 		check("  metres at %.1f m/s" % top, 25.0 - me.global_position.z, t[3], t[4])
 	await fresh(6.0)
 	me.intent.set_buttons(Intent.SPECIAL)
@@ -139,7 +139,7 @@ func _spins() -> void:
 		check("still winding up after a blow of %d" % knock, 1.0 if me.cast and not me.cast.released else 0.0, 1.0, 1.0)
 		check("  which hurt him", had - me.health, 5.0, 5.0)
 	foe.global_position = Vector3(9, 0.05, 0)
-	await ticks(90)
+	await ticks(75)
 	me.intent.set_buttons(0)
 	await ticks(20)
 	var there := me.global_position
@@ -177,7 +177,7 @@ func _pads() -> void:
 		foe.global_position = Vector3(0.6, 0.05, 14) if slot == 1 else me.global_position + Vector3.DOWN * 3.0
 		await press(slot)
 		await ticks(80)
-		check(["claw from above", "slam from above"][slot], hurt(), [3.0, 15.0][slot], [3.0, 15.0][slot])
+		check(["claw from above", "slam from above"][slot], hurt(), [3.44, 15.0][slot], [3.46, 15.0][slot])
 
 
 func _others() -> void:
@@ -190,15 +190,16 @@ func _others() -> void:
 			if t.mem.has("goner") and gap == 0.0:
 				gap = t.global_position.distance_to(foe.global_position)
 	check("ghost begins this far away", gap, 14.5, 15.2)
-	check("ghost, damage", hurt(), 15.0, 15.0)
+	check("ghost, damage", hurt(), 18.0, 18.0)
 	await fresh(3.6)
 	await press(5)
 	var out := 0
-	for i in 60:
+	for i in 150:
 		await ticks(1)
 		out += 1 if foe.has_buff("chomped") else 0
 	check("chomp, damage", hurt(), 10.0, 10.0)
-	check("  seconds of stun", out / 60.0, 0.45, 0.6)
+	check("  seconds of stun", out / 60.0, 1.45, 1.6)
+	check("seconds until his ult is full", me.def.ult_time, 49.49, 49.51)
 	await fresh(3.0)
 	me.intent.yaw = PI
 	await press(5)

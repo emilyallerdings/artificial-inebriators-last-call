@@ -134,20 +134,14 @@ static func _note(s: Shot, _dt: float) -> void:
 	Kit.note(s, s.o.color)
 
 
-## Gathers light between her hands for as long as the song leads up to it, then lets it go for as long as she sings "beam".
+## Gathers light between her hands while she sings "Miku Miku", then lets it go for as long as she sings "beam".
 func _miku_beam() -> Move:
 	var gather := {"spine": [6, -4], "chest": [4, -6], "head": [4, 6], "hips_at": [0, -0.06, 0], "leg_l": [30, 10, 6], "leg_r": [-14, 12, 12], "shin_l": 34, "shin_r": 26, "foot_l": -4, "foot_r": -10, "fist_l": 0.25, "fist_r": 0.25}
 	var full := gather.merged({"spine": [-4, -8], "chest": [-8, -10], "head": [-2, 12], "hips_at": [0, -0.12, -0.04], "shin_l": 50, "shin_r": 40, "leg_l": [40, 10, 6]}, true)
 	var fire := {"spine": [10, 0], "chest": [6, 0], "head": [-8, 0], "hips_at": [0, -0.12, 0.05], "leg_l": [42, 10, 6], "leg_r": [-26, 12, 12], "shin_l": 46, "shin_r": 20, "foot_l": -4, "foot_r": -4, "fist_l": 0.0, "fist_r": 0.0}
 	var kick := fire.merged({"spine": [2, 0], "chest": [-2, 0], "hips_at": [0, -0.1, -0.02]}, true)
 	var secs := Hands.FIRES + Hands.BEAM + 0.3
-	var keys := [[0.0, {}], [0.25, gather]]
-	for i in 13: # Nods along with the song until it is time.
-		var way := 1.0 if i % 2 else -1.0
-		var beat := (i + 1) * 0.3125
-		keys.append([beat + 0.1, gather.merged({"head": [12, 6, 5 * way], "chest": [7, -6, 2 * way], "hips_at": [0.015 * way, -0.085, 0], "leg_l": [33, 10, 6], "leg_r": [-11, 12, 12], "shin_l": 42, "shin_r": 32, "foot_l": -7, "foot_r": -13}, true)])
-		keys.append([beat + 0.3, gather, "line"])
-	var clip := Clip.make(secs, keys + [[Hands.FIRES - 0.6, gather, "line"], [Hands.FIRES - 0.1, full], [Hands.FIRES + 0.03, fire, "in"], [Hands.FIRES + 0.12, kick], [Hands.FIRES + 0.4, fire], [secs - 0.3, fire, "line"], [secs, {}]])
+	var clip := Clip.make(secs, [[0.0, {}], [0.25, gather], [Hands.FIRES - 0.1, full], [Hands.FIRES + 0.03, fire, "in"], [Hands.FIRES + 0.12, kick], [Hands.FIRES + 0.4, fire], [secs - 0.3, fire, "line"], [secs, {}]])
 	var from := Hands.FIRES
 	var till := Hands.FIRES + Hands.BEAM
 	return Move.new("Miku Miku Beam", "Sings herself full of light, then: BEEEEAAAM. Keep them in it.").time(secs, secs) \
@@ -155,12 +149,12 @@ func _miku_beam() -> Move:
 		.at(0.0, func(c: Cast) -> void: c.data.noise = _song(c.f)) \
 		.during(0.0, till, func(c: Cast, dt: float) -> void: # Song and beam are one: hold it when time stands still, catch up when a hit held her.
 			var p: Variant = c.data.get("noise")
-			if is_instance_valid(p) and p.playing and absf(p.get_playback_position() - c.t) > 0.12:
-				p.seek(c.t)
+			if is_instance_valid(p) and p.playing and absf(p.get_playback_position() - Hands.SONG - c.t) > 0.12:
+				p.seek(Hands.SONG + c.t)
 			if c.t < from:
 				_gathers(c, dt)) \
-		.at(from - 0.48, func(c: Cast) -> void: c.fx().word("MIKU", c.f.top() + Vector3.UP * 0.3, color, 1.0, 0.3)) \
-		.at(from - 0.17, func(c: Cast) -> void: c.fx().word("MIKU", c.f.top() + Vector3.UP * 0.5, PINK, 1.2, 0.3)) \
+		.at(from - 0.65, func(c: Cast) -> void: c.fx().word("MIKU", c.f.top() + Vector3.UP * 0.3, color, 1.0, 0.3)) \
+		.at(from - 0.34, func(c: Cast) -> void: c.fx().word("MIKU", c.f.top() + Vector3.UP * 0.5, PINK, 1.2, 0.3)) \
 		.at(from, func(c: Cast) -> void:
 			c.fx().word("BEEEEAAAM!", c.f.top() + Vector3.UP * 0.6, color, 1.7, 1.2)
 			c.data.beam = Beam.make(c.arena.fx)
@@ -187,7 +181,7 @@ static func _song(f: Fighter) -> AudioStreamPlayer3D:
 	p.max_distance = 140.0
 	p.position.y = 1.4
 	f.add_child(p)
-	p.play()
+	p.play(Hands.SONG)
 	p.finished.connect(p.queue_free)
 	return p
 
@@ -197,7 +191,7 @@ func _gathers(c: Cast, dt: float) -> void:
 	c.data.wait = c.data.get("wait", 0.0) - dt
 	if c.data.wait > 0.0:
 		return
-	c.data.wait = 0.3125 # The song's.
+	c.data.wait = 0.156 # The song's: one for every syllable.
 	var x: float = c.t / Hands.FIRES
 	var at: Vector3 = c.f.get_meta("hands").light()
 	var n: int = c.data.get("n", 0)

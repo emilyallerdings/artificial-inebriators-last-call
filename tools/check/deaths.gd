@@ -50,6 +50,11 @@ func _hung(b: Body) -> int:
 	return b.poser.sk.get_children().filter(func(n: Node) -> bool: return not n is BoneAttachment3D).size() if b.poser else 0
 
 
+## How large every bone is: a head that came off has to be back.
+func _sizes(b: Body) -> Array:
+	return range(b.poser.sk.get_bone_count()).map(func(i: int) -> Vector3: return b.poser.sk.get_bone_pose_scale(i).snappedf(0.01)) if b.poser else []
+
+
 func _die(who: String) -> void:
 	if arena:
 		arena.free()
@@ -75,6 +80,7 @@ func _die(who: String) -> void:
 	await _ticks(45)
 	var before := _shown(v.body)
 	var kids := _hung(v.body)
+	var sizes := _sizes(v.body)
 	var tall := v.def.height
 	var yaw := deg_to_rad(float(Game.args.get("yaw", 35.0)))
 	var far := float(Game.args.get("far", 1.0)) * tall * 2.5
@@ -125,6 +131,8 @@ func _die(who: String) -> void:
 	var after := _shown(v.body)
 	if before != after and id != "kled": # He comes back with her.
 		_wrong("%s looks different: %s" % [who, before.filter(func(x: String) -> bool: return x not in after) + ["|"] + after.filter(func(x: String) -> bool: return x not in before) + ["%d %d" % [before.size(), after.size()]]])
+	if _sizes(v.body) != sizes:
+		_wrong("%s has bones of another size" % who)
 	if _hung(v.body) != kids:
 		_wrong("%s keeps %d things on the skeleton" % [who, _hung(v.body) - kids])
 	print("done ", who)

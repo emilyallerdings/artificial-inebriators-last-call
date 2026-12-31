@@ -39,6 +39,8 @@ var intent := Intent.new()
 static func label(device_: int, slot: int, m: Move = null) -> String:
 	if m and m.on_dodge:
 		return "SHIFT" if device_ == KBM else "B"
+	if m and m.passive and slot != 2: # The Jet Pack in there goes on with jump.
+		return "AUTO"
 	return SLOT_KEYS[slot] if device_ == KBM else SLOT_BUTTONS[slot]
 
 

@@ -392,12 +392,16 @@ static func _shut_window(c: Cast) -> void:
 
 
 # --- R: Animation Meme ------------------------------------------------------------------------------------------------
-# The owner's own song (2026-12-30). Only for show: whoever plays him can look at him from all sides, and whatever they do next ends it.
+# The owner's own song (2026-12-30). THIS GAME SUCKS is ready again three times as fast meanwhile (the owner's wish, 2026-12-31). Whoever plays him can look at him from all sides, and whatever they do next ends it.
+
+const SOOTHES := 3.0
+
 
 func _dance() -> Move:
-	var m := Move.new("Animation Meme", "He dances to his own meme. It does nothing at all. Walk, jump, dodge, attack or get hit, and he stops.").time(Dance.SECS, 0.3) \
+	var m := Move.new("Animation Meme", "He dances to his own meme, and THIS GAME SUCKS recharges %d times as fast for as long as he does. Walk, jump, dodge, attack or get hit, and he stops." % int(SOOTHES)).time(Dance.SECS, 0.3) \
 		.with({"cooldown": 1.0, "reach": 0.0, "icon": "DANCE", "light": true, "turn": false, "air": false, "semi": true, "anim": Dance.clip()}) \
 		.at(0.0, Dance.sing) \
+		.during(0.0, Dance.SECS, func(c: Cast, dt: float) -> void: c.f.cooldowns[4] = maxf(c.f.cooldowns[4] - dt * c.f.stat("haste") * (SOOTHES - 1.0), 0.0)) \
 		.during(0.1, Dance.SECS, func(c: Cast, _dt: float) -> void:
 			var had: float = c.data.get_or_add("had", c.f.health)
 			if c.mine() and not c.data.has("enough") and (c.f.intent.move.length() > 0.3 or not c.f.is_on_floor() or c.f.health < had):

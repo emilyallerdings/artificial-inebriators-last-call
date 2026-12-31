@@ -12,7 +12,7 @@ const RED := Color("ff1f2e")
 const RAMP := 4.0 ## Seconds to his top speed.
 const FIRST := 0.56 ## How much of it he has with the first step.
 const POSES := 5.0 ## Seconds he stands still before he strikes his pose.
-const STRING := [3.0, 3.0, 10.0]
+const STRING := [3.45, 3.45, 11.5]
 const REACH := 4.4
 const IN_TIME := 0.9 ## Seconds after a blow in which the next one goes on with the string.
 const UNDER := 110
@@ -36,6 +36,7 @@ var snatch: Move
 func setup() -> void:
 	guest("Sonic.exe", "He is faster than you. He stops faster, too.", "Trickster", Weight.LIGHT, RED, 1.75, 0.42)
 	tough = 100.0
+	ult_time = Fighter.ULT_TIME * 1.1
 	sounds = {"punch": "sfx/rewrite_sonic/cut", "punch_heavy": "sfx/rewrite_sonic/cut_big", "whoosh": "", "jump": "sfx/rewrite_sonic/jump", "step": "sfx/rewrite_sonic/step", "ult_start": ""}
 	stance = {"spine": Vector3(4, 0, 0), "chest": Vector3(2, 0, 0), "head": Vector3(-3, 0, 0), "arm_l": Vector3(4, 16, 0), "arm_r": Vector3(4, 16, 0), "fore_l": Vector3(18, 0, 0), "fore_r": Vector3(18, 0, 0),
 		"leg_l": Vector3(4, 7, 8), "leg_r": Vector3(-2, 7, 8), "shin_l": Vector3(4, 0, 0), "shin_r": Vector3(4, 0, 0), "foot_l": Vector3(-2, 0, 0), "foot_r": Vector3(2, 0, 0), "hips_at": Vector3(0, -0.01, 0),
@@ -237,7 +238,7 @@ func _scratch(n: int, down := false) -> Move:
 	var out: Dictionary = arms.merged(HEAVE[n])
 	var clip := Clip.make(secs, [[0.0, {}], [secs * 0.25, out], [secs * 0.7, out, "line"], [secs, {}]], {"aims": false})
 	var way := 3 if down else n
-	var m := blow("Scratch", "A clawed limb rakes everything in front of him: 3, 3, then 10. A miss or a hit on him starts it over.", "///", secs, secs * 0.86, REACH, clip,
+	var m := blow("Scratch", "A clawed limb rakes everything in front of him: 3.45, 3.45, then 11.5. A miss or a hit on him starts it over.", "///", secs, secs * 0.86, REACH, clip,
 		{"lunge": 0.0, "walk": 0.9, "drops": true})
 	m.during(0.0, secs, func(c: Cast, _dt: float) -> void: _body(c.f).whip(way, c.t / secs, 0.0 if down else c.f.intent.pitch))
 	m.at(0.0, func(c: Cast) -> void:
@@ -280,8 +281,8 @@ func _lines(c: Cast, n: int, down: bool) -> void:
 # --- RMB: Spin Dash --------------------------------------------------------------------------------------------------
 
 func _spin() -> Move:
-	var m := Move.new("Spin Dash", "Hold up to 2 s: further, faster and harder in three stages, but harder to steer. Blows do not stop him.").time(2.2, 2.2).with({"cooldown": 6.0, "icon": "@",
-		"hold": 0.1, "hold_max": 2.0, "walk": 0.0, "turn": false, "reach": 13.0})
+	var m := Move.new("Spin Dash", "Hold up to 1.7 s: further, faster and harder in three stages, but harder to steer. Blows do not stop him.").time(2.2, 2.2).with({"cooldown": 6.0, "icon": "@",
+		"hold": 0.1, "hold_max": 2.0 / 1.15, "walk": 0.0, "turn": false, "reach": 13.0})
 	m.at(0.0, func(c: Cast) -> void:
 		c.data.next = 0.0
 		if c.mine():
@@ -450,7 +451,7 @@ func _waits(t: Thing, dt: float) -> void:
 
 func _goner() -> Move:
 	var calls := Clip.make(0.6, [[0.0, {}], [0.14, {"arm_r": Vector3(150, 30, 0), "fore_r": Vector3(30, 0, 0), "head": Vector3(-18, 0, 0), "chest": Vector3(-10, 0, 0), "fist_r": Vector3.ZERO}], [0.3, {"arm_r": Vector3(92, 0, 0), "fore_r": Vector3(4, 0, 0), "head": Vector3(8, 0, 0), "fist_r": Vector3.ZERO}], [0.6, {}]])
-	return Move.new("Goner", "A ghost drifts at the nearest player from 15 m away: 15 damage and a nasty surprise. Step aside.").time(0.6, 0.35).with({"cooldown": 9.0, "icon": "GONE", "walk": 0.8, "reach": 30.0, "anim": calls}) \
+	return Move.new("Goner", "A ghost drifts at the nearest player from 15 m away: 18 damage and a nasty surprise. Step aside.").time(0.6, 0.35).with({"cooldown": 9.0, "icon": "GONE", "walk": 0.8, "reach": 30.0, "anim": calls}) \
 		.at(0.22, func(c: Cast) -> void: Goner.send(c))
 
 
@@ -460,7 +461,7 @@ func _chomp() -> Move:
 	var secs := 0.74
 	var bend := {"spine": Vector3(26, 0, 0), "chest": Vector3(16, 0, 0), "head": Vector3(-26, 0, 0), "arm_l": Vector3(-60, 34, 0), "arm_r": Vector3(-60, 34, 0), "fore_l": Vector3(10, 0, 0), "fore_r": Vector3(10, 0, 0), "fist_l": Vector3.ZERO, "fist_r": Vector3.ZERO}
 	var clip := Clip.make(secs, [[0.0, {}], [0.16, {"spine": Vector3(-16, 0, 0), "chest": Vector3(-10, 0, 0), "head": Vector3(-6, 0, 0), "arm_l": Vector3(30, 40, 0), "arm_r": Vector3(30, 40, 0)}], [0.3, bend], [0.52, bend, "line"], [secs, {}]], {"aims": false})
-	var m := Move.new("Chomp", "His eyes go black, and he lurches forward and bites: 10 damage and half a second of stun.").time(secs, 0.6).with({"cooldown": 7.0, "icon": "VVV", "walk": 0.2, "reach": 3.8, "anim": clip})
+	var m := Move.new("Chomp", "His eyes go black, and he lurches forward and bites: 10 damage and 1.5 s of stun.").time(secs, 0.6).with({"cooldown": 7.0, "icon": "VVV", "walk": 0.2, "reach": 3.8, "anim": clip})
 	m.during(0.0, secs, func(c: Cast, _dt: float) -> void:
 		var b := _body(c.f)
 		b.dark = smoothstep(0.0, 0.08, c.t) * (1.0 - smoothstep(0.55, 0.72, c.t))
@@ -471,7 +472,7 @@ func _chomp() -> Move:
 			c.dash(c.flat() * 11.0, 0.17, false))
 	m.at(0.36, func(c: Cast) -> void:
 		c.sound("sfx/rewrite_sonic/chomp", 2.0)
-		c.melee({"dmg": 10.0, "knock": 3.0, "reach": 2.1, "arc": 80.0, "stun": 0.5, "buff": ["chomped", 0.5, {"root": true, "helpless": true}], "tag": "chomp", "sound": "sfx/rewrite_sonic/cut_big"}))
+		c.melee({"dmg": 10.0, "knock": 3.0, "reach": 2.1, "arc": 80.0, "stun": 1.5, "buff": ["chomped", 1.5, {"root": true, "helpless": true}], "tag": "chomp", "sound": "sfx/rewrite_sonic/cut_big"}))
 	return m.after(func(c: Cast) -> void: _body(c.f).maw.visible = false)
 
 

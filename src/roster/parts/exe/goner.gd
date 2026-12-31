@@ -107,7 +107,7 @@ static func _drift(t: Thing, dt: float) -> void:
 		return
 	for w in c.arena.targets(c.f):
 		if w.center().distance_to(t.global_position + Vector3.UP * 0.85) < 0.75 + w.radius():
-			if c.hit(w, {"dmg": 15.0, "knock": 6.0, "lift": 0.2, "melee": false, "dir": t.velocity, "tag": "goner", "key": t.key, "sound": "sfx/rewrite_sonic/goner_hit"}):
+			if c.hit(w, {"dmg": 18.0, "knock": 6.0, "lift": 0.2, "melee": false, "dir": t.velocity, "tag": "goner", "key": t.key, "sound": "sfx/rewrite_sonic/goner_hit"}):
 				return
 
 

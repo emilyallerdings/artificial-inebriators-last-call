@@ -19,9 +19,15 @@ const AGAIN := 3.0 ## Seconds in which he can joust back.
 const REST := 7.0
 const FIRST := 1001
 const SECOND := 1002
-const BRAVE := {"chop": 0.08, "wild": 0.05, "wildest": 0.15, "pellet": 0.05} ## How much of her courage a hit brings back.
+const HACK := 7.0 ## Damage of the axe from the saddle...
+const CHOP := 4.2 ## ...and on foot.
+const MAD := Color("ff5a30")
+const PLAIN := 100 ## What version() calls the blows of the axe: from here on the usual ones...
+const WILD := 200 ## ...and from here on the four of his passive.
+const BRAVE := {"chop": 0.08, "wild": 0.08, "wildest": 0.15, "pellet": 0.05} ## How much of her courage a hit brings back.
 
 var foot_attack: Array[Move] = []
+var wild_attack: Array[Move] = []
 var pistol: Move
 var back_again: Move
 
@@ -34,6 +40,8 @@ func setup() -> void:
 	sounds = {"punch": "sfx/kled/cut", "punch_heavy": "sfx/kled/rip_big", "launch": "", "dash": "sfx/kled/joust", "whoosh": "", "jump": "sfx/kled/saddle", "land": "sfx/kled/land", "step": "", "ult_start": ""}
 	attack = [_hack(0), _hack(1), _kick()]
 	foot_attack = [_chop(0), _chop(1)]
+	for i in 4:
+		wild_attack.append(_wild(i))
 	special = _beartrap()
 	pistol = _pistol()
 	trick = _joust(false)
@@ -60,14 +68,25 @@ func dress(f: Fighter, body: Body) -> void:
 func pick(f: Fighter, slot: int, step: int) -> Move:
 	var foot: bool = f.mem.has("foot")
 	match slot:
-		0: return foot_attack[step % 2] if foot else attack[step % 3]
+		0:
+			if step >= WILD or (step < PLAIN and f.mem.has("wild")): # Below PLAIN somebody only asks what the button would do now.
+				return wild_attack[(step - WILD) % 4 if step >= WILD else _nth(f)]
+			step = step - PLAIN if step >= PLAIN else step
+			return foot_attack[step % 2] if foot else attack[step % 3]
 		1: return pistol if foot else special
 		2: return back_again if step == SECOND or (step != FIRST and f.mem.has("again")) else trick
 	return super(f, slot, step)
 
 
-## Which of the two jousts it is, in the words of whoever plays him: elsewhere the time for it may already be up.
+## Which of the four wild blows is next.
+static func _nth(f: Fighter) -> int:
+	return clampi(4 - int(f.mem.wild.left), 0, 3)
+
+
+## Whether the axe is wild, and which of the two jousts it is, in the words of whoever plays him: elsewhere the time for it may already be up.
 func version(f: Fighter, slot: int, step: int) -> int:
+	if slot == 0:
+		return WILD + _nth(f) if f.mem.has("wild") else PLAIN + step
 	return step if slot != 2 else SECOND if f.mem.has("again") else FIRST
 
 
@@ -77,6 +96,11 @@ func string(f: Fighter) -> Array:
 
 func ready(f: Fighter, slot: int) -> bool:
 	return not (f.mem.has("foot") and slot in [2, 3]) # Those are hers.
+
+
+## The hits he has left while he is wild.
+func stage(f: Fighter, slot: int) -> Vector2i:
+	return Vector2i(int(f.mem.wild.left), 4) if slot == 4 and f.mem.has("wild") else Vector2i.ZERO
 
 
 func pool(f: Fighter) -> Array:
@@ -94,7 +118,7 @@ func last_stand(f: Fighter) -> bool:
 	return not f.mem.has("foot") and f.global_position.y > f.arena.map.kill_y + 3.0
 
 
-func told(f: Fighter, what: String, _a: Vector3, _b: Vector3) -> void:
+func told(f: Fighter, what: String, a: Vector3, _b: Vector3) -> void:
 	match what:
 		"last_stand":
 			f.mem.foot = true
@@ -104,6 +128,17 @@ func told(f: Fighter, what: String, _a: Vector3, _b: Vector3) -> void:
 			f.safe = 0.6
 			f.buff("bail", 0.35, {"deathless": true})
 			_let_loose(f)
+		"wild":
+			f.mem.wild = {"left": 4, "for": WILD_FOR}
+			f.buff("wild", WILD_FOR + 0.6, {"color": MAD})
+			Sfx.at("sfx/kled/frenzy", f.center(), -2.0)
+			if a.x < 0.6:
+				Sfx.voice(f, id, "frenzy")
+		"calm":
+			f.mem.erase("wild")
+			f.unbuff("wild")
+			f.cooldowns[4] = WILD_REST
+			f.cooldown_full[4] = WILD_REST
 		"whistle":
 			f.mem.comes = COMES
 			f.mem.brave = 1.0
@@ -187,6 +222,10 @@ func tick(f: Fighter, dt: float) -> void:
 			f.mem.erase("again")
 			f.cooldowns[2] = REST - AGAIN
 			f.cooldown_full[2] = REST
+	if f.is_local and f.mem.has("wild"):
+		f.mem.wild["for"] -= dt
+		if f.mem.wild["for"] <= 0.0 and not (f.cast and f.cast.slot == 0 and f.cast.step >= WILD):
+			f.arena.tell.rpc(f.seat, "calm", Vector3.ZERO, Vector3.ZERO)
 	_tug(f, dt)
 	_steps(f, dt)
 
@@ -215,9 +254,10 @@ func _hack(i: int) -> Move:
 	return blow("Axe and Claw", "Two swings of the axe, then Skaarl kicks. Without her: quick little chops that bring back her courage.", "AXE", 0.42, 0.34, 3.0, KledBody.act(["Attack1", "Attack2"][i], 0.42, 0.0, 0.75), {"walk": 0.8, "lunge": 1.6}) \
 		.at(0.08, func(c: Cast) -> void: c.sound("hack", -2.0)) \
 		.at(0.17, func(c: Cast) -> void:
-			c.melee({"dmg": 7.0, "knock": 3.0, "reach": 3.0, "arc": 120.0, "tag": "axe", "sound": "sfx/kled/cut"})
+			c.melee({"dmg": HACK, "knock": 3.0, "reach": 3.0, "arc": 120.0, "tag": "axe", "sound": "sfx/kled/cut"})
 			var way := 1.0 if i == 0 else -1.0
-			c.fx().slash(c.f, GOLD, 3.0, -70.0 * way, 70.0 * way, 10.0 * way, 0.2, 0.62))
+			c.fx().slash(c.f, GOLD, 3.0, -70.0 * way, 70.0 * way, 10.0 * way, 0.2, 0.62)
+			_temper(c))
 
 
 func _kick() -> Move:
@@ -226,16 +266,18 @@ func _kick() -> Move:
 		.at(0.26, func(c: Cast) -> void:
 			c.melee({"dmg": 9.0, "knock": 11.0, "stun": 0.3, "reach": 2.9, "arc": 100.0, "tag": "kick", "sound": "sfx/kled/kicked"})
 			c.fx().dust(c.f.global_position + c.flat() * 1.4, 7, c.flat())
-			c.f.body.squash(-0.08))
+			c.f.body.squash(-0.08)
+			_temper(c))
 
 
 func _chop(i: int) -> Move:
 	return blow("Chop Chop", "", "AXE", 0.3, 0.25, 2.1, KledBody.act(["Attack1", "Attack2"][i], 0.3, 0.1, 0.7), {"walk": 0.9, "lunge": 1.6}) \
 		.at(0.05, func(c: Cast) -> void: c.sound("foot_hack", -2.0)) \
 		.at(0.12, func(c: Cast) -> void:
-			c.melee({"dmg": 4.2, "knock": 2.0, "reach": 2.1 / SMALL, "height": 2.4 / SMALL, "arc": 120.0, "tag": "chop", "sound": "sfx/kled/foot_cut"})
+			c.melee({"dmg": CHOP, "knock": 2.0, "reach": 2.1 / SMALL, "height": 2.4 / SMALL, "arc": 120.0, "tag": "chop", "sound": "sfx/kled/foot_cut"})
 			var way := 1.0 if i == 0 else -1.0
-			c.fx().slash(c.f, TEAL, 2.1, -60.0 * way, 60.0 * way, 14.0 * way, 0.15, 0.5))
+			c.fx().slash(c.f, TEAL, 2.1, -60.0 * way, 60.0 * way, 14.0 * way, 0.15, 0.5)
+			_temper(c))
 
 
 # --- Beartrap on a Rope --------------------------------------------------------------------------------------------------
@@ -380,28 +422,45 @@ func _joust(again: bool) -> Move:
 
 # --- Violent Tendencies ------------------------------------------------------------------------------------------------------
 
-const WILD := [0.2, 0.42, 0.64, 0.98]
+const WILD_REST := 7.5 ## Seconds from the end of it until it is ready again.
+const WILD_FOR := 4.0 ## Seconds he has for his four hits.
+const WILD_LAST := 8.0 ## More damage for the fourth.
 
+## Works by itself: with the axe he sets it off (see _temper), and it changes what the axe does (see pick).
 func _frenzy() -> Move:
-	var m := Arts._move("Violent Tendencies", "Loses his temper: three wild swings, and a fourth that sends people flying.", "MAD", 7.5, 1.3, 3.1, null, {"walk": 0.75, "lunge": 2.5, "light": true}) \
-		.at(0.0, func(c: Cast) -> void:
-			c.sound("frenzy", -2.0)
-			if c.rng.randf() < 0.6:
-				c.voice("frenzy"))
-	for i in 4:
-		var last := i == 3
-		var start: float = WILD[i] - (0.16 if last else 0.13)
-		m.at(maxf(start, 0.01), func(c: Cast) -> void:
-			c.f.body.play(KledBody.act("Spell2_%d" % (i + 1), 0.46 if last else 0.22, 0.0, 0.9 if last else 0.52))
-			c.sound("wild%d" % (i + 1), -1.0))
-		m.at(WILD[i], func(c: Cast) -> void:
-			var k := 0.85 / SMALL if c.f.mem.has("foot") else 1.0
-			c.melee({"dmg": 8.0 if last else 3.0, "knock": 18.0 if last else 1.5, "lift": 0.45, "stun": 0.2, "reach": 3.1 * k, "height": 2.4 * k, "arc": 130.0, "key": "w%d" % i, "flurry": not last, "tag": "wildest" if last else "wild",
+	return Move.new("Violent Tendencies", "Always on: when it is ready, his next axe hit sets him off. The four after it come twice as fast, and the last sends people flying.") \
+		.with({"cooldown": WILD_REST, "passive": true, "reach": 3.1, "icon": "MAD"})
+
+
+## After every blow with the axe, on the machine that plays him: whether it sets him off, or was one of the four. Only hits count, and one blow
+## is one hit however many people it meets.
+func _temper(c: Cast) -> void:
+	var f := c.f
+	if not c.mine() or c.landed == 0:
+		return
+	if f.mem.has("wild"):
+		if c.step >= WILD:
+			f.mem.wild.left -= 1
+			if f.mem.wild.left <= 0:
+				c.arena.tell.rpc(f.seat, "calm", Vector3.ZERO, Vector3.ZERO)
+	elif f.cooldowns[4] <= 0.0:
+		c.arena.tell.rpc(f.seat, "wild", Vector3(c.rng.randf(), 0, 0), Vector3.ZERO)
+
+
+## One of the four. Its hits count as those of slot 4, because no basic attack can launch anybody (Arena._weigh).
+func _wild(i: int) -> Move:
+	var last := i == 3
+	var way := 1.0 if i % 2 == 0 else -1.0
+	return blow("Violent Tendencies", "", "MAD", 0.5 if last else 0.28, 0.42 if last else 0.21, 3.1, KledBody.act("Spell2_%d" % (i + 1), 0.46 if last else 0.22, 0.0, 0.9 if last else 0.52), {"walk": 0.9, "lunge": 2.0, "drops": not last}) \
+		.at(0.01, func(c: Cast) -> void: c.sound("wild%d" % (i + 1), -1.0)) \
+		.at(0.16 if last else 0.12, func(c: Cast) -> void:
+			var foot: bool = c.f.mem.has("foot")
+			var k := 0.85 / SMALL if foot else 1.0
+			c.melee({"dmg": (CHOP if foot else HACK) + (WILD_LAST if last else 0.0), "knock": 18.0 if last else 1.5, "lift": 0.45, "stun": 0.2, "reach": 3.1 * k, "height": 2.4 * k, "arc": 130.0, "slot": 4, "flurry": not last, "tag": "wildest" if last else "wild",
 				"sound": "sfx/kled/rip_big" if last else "sfx/kled/rip"})
-			var way := 1.0 if i % 2 == 0 else -1.0
-			c.fx().slash(c.f, Color("ff5a30"), 3.1 * k * c.f.size(), -80.0 * way, 80.0 * way, 75.0 if last else 18.0 * way, 0.26 if last else 0.16, 0.6)
-			c.f.body.squash(-0.14 if last else -0.06))
-	return m
+			c.fx().slash(c.f, MAD, 3.1 * k * c.f.size(), -80.0 * way, 80.0 * way, 75.0 if last else 18.0 * way, 0.26 if last else 0.16, 0.6)
+			c.f.body.squash(-0.14 if last else -0.06)
+			_temper(c))
 
 
 # --- Mushroom Juice ------------------------------------------------------------------------------------------------------------
@@ -478,7 +537,6 @@ func habits(f: Fighter, b: Bot) -> void:
 	if f.mem.has("foot"):
 		b.from[1] = Vector2(0.0, 7.5)
 		b.want[1] = 2.0
-		b.want[4] = 1.5
 		if float(f.mem.get("brave", 0.0)) < 0.7:
 			b.want[5] = 2.0
 			if b.near > 6.0:

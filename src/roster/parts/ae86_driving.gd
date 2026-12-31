@@ -3,9 +3,13 @@ extends RefCounted
 ## looks. Stick or keys forward and back are throttle and brake, left and right steer. The handbrake lets the tail go, and a long drift pays
 ## out speed and nitro. A jump is a hop, a second one in the air a boost with a flip. Whoever the bumper touches at speed is run over.
 ## Only the owner's machine drives and hits; the others hear of nitro, handbrake, flips and crashes with Arena.tell (see told).
-## The numbers of the driving are the first game's. What a hit takes is a share of somebody's health as there, but about half of it.
+## The numbers of the driving are the first game's. What a hit takes is a share of somebody's health as there, but a small one, unless
+## the car has had a long run-up: foot down it goes on gaining speed with every metre, and the share grows with the square of the speed (both the owner's wish).
 
-const TOP := 17.0 ## m/s
+const TOP := 17.0 ## m/s, reached at once.
+const LONG := 10.0 ## So much more on top of it, foot down and straight ahead...
+const LONG_FOR := 50.0 ## ...after this many metres. Steering builds up less, full lock nothing.
+const FASTEST := 36.0 ## Whatever adds up: no faster by its own power.
 const PULL := 30.0
 const BRAKES := 46.0
 const COAST := 3.2
@@ -43,7 +47,7 @@ const BOUNCE := 0.3
 const BUMPER := 1.5 ## The bumper is a ball this far ahead of the middle, the way the car is moving...
 const WIDE := 1.15 ## ...and this big.
 const RAM_FROM := 6.0 ## m/s. Slower, it only pushes people out of the way.
-const RAM_SHARE := 0.45 ## Of the victim's whole health, at top speed. 0.88 as in the first game was too much for the owner.
+const RAM_SHARE := 0.15 ## Of the victim's whole health at TOP; twice as fast is four times as much.
 const RAM_KNOCK := 19.0
 const RAM_AGAIN := 0.8
 const KEPT := 0.62 ## Speed left after a hit.
@@ -81,6 +85,11 @@ static func king(f: Fighter) -> bool:
 
 static func tank(f: Fighter) -> float:
 	return f.mem.get("n2o", TANK)
+
+
+## What running into somebody at this speed takes, as a share of their whole health.
+static func share(fast: float) -> float:
+	return RAM_SHARE * pow(minf(fast, FASTEST) / TOP, 2.0)
 
 
 # --- Every machine ---------------------------------------------------------------------------------------------------
@@ -157,7 +166,8 @@ static func go(f: Fighter, dt: float) -> bool:
 	var nitro: bool = m.get("nitro", false)
 	var brake: bool = m.get("brake", false) and not auto
 	var top := f.def.speed * f.stat("speed")
-	var most := top * (NITRO if nitro else 1.0)
+	var run: float = m.get("run", 0.0) if not auto else 0.0 # Metres of run-up.
+	var most := minf(top + LONG * run / LONG_FOR + (top * (NITRO - 1.0) if nitro else 0.0), maxf(FASTEST, top))
 	var pull := PULL * (1.6 if auto or f.has_buff(GAS) else 1.0) + (NITRO_PULL if nitro else 0.0)
 	var flat := Vector3(f.velocity.x, 0.0, f.velocity.z)
 	var jumps := free and not rooted and not auto and f._want(Intent.JUMP)
@@ -205,6 +215,9 @@ static func go(f: Fighter, dt: float) -> bool:
 				f.arena.tell.rpc(f.seat, "kick", Vector3(much, 0, 0), Vector3.ZERO)
 			m.drift = 0.0
 		vf = _nose(f, vf, dt)
+		if gas > 0.9 and vf > top * 0.9 and not brake:
+			run += vf * dt * (1.0 - absf(float(m.steer)))
+		m.run = clampf(run, 0.0, LONG_FOR * clampf((vf - top + 2.0) / LONG, 0.0, 1.0)) # Whatever slows it down costs run-up.
 		f.velocity.x = ahead(f).x * vf + right(f).x * side
 		f.velocity.z = ahead(f).z * vf + right(f).z * side
 	else:
@@ -317,7 +330,7 @@ static func ram(f: Fighter) -> void:
 				"buff": ["run_over", FLAT_FOR, {"root": true, "helpless": true, "tall": 0.1, "wide": 1.5}]}, way, 3, randi() | 1)
 			continue
 		var hard := clampf(fast / TOP, 0.3, 1.08)
-		f.arena.report_hit(f, v, {"dmg": RAM_SHARE * v.def.max_health() * hard, "knock": RAM_KNOCK * hard, "lift": 0.55, "stun": 0.4, "tag": "ram", "sound": "sfx/ae86/sideswipe"}, way, -1, randi() | 1)
+		f.arena.report_hit(f, v, {"dmg": share(fast) * v.def.max_health(), "knock": RAM_KNOCK * hard, "lift": 0.55, "stun": 0.4, "tag": "ram", "sound": "sfx/ae86/sideswipe"}, way, -1, randi() | 1)
 	if fast >= RAM_FROM and now >= float(m.get("whack", 0.0)):
 		m.whack = now + 0.12
 		if f.arena.whack(f, at, WIDE, {"dmg": 30.0 * fast / TOP, "dir": way + Vector3.UP * 0.3, "ram": true}):

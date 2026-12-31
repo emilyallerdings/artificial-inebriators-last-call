@@ -261,7 +261,7 @@ func _engine(dt: float, held: bool) -> void:
 		if not p.playing and not held:
 			p.play()
 	var speed := (f.velocity * Vector3(1, 0, 1)).length()
-	var want := clampf(speed / 20.0, 0.0, 1.15) if speed > 0.8 else 0.0
+	var want := clampf(speed / 20.0, 0.0, 1.45) if speed > 0.8 else 0.0
 	if f.state == Fighter.S.FREE and not f.grounded(): # Nothing under the wheels to hold it back.
 		want = maxf(want, 0.6)
 	if f.mem.get("nitro", false):

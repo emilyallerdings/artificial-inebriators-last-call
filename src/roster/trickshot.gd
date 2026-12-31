@@ -151,10 +151,20 @@ static func skull_size(v: Fighter) -> float:
 	return v.def.height * v.size() * 0.115 + 0.02
 
 
+## Played by a computer on the last level, which is meant to be unfair. Every machine knows.
+static func _cheats(f: Fighter) -> bool:
+	if f.seat < 0 or f.seat >= Game.seats.size():
+		return false
+	var s := Game.seats[f.seat]
+	return s.kind == Game.Kind.BOT and s.level == Game.LEVELS.size() - 1
+
+
 ## Somewhere inside the crosshair. The same on every machine.
 static func _stray(c: Cast, degrees: float) -> Vector2:
 	if c.f.mem.has("dead_on"): # For checks.
 		return Vector2.ZERO
+	if _cheats(c.f):
+		degrees *= 0.12
 	return Vector2.from_angle(c.rng.randf() * TAU) * sqrt(c.rng.randf()) * deg_to_rad(degrees)
 
 
@@ -178,6 +188,8 @@ static func _spit(c: Cast, side: String) -> void:
 	arms.kick[side] = 1.0
 	var from := f.muzzle(0.75, 0.24 if side == "R" else -0.24)
 	var to: Vector3 = under_sight(f, _stray(c, spread(f))).at
+	if _cheats(f) and is_instance_valid(f.target):
+		to += f.target.velocity * from.distance_to(to) / 130.0
 	c.shoot({"from": from, "dir": to - from, "dmg": 1.1, "knock": 1.0, "speed": 130.0, "life": 0.32, "radius": 0.1, "scale": 0.42, "color": Color("ffe2a0"), "trail": false, "tag": "spit"})
 	c.fx().burst(arms.muzzle(side), {"count": 2, "dir": c.aim(), "spread": 14.0, "speed": 4.0, "color": Color(3.0, 2.0, 0.8), "size": 0.16, "life": 0.05, "gravity": 0.0})
 	var out := Basis(Vector3.UP, f.intent.yaw) * Vector3(1 if side == "R" else -1, 0.9, 0)
@@ -216,12 +228,17 @@ func _intervention() -> Move:
 		.at(ZOOM + 0.45, func(c: Cast) -> void: c.sound("bolt_back", -3.0)).at(ZOOM + 0.57, _brass).at(ZOOM + 0.71, func(c: Cast) -> void: c.sound("bolt_forward", -3.0))
 
 
+## How much of its aim help a computer player gets. None after a turn, but for the level that never misses.
+static func _help(f: Fighter, spun: bool) -> float:
+	return 1.0 if not spun or float(f.bot.brain.get("miss", 0.0)) <= 0.0 else 0.0
+
+
 ## Owner's machine: where the bullet goes and whom it hits.
 static func _bang(c: Cast, off: Vector2) -> void:
 	var f := c.f
 	var lucky := f.bot != null and randf() < (0.5 if f.mem.get("spun", false) else 0.12) + 0.5 * float(f.bot.brain.get("skill", 0.0))
-	var hit := under_sight(f, off, 1.0 if f.bot else 0.6, lucky)
 	var spun: bool = f.mem.get("spun", false)
+	var hit := under_sight(f, off, _help(f, spun) if f.bot else 0.6, lucky)
 	var way: Vector3 = hit.at - hit.from
 	if hit.v and not hit.v.untouchable():
 		var o := {"dmg": (HEAD if hit.head else BODY) * (SPUN if spun else 1.0), "knock": 12.0 if hit.head or spun else 8.0, "lift": 0.3, "melee": false, "drops": true, "tag": "snipe" + ("_head" if hit.head else "") + ("_360" if spun else "")}
@@ -241,7 +258,7 @@ func _tomahawk() -> Move:
 			var spun: bool = c.f.mem.get("spun", false)
 			var from := c.f.muzzle(0.7, -0.2)
 			var on := under_sight(c.f, Vector2.ZERO, 0.0)
-			var to: Vector3 = on.at if c.f.pad and on.v else under_sight(c.f, Vector2.ZERO, 0.0 if spun and c.f.bot else 1.0).at # On somebody already: exactly there, their head too. They have thought of where the others are going.
+			var to: Vector3 = on.at if c.f.pad and on.v else under_sight(c.f, Vector2.ZERO, _help(c.f, spun) if c.f.bot else 1.0).at # On somebody already: exactly there, their head too. They have thought of where the others are going.
 			c.shoot({"from": from, "dir": to - from, "made": Props.tomahawk, "color": Color("ffd23a") if spun else Color("c8d0d8"), "dmg": 12.0, "knock": 12.0, "speed": 38.0, "up": minf((to - from).length() * 7.0 / 38.0 * 0.5, 1.5), "gravity": 7.0, "life": 2.4,
 				"bounces": 3, "bounce": 0.95, "spin": -1400.0, "steady": true, "sound": "sfx/trickshot/tomahawk_hit", "judge": func(_s: Shot, v: Fighter, a: Vector3, b: Vector3, h: Dictionary) -> void:
 					var skull := v.head_point()
@@ -589,6 +606,7 @@ func bot_holds(f: Fighter) -> int:
 ## How often somebody of this level goes for the whole turn, whenever there is a shot to be had.
 const TRIES := [0.0, 0.0, 0.3, 0.6, 0.85, 0.95, 1.0, 1.0]
 const AIRY := 2.0 ## How much faster he looks around in the air, for whoever plays him.
+const DIZZY := 13.0 ## Degrees a computer player's aim wanders more after a whole turn. The best one never gets dizzy.
 const TURN := 0.42 ## Seconds a computer player needs to go round.
 
 
@@ -660,7 +678,7 @@ static func _will_be(f: Fighter, v: Fighter, waits := -1.0) -> Vector3:
 	var floor_ := f.arena.ray(at + Vector3.UP * 0.8, at + Vector3.DOWN * 9.0)
 	if not floor_.is_empty():
 		at = floor_.position
-	return at + Vector3.UP * 0.3 + b._off * 0.6
+	return b.astray(f.center(), at + Vector3.UP * 0.3)
 
 
 ## The head of whoever he is after, as far as his level can tell. Ahead of them for what has to fly there.
@@ -668,7 +686,7 @@ static func _at_the_head(f: Fighter, v: Fighter, speed: float) -> Vector3:
 	var at := v.head_point()
 	if speed > 0.0:
 		at += v.velocity * Vector3(1, 0, 1) * (f.global_position.distance_to(at) / speed)
-	return at + f.bot._off * clampf(f.global_position.distance_to(at) / 10.0, 0.2, 1.0) * 0.6
+	return f.bot.astray(f.global_position + Vector3.UP * f.def.height * f.size() * 0.93, at, 1.0 + DIZZY / maxf(float(f.bot.brain.get("miss", 0.0)), 0.1))
 
 
 ## All the way round, so that he looks at their head again just when it goes off.

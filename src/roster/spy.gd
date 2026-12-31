@@ -7,6 +7,7 @@ const Sight := preload("res://src/roster/trickshot.gd")
 const Photos := preload("res://src/roster/parts/spy_photos.gd")
 const Smokes := preload("res://src/roster/parts/spy_smokes.gd")
 const Disguise := preload("res://src/roster/parts/disguise.gd")
+const Outline := preload("res://src/roster/parts/spy_outline.gd")
 const Face := preload("res://src/roster/parts/spy_face.gd")
 const RED := Color("c8433f")
 const SMOKE := Color(0.62, 0.42, 0.42, 0.4)
@@ -250,7 +251,7 @@ static func _shoot(c: Cast) -> void:
 
 func _watch() -> Move:
 	var look := {"spine": [6, -4], "chest": [6, -10], "head": [16, 14], "arm_l": [58, -26], "fore_l": 92, "arm_r": [30, -6], "fore_r": 96}
-	return Move.new("Stealth Watch", "Nobody can see you for %d seconds, but you can't attack either. Press it again to come out sooner." % int(HIDDEN)) \
+	return Move.new("Stealth Watch", "Nobody can see you for %d seconds, but you can't attack either. Getting hurt or bumping into somebody shows your outline for a second. Press it again to come out sooner." % int(HIDDEN)) \
 		.time(0.4, 0.25).with({"cooldown": 0.6, "reach": 14.0, "icon": "CLOAK", "walk": 0.9, "anim": Clip.make(0.4, [[0.0, {}], [0.12, look], [0.28, look, "line"], [0.4, {}]], {"aims": false})}) \
 		.at(0.14, func(c: Cast) -> void:
 			c.sound(SFX + "cloak")
@@ -272,6 +273,7 @@ func on_hurt(f: Fighter, by: Fighter, dmg: float) -> void:
 	super(f, by, dmg)
 	if f.has_buff(CLOAK): # A flicker, for whoever has an eye for it.
 		_shimmer(f, 12)
+		Outline.show(f)
 
 
 ## There he is again, with the sound everybody knows, and the watch has to be wound up.
@@ -379,6 +381,7 @@ func gives_back(f: Fighter) -> float:
 
 func wiped(f: Fighter) -> void:
 	super(f)
+	Outline.clear(f)
 	Disguise.take_off(f)
 	Smokes.out(f)
 	f.get_meta("knife").visible = true
@@ -390,6 +393,13 @@ func tick(f: Fighter, dt: float) -> void:
 	Smokes.burn(f, dt)
 	if f.mem.get("cloaked", false) and not f.has_buff(CLOAK):
 		_seen(f)
+	if f.has_buff(CLOAK) and f.alive():
+		if Outline.touches(f) or f.health < f.mem.get("had", f.health) - 0.01 and f.health < most(f) - 0.01: # Any damage, whoever did it. Smoking away his health is none.
+			Outline.show(f)
+	else:
+		Outline.clear(f)
+	f.mem.had = f.health
+	Outline.tick(f, dt)
 	f.mem.look = f.mem.get("look", 0.0) - dt
 	if f.mem.look <= 0.0:
 		f.mem.look = 0.05

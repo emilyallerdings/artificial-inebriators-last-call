@@ -46,6 +46,7 @@ const WINDOW := Vector3(0.42, 1.45, -0.95) ## To the right, or whoever plays him
 const CATCH := 0.3
 const REACH := 14.0
 const YEARS := 5.0 ## For each scene.
+const RAVES := 2.3 ## When he starts on child support, over the baby. The lines take 2 to 6 seconds.
 const VERDICT := 25.0
 const WORSE := 1.5 ## Times as much for whoever is sad already.
 
@@ -82,7 +83,7 @@ func dress(f: Fighter, body: Body) -> void:
 	tuck_away(f, "eyes", body.attach(eyes, "DEF-head"))
 
 
-const EYES := Vector3(0, 0.047, 0.122) ## From the middle of his head.
+const EYES := Vector3(0, 0.037, 0.137) ## From the middle of his head.
 
 
 # --- The buttons -----------------------------------------------------------------------------------------------------
@@ -433,7 +434,8 @@ func _deny() -> Move:
 		.during(0.17, Dad.OVER, _perform) \
 		.at(0.8, _heard.bind("leaves", 2.0)) \
 		.at(1.8, _heard.bind("door", 2.0)) \
-		.at(Dad.BORN, _heard.bind("baby", 0.0)) \
+		.at(Dad.BORN, _heard.bind("baby", -16.0)) \
+		.at(RAVES, _heard.bind("support", 0.0)) \
 		.at(Dad.BORN + 0.1, _year) \
 		.at(Dad.PARTY, _heard.bind("party", 0.0)) \
 		.at(Dad.PARTY + 0.1, _year) \
@@ -468,7 +470,7 @@ static func _stage(c: Cast) -> Node3D:
 static func _heard(c: Cast, event: String, db: float) -> void:
 	if _stage(c) == null:
 		return
-	if event == "leaves":
+	if event in ["leaves", "support"]:
 		c.voice(event)
 	else:
 		c.sound(event, db)

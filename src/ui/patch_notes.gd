@@ -7,6 +7,17 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
+		["Bots", ["They no longer aim perfectly. At Tipsy they miss with ranged attacks about as often as an average player, easier ones miss more and harder ones less. Liver Cirrhosis has aimbot.",
+			"xX_360_N0SC0PE_Xx as a bot misses even more after a 360, except on Liver Cirrhosis."]],
+		["New map: Square Two", ["Square One indoors: one flat, bright room, smaller, with four walls and a ceiling. Random never picks it, you choose it yourself."]],
+		["LowTierGod", ["A new head that looks much more like him.", "THIS GAME SUCKS: 13 new lines of him being mad at the game, 18 in all.",
+			"Deny Child Support: he now rages about child support while it plays, 11 different lines. The baby is much quieter."]],
+		["Spy", ["Stealth Watch (right mouse): if he takes damage or bumps into anybody while invisible, his outline shimmers for 1 second and everybody can see it.",
+			"Cigarette (R): the more he has in his mouth, the more it smokes."]],
+		["AE86 TRUENO", ["Keeps getting faster the further it drives with the gas down: 60% faster after 50 metres. Steering hard, braking, walls and hitting people cost you the run-up.",
+			"Hits depend much more on speed. Without a run-up they take 15% of somebody's health (was 45%), after a full one 38%, and flat out with nitro and Overclock 67%."]],
+	]},
+	{"build": 48, "date": "December 30, 2026", "notes": [
 		["AE86 TRUENO", ["Running into somebody at full speed takes 45% of their health (was 88%). Slower still does less."]],
 		["Jotaro", ["Ora Rush (right mouse): goes wherever you aim, up and down too. He no longer falls while he winds up, and if he catches somebody in the air, both stay up there until it is over.",
 			"Star Finger (E): reaches as far as you can see (was 16 metres), and is a little wider.",

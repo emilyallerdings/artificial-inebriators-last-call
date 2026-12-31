@@ -299,6 +299,8 @@ func aim_point(f: Fighter, far := 80.0, fast := 0.0, help := 1.0) -> Vector3:
 	var near: bool = is_instance_valid(f.target) and f.target.alive() and dir.angle_to(f.target.center() - from) < deg_to_rad(f.intent.assist * help)
 	if f.pad == null or f.def.id in HEAD_LINE: # Somebody on another machine as well: it says whom they aim at, and ends the shot where it hit.
 		if near:
+			if f.bot and fast > 0.0 and f.def.id not in HEAD_LINE: # Only the best computer players have enough help to get here often.
+				return f.target.center() + f.target.velocity * minf(from.distance_to(f.target.center()) / fast, 1.0)
 			return f.target.center()
 	if f.bot or f.def.id in HEAD_LINE:
 		var stop := ray(from, from + dir * 80.0)

@@ -9,7 +9,8 @@ const TAKES := 5.0
 const LEAST := 10.0 ## He never kills himself with them.
 const MOUTH := Vector3(0.0, -0.022, 0.13) ## Seen from his head.
 const TIP := Vector3(0.07, -0.02, 0.18) ## The end of the first one.
-const PLUMES := 2 ## More smoke than that, and nobody sees his face.
+const PLUMES := 2 ## So many have a thread of smoke of their own; the cloud over his head does the rest.
+const FULL := 15.0 ## Cigarettes at once from which on the cloud gets no bigger.
 
 static var _made := {}
 
@@ -37,6 +38,7 @@ static func another(f: Fighter, own: Body) -> void:
 	own.socket("DEF-head").add_child(n)
 	own.join(n)
 	all.append([BURNS, n, place])
+	_cloud(f, own)
 	if f.arena.host() and f.health > most(f):
 		f.arena.set_health.rpc(f.seat, most(f))
 	f.arena.fx.light(n.global_position, Color("ffb060"), 1.5, 1.5, 0.15)
@@ -53,6 +55,7 @@ static func burn(f: Fighter, dt: float) -> void:
 		if s[0] <= 0.0:
 			s[1].queue_free()
 			all.erase(s)
+			_puffs(f)
 	if f.mem.owed >= 1.0 or all.is_empty():
 		if f.arena.host() and f.health < most(f):
 			f.arena.set_health.rpc(f.seat, minf(f.health + f.mem.owed, most(f)))
@@ -63,6 +66,45 @@ static func out(f: Fighter) -> void:
 	for s: Array in f.mem.get("smokes", []):
 		s[1].queue_free()
 	f.mem.erase("smokes")
+	_puffs(f)
+
+
+## All of them together smoke: the more there are, the more, the bigger and the higher.
+static func _cloud(f: Fighter, own: Body) -> void:
+	if not is_instance_valid(f.mem.get("cloud")):
+		var p := _plume(MOUTH + Vector3(0, 0.0, 0.09))
+		p.process_material = p.process_material.duplicate()
+		p.process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		p.process_material.emission_sphere_radius = 0.03
+		p.process_material.color_ramp = p.process_material.color_ramp.duplicate(true)
+		p.draw_pass_1 = p.draw_pass_1.duplicate(true)
+		p.draw_pass_1.material.billboard_keep_scale = true # Or every puff stays as small as it began.
+		p.amount = 110
+		p.lifetime = 2.6
+		p.visibility_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6))
+		var holder := Node3D.new() # join() looks at what is below a node.
+		own.socket("DEF-head").add_child(holder)
+		holder.add_child(p)
+		own.join(holder)
+		f.mem.cloud = p
+	_puffs(f)
+
+
+static func _puffs(f: Fighter) -> void:
+	if not is_instance_valid(f.mem.get("cloud")):
+		return
+	var p: GPUParticles3D = f.mem.cloud
+	var many: int = f.mem.get("smokes", []).size()
+	var k := minf(many / FULL, 1.0)
+	p.emitting = many > 0
+	p.amount_ratio = lerpf(0.15, 1.0, k)
+	var m: ParticleProcessMaterial = p.process_material
+	m.scale_min = lerpf(0.8, 3.0, k)
+	m.scale_max = lerpf(1.6, 8.0, k)
+	m.initial_velocity_min = lerpf(0.15, 0.35, k)
+	m.initial_velocity_max = lerpf(0.25, 0.8, k)
+	m.spread = lerpf(10.0, 28.0, k)
+	((m.color_ramp as GradientTexture1D).gradient as Gradient).set_color(0, Color(0.85, 0.84, 0.86, lerpf(0.12, 0.34, k)))
 
 
 ## Number n of his mouthful: fanned out from the middle, in rows, no two quite alike.

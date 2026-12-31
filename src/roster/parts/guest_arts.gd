@@ -423,7 +423,7 @@ static func copies(label: String, info: String, icon: String, cd: float, count: 
 						b.play(_THROW)
 						var one := shot.duplicate()
 						one.from = b.global_position + Vector3.UP * c.f.def.height * 0.7
-						one.dir = (c.target.center() - one.from) if c.f.bot and is_instance_valid(c.target) and c.target.alive() else c.arena.aim_point(c.f) - one.from
+						one.dir = (c.f.bot.astray(one.from, c.target.center()) - one.from) if c.f.bot and is_instance_valid(c.target) and c.target.alive() else c.arena.aim_point(c.f) - one.from
 						if one.has("colors"):
 							one.color = one.colors[(i + int(t.age / every)) % one.colors.size()]
 							one.made = Props.gem.bind(one.color, 1.2)

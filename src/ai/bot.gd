@@ -4,7 +4,9 @@ extends RefCounted
 ## and plans it sticks to for a moment.
 
 ## One for each of Game.LEVELS.
-## assist: aim help in degrees. off: metres its aim is out. turn: how fast it turns. wait: seconds between decisions to attack.
+## miss: how far off its aim wanders, in degrees; more after somebody who runs across, and after a whole turn (dizzy). Tipsy hits about as often as an
+## ordinary person, the last level always: it also knows where they will be. pull: aim help in degrees. tools/check/aim.tscn counts what comes of it.
+## assist, off: the same two for whom the owner wants left alone (Arena.HEAD_LINE): help in degrees, and metres its aim is out. turn: how fast it turns. wait: seconds between decisions to attack.
 ## slow: one attack at a time, no strings. skill, ult: chance to use an ability or the ult when it could. dodge: chance to dodge
 ## an ability, read: a basic attack, shots: something flying at it. again: seconds before it can notice the next one.
 ## up: gets out of being launched, and jumps after people in the air. hunt: how much rather it goes for people than for bots (metres).
@@ -16,15 +18,15 @@ extends RefCounted
 ## there is multiplied into Fighter.stat() (damage, knock, taken, speed, haste, rage).
 const BRAINS: Array[Dictionary] = [
 	{},
-	{"assist": 1.0, "off": 4.0, "turn": 2.0, "wait": [3.0, 6.0], "slow": true, "idle": 0.5, "skill": 0.0, "ult": 0.0, "dodge": 0.0, "again": 0.7},
-	{"assist": 4.0, "off": 1.9, "turn": 4.5, "wait": [0.15, 0.7], "skill": 0.1, "ult": 0.25, "dodge": 0.1, "again": 0.7},
-	{"assist": 8.0, "off": 0.8, "turn": 9.0, "wait": [0.08, 0.28], "skill": 0.22, "ult": 0.5, "dodge": 0.35, "again": 0.7},
-	{"assist": 10.0, "off": 0.55, "turn": 12.0, "wait": [0.08, 0.2], "skill": 0.35, "ult": 0.7, "dodge": 0.5, "shots": 0.15, "again": 0.6, "up": true},
-	{"assist": 14.0, "off": 0.25, "turn": 20.0, "wait": [0.05, 0.1], "skill": 0.6, "ult": 0.9, "dodge": 0.7, "read": 0.15, "shots": 0.45, "again": 0.45, "up": true, "hunt": 4.0,
+	{"assist": 1.0, "off": 4.0, "miss": 15.0, "pull": 0.0, "turn": 2.0, "wait": [3.0, 6.0], "slow": true, "idle": 0.5, "skill": 0.0, "ult": 0.0, "dodge": 0.0, "again": 0.7},
+	{"assist": 4.0, "off": 1.9, "miss": 10.5, "pull": 0.0, "turn": 4.5, "wait": [0.15, 0.7], "skill": 0.1, "ult": 0.25, "dodge": 0.1, "again": 0.7},
+	{"assist": 8.0, "off": 0.8, "miss": 7.2, "pull": 0.5, "turn": 9.0, "wait": [0.08, 0.28], "skill": 0.22, "ult": 0.5, "dodge": 0.35, "again": 0.7},
+	{"assist": 10.0, "off": 0.55, "miss": 5.2, "pull": 1.0, "turn": 12.0, "wait": [0.08, 0.2], "skill": 0.35, "ult": 0.7, "dodge": 0.5, "shots": 0.15, "again": 0.6, "up": true},
+	{"assist": 14.0, "off": 0.25, "miss": 3.3, "pull": 2.0, "turn": 20.0, "wait": [0.05, 0.1], "skill": 0.6, "ult": 0.9, "dodge": 0.7, "read": 0.15, "shots": 0.45, "again": 0.45, "up": true, "hunt": 4.0,
 		"eye": 1.5, "punish": 1.5, "calm": true},
-	{"assist": 21.0, "off": 0.02, "turn": 50.0, "wait": [0.03, 0.05], "skill": 0.95, "ult": 1.0, "dodge": 0.9, "read": 0.4, "shots": 0.9, "again": 0.15, "up": true, "hunt": 14.0,
+	{"assist": 21.0, "off": 0.02, "miss": 1.5, "pull": 5.0, "turn": 50.0, "wait": [0.03, 0.05], "skill": 0.95, "ult": 1.0, "dodge": 0.9, "read": 0.4, "shots": 0.9, "again": 0.15, "up": true, "hunt": 14.0,
 		"eye": 3.0, "punish": 2.5, "wary": true, "calm": true, "care": 0.3},
-	{"assist": 22.0, "off": 0.0, "turn": 60.0, "wait": [0.05, 0.05], "skill": 1.0, "ult": 1.0, "dodge": 1.0, "read": 0.75, "shots": 0.95, "again": 0.12, "up": true, "hunt": 200.0,
+	{"assist": 22.0, "off": 0.0, "miss": 0.0, "pull": 22.0, "turn": 60.0, "wait": [0.05, 0.05], "skill": 1.0, "ult": 1.0, "dodge": 1.0, "read": 0.75, "shots": 0.95, "again": 0.12, "up": true, "hunt": 200.0,
 		"damage": 2.4, "knock": 1.4, "taken": 0.3, "speed": 1.3, "haste": 2.5, "rage": 1.5},
 ]
 
@@ -39,6 +41,8 @@ var _plan := 0.0
 var _side := 1.0
 var _react := 0.0
 var _off := Vector3.ZERO
+var _astray := Vector2.ZERO ## How far off it aims right now, in degrees: to the side, up.
+var _old := false ## Aims as they all used to.
 var _buttons := 0
 var _press := 0.0
 var _stuck := 0.0
@@ -78,6 +82,7 @@ func _init(f_: Fighter, level_: int) -> void:
 	f = f_
 	level = level_
 	brain = BRAINS[level]
+	_old = f_.def.id in Arena.HEAD_LINE
 
 
 func think(dt_: float) -> void:
@@ -87,7 +92,7 @@ func think(dt_: float) -> void:
 		it.move = Vector3.ZERO
 		it.set_buttons(0)
 		return
-	it.assist = brain.assist
+	it.assist = brain.assist if _old else brain.pull
 	var a := f.arena
 	_plan -= dt
 	_repath -= dt
@@ -99,7 +104,7 @@ func think(dt_: float) -> void:
 		_side = -1.0 if randf() < 0.5 else 1.0
 		goal = _choose_goal()
 		_idle = randf() < float(brain.get("idle", 0.0))
-		_off = Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * float(brain.off)
+		_off = Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * float(brain.off) if _old else Vector3.ZERO
 	to = Vector3.ZERO
 	var dest := f.global_position
 	var now := 0
@@ -108,6 +113,7 @@ func think(dt_: float) -> void:
 		to = goal.center() - f.center()
 		sight = not a.wall_between(f.center(), goal.center())
 		dest = goal.global_position
+	_wander()
 	_consider()
 	if goal: # It may have changed its mind (see turn_to).
 		dest = goal.global_position
@@ -161,7 +167,8 @@ func think(dt_: float) -> void:
 	elif goal and (sight or to.length() < 12.0):
 		var smear := Vector3(sin(a.clock * 5.0), 0.0, cos(a.clock * 4.0)) * (2.2 if f.has_buff("ghosting") else 0.0) # They can't see straight either.
 		var lead := goal.velocity * clampf(to.length() / 45.0, 0.0, 0.4) if sight else Vector3.ZERO
-		it.look_toward(goal.center() + lead + smear + _off * clampf(to.length() / 10.0, 0.2, 1.0) - (f.global_position + Vector3.UP * f.def.height * 0.95), 1.0 - exp(-dt * float(brain.turn)))
+		var eye := f.global_position + Vector3.UP * f.def.height * 0.95
+		it.look_toward(astray(eye, goal.center() + lead + smear + _off * clampf(to.length() / 10.0, 0.2, 1.0)) - eye, 1.0 - exp(-dt * float(brain.turn)))
 	elif move.length() > 0.1:
 		it.look_toward(move, 1.0 - exp(-dt * 6.0))
 	now |= _defend()
@@ -194,6 +201,28 @@ func think(dt_: float) -> void:
 		now &= ~ALL_ATTACKS
 		hold = 0
 	it.set_buttons(now | hold | f.def.bot_holds(f))
+
+
+## Nobody holds a crosshair still: it drifts about whoever they are after, further off the harder they are to follow.
+func _wander() -> void:
+	const LASTS := 0.35 ## Seconds until it is somewhere else.
+	if _old or goal == null:
+		_astray = Vector2.ZERO
+		return
+	var across := goal.velocity.slide(to.normalized()).length() if to.length() > 0.1 else 0.0
+	var wide := float(brain.miss) * (0.6 + 0.5 * minf(across / 7.0, 1.5))
+	_astray += -_astray * minf(dt / LASTS, 1.0) + Vector2(randfn(0.0, 1.0), randfn(0.0, 0.6)) * wide * sqrt(2.0 * dt / LASTS)
+
+
+## The point it really aims at when it means this one, seen from there. Up close it hardly matters.
+## dizzy: that many times as far off.
+func astray(eye: Vector3, at: Vector3, dizzy := 1.0) -> Vector3:
+	var way := at - eye
+	if _astray == Vector2.ZERO or way.length() < 0.1:
+		return at
+	var off := _astray * dizzy * clampf(way.length() / 6.0, 0.3, 1.0)
+	var side := way.cross(Vector3.UP).normalized()
+	return eye + (way + (side * tan(deg_to_rad(clampf(off.x, -60.0, 60.0))) + side.cross(way).normalized() * tan(deg_to_rad(clampf(off.y, -40.0, 40.0)))) * way.length()).normalized() * way.length()
 
 
 const ALL_ATTACKS := Intent.ATTACK | Intent.SPECIAL | Intent.TRICK | Intent.ULT | Intent.POWER | Intent.GADGET

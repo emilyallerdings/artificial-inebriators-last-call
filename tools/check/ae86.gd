@@ -35,7 +35,7 @@ func _ready() -> void:
 	if a.has("out"):
 		await _pictures(a)
 	else:
-		var only: PackedStringArray = str(a.get("only", "drive,bumper,moves,end")).split(",")
+		var only: PackedStringArray = str(a.get("only", "drive,run,bumper,moves,end")).split(",")
 		for part in only:
 			await call("_" + part)
 		print("%d wrong" % bad)
@@ -125,7 +125,7 @@ func _drive() -> void:
 	await _set_up(-40.0)
 	me.global_position = HOME + Vector3(0, 0, 30)
 	await _hold(Vector2(0, 1), 0, 1.0)
-	say("full gas for a second: about 17 m/s", absf(Driving.along(me) - 17.0) < 0.8, "%.1f" % Driving.along(me))
+	say("full gas for a second: 17 m/s, and a little more by now", Driving.along(me) > 17.0 and Driving.along(me) < 19.5, "%.1f" % Driving.along(me))
 	say("and straight ahead", absf(me.global_position.x) < 0.1 and me.global_position.z < 25.0, me.global_position)
 	await _hold(Vector2(0, -1), 0, 0.42)
 	say("the brakes stop it in under half a second", absf(Driving.along(me)) < 2.5, "%.1f" % Driving.along(me))
@@ -161,7 +161,7 @@ func _drive() -> void:
 	await _set_up(-40.0)
 	me.global_position = HOME + Vector3(0, 0, 40)
 	await _hold(Vector2(0, 1), Intent.ATTACK, 1.0)
-	say("nitro: up to 23 m/s", Driving.along(me) > 21.0 and Driving.along(me) < 23.5, "%.1f" % Driving.along(me))
+	say("nitro: up to 23 m/s and a little more", Driving.along(me) > 21.0 and Driving.along(me) < 26.5, "%.1f" % Driving.along(me))
 	say("a second of it takes 22 out of the tank", absf(Driving.tank(me) - 78.0) < 2.0, "%.0f" % Driving.tank(me))
 	me.mem.n2o = 1.0
 	await _hold(Vector2(0, 0), Intent.ATTACK, 0.3)
@@ -200,25 +200,52 @@ func _drive() -> void:
 
 
 func _bumper() -> void:
-	for fast: float in [17.0, 9.0]:
+	for fast: float in [27.0, 17.0, 9.0]:
 		await _set_up(9.0)
 		me.velocity = Vector3(0, 0, -fast)
+		me.mem.run = 50.0 if fast > 20.0 else 0.0
 		var seen := [0.0, 0.0, false]
-		await _hold(Vector2(0, fast / 17.0), 0, 1.1, func() -> void:
+		await _hold(Vector2(0, minf(fast / 17.0, 1.0)), 0, 1.1, func() -> void:
 			if foe.health < foe.def.max_health() and not seen[2]:
 				seen[2] = true
 				seen[0] = 1.0 - foe.health / foe.def.max_health()
 				seen[1] = Driving.along(me))
-		say("run into at %d m/s: %d percent of their health" % [fast, roundi(100.0 * Driving.RAM_SHARE * fast / 17.0)], absf(seen[0] - Driving.RAM_SHARE * fast / 17.0) < 0.07, "%.0f%%, car then %.1f m/s" % [seen[0] * 100.0, seen[1]])
+		say("run into at %d m/s: %d percent of their health" % [fast, roundi(100.0 * Driving.share(fast))], absf(seen[0] - Driving.share(fast)) < 0.03, "%.0f%%, car then %.1f m/s" % [seen[0] * 100.0, seen[1]])
 		say("  it goes on slower, through them", seen[1] < fast * 0.75 and seen[1] > fast * 0.5 and me.global_position.z < HOME.z - 9.0)
 	await _set_up(9.0)
 	_cast(me, 5)
 	await _hold(Vector2(0, 1), 0, 0.75)
-	say("overclocked: faster, and not slowed by it", Driving.along(me) > 20.0 and foe.health < foe.def.max_health() * 0.6, "%.1f m/s, health %.0f" % [Driving.along(me), foe.health])
+	say("overclocked: faster, and not slowed by it", Driving.along(me) > 20.0 and foe.health < foe.def.max_health() * 0.8, "%.1f m/s, health %.0f" % [Driving.along(me), foe.health])
 	await _set_up(3.4)
 	foe.global_position.x += 0.3
 	await _hold(Vector2(0, 0.25), 0, 1.4)
 	say("slowly it only pushes them aside", foe.health > foe.def.max_health() - 9.0 and foe.health < foe.def.max_health() and absf(foe.global_position.x) > 1.2, "health %.0f, %.1f m aside" % [foe.health, foe.global_position.x])
+
+
+## How fast it is after so many metres.
+func _run() -> void:
+	for how: Array in [["gas only", 0, false, 27.0], ["gas and nitro", Intent.ATTACK, false, 33.0], ["all of it", Intent.ATTACK, true, 36.0]]:
+		await _set_up(-40.0)
+		foe.global_position = HOME + Vector3(30, 0, 0)
+		if how[2]:
+			_cast(me, 5)
+		var far := [0.0, 0.0]
+		var at := {}
+		me.global_position = HOME + Vector3(0, 0, 40)
+		await _hold(Vector2(0, 1), how[1], 4.2, func() -> void:
+			me.mem.n2o = 100.0
+			if me.global_position.z < HOME.z - 30.0: # Round again, on a slab that has an end.
+				me.global_position.z += 60.0
+			far[0] += Driving.along(me) / 60.0
+			far[1] = maxf(far[1], Driving.along(me))
+			for m: int in [5, 15, 30, 60]:
+				if far[0] >= m and not at.has(m):
+					at[m] = snappedf(Driving.along(me), 0.1))
+		say("%s: faster and faster" % how[0], absf(far[1] - float(how[3])) < 0.8 and at[15] < at[30] and (at[30] < at[60] or how[2]), "m/s after metres: %s, most %.1f" % [at, far[1]])
+	await _hold(Vector2(1, 1), 0, 0.8)
+	var turning: float = me.mem.run
+	await _hold(Vector2(0, -1), 0, 0.5)
+	say("braking takes the run-up away", me.mem.run < 1.0 and turning > 1.0, "%.0f -> %.0f m" % [turning, me.mem.run])
 
 
 func _moves() -> void:

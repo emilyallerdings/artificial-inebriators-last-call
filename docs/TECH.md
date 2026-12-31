@@ -33,6 +33,9 @@ does that by itself, and works out the arc if there is `gravity` (a fan: `turn`,
 `arena.steer(f, at)`: for what is steered. `arena.sight(f)`: the line itself. `c.aim()` and `c.flat()` are for blows and dashes. The PKer still aims from his head (`Arena.HEAD_LINE`).
 Check: `tools/check/crosshair.tscn` (every move of everybody; run a new fighter through it with `--who=id --ults`).
 
+**How well bots aim.** `miss` in `Bot.BRAINS` (degrees their aim wanders, per level) goes into where they look, so every move that uses the reticle has it. A move that goes straight for `c.target` when a bot
+plays has to go through `f.bot.astray(from, at)`. `tools/check/aim.tscn -- --nosteam --level=3` counts how often they hit.
+
 Rules that keep online play right:
 - **Every machine runs every timeline.** `melee/blast/line/hit` only count on the owner's machine by themselves, so call them normally and don't
   put anything visible inside `if c.mine()`. `melee()` returns who was hit **only on the owner's machine**: effects on the victim

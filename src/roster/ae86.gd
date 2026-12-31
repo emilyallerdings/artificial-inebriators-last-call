@@ -21,7 +21,7 @@ func setup() -> void:
 	wheels = true
 	view_back = 6.2
 	view_side = 0.0
-	attack = [Move.new("Nitro", "Hold for more speed, in the air too. Ram people: the faster it goes, the harder it hits. Drifting fills the tank.") \
+	attack = [Move.new("Nitro", "Hold for more speed, in the air too. Ram people: twice as fast hits four times as hard, and a long straight run-up makes it faster and faster. Drifting fills the tank.") \
 		.with({"pedal": true, "icon": "N2O", "reach": 3.0})]
 	special = _horn()
 	trick = _oil()

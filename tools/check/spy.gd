@@ -23,6 +23,7 @@ func _ready() -> void:
 			await _masks(0, 1)
 		"moves": await _moves()
 		"oily": await _oily()
+		"outline": await _outline()
 		"smokes": await _smokes()
 		"masks1": await _masks(0, 3)
 		"masks2": await _masks(1, 3)
@@ -37,6 +38,7 @@ func _moves() -> void:
 	await _folder()
 	await _cloak(1, "Cloaked", 8.0)
 	await _quiet()
+	await _outline()
 	await _ult()
 	await _bots()
 	await _oily()
@@ -160,10 +162,15 @@ func _smokes() -> void:
 	_cast(5)
 	await _wait(700)
 	_say(absf(me.health - 55.0) < 0.6 and me.def.most(me) == 95.0 and me.mem.smokes.is_empty(), "one cigarette: 40 to %.1f, at most %.0f" % [me.health, me.def.most(me)])
+	_say(not me.mem.cloud.emitting, "and no more smoke")
 	arena.set_health.rpc(0, 100.0)
+	var clouds := []
 	for i in 30:
 		_cast(5)
 		await _wait(25)
+		if i in [0, 9, 29]:
+			clouds.append(me.mem.cloud.amount_ratio * me.mem.cloud.process_material.scale_max)
+	_say(clouds[0] < clouds[1] and clouds[1] < clouds[2], "the smoke of 1, 10 and 30: %s" % [clouds])
 	var many: int = me.mem.smokes.size()
 	_say(many > 20 and me.def.most(me) == 10.0 and me.health <= 10.0, "thirty: %d in his mouth at once, health %.1f of %.0f" % [many, me.health, me.def.most(me)])
 	arena._ko(0, 1, Vector3.UP, "")
@@ -222,6 +229,39 @@ func _quiet() -> void:
 	_cast(1)
 	await _wait(20)
 	_say(not me.flag("unseen") and me.can_use(0) and me.cooldowns[1] > 11.0, "out of it by hand, the watch needs %.1f s" % me.cooldowns[1])
+
+
+## Invisible and hurt, or in somebody's way: his outline for a second, and he is still invisible. Not from walking past.
+func _outline() -> void:
+	var me := arena.fighters[0]
+	var v := arena.fighters[1]
+	for how: String in ["nothing", "hit", "poison", "bump", "walks past", "hit in a disguise", "comes out"]:
+		_place(9.0)
+		if how == "hit in a disguise":
+			_cast(2)
+			await _wait(60)
+		_cast(1)
+		await _wait(30)
+		var ticks := 0
+		var hidden := true
+		match how:
+			"hit", "hit in a disguise", "comes out": arena.report_hit(v, me, {"dmg": 5.0, "knock": 0.0}, Vector3.BACK, 0)
+			"poison": me.health -= 2.0
+			"bump": me.global_position = v.global_position + Vector3(0.3, 0, 0)
+			"walks past": me.global_position = v.global_position + Vector3(me.radius() + v.radius() + 0.3, 0, 0)
+		for i in 100:
+			await get_tree().physics_frame
+			if how == "bump" and i == 1:
+				me.global_position += Vector3(4, 0, 0)
+			if how == "comes out" and i == 20:
+				me.unbuff("Cloaked")
+			var o: Dictionary = me.mem.get("outline", {})
+			ticks += 0 if o.is_empty() else 1
+			hidden = hidden and (me.flag("vanish") or how == "comes out") and (o.is_empty() or o.twins.size() > 0 and o.twins.all(func(t: Node) -> bool: return t.layers == 1))
+		var want := 0.0 if how in ["nothing", "walks past"] else 0.33 if how == "comes out" else 1.0
+		_say(hidden and absf(ticks / 60.0 - want) < 0.07 and me.body.find_children("*", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return m.material_override == null or not m.material_override is ShaderMaterial or m.material_override.shader != load("res://src/fx/shaders/spy_outline.gdshader")), "outline, %s: %.2f s, still invisible %s" % [how, ticks / 60.0, hidden])
+		me.unbuff("Cloaked")
+		await _wait(100)
 
 
 func _ult() -> void:
@@ -336,21 +376,25 @@ func _film(folder: String) -> void:
 	var v := arena.fighters[1]
 	# [name, button, step, how far, which way they look, seconds, pictures a second]
 	for t: Array in [["stand", -1, 0, 4.0, PI, 0.3, 4.0], ["poised", -1, 0, 1.6, 0.0, 0.3, 4.0], ["run", -2, 0, 9.0, PI, 0.8, 8.0], ["knife", 0, 0, 1.8, PI, 0.36, 22.0], ["back", 0, 1, 1.8, PI, 0.36, 22.0], ["thrust", 0, 2, 1.9, PI, 0.5, 16.0], ["stab", 0, 0, 1.7, 0.0, 0.6, 14.0], ["gun", 0, 0, 5.0, PI, 0.6, 14.0],
-			["watch", 1, 0, 5.0, PI, 0.6, 12.0], ["mask", 2, 0, 4.0, PI, 0.8, 10.0], ["folder", 4, 0, 3.4, PI, 1.4, 8.0], ["smoke", 5, 0, 4.0, PI, 0.7, 12.0], ["mouthful", 15, 0, 4.0, PI, 0.6, 5.0], ["ult", 3, 0, 5.0, PI, 1.7, 9.0]]:
+			["watch", 1, 0, 5.0, PI, 0.6, 12.0], ["mask", 2, 0, 4.0, PI, 0.8, 10.0], ["outline", 1, 0, 4.0, PI, 1.7, 12.0], ["folder", 4, 0, 3.4, PI, 1.4, 8.0], ["smoke", 5, 0, 4.0, PI, 0.7, 12.0], ["mouthful", 15, 0, 4.0, PI, 0.6, 5.0], ["ult", 3, 0, 5.0, PI, 1.7, 9.0]]:
 		if only != "" and t[0] not in only.split(","):
 			continue
 		_place(t[3], t[4])
 		await _wait(20)
 		_place(t[3], t[4])
 		if t[1] == 15:
-			for i in 9:
+			c.look_at_from_position(me.global_position + Vector3(-1.5, 1.9, -2.2), me.global_position + Vector3(0, 1.7, 0)) # Smoke nobody looks at stands still.
+			for i in int(Game.args.get("many", "9")):
 				_cast(5)
 				await _wait(26)
 		elif t[1] >= 0:
 			_cast(t[1], t[2])
+		c.cull_mask = Body.eyes(-1) if t[0] == "outline" else 0xfffff # What everybody else sees of him.
 		var shots := 0
 		for i in int(t[5] * 60.0):
 			await get_tree().physics_frame
+			if t[0] == "outline" and i == 30:
+				arena.report_hit(v, me, {"dmg": 5.0, "knock": 0.0}, Vector3.BACK, 0)
 			if t[1] == -2:
 				me.velocity = Vector3(0, 0, -9)
 				me.global_position.z = 8.0
@@ -358,8 +402,8 @@ func _film(folder: String) -> void:
 			c.global_position = mid + (Vector3(-3.4, 0.5, -2.2) if t[3] < 3.0 or t[1] < 0 else Vector3(-5.4, 0.9, 0.6)) * (0.8 if t[3] < 4.1 else 1.0)
 			c.look_at(mid)
 			if t[1] == 15:
-				c.global_position = me.global_position + Vector3(-0.55, 1.75, -0.75)
-				c.look_at(me.global_position + Vector3(0, 1.62, 0))
+				c.global_position = me.global_position + Vector3(-1.5, 1.9, -2.2)
+				c.look_at(me.global_position + Vector3(0, 1.7, 0))
 			if i >= shots * 60.0 / float(t[6]):
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [folder, t[0], shots])

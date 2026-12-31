@@ -6,14 +6,19 @@ is cut and nothing else is done to it. Where only a moment of an effect is neede
 Writes assets/audio/{voice,sfx}/lowtiergod, music/lowtiergod_meme_1.mp3 and their entries in index.json. The lines were picked so that no slur is in them."""
 import json, os, shutil, subprocess, sys
 D, A = sys.argv[1], "assets/audio"
-YT = {"PC": "PCjAs0w2FJ8", "VA": "vAahs4UjbgE", "TS": "4tSkuEstgtY", "FJ": "fjFki3ytC2Y", "G5": "g5ZTwznELnk"}
-NAMES = {"PC": 'Red Dale "LTG Rage Compilation"', "VA": 'LG "LowTierGod Destroying His Temu Controller Compilation"', "TS": 'Nicholai "LowTierGod Controller Throw Compilation"', "FJ": 'Worstcase "Low Tier God - Love Yourself NOW"', "G5": 'Red Dale "LowTierGod Rage Compilation VI"'}
+YT = {"PC": "PCjAs0w2FJ8", "VA": "vAahs4UjbgE", "TS": "4tSkuEstgtY", "FJ": "fjFki3ytC2Y", "G5": "g5ZTwznELnk", "DK": "zpsGrKgh60M", "MF": "LsvfioOOukY"}
+NAMES = {"PC": 'Red Dale "LTG Rage Compilation"', "VA": 'LG "LowTierGod Destroying His Temu Controller Compilation"', "TS": 'Nicholai "LowTierGod Controller Throw Compilation"', "FJ": 'Worstcase "Low Tier God - Love Yourself NOW"', "G5": 'Red Dale "LowTierGod Rage Compilation VI"', "DK": 'Yickadee Yuks "LowTierGod DENYING Having a Kid (FULL Compilation) + Child Support Rants"', "MF": '"LowTierGod On Men Being Forced To Pay Child Support"'}
 # event: [a myinstants file, or (video, from, seconds)]
 VOICE = {
     "rage": ["liu-kang-shout-lowtiergod", "strings", "dudes-doing-strings", "ltg-wtf-just-happened", "ltg-w-tf-w-as-t-hat-b-s", "ltg-match-already-won", "ltg-every-night",
              "lowtiergod-bloop-uwaaaaa", "ltg-f-ake-a-ss-l-agging-s-hit", "ltg-s-ame-s-hit", ("VA", 573.0, 3.6), ("VA", 670.85, 2.1), ("TS", 268.75, 1.2)],
-    "sucks": [("PC", 403.4, 2.65), ("PC", 758.4, 1.55), ("VA", 51.0, 1.6), ("VA", 318.8, 1.1), ("G5", 709.1, 1.7)],
+    "sucks": [("PC", 403.4, 2.65), ("PC", 758.4, 1.55), ("VA", 51.0, 1.6), ("VA", 318.8, 1.1), ("G5", 709.1, 1.7),
+              ("PC", 316.7, 2.5), ("PC", 503.0, 3.8), ("PC", 1035.95, 2.95), ("PC", 1205.25, 2.75), ("PC", 1243.4, 3.1), ("PC", 1832.9, 2.75), ("VA", 213.1, 1.95),
+              ("G5", 98.75, 4.6), ("G5", 443.0, 3.9), ("G5", 821.9, 2.15), ("G5", 1366.7, 3.4), ("G5", 1956.75, 2.3), ("G5", 2035.4, 1.95)],
     "should": ["low-tier-god"], "love": [("FJ", 7.25, 2.2)], "leaves": [("VA", 54.4, 1.0)],
+    # About child support in general: nothing about a certain child or its mother, and nothing out of the videos he only listens to.
+    "support": [("DK", 81.1, 1.95), ("DK", 263.45, 5.2), ("DK", 272.15, 3.0), ("DK", 540.1, 3.2), ("DK", 546.45, 2.4), ("DK", 548.85, 3.1), ("DK", 696.05, 3.35),
+                ("DK", 1335.4, 3.0), ("DK", 1386.85, 5.85), ("DK", 1459.3, 3.1), ("MF", 64.15, 4.5)],
     "spawn": ["ltg-here-we-go", "2nd-game-lost-in-a-row"],
     "kill": ["betbanned", "this-duu-was-horrible", "is-garbage", "ltg-take-the-w"],
     "taunt": ["ltg-wow", "horrible", ("G5", 350.5, 1.3), "ltg-l-ook-a-t-t-his"],

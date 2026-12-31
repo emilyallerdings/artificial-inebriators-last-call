@@ -16,10 +16,10 @@ func looks_file(id: String) -> String:
 
 const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "hakurei_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
-	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "square_one",
+	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "square_one", "square_two",
 ]
 ## Only played when somebody picks them, never by RANDOM.
-const NOT_RANDOM: Array[String] = ["square_one"]
+const NOT_RANDOM: Array[String] = ["square_one", "square_two"]
 ## Fighters whose moves were made anew: the script they play with now, and the one with their old moves (kit 1), which is kept but not offered.
 const REMADE := {"koishi": ["koishi_heart", "koishi"]}
 ## To let people switch between the two sets in the lobby: whose, and what the sets are called, like {"koishi": ["NEW", "OLD"]}. See the "kit" of a seat.

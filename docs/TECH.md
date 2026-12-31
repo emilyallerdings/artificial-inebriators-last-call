@@ -141,6 +141,7 @@ godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nos
 godot --headless --path . --fixed-fps 60 res://tools/check/rewrite_sonic.tscn -- --nosteam                # Sonic.exe: speed, string, spin, pad, ghost, bite and munch measured
 godot --path . res://tools/check/rewrite_sonic_look.tscn -- --windowed --shy --nosteam --out=folder [--only=run,ball,beast]   # pictures of the same
 godot --headless --path . --fixed-fps 60 res://tools/check/steve.tscn -- --nosteam   # Steve: every rule of his moves; --out=folder without --headless for pictures
+godot --headless --path . --fixed-fps 60 res://tools/check/vergil.tscn -- --nosteam   # Vergil: every rule of his moves; --only=parry,hour for some of them, --out=folder without --headless for pictures
 godot --headless --path . --fixed-fps 60 res://tools/check/yoda.tscn -- --nosteam [--only=moves,strikes,deflect,push,ketamine,pain,civic]   # Master Yoda: everything he does, measured
 godot --path . res://tools/check/yoda_look.tscn -- --windowed --shy --nosteam --out=folder [--only=stand,civic]   # pictures of the same
 godot --headless --path . --fixed-fps 60 res://tools/check/time_waits.tscn -- --nosteam --part=0            # time stops in the middle of every move of everybody, parts 0 to 4

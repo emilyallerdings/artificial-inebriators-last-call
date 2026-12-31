@@ -802,8 +802,95 @@ static func _touch(c: Cast, whom: Array[Fighter], from: Vector3, at: Vector3, ra
 # --- As a computer player --------------------------------------------------------------------------------------------
 
 ## The sword and the lines from afar, the bird to get close, F when it gives a lot back.
+## Hit and run, as the owner wants him: he stalks from mid range and pokes with the sword, goes in as the bird when he sees an opening, cuts and tears
+## for a while, wipes off what that cost him, and is gone again. Whoever shoots gets no rest: at them he goes whenever he can, and stays on them.
 func habits(f: Fighter, b: Bot) -> void:
-	b.want = {1: 1.6 if b.far > 3.0 else 0.8, 2: 2.0 if b.far > 4.5 else 0.3, 4: 3.0 if _owed(f) > 18.0 else 0.0, 5: 1.6 if b.far > 3.0 else 0.7}
-	b.want[3] = 3.0 if b.near < 11.0 else 0.0
 	if b.doing(1) and f.mem.get("sly", false) and f.cast.charge * f.cast.move.hold_max < 0.35: # More often than not he picks them for his sword, which takes him a moment.
 		b.hold = Intent.SPECIAL
+	if not b.kites: # Only to compare (tools/check/bots.tscn --still): as he used to be.
+		b.want = {1: 1.6 if b.far > 3.0 else 0.8, 2: 2.0 if b.far > 4.5 else 0.3, 4: 3.0 if _owed(f) > 18.0 else 0.0, 5: 1.6 if b.far > 3.0 else 0.7, 3: 3.0 if b.near < 11.0 else 0.0}
+		return
+	var now := f.arena.clock
+	var prey := Bot.shoots(b.goal)
+	var owed := _owed(f)
+	var open := _opening(b)
+	var life := Bot.life(f)
+	var mode: String = b.memo.get("mode", "stalk")
+	var since: float = now - float(b.memo.get("since", now))
+	# In danger: nearly done, or two on him, and nothing left to wipe it off with.
+	var danger := not (b.can(4) and owed > 12.0) and (life < 0.3 and Bot.life(b.goal) > life or life < 0.6 and b.around(5.0) > 1)
+	match mode:
+		"stalk":
+			if not danger and (prey or b.can(2) and b.far < 12.0 and b.sight and (open or since > 2.5 and b.chance(0.6)) or b.far < 6.0 and open):
+				mode = "in"
+		"in":
+			var cost: float = float(b.memo.get("had", f.health)) - f.health # It has to be worth it.
+			var dear := cost > 25.0 and not (b.can(4) and owed > 12.0)
+			if danger or not prey and (since > 5.0 and not b.busy(b.goal) or since > 1.2 and dear):
+				mode = "out"
+				b.memo.dear = danger or dear
+			elif not prey and since > 1.0 and b.far > 9.0: # They got away: from the start.
+				mode = "stalk"
+		"out":
+			if b.near > 8.0 or since > 1.8 or not danger and (open or prey) and since > 1.0:
+				mode = "stalk"
+	if mode != b.memo.get("mode", ""):
+		b.memo.mode = mode
+		b.memo.since = now
+		b.memo.had = f.health
+	# Wipes it off once it is worth it, sooner when it could be his last chance.
+	b.want = {1: 0.0, 2: 0.0, 3: 3.0 if b.near < 11.0 and mode != "out" else 0.0, 4: 12.0 if owed > (10.0 if life < 0.35 else 16.0) else 0.0, 5: 0.0}
+	match mode:
+		"stalk":
+			b.keep = Vector2(8.0, 13.0)
+			b.want[0] = 1.0 if b.far < 3.5 else 0.0
+			b.want[1] = 8.0 if b.far > 4.0 else 0.0
+			b.want[5] = 3.0 if open and b.far > 4.0 else 0.0
+			if b.near < 5.5 and not open:
+				b.go = b.away()
+		"in":
+			b.stick()
+			b.keep = Vector2(0.0, 2.4) # Right up to them.
+			b.from[2] = Vector2(3.0, 11.5)
+			b.want[2] = 30.0 if b.far > 3.5 and b.sight else 0.0 # Through them, and they come along.
+			b.want[5] = 6.0 if b.busy(b.goal) and b.far > 2.0 else 1.5 if b.far > 2.5 else 0.5
+			b.want[1] = 3.0 if b.far > 4.0 else 0.5
+			if b.far > 4.5 and b.far < 14.0 and b.sight and absf(b.to.y) < 2.0 and not b.can(2) and f.dodge_wait <= 0.0 and f.cast == null and b.chance(float(b.brain.dodge) * 12.0):
+				b.go = (b.to * Vector3(1, 0, 1)).normalized() # After them.
+				b.hold |= Intent.DODGE
+		"out":
+			b.go = b.away()
+			b.want[1] = 3.0 if b.near > 5.0 else 0.0
+			if b.memo.has("slip") or b.near < 5.0 and b.can(2) and b.go != Vector3.ZERO and (danger or b.memo.get("dear", false) or b.wait_for(5) > 0.0 and b.wait_for(4) > 0.0) and b.chance(3.0):
+				_slip(f, b)
+				return
+			if b.near < 4.0 and f.dodge_wait <= 0.0 and f.cast == null and b.chance(float(b.brain.dodge) * 12.0):
+				b.hold |= Intent.DODGE
+	b.memo.erase("slip")
+
+
+## Whether now is the time to go for them: they can't get out of the way, have just missed, look elsewhere, or have somebody else on their hands.
+static func _opening(b: Bot) -> bool:
+	var v := b.goal
+	if v.untouchable():
+		return false
+	if b.busy(v) or Bot.life(v) < 0.25 or not b.faces(v):
+		return true
+	if v.cast and v.cast.t > v.cast.move.cancel * 0.6 and b.far > v.cast.move.reach:
+		return true
+	return v.last_hit_by >= 0 and v.last_hit_by != b.f.seat and v.stun > 0.0
+
+
+## Away as the bird: he has to look there first.
+func _slip(f: Fighter, b: Bot) -> void:
+	if not b.memo.has("slip"):
+		b.memo.slip = b.go
+		b.memo.slip_till = f.arena.clock + 0.6
+	var way: Vector3 = b.memo.slip
+	b.go = way
+	b.look = f.global_position + Vector3.UP * f.def.height * 0.95 + way * 10.0
+	b.want = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0}
+	if not b.can(2) or f.arena.clock > float(b.memo.slip_till):
+		b.memo.erase("slip")
+	elif (f.aim() * Vector3(1, 0, 1)).angle_to(way) < 0.35:
+		b.hold |= Intent.TRICK

@@ -257,8 +257,9 @@ func _apply_size() -> void:
 	var s := size()
 	var fat := s * stat("wide")
 	create_tween().tween_property(body, "scale", Vector3(fat, s * stat("tall"), fat), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_shape.scale = Vector3.ONE * minf(s, 1.6)
-	_shape.position.y = (_shape.shape as CapsuleShape3D).height * 0.5 * minf(s, 1.6)
+	var solid := minf(s * stat("fits"), 1.6) # What walls and ceilings meet. "fits" takes back a size that only counts for blows.
+	_shape.scale = Vector3.ONE * solid
+	_shape.position.y = (_shape.shape as CapsuleShape3D).height * 0.5 * solid
 
 
 ## Goes on in another body (see frank.gd), and whatever is on them or happens to them goes along.
@@ -420,8 +421,9 @@ func start_again() -> void:
 
 func _timers(dt: float) -> void:
 	var fast := stat("haste")
+	var basic := stat("basic") # The same for the basic attack, which haste leaves alone.
 	for i in cooldowns.size():
-		cooldowns[i] = maxf(cooldowns[i] - dt * (fast if i > 0 else 1.0), 0.0)
+		cooldowns[i] = maxf(cooldowns[i] - dt * (fast if i > 0 else basic), 0.0)
 	safe = maxf(safe - dt, 0.0)
 	dodge_t = maxf(dodge_t - dt, 0.0)
 	dodge_wait = maxf(dodge_wait - dt, 0.0)
@@ -767,6 +769,8 @@ func leave_ladder() -> void:
 func _launched(dt: float) -> void:
 	_launch_t += dt
 	velocity.y -= GRAVITY * 0.85 * stat("gravity") * dt
+	if stat("fall") <= 0.0: # Something holds them up, and the way up is over.
+		velocity.y = maxf(velocity.y, 0.0)
 	velocity += intent.move * 7.0 * dt
 	velocity.x *= 1.0 - 0.35 * dt
 	velocity.z *= 1.0 - 0.35 * dt
@@ -977,6 +981,8 @@ func begin_dodge(dir: Vector3) -> void:
 	var goes_on := cast != null and cast.t < cast.move.cancel and not cast.move.heavy(cast.slot)
 	if cast and not goes_on:
 		stop_cast()
+	if def.dodges(self, dir):
+		return
 	dodge_dir = dir
 	dodge_t = DODGE_TIME
 	_dash_left = 0.0

@@ -8,7 +8,7 @@ const BUTTONS := ["ATTACK", "SPECIAL", "TRICK", "ULTIMATE", "POWER", "GADGET"]
 const WHEN := {"early": 1.3, "timed": 0.9, "late": 0.1} ## Seconds from the spell to the moment the attack gets to him. It is up for a second.
 ## These hurt nobody by themselves. The show leaves them out.
 const HARMLESS := ["Stealth Watch", "Disguise", "Cigarette", "Jump Pad", "Transform", "ZA WARUDO", "Po Pi Po", "Filthy Frank", "Salamander Man", "Pink Guy", "NYYYESSSSS", "Bubble Shield", "Nitro", "Handbrake", "Oil Slick", "Overclock", "Jet Pack", "Family Size", "Speed Dash", "Power Outage",
-	"The Enclosure", "Subconscious", "Mist", "Smonk", "Care Package", "Nicotine Rush", "Grappendix", "Drink", "Belly Shield", "Mushroom Juice", "Iron Muscle", "Ignore", "JoJo Pose", "Deflect", "Ketamine", "Maximum Pain I Must Endure"]
+	"The Enclosure", "Subconscious", "Mist", "Smonk", "Care Package", "Nicotine Rush", "Grappendix", "Drink", "Belly Shield", "Mushroom Juice", "Iron Muscle", "Ignore", "JoJo Pose", "Deflect", "Ketamine", "Maximum Pain I Must Endure", "Drink Monster Energy"]
 const HOME := Vector3(0, 0.1, 5)
 
 var arena: Arena

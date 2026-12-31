@@ -400,7 +400,7 @@ func tick(f: Fighter, dt: float) -> void:
 	var fast := 2.2 if f.has_buff(FUEL) else 1.0
 	m.idle = m.get("idle", 0.0) + dt
 	if m.get("reload", 0.0) > 0.0:
-		m.reload -= dt * fast
+		m.reload -= dt * fast * f.stat("basic")
 		if m.reload <= 0.0:
 			m.rounds = CLIP
 			Sfx.at("sfx/trickshot/clip_in", f.center(), -2.0)

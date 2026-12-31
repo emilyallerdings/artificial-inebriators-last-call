@@ -525,6 +525,7 @@ func habits(f: Fighter, b: Bot) -> void:
 	var hidden := f.has_buff(CLOAK)
 	var hurt := Bot.life(f) < 0.35
 	var backs := close_by(f, true) != null
+	b.own_way = hidden or f.has_buff(MASK) # Sneaks up on them. With the gun out and nothing on, he keeps off like other shooters.
 	b.want = {1: 0.0 if hidden else 2.0 if hurt or b.far > 7.0 else 0.2, 2: 1.6 if b.far > 9.0 and not f.has_buff(MASK) else 0.0, 3: 0.0 if b.goal.untouchable() else 2.0, 4: 2.0 if b.near < 3.8 and b.near > 0.5 else 0.0,
 		5: 2.5 if b.near > 7.0 and f.health < most(f) - 14.0 and f.mem.get("smoked", 0) < 5 else 0.0}
 	b.from = {0: Vector2(0.0, 30.0), 1: Vector2(0.0, 40.0), 2: Vector2(0.0, 60.0), 3: Vector2(0.0, 22.0), 5: Vector2(0.0, 99.0)}
@@ -537,7 +538,7 @@ func habits(f: Fighter, b: Bot) -> void:
 		if not hidden and f.has_buff(MASK):
 			b.want[0] = 1.0 if backs or b.far < 2.0 else 0.0 # Nothing that gives him away before it counts.
 			b.want[4] = 0.0
-		if b.far < 9.0: # Round them, to their back.
+		if b.far < 9.0 and absf(b.to.y) < 2.0: # Round them, to their back. On another floor he has to get there first.
 			var back := b.goal.global_position + Basis(Vector3.UP, b.goal.facing) * Vector3(0, 0, 1.5)
 			var way := (back - f.global_position) * Vector3(1, 0, 1)
 			if way.length() > 0.3 and b.floor_at(way.normalized() * 1.5):

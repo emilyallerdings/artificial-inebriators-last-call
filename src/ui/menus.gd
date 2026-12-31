@@ -286,7 +286,7 @@ func _start_demo() -> void:
 	Net.clear_table()
 	for i in 4:
 		Net.add_bot(i, "random", randi_range(Game.USUAL_LEVEL, Game.USUAL_LEVEL + 2))
-	Net.rules = {"mode": Game.Mode.BRAWL, "map": "random", "minutes": 2, "lives": 3, "drinks": true, "hazards": true, "cutscene": true}
+	Net.rules = {"mode": Game.Mode.BRAWL, "map": "random", "minutes": 2, "lives": 3, "drinks": true, "hazards": true, "cutscene": false}
 	Net.start_match()
 	_demo = true
 

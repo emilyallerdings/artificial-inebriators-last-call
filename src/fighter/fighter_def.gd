@@ -118,6 +118,11 @@ func drive(_f: Fighter, _dt: float) -> bool:
 	return false
 
 
+## Every machine: a dodge of their own in place of the usual one. Return true if they have one.
+func dodges(_f: Fighter, _dir: Vector3) -> bool:
+	return false
+
+
 ## Every machine, when one of this fighter's hits lands. tag is what the hit carried.
 func on_hit(_f: Fighter, _victim: Fighter, _tag: String) -> void:
 	pass

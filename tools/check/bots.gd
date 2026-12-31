@@ -2,6 +2,7 @@ extends Node
 ## Lets bots play and writes down how each of them does it: which buttons, from how far, how often they fall off by themselves, and for
 ## some of them whether they keep to what they are good at.
 ##   --headless --fixed-fps 60 res://tools/check/bots.tscn -- --nosteam --seats=a,b,c,d --map=last_call --time=120 --level=4 --seed=1
+##   --still=0 (these seats don't keep off whoever has to get close, to see what that is good for)
 ##   --plain=1,3 (these seats play without their habits, to see whether habits are any good)   --king
 ## A line reads "button:how often@metres from the nearest enemy=damage while that move was going on"; a blow that lands later counts for the
 ## next move. "STOP": what waits for whom when Jotaro's time goes on.
@@ -44,6 +45,8 @@ func _ready() -> void:
 	arena.setup()
 	for i in str(a.get("plain", "")).split(",", false):
 		arena.fighters[int(i)].bot = Plain.new(arena.fighters[int(i)], int(a.get("level", Game.USUAL_LEVEL)))
+	for i in str(a.get("still", "")).split(",", false):
+		arena.fighters[int(i)].bot.kites = false
 	arena.knocked_out.connect(func(v: Fighter, by: Fighter, _how: String) -> void:
 		_note(v, "out")
 		if by == null or by == v:
@@ -77,6 +80,8 @@ func _physics_process(_dt: float) -> void:
 		var near := _near(f)
 		if near < 90.0:
 			_note(f, "~near", near)
+			_note(f, "~close", float(near < 5.0))
+			_note(f, "~kiting", float(f.bot != null and f.bot.kiting))
 		if f.def.id == "frank":
 			_note(f, "~pink", float(int(f.mem.get("who", 0)) == 1))
 			_note(f, "~frank", float(int(f.mem.get("who", 0)) == 0))

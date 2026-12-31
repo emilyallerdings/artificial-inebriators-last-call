@@ -600,6 +600,11 @@ func dress(f: Fighter, body: Body) -> void:
 
 # --- As a computer player --------------------------------------------------------------------------------------------
 
+## Whether his spin has got hold of them.
+static func _reeling(f: Fighter, v: Fighter) -> bool:
+	return v.alive() and v.last_hit_by == f.seat and v.state == Fighter.S.HURT
+
+
 ## Slow, so he sends his Waddle Dee ahead, throws while they are far and breathes them in when they are close enough. The basic attack is
 ## mostly a tap; now and then he holds on to it until the jet is hot.
 func habits(f: Fighter, b: Bot) -> void:
@@ -608,6 +613,17 @@ func habits(f: Fighter, b: Bot) -> void:
 	b.from[2] = Vector2(1.0, 11.0)
 	b.from[3] = Vector2(0.0, 4.5)
 	b.from[4] = Vector2(0.0, 11.0)
+	if b.doing(4): # A dash would end the jump. Only if there is nothing at all to come down on does he save himself.
+		b.stick()
+		b.sees_it_through = f.velocity.y > -3.0 or b.lands()
+	elif b.doing(3): # Every blow stuns them for a moment, so he goes where they go, until the finish.
+		if not _reeling(f, b.goal):
+			for v in f.arena.enemies(f):
+				if _reeling(f, v) and v.global_position.distance_to(f.global_position) < 6.0 and not f.arena.wall_between(f.center(), v.center()):
+					b.turn_to(v)
+					break
+		b.stick()
+		b.sees_it_through = true
 	if b.doing(2) and not f.cast.released:
 		var inside := not Kit2.held(f.cast).is_empty()
 		if not (inside and f.cast.charge > 0.12) and f.cast.charge < (0.8 if b.far < SUCKS else 0.3):

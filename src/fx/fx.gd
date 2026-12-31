@@ -484,29 +484,14 @@ func ult_burst(f: Fighter) -> void:
 	Sfx.at(f.def.noise("ult_start"), f.center())
 
 
-func drink(at: Vector3, color: Color) -> Node3D:
+func drink(at: Vector3, kind: String, color: Color) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
 	n.global_position = at
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.9, 0.96, 1.0, 0.22)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.roughness = 0.03
-	glass.metallic_specular = 0.9
-	glass.rim_enabled = true
-	var spin := Node3D.new()
+	var spin := DrinkGlass.make(kind)
 	n.add_child(spin)
+	spin.scale = Vector3.ONE * 0.95
 	spin.position.y = 1.0
-	for part: Array in [[0.26, 0.21, 0.62, glass, 0.0], [0.22, 0.18, 0.46, ArenaMap.glow(color, 1.6), -0.05], [0.23, 0.22, 0.07, ArenaMap.paint(Color("fff6e4"), 0.9), 0.2]]:
-		var m := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = part[0]
-		c.bottom_radius = part[1]
-		c.height = part[2]
-		m.mesh = c
-		m.material_override = part[3]
-		spin.add_child(m)
-		m.position.y = part[4]
 	var l := OmniLight3D.new()
 	l.light_color = color
 	l.light_energy = 3.0

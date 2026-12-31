@@ -57,6 +57,7 @@ static func of(id: String) -> Array:
 		"yandere_dev": a = _yandere_dev()
 		"yani": a = _yani()
 		"steve": a = _steve()
+		"vergil": a = _vergil()
 		"yoda": a = _yoda()
 		"zangief": a = _zangief()
 	if a.is_empty():
@@ -519,6 +520,15 @@ static func _trickshot() -> Dictionary:
 			tw.tween_callback(x.hide)], _drop(0.3, "R"), _drop(0.32, "L"), [0.05, func(d: Death) -> void:
 				var arms: Object = d.f.get_meta("arms")
 				d.drop([arms.pistols.R, arms.pistols.L], Vector3(0, 0, 0.6))], _hear(0.3, "sfx/trickshot/spin", 0.0), _fall(0.9, 1.1, Vector3(0, 0, -0.8)), _hear(1.15, "sfx/trickshot/sad_violin", -8.0)]}
+
+
+# --- Sits down as if he had all the time in the world, looks at his watch once more, and his head sinks.
+static func _vergil() -> Dictionary:
+	var sit := _with(SIT, {"spine": [14, 0], "chest": [8, 0], "arm_l": [10, 24], "fore_l": 30, "fist_l": 0.2})
+	var watch := _with(sit, {"arm_r": [50, -24], "fore_r": 92, "fist_r": 0.6, "head": [24, -10, 0]})
+	return {"secs": 1.7, "keys": [[0.12, {"spine": [20, 0], "chest": [12, 0], "head": [16, 0, 0], "hips_at": [0, -0.08, 0]}], [0.4, _with(KNEEL, {"spine": [18, 0], "head": [10, 0, 0]})], [0.68, sit], [0.9, watch], [1.2, watch],
+			[1.45, _with(sit, {"spine": [30, 0], "chest": [20, 0], "head": [44, 6, 0], "arm_r": [30, 14], "fore_r": 16, "fist_r": 0.1})]],
+		"cues": [_drop(0.3, "L", Vector3(0.5, 0, 0.2)), _fall(0.68, 0.8), _hear(1.22, "sfx/vergil/click", 0.0, 0.7)]}
 
 
 # --- Plants his sword, leans on it, and it doesn't hold.

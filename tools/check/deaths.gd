@@ -76,6 +76,8 @@ func _die(who: String) -> void:
 	if id == "kled": # Mounted he refuses to die; she runs off instead.
 		v.mem.foot = true
 		v.buff("foot", 9999.0, {"size": 0.62, "speed": 0.95})
+	if id == "vergil": # Standing still he would parry it.
+		v.buff("off", 99.0, {"helpless": true})
 	v.safe = 0.0
 	await _ticks(45)
 	var before := _shown(v.body)

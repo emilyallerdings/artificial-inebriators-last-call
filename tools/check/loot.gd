@@ -20,7 +20,7 @@ func ticks(n: int) -> void:
 func _ready() -> void:
 	var part: String = Game.args.get("part", "")
 	var bots := part == "bots"
-	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "titanic_plains", "minutes": 9999, "drinks": false, "hazards": false}, true)
+	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "titanic_plains", "minutes": 9999, "drinks": false, "hazards": true}, true)
 	Game.seats.assign(["jotaro", "miku", "dedede", "spy"].map(func(id: String) -> Dictionary: return Game.seat(Game.Kind.BOT, id, {"level": 4})))
 	arena = Arena.new()
 	add_child(arena)

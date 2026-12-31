@@ -16,11 +16,11 @@ const RESPAWN := 2.5
 const APART := 0.65 ## Of the map's size: far enough from everybody to start or come back there. Any farther is no better, or it would always be the corners.
 const FAR := 45.0 ## Farther than this from everybody they would have to look for the fight.
 const DRINKS := {
-	"double": ["DOUBLE SHOT", Color("ff9d2e"), 8.0, {"knock": 1.6, "damage": 1.15}],
-	"energy": ["ENERGY DRINK", Color("7dff4d"), 8.0, {"speed": 1.45, "jump": 1.1}],
-	"protein": ["PROTEIN SHAKE", Color("ff7ab8"), 8.0, {"size": 1.6, "damage": 1.25, "taken": 0.8, "speed": 0.92}],
-	"fizzy": ["FIZZY WATER", Color("6fd8ff"), 9.0, {"gravity": 0.42, "jump": 1.15}],
-	"coffee": ["COFFEE", Color("c98a55"), 9.0, {"haste": 3.0, "speed": 1.1}],
+	"double": ["SCREWDRIVER", Color("ff8420"), 8.0, {"knock": 1.6, "damage": 1.25}],
+	"energy": ["VODKA RED BULL", Color("e2f53a"), 8.0, {"speed": 1.6, "jump": 1.1}],
+	"protein": ["BEER", Color("ffb833"), 8.0, {"size": 1.4, "fits": 1.0 / 1.4, "damage": 1.25, "taken": 0.8, "speed": 0.92}],
+	"fizzy": ["BLUE LAGOON", Color("6fd8ff"), 9.0, {"quick": 1.25, "basic": 1.25}],
+	"coffee": ["ESPRESSO MARTINI", Color("c98a55"), 9.0, {"haste": 3.0, "speed": 1.1}],
 	"milk": ["MILK", Color("ffffff"), 0.0, {}],
 }
 
@@ -107,10 +107,12 @@ func setup() -> void:
 		elif f.is_local:
 			f.bot = Bot.new(f, s.level)
 		fighters.append(f)
+		if Game.rules.drinks:
+			DrinkSwirl.of(f)
 		var spot := starts[i]
 		f.spawn(spot, _yaw_in(spot))
 		f.safe = 0.0
-	if not map.loot_spots.is_empty() and Game.rules.get("loot", true):
+	if not map.loot_spots.is_empty() and Game.rules.hazards:
 		loot = Loot.new()
 		loot.name = "Loot"
 		add_child(loot)
@@ -1266,7 +1268,7 @@ func over(results: Array) -> void:
 @rpc("authority", "call_local", "reliable")
 func put_drink(kind: String, spot: int) -> void:
 	take_drink_away()
-	drink = {"kind": kind, "at": map.drink_spots[spot], "node": fx.drink(map.drink_spots[spot], DRINKS[kind][1]), "asked": false}
+	drink = {"kind": kind, "at": map.drink_spots[spot], "node": fx.drink(map.drink_spots[spot], kind, DRINKS[kind][1]), "asked": false}
 
 
 func take_drink_away() -> void:
@@ -1301,7 +1303,9 @@ func drank(seat: int, kind: String) -> void:
 	else:
 		var fields: Dictionary = d[3].duplicate()
 		fields.color = d[1]
+		fields.kind = kind # For the looks (DrinkSwirl).
 		f.buff("drink", d[2], fields)
+		DrinkSwirl.of(f)
 	f.body.flash(d[1])
 	fx.drunk(f, d[0], d[1])
 

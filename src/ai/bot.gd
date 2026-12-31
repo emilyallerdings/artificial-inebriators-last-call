@@ -12,7 +12,7 @@ extends RefCounted
 ## up: gets out of being launched, and jumps after people in the air. hunt: how much rather it goes for people than for bots (metres).
 ## idle: how much of the time it just stands there. eye: how much rather it goes for somebody nearly beaten or too busy to get away (metres).
 ## punish: how much rather it uses its abilities on somebody who can't get out of the way, and then without waiting for its next decision.
-## wary: leaves people alone while hitting them does nothing. care: with less of its health than this it keeps away until an ability is ready, and goes for milk.
+## wary: leaves people alone while hitting them does nothing. care: with less of its health than this it keeps away until an ability is ready.
 ## calm: doesn't dodge what isn't coming at it, nor out of its own big moves.
 ## None of that makes anybody stronger: a level is only how well it plays. The exception is the last one, meant to be unfair: what else stands
 ## there is multiplied into Fighter.stat() (damage, knock, taken, speed, haste, rage).
@@ -47,6 +47,9 @@ var _buttons := 0
 var _press := 0.0
 var _stuck := 0.0
 var _last := Vector3.ZERO
+var _toward := Vector3.INF ## The point of its way it is walking to, how close it has got, and for how long it has got no closer.
+var _closest := INF
+var _no_gain := 0.0
 var _threat := 0.0
 var _thirst := 0.0 ## On the way to a drink, for this much longer.
 var _sated := 0.0 ## Not interested in drinks, for this much longer.
@@ -66,6 +69,12 @@ var look := Vector3.INF ## Aims at this point in place of its goal.
 var hold := 0 ## Buttons to hold down as well (Intent bits).
 var tilt := 0.55 ## How far up and down it looks, in radians.
 var guard := false ## It has something better than a dodge ready (see FighterDef.answer).
+var own_way := false ## Leave its distance alone: it is where it is for a reason (see _keep_off).
+var sees_it_through := false ## Stands where it is and finishes what it is doing: no dodging, no circling, no drinks. Only a step after them if they get away.
+var kites := true ## Shooters keep off whoever has to get close. Only off to compare (tools/check/bots.tscn --still).
+var kiting := false ## Backing off from somebody right now.
+var _sore := 0.0 ## Has been hurt less than this long ago.
+var _had := 0.0 ## Its health a tick ago.
 # What it knows, for habits to go by.
 var memo := {} ## Free for habits. Empty again after a knockout.
 var dt := 0.0
@@ -117,6 +126,8 @@ func think(dt_: float) -> void:
 	_consider()
 	if goal: # It may have changed its mind (see turn_to).
 		dest = goal.global_position
+	_sore = 0.8 if f.health < _had - 0.5 else _sore - dt
+	_had = f.health
 	_sated -= dt
 	var prize := _prize()
 	if prize == Vector3.INF:
@@ -124,12 +135,14 @@ func think(dt_: float) -> void:
 	else:
 		var there := prize
 		# Once they go for it they keep going: the way there may lead further off first. After a while they give up on it.
-		if _thirst > 0.0:
+		if not a.drink.is_empty() and a.drink.kind == "milk" and there == a.drink.at and life(f) < PARCHED: # They need it: no giving up.
+			_thirst = 1.0
+		elif _thirst > 0.0:
 			_thirst -= dt
 			if _thirst <= 0.0:
 				_sated = 8.0
-		elif _sated <= 0.0 and f.global_position.distance_to(there) < minf(16.0 if a.loot == null else 30.0, to.length() * 1.6 + 4.0):
-			_thirst = 10.0
+		elif _sated <= 0.0 and (not a.drink.is_empty() and there == a.drink.at or f.global_position.distance_to(there) < minf(30.0, to.length() * 1.6 + 4.0)):
+			_thirst = 10.0 if a.loot else 5.0
 		if _thirst > 0.0:
 			dest = there
 			sight = sight and to.length() < 5.0
@@ -173,6 +186,8 @@ func think(dt_: float) -> void:
 	elif move.length() > 0.1:
 		it.look_toward(move, 1.0 - exp(-dt * 6.0))
 	now |= _defend()
+	if kiting and not now & Intent.DODGE and _break_away():
+		now |= Intent.DODGE
 	if not f.ladder.is_empty(): # Both hands full, until it is at the other end.
 		it.move = f.ladder.into * (-1.0 if _down else 1.0)
 		it.set_buttons(0)
@@ -184,16 +199,23 @@ func think(dt_: float) -> void:
 		move = Vector3.ZERO
 	# Don't walk off the edge.
 	if f.is_on_floor() and move.length() > 0.1 and f.dodge_t <= 0.0 and not _shaft:
-		var probe := f.global_position + move.normalized() * 1.3 + Vector3.UP * 0.6
-		if a.ray(probe, probe + Vector3.DOWN * 7.0).is_empty():
+		var probe := f.global_position + move.normalized() * 1.3 + Vector3.UP * 1.3 # From lower down it starts inside of steep stairs, and they look like an edge.
+		if a.ray(probe, probe + Vector3.DOWN * 7.7).is_empty():
 			move = Vector3.ZERO if a.ray(f.global_position + Vector3.UP * 0.6, f.global_position + Vector3.DOWN * 3.0).is_empty() else (Vector3(-f.global_position.x, 0, -f.global_position.z).normalized() * 0.8)
 	# Falling: get back.
-	if not f.is_on_floor() and not _shaft and a.ray(f.global_position, f.global_position + Vector3.DOWN * 9.0).is_empty():
+	var deep := 40.0 if f.cast and f.cast.slot > 0 and f.cast.move.heavy(f.cast.slot) else 9.0 # A big jump of their own goes higher than that, and a dash would end it.
+	if not f.is_on_floor() and not _shaft and a.ray(f.global_position, f.global_position + Vector3.DOWN * deep).is_empty():
 		var home := a.map.drink_spots[0] if not a.map.drink_spots.is_empty() else Vector3.ZERO
 		move = (home - f.global_position) * Vector3(1, 0, 1)
 		if f.velocity.y < -3.0 and _press <= 0.0:
 			now |= Intent.JUMP | Intent.DODGE
 			_press = 0.25
+	if sees_it_through and f.cast and goal:
+		if sight:
+			move = Vector3(to.x, 0, to.z).normalized() if far > 1.6 else Vector3.ZERO
+			if f.is_on_floor() and move != Vector3.ZERO and not floor_at(move * 1.3): # Not over an edge after them.
+				move = Vector3.ZERO
+		now &= ~(Intent.JUMP | Intent.DODGE)
 	it.pitch = clampf(it.pitch, -tilt, maxf(tilt - 0.05, 0.5))
 	it.move = move.limit_length(1.0)
 	if now & Intent.DODGE and _way != Vector3.ZERO:
@@ -204,10 +226,29 @@ func think(dt_: float) -> void:
 	it.set_buttons(now | hold | f.def.bot_holds(f))
 
 
-## The drink, or something out of a chest or shop if that is nearer. INF: nothing it knows of.
+const SIP := 8.0 ## Metres: a drink this near is worth the few steps, if there is nothing better to do.
+const GULP := 12.0 ## And milk this near, to somebody who needs it.
+const PARCHED := 0.4 ## With less of its health than this it needs milk.
+
+## Whether the drink is worth going for right now: only one close by, and not in the middle of a fight. Milk is worth it even then to somebody
+## who is low, and to nobody who has all their health.
+func _thirsty() -> bool:
+	var d := f.arena.drink
+	if d.is_empty() or sees_it_through or absf(d.at.y - f.global_position.y) > (2.5 if f.is_on_floor() else 5.0): # On another floor it is a long way.
+		return false
+	var there: float = f.global_position.distance_to(d.at)
+	if d.kind == "milk":
+		if life(f) < PARCHED:
+			return there < GULP + (4.0 if _thirst > 0.0 else 0.0) # Knocked back a little on the way there: still worth it.
+		if life(f) > 0.95:
+			return false
+	return there < SIP and near > 10.0 and _sore < -2.0 and f.cast == null and not (goal and sight and far < _basic_reach(f))
+
+
+## The drink, or something out of a chest or shop if that is nearer. INF: nothing it wants.
 func _prize() -> Vector3:
 	var a := f.arena
-	var there: Vector3 = a.drink.at if not a.drink.is_empty() else Vector3.INF
+	var there: Vector3 = a.drink.at if _thirsty() else Vector3.INF
 	var item := a.loot.lure(f) if a.loot else Vector3.INF
 	return item if item != Vector3.INF and (there == Vector3.INF or item.distance_to(f.global_position) < there.distance_to(f.global_position)) else there
 
@@ -257,6 +298,8 @@ func _consider() -> void:
 	hold = 0
 	tilt = 0.55
 	guard = false
+	own_way = false
+	sees_it_through = false
 	far = Vector2(to.x, to.z).length() if goal else 99.0
 	near = 99.0
 	nearest = null
@@ -270,6 +313,7 @@ func _consider() -> void:
 	if goal and not brain.has("slow"):
 		f.def.habits(f, self)
 		_use_wits()
+		_keep_off()
 	if near > 7.0 and level > Game.VEGETABLE + 1 and not brain.has("slow") and look == Vector3.INF and (f.cast == null or f.cast.slot == 0): # Something of theirs up there: down with it.
 		var m := f.def.pick(f, 0, 0)
 		for t: Thing in f.arena.things.values():
@@ -293,10 +337,64 @@ func _use_wits() -> void:
 		for slot in range(1, 6): # Nothing big is wasted on them. Fists cost nothing.
 			want[slot] = 0.0
 	if life(f) < float(brain.get("care", 0.0)):
-		if not f.arena.drink.is_empty() and f.arena.drink.kind == "milk" and f.global_position.distance_to(f.arena.drink.at) < 30.0:
-			_thirst = maxf(_thirst, 1.0)
 		if go == Vector3.ZERO and near < 5.0 and f.cast == null and not open and life(goal) > life(f) and not [1, 2, 3, 4, 5].any(func(slot: int) -> bool: return f.can_use(slot)):
 			go = away()
+
+
+const SHOOTS := 10.0 ## Metres: whoever hits from this far with the basic attack is a shooter, whatever it says on their card. Some are only for a while.
+
+static func shoots(v: Fighter) -> bool:
+	return _basic_reach(v) >= SHOOTS
+
+
+static func _basic_reach(v: Fighter) -> float:
+	var m := v.def.pick(v, 0, 0)
+	return m.reach + m.lunge if m else 0.0
+
+
+## Shooters fight from as far as they can hit, and back off, still shooting, from whoever has to get close to them.
+## Not if their habits want them close (keep), somewhere else (go) or where they are (own_way).
+func _keep_off() -> void:
+	var was := kiting
+	kiting = false
+	if not kites or own_way or f.def.wheels or (keep != Vector2.ZERO and keep.y <= 8.0) or not shoots(f):
+		return
+	var most := _basic_reach(f)
+	keep = Vector2(maxf(keep.x, most * 0.55), maxf(keep.y, most * 0.85))
+	if nearest == null or shoots(nearest) or f.arena.wall_between(f.center(), nearest.center()):
+		return
+	# Closer than it wants anybody to be. Once on the way, on until there is some room again.
+	var close := maxf(keep.x, minf(_basic_reach(nearest) + 3.5, most * 0.7)) + (1.5 if was else 0.0)
+	if near > close:
+		return
+	if near < _basic_reach(nearest) + 5.0 and not busy(nearest):
+		for slot: int in [1, 2, 4, 5]: # Nothing that nails it to the spot with them that close.
+			var m := f.def.pick(f, slot, 0)
+			if m and m.reach >= SHOOTS and m.heavy(slot):
+				want[slot] = 0.0
+	turn_to(nearest) # Whoever is after them is who they shoot at.
+	kiting = true
+	if go == Vector3.ZERO:
+		go = away()
+
+
+const CHEAP := 8.0 ## Seconds: a shot that is back this soon is no loss.
+
+## Whether it would rather be out of here than finish what it is doing: a cheap shot, with somebody beating it up.
+func _drops_it() -> bool:
+	var slot := f.cast.slot
+	return slot != 3 and _sore > 0.0 and f.cast.move.cooldown <= CHEAP and f.cast.move.reach >= SHOOTS and not f.cast.move.no_dodge and near < _basic_reach(nearest) + 1.0
+
+
+## A dash out of it, once somebody has caught up.
+func _break_away() -> bool:
+	if nearest == null or f.dodge_wait > 0.0 or f.state != Fighter.S.FREE or near > _basic_reach(nearest) + 3.0 or f.cast != null and f.cast.slot > 0 and not _drops_it() or not chance(float(brain.dodge) * 20.0):
+		return false
+	var way := away()
+	if way == Vector3.ZERO or not floor_at(way * 4.6, 5.0):
+		return false
+	_way = way
+	return true
 
 
 ## Whether hitting somebody does nothing right now: just back, or behind a guard.
@@ -348,6 +446,11 @@ func busy(v: Fighter) -> bool:
 	return v.state != Fighter.S.FREE or v.stun > 0.15 or v.flag("root") or (v.cast != null and v.cast.move.heavy(v.cast.slot))
 
 
+## Whether there is a floor below, however far down: whatever they are doing in the air, they come down on something.
+func lands() -> bool:
+	return not f.arena.ray(f.center(), f.center() + Vector3.DOWN * 40.0).is_empty()
+
+
 ## True this often a second, on average.
 func chance(a_second: float) -> bool:
 	return randf() < a_second * dt
@@ -369,8 +472,9 @@ func doing(slot: int) -> bool:
 
 ## Whether there is something to stand on over there (metres from here), not too far down.
 func floor_at(off: Vector3, down := 7.0) -> bool:
-	var at := f.global_position + off + Vector3.UP * 0.6
-	return not f.arena.ray(at, at + Vector3.DOWN * down).is_empty()
+	var up := clampf(off.length() * 0.7, 0.6, 1.8) # Stairs go up on the way there.
+	var at := f.global_position + off + Vector3.UP * up
+	return not f.arena.ray(at, at + Vector3.DOWN * (down + up - 0.6)).is_empty()
 
 
 ## The way out: away from everybody close, not into a wall and not over an edge.
@@ -389,9 +493,14 @@ func away() -> Vector3:
 	for i in 12:
 		var way := out.rotated(Vector3.UP, TAU * i / 12.0)
 		var score := way.dot(out) + way.dot(_flee) * 0.35 + randf() * 0.1 # Sticks to where it is going.
-		var wall := f.arena.ray(f.center(), f.center() + way * 5.0)
+		var wall := f.arena.ray(f.center(), f.center() + way * (12.0 if kiting else 5.0))
 		if not wall.is_empty():
-			score -= 1.6 * (1.0 - f.center().distance_to(wall.position) / 6.0)
+			var gap := f.center().distance_to(wall.position)
+			score -= 1.6 * maxf(1.0 - gap / 6.0, 0.0)
+			if kiting: # They will be running for a while: not into a corner.
+				score -= 0.7 * (1.0 - gap / 12.0)
+		if kiting and sight and goal and f.arena.wall_between(f.center() + way * 4.0, goal.center()): # Round a corner there is nothing to shoot at.
+			score -= 0.6
 		if not floor_at(way * 2.0) or not floor_at(way * 4.0):
 			score -= 3.0
 		if score > best:
@@ -471,6 +580,10 @@ func _defend() -> int:
 		return 0
 	if f.flag("limp") or f.flag("stopped"):
 		return 0
+	if sees_it_through and f.cast:
+		return 0
+	if kites and f.cast and f.cast.slot > 0 and f.cast.move.heavy(f.cast.slot) and shoots(f) and not (nearest and _drops_it()): # A dodge would end it.
+		return 0
 	for v in f.arena.enemies(f):
 		if v.cast and v.cast.t < 0.16 and not v.flag("stopped") and v.global_position.distance_to(f.global_position) < v.cast.move.reach + 1.5:
 			var odds: float = brain.dodge if v.cast.slot > 0 else brain.get("read", 0.0)
@@ -549,11 +662,22 @@ func _walk_to(dest: Vector3, dt: float) -> Vector3:
 			_down = true
 			_shaft = true
 			return foot.normalized()
-	if f.global_position.distance_to(_last) < 0.02 and d.length() > 1.0 and f.state == Fighter.S.FREE and f.cast == null:
+	if f.global_position.distance_to(_last) < 0.02 and d.length() > 0.4 and f.state == Fighter.S.FREE and f.cast == null:
 		_stuck += dt
 	else:
 		_stuck = maxf(_stuck - dt * 2.0, 0.0)
 	_last = f.global_position
+	# Jiggling at the foot of something too high to walk up: that is no standing still, but it gets nowhere either.
+	if next.distance_to(_toward) > 0.8 or d.length() < _closest - 0.1:
+		_toward = next
+		_closest = d.length()
+		_no_gain = 0.0
+	elif f.is_on_floor() and f.state == Fighter.S.FREE and f.cast == null and d.length() > 0.4 and f.intent.move.dot(d.normalized()) > 0.6:
+		_no_gain += dt
+		if _no_gain > 0.7:
+			_no_gain = 0.0
+			_closest = INF
+			f._buffer[Intent.JUMP] = 0.1
 	if _stuck > 0.25:
 		_buttonless_hop()
 		return d.normalized().rotated(Vector3.UP, 0.9 * _side)

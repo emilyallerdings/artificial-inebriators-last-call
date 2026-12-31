@@ -2,7 +2,7 @@ extends MapKit
 ## Titanic Plains of Risk of Rain 2, brought over from the owner's own game THE AMALGAMATE (its sector Petrichor V): the land, boulders and ruins of
 ## the real stage, in place, at 55% of their size, with their textures, about 97 x 86 m. A low plain by a lake, a long ramp up to the high plain, and
 ## ledges only the geysers reach. The shaders titanic_*.gdshader come from there as well.
-## Gimmick: chests and shops (src/arena/loot.gd) turn up at loot_spots.
+## Gimmick: chests and shops (src/arena/loot.gd) turn up at loot_spots. None with the rule "hazards" (Map gimmick) off; the geysers stay, they are the way up.
 ## Bots' paths are in paths.res (tools/import/memekit_paths.tscn -- --nosteam --titanic), needed again when what people bump into changes.
 
 const FOLDER := "res://assets/maps/titanic_plains/"

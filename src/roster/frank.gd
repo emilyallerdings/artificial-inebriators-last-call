@@ -128,18 +128,46 @@ func habits(f: Fighter, b: Bot) -> void:
 	var strong: float = f.buffs.nyes.left if f.has_buff("nyes") else 0.0
 	var next := who(f)
 	b.want = {2: 0.0, 4: 0.0, 5: 0.0}
+	# Whoever has to get close is shot from afar. Pink Guy comes for one dance, and then Frank is back: turning into Pink always brings a fresh one.
+	var brute := b.kites and not Bot.shoots(b.goal)
+	var easy := not brute or Bot.life(b.goal) < 0.2
+	var level := absf(b.to.y) < 1.6 and b.sight and not b.goal.untouchable() and not (b.goal.cast and b.goal.cast.slot == 3) and b.goal.state != Fighter.S.LAUNCHED
+	var chance := b.kites and level and (b.busy(b.goal) and b.far < 8.0 or b.far < 4.5 or not b.faces(b.goal) and b.far < 8.0 or not brute and b.far < 7.0)
 	match who(f):
 		0:
 			b.keep = Vector2(8.0, 14.0)
+			b.own_way = not brute and here > 4.0 and b.near > 6.0 # Off to where Pink Guy can start.
 			b.want[1] = 1.5
-			if here > 2.5 and strong < 1.0 and b.near > 4.0:
+			if chance and here > 0.6 and b.wait_for(5) <= 0.0:
+				b.own_way = true
+				b.stick()
+				next = 1
+			elif here > 2.5 and strong < 1.0 and b.near > (15.0 if brute else 4.0):
 				next = 2
-			elif here > 1.0 and b.far < 8.0 and b.sight or here > 5.0 and b.far < 11.0:
+			elif easy and (here > 1.0 and b.far < 8.0 and b.sight or here > 5.0 and b.far < 11.0):
 				next = 1
 		1:
 			b.want[1] = 3.0
-			b.from[1] = Vector2(0.0, 3.2)
-			if b.far > 9.5 and here > 1.5 and b.sight:
+			b.from[1] = Vector2(0.0, 3.6)
+			if b.doing(1): # Stays with them to the last kick.
+				b.sees_it_through = true
+				b.stick()
+			elif b.kites and level and b.wait_for(1) <= 0.0 and here < 5.0 and b.far < 11.0:
+				b.stick()
+				b.keep = Vector2(0.0, 0.9)
+				# Not into a blow that is on its way: it takes him a moment to get going.
+				var still := b.goal.stun > 0.15 or b.goal.flag("root") or b.goal.velocity.length() < 4.0 or b.goal.velocity.dot(b.to) < 0.0
+				var stuck := b.goal.stun > 0.15 or b.goal.flag("root")
+				var slips := Bot.shoots(b.goal) and b.goal.dodge_wait < 0.5 and not stuck and b.far > 1.2 # They would be gone before the first kick: after their dash.
+				var ripe := not _swings(b.goal) and not slips and (b.far < 2.6 or still and b.far < 3.6)
+				b.want[0] = 0.0
+				b.want[1] = 60.0 if ripe else 0.0
+				if ripe:
+					b._react = minf(b._react, 0.0)
+				if b.far > 3.8 and f.dodge_wait <= 0.0 and (f.cast == null or f.cast.slot == 5) and b.chance(20.0):
+					b.go = (b.to * Vector3(1, 0, 1)).normalized()
+					b.hold |= Intent.DODGE
+			elif here > 1.5 and b.sight and (b.far > 9.5 or not easy and b.far > 3.5):
 				next = 0
 			elif strong < 0.3 and here > 5.0 and (b.near > 3.5 or here > 9.0):
 				next = 2
@@ -151,11 +179,16 @@ func habits(f: Fighter, b: Bot) -> void:
 			if b.doing(0):
 				b.memo.sung = true
 			if strong > 1.5 and (b.memo.sung or here > 3.5 or not b.sight) or here > 5.0:
-				next = 1 if b.far < 9.0 or not b.sight else 0
+				next = 1 if (easy or chance) and (b.far < 9.0 or not b.sight) else 0
 	if next != who(f):
 		var slot: int = [2, 5, 4][next]
 		b.want[slot] = 30.0
 		b.anywhere.append(slot)
+
+
+## Whether a blow of theirs is still to come.
+static func _swings(v: Fighter) -> bool:
+	return v.cast != null and v.stun <= 0.15 and v.cast.t < v.cast.move.cancel * 0.7 and not Bot.shoots(v)
 
 
 func tick(f: Fighter, dt: float) -> void:
@@ -188,7 +221,7 @@ static func _arrival(k: int) -> Clip:
 
 
 func _turn_into(k: int, label: String, icon: String, info: String) -> Move:
-	var m := Move.new(label, info).time(0.32, 0.14).with({"cooldown": 1.5, "reach": 24.0, "walk": 0.8, "icon": icon, "anim": _arrival(k)}) \
+	var m := Move.new(label, info).time(0.32, 0.14).with({"cooldown": 7.0, "reach": 24.0, "walk": 0.8, "icon": icon, "anim": _arrival(k)}) \
 		.at(0.0, func(c: Cast) -> void: _become(c.f, k))
 	if k < 2: # A frog doesn't do pirouettes.
 		pirouette(m, 0.0, 0.2, 360.0 if k == 0 else -360.0)

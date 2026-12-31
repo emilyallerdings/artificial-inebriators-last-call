@@ -5,7 +5,7 @@ extends GielinorMap
 ## Round it lies the real land and sea, only to be seen: an invisible fence runs along the ditch, the shore, the western mountains and the back of
 ## Ice Mountain, which reaches past the ditch, and a lid 60 m up closes it. The fence shows itself to whoever comes near (gielinor_map.gd).
 ## Lava burns: a hit that throws people up, and then flames for some seconds. Gimmicks: the volcano in the north-east throws balls of fire (with
-## map tricks on), the obelisks take people to another obelisk and the levers in and out of the Mage
+## map gimmick on), the obelisks take people to another obelisk and the levers in and out of the Mage
 ## Arena, as they do there.
 ## Bots' paths are in paths.res (memekit_paths.tscn -- --wild), which leave the lava out.
 

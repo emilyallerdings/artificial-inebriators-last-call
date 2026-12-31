@@ -107,6 +107,7 @@ func habits(f: Fighter, b: Bot) -> void:
 		b.want[3] = 3.0
 		return
 	var bait := full < 60.0 and _safer(f, b) # Close enough for them to try something.
+	b.own_way = bait
 	b.keep = Vector2(6.5, 11.0) if bait else Vector2(9.0, 14.0)
 	if b.near < (5.5 if bait else 8.0) or b.doing(5):
 		b.go = b.away()

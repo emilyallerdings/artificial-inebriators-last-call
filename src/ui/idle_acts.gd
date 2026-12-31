@@ -41,6 +41,7 @@ static func of(id: String) -> Array:
 		"yandere_dev": return _yandere_dev()
 		"yani": return _yani()
 		"steve": return _steve()
+		"vergil": return _vergil()
 		"yoda": return _yoda()
 		"zangief": return _zangief()
 	return []
@@ -461,6 +462,17 @@ static func _zangief() -> Array:
 		{"secs": 5.4, "keys": [[0.6, {"arm_l": [6, 92], "fore_l": [128, -90, 0], "fist_l": 1, "arm_r": [-10, 40], "fore_r": 70, "chest": [-4, 14, 0], "head": [2, 40, 0], "hips": [0, 8, 0]}], [0.85, {"fore_l": [138, -90, 0]}], [1.05, {"fore_l": [126, -90, 0]}], [1.3, {"fore_l": [138, -90, 0]}], [1.9, {"arm_r": [6, 92], "fore_r": [128, -90, 0], "fist_r": 1, "arm_l": [-10, 40], "fore_l": 70, "chest": [-4, -14, 0], "head": [2, -40, 0], "hips": [0, -8, 0]}], [2.15, {"fore_r": [138, -90, 0]}], [2.35, {"fore_r": [126, -90, 0]}], [2.6, {"fore_r": [138, -90, 0]}],
 			[3.2, {"arm_l": [4, 98], "arm_r": [4, 98], "fore_l": [130, -90, 0], "fore_r": [130, -90, 0], "chest": [-16, 0, 0], "spine": [2, 0], "head": [-8, 0, 0], "hips": [0, 0, 0], "hips_at": [0, -0.12, 0]}], [3.5, {"fore_l": [140, -90, 0], "fore_r": [140, -90, 0]}], [4.4, {"fore_l": [136, -90, 0], "fore_r": [136, -90, 0], "head": [-12, 0, 0]}]]},
 		{"secs": 5.0, "keys": [[0.65, {"reach_r": BEARD, "reach_l": HIP_L, "fist_r": 0.35, "fist_l": 0.3, "head": [-2, 8, 4], "spine": [4, 0], "chest": [-4, 0]}], [1.2, {"reach_r": BEARD_LOW, "head": [-8, 10, 4]}], [1.6, {"reach_r": BEARD}], [2.2, {"reach_r": BEARD_LOW, "head": [-6, -6, 6]}], [2.7, {"reach_r": BEARD, "head": [2, 0, 0]}], [2.95, {"head": [10, 0, 0]}], [3.2, {"head": [-2, 0, 0]}], [3.45, {"head": [10, 0, 0]}], [3.7, {"head": [-4, 0, 0]}], [4.2, {"reach_r": null, "reach_l": null}]]},
+	]
+
+
+# --- Takes the watch out of his sash, looks, and shakes his head over how late it is. / Draws a hand's breadth of the blade, and pushes it home with his thumb.
+static func _vergil() -> Array:
+	const WATCH := ["spine.003", [-0.05, -0.02, 0.36], [0.5, 0.6, 0.5], [0.0, 0.5, -1], [-1, -0.8, 0.1]]
+	const HILT := ["hips", [0.02, 0.22, 0.3], [0.5, -0.1, 0.8], [0.6, -0.4, 0], [-1, -0.4, -0.3]]
+	const DRAWN := ["hips", [-0.06, 0.27, 0.4], [0.5, -0.1, 0.8], [0.6, -0.4, 0], [-1, -0.4, -0.3]]
+	return [
+		{"secs": 5.0, "keys": [[0.7, {"reach_r": WATCH, "fist_r": 0.6, "head": [22, -10, 0]}], [2.2, {"head": [26, -10, 0], "chest": [4, 0]}], [2.7, {"head": [16, 6, 0]}], [3.0, {"head": [16, -16, 0]}], [3.3, {"head": [16, 6, 0]}], [4.2, {"reach_r": null, "fist_r": null, "head": [0, 0, 0]}]]},
+		{"secs": 4.6, "keys": [[0.6, {"arm_l": [40, -6], "fore_l": 74, "reach_r": HILT, "fist_r": 0.9, "head": [12, 12, 0]}], [1.3, {"reach_r": DRAWN}], [2.6, {"head": [18, 14, 4]}], [2.85, {"reach_r": HILT, "head": [6, 0, 0]}], [3.8, {"reach_r": null, "fist_r": null}]]},
 	]
 
 

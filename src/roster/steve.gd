@@ -1,11 +1,11 @@
 extends "res://src/roster/parts/guest.gd"
 ## Steve. The body is the owner's figure (Jack+Black.obj), made whole and given a skeleton in src_art/fighters_a/steve_figure.py and steve.py.
-## The six moves are the owner's list (2026-12-30), with the numbers given there; the look of everything he uses is this game's own (parts/builder_props.gd).
+## The six moves are the owner's list (2026-12-30), with the numbers given there; everything he uses is Minecraft's (parts/builder_props.gd).
 
 const Things := preload("res://src/roster/parts/builder_props.gd")
 const Raider := preload("res://src/roster/parts/raider.gd")
 const SFX := "sfx/steve/"
-const VIOLET := Color("9a6bff")
+const DIAMOND := Color("4aedd9")
 const FIRE := Color("ff7a24")
 
 const CUTS := [7.0, 7.0, 10.0]
@@ -23,7 +23,7 @@ const FED := 1.5
 
 
 func setup() -> void:
-	guest("Steve", "Builds first, asks later.", "Brawler", Weight.MEDIUM, VIOLET, 1.8, 0.46)
+	guest("Steve", "Builds first, asks later.", "Brawler", Weight.MEDIUM, DIAMOND, 1.8, 0.46)
 	attack = [_cut(0), _cut(1), _cut(2)]
 	special = _shield()
 	trick = _build()
@@ -33,19 +33,25 @@ func setup() -> void:
 
 
 func dress(f: Fighter, body: Body) -> void:
-	var sword := Things.sword()
-	f.set_meta("sword", body.attach(sword, "DEF-hand.R", "blade"))
-	f.set_meta("gem", sword.get_meta("gem"))
+	Things.ready()
+	var sword := body.attach(Things.sword(), "DEF-hand.R", "blade")
+	f.set_meta("sword", sword)
+	var gem: BaseMaterial3D = (sword.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_active_material(0) # His own copy, see Body.dress().
+	gem.emission_enabled = true
+	gem.emission = Color.BLACK
+	gem.emission_texture = gem.albedo_texture
+	f.set_meta("gem", gem)
 	f.set_meta("shield", body.attach(Things.shield(), "DEF-forearm.L", "blade", Vector3(0.14, 0.07, 0), Vector3(0, 0, 90), 0.9))
-	var leg := body.attach(Things.drumstick(), "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO, 1.3)
+	var leg := body.attach(Things.drumstick(), "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO)
 	tuck_away(f, "leg", leg)
+	tuck_away(f, "striker", body.attach(Things.striker(), "DEF-hand.R", "blade"))
 
 
 func tick(f: Fighter, dt: float) -> void:
 	super(f, dt)
 	f.mem.calm = float(f.mem.get("calm", RESTED)) + dt
-	var gem: StandardMaterial3D = f.get_meta("gem")
-	gem.emission_energy_multiplier = move_toward(gem.emission_energy_multiplier, 2.4 if f.has_buff("feast") else 1.3 if f.mem.calm >= RESTED else 0.2, dt * 5.0)
+	var gem: BaseMaterial3D = f.get_meta("gem")
+	gem.emission_energy_multiplier = move_toward(gem.emission_energy_multiplier, 1.6 if f.has_buff("feast") else 0.9 if f.mem.calm >= RESTED else 0.0, dt * 5.0)
 	var shield: Node3D = f.get_meta("shield")
 	if not shield.has_meta("rest"):
 		shield.set_meta("rest", shield.transform)
@@ -65,11 +71,16 @@ func tick(f: Fighter, dt: float) -> void:
 
 
 func wiped(f: Fighter) -> void:
-	(f.get_meta("leg") as Node3D).visible = false
-	(f.get_meta("sword") as Node3D).visible = true
+	_hand(f, "sword")
 
 
-# --- LMB: Crystal Sword ----------------------------------------------------------------------------------------------
+## What he has in his right hand: sword, leg or striker.
+static func _hand(f: Fighter, what: String) -> void:
+	for id_ in ["sword", "leg", "striker"]:
+		(f.get_meta(id_) as Node3D).visible = id_ == what
+
+
+# --- LMB: Diamond Sword ----------------------------------------------------------------------------------------------
 
 func _cut(i: int) -> Move:
 	var last := i == 2
@@ -80,7 +91,7 @@ func _cut(i: int) -> Move:
 	if i == 1: # Back the other way.
 		clip = Clip.make(secs, [[0.0, {}], [hits * 0.7, {"chest": [4, 44], "arm_r": [84, -44], "fore_r": 50, "head": [0, -34]}], [hits + 0.04, {"chest": [4, -44], "arm_r": [78, 84], "fore_r": 6, "head": [-2, 34]}],
 			[secs * 0.75, {"chest": [4, -40], "arm_r": [76, 80], "fore_r": 8, "head": [-2, 32]}, "line"], [secs, {}]])
-	return blow("Crystal Sword", "Three slashes: %d, %d and %d. After %d seconds without a swing the blade glows, and the first hit does %d more." % [CUTS[0], CUTS[1], CUTS[2], RESTED, BONUS], "SWORD", secs, secs * 0.8, 2.7, clip) \
+	return blow("Diamond Sword", "Three slashes: %d, %d and %d. After %d seconds without a swing the blade glows, and the first hit does %d more." % [CUTS[0], CUTS[1], CUTS[2], RESTED, BONUS], "SWORD", secs, secs * 0.8, 2.7, clip) \
 		.at(0.0, func(c: Cast) -> void:
 			c.data.rested = float(c.f.mem.get("calm", 0.0)) >= RESTED
 			c.f.mem.calm = 0.0) \
@@ -90,13 +101,13 @@ func _cut(i: int) -> Move:
 			c.sound(SFX + "sword", -1.0, 0.85 if last else 1.0 + 0.08 * i)
 			c.melee({"dmg": (CUTS[i] + (BONUS if c.data.rested else 0.0)) * fed, "knock": 12.0 if last else 2.5, "stun": 0.3 if last else 0.24, "reach": 2.7, "arc": 120.0, "flurry": not last, "tag": "rested" if c.data.rested else "cut"})
 			var s := 1.0 if i != 1 else -1.0
-			c.fx().slash(c.f, VIOLET, 2.7, 75.0 * s, -75.0 * s, 78.0 if last else 10.0 * s, 0.2, 0.62, 1.5 if c.data.rested or fed > 1.0 else 1.0))
+			c.fx().slash(c.f, DIAMOND, 2.7, 75.0 * s, -75.0 * s, 78.0 if last else 10.0 * s, 0.2, 0.62, 1.5 if c.data.rested or fed > 1.0 else 1.0))
 
 
 func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
 	if tag == "rested":
-		f.arena.fx.burst(v.center(), {"count": 16, "speed": 7.0, "spread": 180.0, "color": Color(VIOLET * 1.6, 1.0), "size": 0.12, "life": 0.35})
-		f.arena.fx.word("FRESH CUT!", v.top() + Vector3.UP * 0.3, VIOLET, 0.9, 0.6)
+		f.arena.fx.burst(v.center(), {"count": 16, "speed": 7.0, "spread": 180.0, "color": Color(DIAMOND * 1.6, 1.0), "size": 0.12, "life": 0.35})
+		f.arena.fx.word("FRESH CUT!", v.top() + Vector3.UP * 0.3, DIAMOND, 0.9, 0.6)
 
 
 # --- RMB: Shield -----------------------------------------------------------------------------------------------------
@@ -181,11 +192,12 @@ func _build() -> Move:
 				return)
 
 
-# --- F: Fire Striker ---------------------------------------------------------------------------------------------------
+# --- F: Flint and Steel ---------------------------------------------------------------------------------------------------
 
 func _fire() -> Move:
-	return Arts._move("Fire Striker", "Sets a square of floor in front of him alight for %d seconds. Whoever steps in burns: %d damage a second, for %d seconds after leaving it." % [BURNS, SCORCH, ABLAZE], "FIRE", 10.0, 0.5, 4.5,
+	var m := Arts._move("Flint and Steel", "Sets a square of floor in front of him alight for %d seconds. Whoever steps in burns: %d damage a second, for %d seconds after leaving it." % [BURNS, SCORCH, ABLAZE], "FIRE", 10.0, 0.5, 4.5,
 		Clip.make(0.5, [[0.0, {}], [0.12, {"spine": 18, "chest": [10, -20], "arm_l": [50, 0], "fore_l": 50, "arm_r": [40, 40], "fore_r": 70, "head": -14}], [0.2, {"spine": 30, "chest": [16, 14], "arm_l": [56, -6], "fore_l": 30, "arm_r": [58, -14], "fore_r": 20, "head": -26}], [0.5, {}]]), {"walk": 0.6}) \
+		.at(0.0, func(c: Cast) -> void: _hand(c.f, "striker")) \
 		.at(0.1, func(c: Cast) -> void: c.sound("sfx/yani/lighter", 2.0)) \
 		.at(0.2, func(c: Cast) -> void:
 			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * (SQUARE * 0.5 + 0.7))
@@ -193,15 +205,10 @@ func _fire() -> Move:
 			c.fx().sparks(at + Vector3.UP * 0.3, Vector3.UP, FIRE, 18)
 			c.f.set_meta("fire", "")
 			# It lives on past the flames, for those who are still burning.
-			var t := c.thing({"at": at, "life": BURNS + ABLAZE + 0.5, "look": _embers(), "stays": true, "tick": _burn})
+			var t := c.thing({"at": at, "life": BURNS + ABLAZE + 0.5, "look": Things.fire(SQUARE), "stays": true, "tick": _burn})
 			t.rotation.y = atan2(-c.flat().x, -c.flat().z)
 			c.f.set_meta("fire", t.key))
-
-
-static func _embers() -> Node3D:
-	var box := BoxMesh.new()
-	box.size = Vector3(SQUARE, 0.04, SQUARE)
-	return Kit2.group([Kit2.part(box, Kit2.light_mat(Color("d93406"), 0.7, 0.5), Vector3.UP * 0.03, Vector3.ZERO, false)])
+	return m.after(func(c: Cast) -> void: _hand(c.f, "sword"))
 
 
 func _burn(t: Thing, _dt: float) -> void:
@@ -209,8 +216,8 @@ func _burn(t: Thing, _dt: float) -> void:
 	var f := c.f
 	var lit := t.age < BURNS
 	t.look.visible = lit
-	if lit and Engine.get_physics_frames() % 3 == 0:
-		c.arena.fx.burst(t.global_position + Vector3.UP * 0.15, {"count": 7, "dir": Vector3.UP, "spread": 14.0, "speed": 2.6, "color": Color(2.4, 1.0, 0.3, 0.8), "size": 0.36, "life": 0.55, "gravity": -2.0, "box": SQUARE * 0.46})
+	if lit:
+		Things.flicker(t.look, t.age)
 	if not c.mine():
 		return
 	# One list for all of his fires, or two of them would burn somebody twice as fast. The newest looks after it.
@@ -242,12 +249,12 @@ func _burn(t: Thing, _dt: float) -> void:
 		c.arena.report_hit(f, v, {"dmg": SCORCH / maxf(f.stat("damage"), 0.1), "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "fire": true, "sound": "", "buff": ["ablaze", one.left + 0.4, {"color": FIRE}]}, Vector3.UP, -1, -1)
 
 
-# --- R: Rooster Raider ----------------------------------------------------------------------------------------------------
+# --- R: Chicken Jockey ----------------------------------------------------------------------------------------------------
 
 func _raider() -> Move:
-	return Arts._move("Rooster Raider!", "Calls an imp on a rooster that goes for whoever is nearest, him included. %d damage knock it out of the saddle; then the imp hangs on to people until they dash twice, and takes another %d." % [Raider.HEALTH, Raider.HEALTH], "RAID", 16.0, 0.7, 12.0,
+	return Arts._move("Chicken Jockey!", "Calls a baby zombie on a chicken that goes for whoever is nearest, him included. %d damage knock it off; then the zombie hangs on to people until they dash twice, and takes another %d." % [Raider.HEALTH, Raider.HEALTH], "JOCKEY", 16.0, 0.7, 12.0,
 		Clip.make(0.7, [[0.0, {}], [0.16, {"spine": -8, "chest": -12, "arm_l": [150, 24], "arm_r": [150, 24], "fore_l": 20, "fore_r": 20, "head": -12}], [0.5, {"spine": -8, "chest": -10, "arm_l": [164, 20], "arm_r": [164, 20], "fore_l": 10, "fore_r": 10, "head": -14}, "line"], [0.7, {}]]), {"walk": 0.5}) \
-		.at(0.0, func(c: Cast) -> void: c.fx().word("ROOSTER RAIDER!", c.f.top() + Vector3.UP * 0.4, Raider.ORANGE, 1.2, 1.0)) \
+		.at(0.0, func(c: Cast) -> void: c.fx().word("CHICKEN JOCKEY!", c.f.top() + Vector3.UP * 0.4, Raider.ORANGE, 1.2, 1.0)) \
 		.at(0.3, func(c: Cast) -> void:
 			var old: Variant = c.f.get_meta("raider") if c.f.has_meta("raider") else null
 			if is_instance_valid(old) and not (old as Thing)._over:
@@ -299,11 +306,10 @@ func told(f: Fighter, what: String, at: Vector3, more: Vector3) -> void:
 func _feast() -> Move:
 	var bite := {"spine": -4, "chest": [-6, 8], "arm_r": [70, -22], "fore_r": 124, "head": [8, -8]}
 	var away := {"spine": 2, "chest": [2, 0], "arm_r": [58, -10], "fore_r": 96, "head": [-4, 0]}
-	var m := Arts.ult(Move.new("Hot Chicken!", "Eats a drumstick straight out of the fire. For %d seconds he gets all of his health back bit by bit, runs half as fast again, and his sword does half as much again." % FEAST).time(1.3, 1.1).with(
+	var m := Arts.ult(Move.new("Hot Chicken!", "Eats a cooked chicken straight out of the fire. For %d seconds he gets all of his health back bit by bit, runs half as fast again, and his sword does half as much again." % FEAST).time(1.3, 1.1).with(
 		{"icon": "FEAST", "walk": 0.6, "reach": 12.0, "anim": Clip.make(1.3, [[0.0, {}], [0.2, away], [0.34, bite], [0.5, away], [0.64, bite], [0.8, away], [0.94, bite], [1.08, {"chest": -14, "arm_r": [150, 30], "arm_l": [150, 30], "head": -14}], [1.3, {}]])}))
 	m.at(0.0, func(c: Cast) -> void:
-		(c.f.get_meta("sword") as Node3D).visible = false
-		(c.f.get_meta("leg") as Node3D).visible = true)
+		_hand(c.f, "leg"))
 	m.every(0.34, 0.3, 3, func(c: Cast, _i: int) -> void:
 		c.sound("sfx/cruelty/eat", 0.0)
 		c.fx().burst(c.f.head_point(), {"count": 6, "speed": 2.4, "color": Color(2.0, 0.7, 0.2, 0.9), "size": 0.07, "life": 0.4}))
@@ -314,5 +320,4 @@ func _feast() -> Move:
 		c.fx().word("HOT!", c.f.top() + Vector3.UP * 0.4, FIRE, 1.4, 0.9)
 		c.sound("sfx/flandre/ignite", 0.0))
 	return m.after(func(c: Cast) -> void:
-		(c.f.get_meta("sword") as Node3D).visible = true
-		(c.f.get_meta("leg") as Node3D).visible = false)
+		_hand(c.f, "sword"))

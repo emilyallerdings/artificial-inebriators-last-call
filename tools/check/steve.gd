@@ -136,7 +136,9 @@ func _ready() -> void:
 	v.global_position = Vector3(0, 0.1, 0)
 	var was := v.health
 	arena.cast_move.rpc(0, 4, 0, a.global_position, 0.0, 0.0, 1, 5)
-	await ticks(50)
+	await ticks(10)
+	await shot("striker")
+	await ticks(40)
 	await shot("fire", Vector3(4.0, 2.4, 2.4), 0.6)
 	say("on fire, nothing lost in the first moment", v.has_buff("ablaze") and v.health == was, was - v.health)
 	v.global_position = Vector3(12, 0.1, 0)
@@ -170,7 +172,13 @@ func _ready() -> void:
 	arena.whack(a, t.global_position, 0.1, {"dmg": 25.0})
 	await ticks(4)
 	var imp: Thing = a.get_meta("raider")
-	say("25 damage: off the rooster, 25 of its own left", imp != t and is_instance_valid(imp) and imp.health == 25.0)
+	await ticks(30)
+	if out != "":
+		var steve := a.global_position
+		a.global_position = imp.global_position + Vector3(0, 0, 3)
+		await shot("on_foot", Vector3(1.8, 1.4, -6.0), 0.5)
+		a.global_position = steve
+	say("25 damage: off the chicken, 25 of its own left", imp != t and is_instance_valid(imp) and imp.health == 25.0)
 	v.stop_cast()
 	v.state = Fighter.S.FREE
 	v.global_position = imp.global_position + Vector3(0, 0, -2)
@@ -178,7 +186,7 @@ func _ready() -> void:
 		await ticks(1)
 		if imp.mem.get("on") != null:
 			break
-	say("the imp hangs on", imp.mem.get("on") == v)
+	say("the zombie hangs on", imp.mem.get("on") == v)
 	a.global_position = v.global_position + Vector3(0, 0, 4)
 	his = v.health
 	await ticks(100)

@@ -6,7 +6,12 @@ extends RefCounted
 ## notes: [heading, [lines]]
 
 const BUILDS := [
-	{"build": 0, "date": "December 30, 2026", "notes": [
+	{"build": 0, "date": "December 31, 2026", "notes": [
+		["Steve", ["His things are straight out of Minecraft now: diamond sword, shield, blocks, flint and steel, animated fire and cooked chicken.",
+			"The imp on the rooster is a chicken jockey now. Knock it off and the baby zombie comes after you on foot.",
+			"New names: Diamond Sword (was Crystal Sword), Flint and Steel (was Fire Striker), Chicken Jockey! (was Rooster Raider!). Damage and cooldowns are the same."]],
+	]},
+	{"build": 51, "date": "December 30, 2026", "notes": [
 		["New fighter: Steve", ["100 health. A builder with a crystal sword, a shield and a rooster problem.",
 			"Crystal Sword (left mouse): three slashes, 7, 7 and 10. After 2 seconds without a swing the blade glows, and the first hit does 8 more.",
 			"Shield (hold right mouse): blocks every hit and shot from in front, for as long as you hold it. His back is open.",

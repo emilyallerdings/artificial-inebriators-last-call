@@ -1,6 +1,6 @@
 extends RefCounted
-## The Rooster Raider: nobody's friend, not even Steve's. In the saddle it rams whoever is nearest and bounces off as they do. Out of the saddle
-## the imp jumps at people and hangs on until they dash twice in quick succession. The machine of whoever called it decides where it goes and whom it hits;
+## The Chicken Jockey: nobody's friend, not even Steve's. In the saddle it rams whoever is nearest and bounces off as they do. Out of the saddle
+## the baby zombie jumps at people and hangs on until they dash twice in quick succession. The machine of whoever called it decides where it goes and whom it hits;
 ## the host takes Steve's own health (a hit can't come from him).
 
 const Kit := preload("res://src/roster/parts/crew_kit.gd")
@@ -14,13 +14,11 @@ const ORANGE := Color("f07f35")
 
 
 static func call_up(c: Cast, at: Vector3) -> Thing:
-	var look := Things.rooster()
-	var rider := Things.imp()
-	rider.position = Vector3(0, 0.72, 0.1)
-	look.add_child(rider)
+	var look := Things.chicken()
+	look.add_child(Things.zombie(true))
 	return c.thing({"at": at, "look": look, "life": 9999.0, "health": HEALTH, "wide": 0.9, "wild": true, "stays": true, "sync": true, "tick": _rides,
 		"end": func(t: Thing) -> void:
-			c.arena.fx.burst(t.global_position + Vector3.UP * 0.8, {"count": 26, "speed": 4.5, "spread": 180.0, "color": Color("2f9a92"), "size": 0.14, "life": 0.9, "gravity": 3.0})
+			c.arena.fx.burst(t.global_position + Vector3.UP * 0.8, {"count": 26, "speed": 4.5, "spread": 180.0, "color": Color("f2f2f2"), "size": 0.14, "life": 0.9, "gravity": 3.0})
 			Sfx.at("sfx/jerma/chicken", t.global_position, -2.0, 1.2)
 			if t.health <= 0.0:
 				_on_foot(c, t.global_position)})
@@ -28,8 +26,8 @@ static func call_up(c: Cast, at: Vector3) -> Thing:
 
 static func _on_foot(c: Cast, at: Vector3) -> void:
 	c.arena.fx.word("NOW IT'S MAD!", at + Vector3.UP * 1.6, ORANGE, 1.0, 0.9)
-	var t := c.thing({"at": at, "look": Things.imp(), "life": 9999.0, "health": HEALTH, "wide": 0.7, "wild": true, "stays": true, "sync": true, "tick": _runs,
-		"end": func(x: Thing) -> void: c.arena.fx.smoke(x.global_position + Vector3.UP * 0.4, 0.7, Color(0.9, 0.5, 0.3, 0.5), 14, 0.7)})
+	var t := c.thing({"at": at, "look": Things.zombie(false), "life": 9999.0, "health": HEALTH, "wide": 0.7, "wild": true, "stays": true, "sync": true, "tick": _runs,
+		"end": func(x: Thing) -> void: c.arena.fx.smoke(x.global_position + Vector3.UP * 0.4, 0.7, Color(0.45, 0.6, 0.4, 0.5), 14, 0.7)})
 	t.velocity = Vector3.UP * 6.0
 	t.mem.rest = 0.7
 	c.f.set_meta("raider", t)

@@ -155,7 +155,7 @@ func endures(f: Fighter, h: Dictionary, d: float) -> float:
 		return d
 	h.k = Vector3.ZERO
 	h.st = 0.0
-	h.snd = "sfx/master_chief/bubble_block"
+	h.snd = SFX + "block"
 	h.w = "BLOCK!"
 	for k in ["h", "b", "o"]:
 		h.erase(k)
@@ -208,13 +208,12 @@ func _build() -> Move:
 # --- F: Flint and Steel ---------------------------------------------------------------------------------------------------
 
 func _fire() -> Move:
-	var m := Arts._move("Flint and Steel", "Sets a square of floor in front of him alight for %d seconds. Whoever steps in burns: %d damage a second, for %d seconds after leaving it." % [BURNS, SCORCH, ABLAZE], "FIRE", 10.0, 0.5, 4.5,
-		Clip.make(0.5, [[0.0, {}], [0.12, {"spine": 18, "chest": [10, -20], "arm_l": [50, 0], "fore_l": 50, "arm_r": [40, 40], "fore_r": 70, "head": -14}], [0.2, {"spine": 30, "chest": [16, 14], "arm_l": [56, -6], "fore_l": 30, "arm_r": [58, -14], "fore_r": 20, "head": -26}], [0.5, {}]]), {"walk": 0.6}) \
+	var m := Arts._move("Flint and Steel", "Sets a square of floor in front of him alight at once, for %d seconds. Only from the ground. Whoever steps in burns: %d damage a second, for %d seconds after leaving it." % [BURNS, SCORCH, ABLAZE], "FIRE", 10.0, 0.3, 4.5,
+		Clip.make(0.3, [[0.0, {}], [0.05, {"spine": 30, "chest": [16, 14], "arm_l": [56, -6], "fore_l": 30, "arm_r": [58, -14], "fore_r": 20, "head": -26}], [0.16, {"spine": 28, "chest": [15, 12], "arm_l": [54, -6], "fore_l": 32, "arm_r": [56, -12], "fore_r": 24, "head": -24}, "line"], [0.3, {}]]), {"walk": 0.6, "air": false}) \
 		.at(0.0, func(c: Cast) -> void:
 			_hand(c.f, "striker")
-			c.voice("fire")) \
-		.at(0.1, func(c: Cast) -> void: c.sound("sfx/yani/lighter", 2.0)) \
-		.at(0.2, func(c: Cast) -> void:
+			c.voice("fire")
+			c.sound("sfx/yani/lighter", 2.0)
 			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * (SQUARE * 0.5 + 0.7))
 			c.sound("sfx/flandre/ignite")
 			c.fx().sparks(at + Vector3.UP * 0.3, Vector3.UP, FIRE, 18)
@@ -269,9 +268,6 @@ func _burn(t: Thing, _dt: float) -> void:
 func _raider() -> Move:
 	return Arts._move("Chicken Jockey!", "Calls a baby zombie on a chicken that goes for whoever is nearest, him included. %d damage knock it off; then the zombie hangs on to people until they dash twice, and takes another %d." % [Raider.HEALTH, Raider.HEALTH], "JOCKEY", 16.0, 0.7, 12.0,
 		Clip.make(0.7, [[0.0, {}], [0.16, {"spine": -8, "chest": -12, "arm_l": [150, 24], "arm_r": [150, 24], "fore_l": 20, "fore_r": 20, "head": -12}], [0.5, {"spine": -8, "chest": -10, "arm_l": [164, 20], "arm_r": [164, 20], "fore_l": 10, "fore_r": 10, "head": -14}, "line"], [0.7, {}]]), {"walk": 0.5}) \
-		.at(0.0, func(c: Cast) -> void:
-			c.voice("jockey")
-			c.fx().word("CHICKEN JOCKEY!", c.f.top() + Vector3.UP * 0.4, Raider.ORANGE, 1.2, 1.0)) \
 		.at(0.3, func(c: Cast) -> void:
 			var old: Variant = c.f.get_meta("raider") if c.f.has_meta("raider") else null
 			if is_instance_valid(old) and not (old as Thing)._over:
@@ -281,7 +277,9 @@ func _raider() -> Move:
 			t.mem.rest = 0.8 # Time to get out of its way.
 			c.f.set_meta("raider", t)
 			c.fx().smoke(at + Vector3.UP * 0.6, 1.2, Color(0.9, 0.9, 0.95, 0.5), 18, 0.7)
-			c.sound("sfx/jerma/chicken", 2.0))
+			c.sound(SFX + "chicken", 6.0)
+			c.voice("jockey") # Here and nowhere else: whoever is stopped before it comes doesn't say it.
+			c.fx().word("CHICKEN JOCKEY!", c.f.top() + Vector3.UP * 0.4, Raider.ORANGE, 1.2, 1.0))
 
 
 func told(f: Fighter, what: String, at: Vector3, more: Vector3) -> void:
@@ -304,10 +302,11 @@ func told(f: Fighter, what: String, at: Vector3, more: Vector3) -> void:
 			arena.fx.dust(at, 10)
 			Sfx.at(SFX + "place", at + Vector3.UP * 0.5, 4.0)
 		"raided": # It got him himself. The host takes it from his health.
+			if at.length() > 1.0 and f.flag("guarding") and rad_to_deg((Intent.dir_of(f.intent.yaw, 0.0) * Vector3(1, 0, 1)).angle_to(-at * Vector3(1, 0, 1))) <= FRONT:
+				Sfx.at(SFX + "block", f.center())
+				return
 			if f.arena.host():
 				var h := {"a": f.seat, "k": at, "how": "", "melee": false}
-				if at.length() > 1.0 and f.flag("guarding") and rad_to_deg((Intent.dir_of(f.intent.yaw, 0.0) * Vector3(1, 0, 1)).angle_to(-h.k * Vector3(1, 0, 1))) <= FRONT:
-					return
 				f.arena.harm(f, more.x, {"k": (at + Vector3.UP * at.length() * 0.35), "st": 0.2 if at.length() > 1.0 else 0.0, "q": at.length() <= 1.0, "n": 5})
 		"grabbed":
 			var v := f.arena.by_seat(int(at.x))
@@ -362,8 +361,9 @@ func _feast() -> Move:
 	m.at(0.0, func(c: Cast) -> void:
 		_hand(c.f, "leg")
 		_sing(c.f))
+	m.every(0.2, 0.2, 5, func(c: Cast, _i: int) -> void: c.sound(SFX + "eat", 6.0)) # As often as in Minecraft, and the burp when it is gone.
+	m.at(1.15, func(c: Cast) -> void: c.sound(SFX + "burp", 2.0))
 	m.every(0.34, 0.3, 3, func(c: Cast, _i: int) -> void:
-		c.sound("sfx/cruelty/eat", 0.0)
 		c.fx().burst(c.f.head_point(), {"count": 6, "speed": 2.4, "color": Color(2.0, 0.7, 0.2, 0.9), "size": 0.07, "life": 0.4}))
 	m.at(1.05, func(c: Cast) -> void:
 		c.f.mem.meal = 0.0

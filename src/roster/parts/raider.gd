@@ -10,6 +10,8 @@ const RAM := 8.0
 const BITE := 3.0
 const BITES := 0.6 ## Seconds between them.
 const QUICK := 2.0 ## Two dashes within this many seconds shake it off. (There is one dash every 1.27.)
+const SFX := "sfx/steve/"
+const BABY := 1.5 ## Minecraft plays the zombie's sounds this much faster for its baby.
 const ORANGE := Color("f07f35")
 
 
@@ -19,18 +21,35 @@ static func call_up(c: Cast, at: Vector3) -> Thing:
 	return c.thing({"at": at, "look": look, "life": 9999.0, "health": HEALTH, "wide": 0.9, "wild": true, "stays": true, "sync": true, "tick": _rides,
 		"end": func(t: Thing) -> void:
 			c.arena.fx.burst(t.global_position + Vector3.UP * 0.8, {"count": 26, "speed": 4.5, "spread": 180.0, "color": Color("f2f2f2"), "size": 0.14, "life": 0.9, "gravity": 3.0})
-			Sfx.at("sfx/jerma/chicken", t.global_position, -2.0, 1.2)
 			if t.health <= 0.0:
+				Sfx.at(SFX + "chicken_hurt", t.global_position)
 				_on_foot(c, t.global_position)})
 
 
 static func _on_foot(c: Cast, at: Vector3) -> void:
 	c.arena.fx.word("NOW IT'S MAD!", at + Vector3.UP * 1.6, ORANGE, 1.0, 0.9)
 	var t := c.thing({"at": at, "look": Things.zombie(false), "life": 9999.0, "health": HEALTH, "wide": 0.7, "wild": true, "stays": true, "sync": true, "tick": _runs,
-		"end": func(x: Thing) -> void: c.arena.fx.smoke(x.global_position + Vector3.UP * 0.4, 0.7, Color(0.45, 0.6, 0.4, 0.5), 14, 0.7)})
+		"end": func(x: Thing) -> void:
+			c.arena.fx.smoke(x.global_position + Vector3.UP * 0.4, 0.7, Color(0.45, 0.6, 0.4, 0.5), 14, 0.7)
+			if x.health <= 0.0:
+				Sfx.at(SFX + "zombie_death", x.global_position, 0.0, BABY)})
+	Sfx.at(SFX + "zombie_hurt", at + Vector3.UP, 0.0, BABY)
 	t.velocity = Vector3.UP * 6.0
 	t.mem.rest = 0.7
 	c.f.set_meta("raider", t)
+
+
+## Every machine by itself: now and then one of them says something, and a hit hurts. The chicken goes first, right after it is called.
+static func _noises(t: Thing, dt: float, rides: bool) -> void:
+	if t.health < float(t.mem.get("felt", t.health)):
+		Sfx.at(SFX + ("chicken_hurt" if rides else "zombie_hurt"), t.global_position + Vector3.UP * 0.5, 0.0, 1.0 if rides else BABY)
+	t.mem.felt = t.health
+	t.mem.hush = float(t.mem.get("hush", 1.2)) - dt
+	if t.mem.hush <= 0.0:
+		var hen: bool = rides and not t.mem.get("hen", false)
+		t.mem.hen = hen
+		t.mem.hush = randf_range(1.6, 3.0)
+		Sfx.at(SFX + ("chicken" if hen else "zombie"), t.global_position + Vector3.UP * 0.5, 6.0 if hen else 2.0, 1.0 if hen else BABY)
 
 
 static func _prey(t: Thing) -> Fighter:
@@ -86,6 +105,7 @@ static func _hurts(t: Thing, v: Fighter, dmg: float, knock: float, dir: Vector3)
 
 
 static func _rides(t: Thing, dt: float) -> void:
+	_noises(t, dt, true)
 	var prey := _prey(t)
 	_walk(t, dt, prey, 6.8)
 	if not t.cast.f.is_local or prey == null or t.mem.rest > 0.0:
@@ -99,6 +119,7 @@ static func _rides(t: Thing, dt: float) -> void:
 
 
 static func _runs(t: Thing, dt: float) -> void:
+	_noises(t, dt, false)
 	var on: Variant = t.mem.get("on")
 	var f := t.cast.f
 	if on != null:
@@ -124,7 +145,7 @@ static func grab(t: Thing, v: Fighter) -> void:
 	t.mem.dodging = v.dodge_t > 0.0
 	t.mem.wait = 1.2
 	v.arena.fx.word("DASH TWICE!", v.top() + Vector3.UP * 0.5, ORANGE, 1.1, 1.3)
-	Sfx.at("sfx/kled/rope", t.global_position, 0.0, 1.3)
+	Sfx.at(SFX + "zombie", t.global_position, 2.0, BABY)
 
 
 ## Every machine moves it along with them. Every one sees their dashes too, but only the one that decides counts them.

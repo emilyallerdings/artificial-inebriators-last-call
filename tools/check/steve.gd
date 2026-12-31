@@ -71,7 +71,66 @@ func quiet() -> void:
 		p.free()
 
 
+## How many of this event's recordings are on.
+func noises(event: String) -> int:
+	var long: Array = Sfx.index["sfx/steve/" + event].files.map(func(p: String) -> float: return snappedf((load("res://assets/audio/" + p) as AudioStream).get_length(), 0.001))
+	return arena.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(p: AudioStreamPlayer3D) -> bool: return not p.is_queued_for_deletion() and snappedf(p.stream.get_length(), 0.001) in long).size()
+
+
+func _minecraft() -> void:
+	await clean()
+	quiet()
+	v.global_position = Vector3(0, 0.1, 30)
+	arena.cast_move.rpc(0, 1, 0, a.global_position, 0.0, 0.0, 1, 5)
+	a.intent.held = Intent.SPECIAL
+	await ticks(20)
+	await hit_him(Vector3(0, 0, -2), true)
+	say("the shield's own sound when it stops a hit", noises("block") == 1, noises("block"))
+	quiet()
+	arena.tell.rpc(0, "raided", Vector3(0, 0, 11), Vector3(8, 0, 0))
+	await ticks(2)
+	say("...and when the jockey runs into it", noises("block") == 1 and a.health == a.def.most(a), [noises("block"), a.health])
+	a.intent.held = 0
+	await clean()
+	quiet()
+	v.global_position = Vector3(0, 0.1, 30)
+	arena.cast_move.rpc(0, 3, 0, a.global_position, 0.0, 0.0, 1, 5)
+	var ate := 0
+	for i in 80:
+		await ticks(1)
+		ate = maxi(ate, noises("eat"))
+	say("he eats", ate >= 1 and noises("burp") >= 1, [ate, noises("burp")])
+	await clean()
+	quiet()
+	arena.cast_move.rpc(0, 5, 0, a.global_position, 0.0, 0.0, 1, 6)
+	await ticks(22)
+	var t: Thing = a.get_meta("raider")
+	say("the chicken when it comes", noises("chicken") >= 1)
+	t.position = Vector3(20, 0.1, 20)
+	quiet()
+	var zombie := 0
+	for i in 400:
+		await ticks(1)
+		zombie = maxi(zombie, noises("zombie"))
+	say("the zombie on it", zombie >= 1)
+	quiet()
+	arena.hurt_thing.rpc(t.key, 5.0)
+	await ticks(2)
+	say("a hit hurts the chicken", noises("chicken_hurt") >= 1)
+	quiet()
+	arena.hurt_thing.rpc(t.key, 25.0)
+	await ticks(2)
+	say("off it: both", noises("chicken_hurt") >= 1 and noises("zombie_hurt") >= 1)
+	t = a.get_meta("raider")
+	quiet()
+	arena.hurt_thing.rpc(t.key, 25.0)
+	await ticks(2)
+	say("the zombie's end", noises("zombie_death") >= 1)
+	await clean()
+
+
 func _sounds() -> void:
+	await _minecraft()
 	await clean()
 	await ticks(60)
 	say("sounds: three lines to spawn with, none for being hurt", Sfx.count("voice/steve/spawn") == 3 and Sfx.count("voice/steve/hurt") == 0)
@@ -94,9 +153,18 @@ func _sounds() -> void:
 	await ticks(6)
 	say("flint and steel is said", heard("voice/steve/fire") == 1)
 	await clean()
+	quiet()
 	arena.cast_move.rpc(0, 5, 0, a.global_position, 0.0, 0.0, 1, 5)
-	await ticks(6)
-	say("chicken jockey is said", heard("voice/steve/jockey") == 1)
+	await ticks(10)
+	say("chicken jockey isn't said before it is there", heard("voice/steve/jockey") == 0 and not a.has_meta("raider"))
+	a.stop_cast()
+	await ticks(30)
+	say("...nor when he is stopped before that", heard("voice/steve/jockey") == 0 and not a.has_meta("raider"))
+	await clean()
+	quiet()
+	arena.cast_move.rpc(0, 5, 0, a.global_position, 0.0, 0.0, 1, 6)
+	await ticks(22)
+	say("chicken jockey is said when it comes", heard("voice/steve/jockey") == 1 and a.has_meta("raider"))
 	await clean()
 	v.global_position = Vector3(0, 0.1, 30)
 	var over: int = Sfx._over
@@ -197,6 +265,17 @@ func _ready() -> void:
 	await ticks(3)
 	say("gone at 20 damage, not at 19; his own hits count", held_out and not is_instance_valid(b))
 	# --- fire
+	await clean()
+	say("flint and steel: from the ground", a.can_use(4))
+	a.global_position.y += 3.0
+	await ticks(2)
+	say("...but not in the air", not a.grounded() and not a.can_use(4))
+	await ticks(60)
+	await clean()
+	var lit := arena.things.size()
+	arena.cast_move.rpc(0, 4, 0, a.global_position, 0.0, 0.0, 1, 5)
+	await ticks(2)
+	say("...and at once", arena.things.size() == lit + 1, arena.things.size() - lit)
 	await clean()
 	v.global_position = Vector3(0, 0.1, 0)
 	var was := v.health

@@ -1,6 +1,6 @@
 class_name Tunes
 extends RefCounted
-## Every song in the game, for the jukebox in the bar. The list comes from the sound index, so a new song is on it by itself, under
+## Every song in the game of half a minute or more, for the jukebox in the bar. The list comes from the sound index, so a new song is on it by itself, under
 ## the name of its file until it gets a title here.
 
 ## File in assets/audio/music without the ending: [title, where it is from]. The jukebox shows them in this order.
@@ -18,6 +18,24 @@ const TITLES := {
 	"select_1": ["Character Select", "Juhani Junkala"],
 	"results_1": ["Results", "Juhani Junkala"],
 	"showcase_1": ["Warriors' Guild", "Old School RuneScape"],
+	"full_sandstorm_1": ["Sandstorm", "Darude"],
+	"full_world_is_mine_1": ["World is Mine", "Hatsune Miku"],
+	"full_lava_chicken_1": ["Steve's Lava Chicken", "Jack Black, A Minecraft Movie"],
+	"full_black_knife_1": ["Black Knife", "Deltarune"],
+	"full_flower_man_1": ["Flower Man", "Deltarune"],
+	"full_sans_1": ["sans.", "Undertale"],
+	"full_halo_1": ["Halo Theme", "Halo"],
+	"full_jotaro_1": ["Jotaro's Theme", "JoJo's Bizarre Adventure"],
+	"full_dedede_1": ["King Dedede's Theme", "Super Smash Bros. Brawl"],
+	"full_slider_1": ["Slider", "Super Mario 64, SiIvaGunner"],
+	"full_sea_shanty_1": ["Sea Shanty 2", "Old School RuneScape"],
+	"full_owen_1": ["U.N. Owen Was Her?", "Touhou"],
+	"full_master_spark_1": ["Love-Colored Master Spark", "Touhou"],
+	"full_koishi_1": ["Hartmann's Youkai Girl (Koishi's Theme)", "Touhou"],
+	"full_toreador_1": ["Toreador March", "Five Nights at Freddy's"],
+	"full_toxic_crisis_1": ["Toxic Crisis", "Cruelty Squad"],
+	"full_zangief_1": ["Zangief's Theme", "Street Fighter II"],
+	"full_subway_surfers_1": ["Subway Surfers", "Subway Surfers"],
 	"ult_ae86_1": ["Driving in My Car", "AE86"],
 	"ae86_gas_1": ["Gas Gas Gas", "Initial D"],
 	"ult_cruelty_1": ["Toxic Crisis", "Cruelty Squad"],
@@ -32,6 +50,7 @@ const TITLES := {
 	"ult_koishi_1": ["Koishi's Theme", "Touhou"],
 	"lowtiergod_meme_1": ["Kill Yourself Now (animation meme)", "LowTierGod"],
 	"ult_marisa_bot_1": ["Love-Colored Master Spark", "Touhou"],
+	"ult_steve_1": ["Steve's Lava Chicken", "Jack Black, A Minecraft Movie"],
 	"ult_suika_1": ["Onigashima in the Fairyland", "Touhou"],
 	"ult_master_chief_1": ["Halo Theme", "Halo"],
 	"ult_miku_1": ["World is Mine", "Hatsune Miku"],
@@ -49,6 +68,7 @@ const TITLES := {
 }
 ## The very same recordings as the bazaar's, the pier's and the Broken Wing's.
 const TWINS := ["match_1", "match_2", "match_3"]
+const LEAST := 30.0 ## Seconds. Anything shorter is a cut for an ultimate and would only go round and round.
 
 static var _all: Array[Dictionary] = []
 
@@ -67,6 +87,8 @@ static func all() -> Array[Dictionary]:
 		for i in files.size():
 			var file: String = files[i]
 			var stem := file.get_file().get_basename()
+			if i < secs.size() and float(secs[i]) < LEAST:
+				continue
 			if found.has(stem) or stem in TWINS or not ResourceLoader.exists("res://assets/audio/" + file):
 				continue
 			var names: Array = TITLES.get(stem, [stem.trim_suffix("_1").trim_prefix("ult_").trim_prefix("map_").capitalize(), ""])

@@ -1,6 +1,6 @@
 extends Node
 ## Walks through every menu and takes pictures:  -- --windowed --nosteam --shy --menus --out=folder
-##   --only=title,lobby,...  just these    --fighter=id  who is on the results screen    --views=2,3,4  a match with that many people on this PC instead
+##   --only=pick --pick=id  the character select with this one chosen    --only=title,lobby,...  just these    --fighter=id  who is on the results screen    --views=2,3,4  a match with that many people on this PC instead
 
 
 var menus: Menus
@@ -55,6 +55,14 @@ func _screens() -> void:
 		k.switch_kit(k.picked)
 		await get_tree().create_timer(0.2).timeout
 		print("KOISHI switch shown: ", k._kit.visible, "  kit ", Net.seats[k.picked].kit, "  plays ", Game.def("koishi").get_script().resource_path, "  old ones kept ", Game.def("koishi", 1).get_script().resource_path)
+		menus.leave_table()
+	if Game.args.has("pick"):
+		menus.versus_cpu()
+		var t := menus.top() as LobbyScreen
+		await get_tree().create_timer(0.5).timeout
+		t._choose(str(Game.args.pick))
+		t.look_at_fighter(str(Game.args.pick))
+		await _shot("pick_" + str(Game.args.pick), 1.6)
 		menus.leave_table()
 	if _want("patch"):
 		menus.open(PatchScreen.new())

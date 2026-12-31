@@ -96,8 +96,8 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | Sounds (keys in `assets/audio/index.json`) | From | Licence |
 |---|---|---|
 | `announcer/choose`, `announcer/combo`, `announcer/fight`, `announcer/flawless`, `announcer/game_over`, `announcer/multi_kill`, `announcer/one`, `announcer/prepare`, `announcer/sudden_death`, `announcer/three`, `announcer/tie`, `announcer/time`, `announcer/two`, `announcer/winner` | Kenney (kenney.nl): Voiceover Pack: Fighter | CC0 (public domain) |
-| `music/map_the_drop`, `music/ult_cyborg`, `music/ult_expand_dong`, `music/ult_kira`, `music/ult_rat_chef`, `music/ult_steve`, `music/ult_test_gunner`, `music/ult_test_mage_brawler`, `music/ult_tyler1`, `music/ult_vindicta`, `music/ult_yani` | Juhani Junkala (SubspaceAudio): Epic Boss Battle, https://opengameart.org/content/boss-battle-music | CC0 (public domain) |
-| `music/map_geyser_steps`, `music/ult_cyborg`, `music/ult_expand_dong`, `music/ult_kira`, `music/ult_rat_chef`, `music/ult_steve`, `music/ult_test_gunner`, `music/ult_test_mage_brawler`, `music/ult_tyler1`, `music/ult_vindicta`, `music/ult_yani` | cynicmusic: Battle Theme A, https://opengameart.org/content/battle-theme-a | CC0 (public domain) |
+| `music/map_the_drop`, `music/ult_cyborg`, `music/ult_expand_dong`, `music/ult_kira`, `music/ult_rat_chef`, `music/ult_test_gunner`, `music/ult_test_mage_brawler`, `music/ult_tyler1`, `music/ult_vindicta`, `music/ult_yani` | Juhani Junkala (SubspaceAudio): Epic Boss Battle, https://opengameart.org/content/boss-battle-music | CC0 (public domain) |
+| `music/map_geyser_steps`, `music/ult_cyborg`, `music/ult_expand_dong`, `music/ult_kira`, `music/ult_rat_chef`, `music/ult_test_gunner`, `music/ult_test_mage_brawler`, `music/ult_tyler1`, `music/ult_vindicta`, `music/ult_yani` | cynicmusic: Battle Theme A, https://opengameart.org/content/battle-theme-a | CC0 (public domain) |
 | `music/map_bazaar`, `music/map_pier`, `music/map_broken_wing`, `music/match`, `music/results` | Juhani Junkala (SubspaceAudio): 5 Action Chiptunes, https://opengameart.org/content/5-chiptunes-action | CC0 (public domain) |
 | `music/menu` | mrpoly: Menu Music "awesomeness", https://opengameart.org/content/menu-music | CC0 (public domain) |
 | `music/map_last_call`, `music/map_sublevel_nine`, `music/select` | Juhani Junkala (SubspaceAudio): Chiptune Adventures, https://opengameart.org/content/4-chiptunes-adventure | CC0 (public domain) |
@@ -106,6 +106,24 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/map_concrete_disco` | Made for the map by `tools/import/concrete_disco_song.py`. Instruments: MuseScore_General and SGM-V2.01 sound fonts. Voices, cut up: https://www.myinstants.com/media/sounds/hey-chant_rWrZfMh.mp3, https://www.myinstants.com/media/sounds/cheekibreeki.mp3 | tune: own work; MuseScore_General: MIT; SGM: see its author's terms; voices: none stated, belong to their owners |
 | `common/sonic_boom` | Kenney's explosions (as above) layered with made bass and noise by `tools/import/sonic_boom_sound.py` | CC0 (public domain) |
 | `music/showcase` | Supplied by the owner: Old RuneScape Soundtrack, "Warriors' Guild" (Jagex; upload by OldScapeMusic) | none stated; belongs to its owner |
+| `music/full_sandstorm` | Supplied by the owner: "Darude - Sandstorm (Official Video)" | none stated; belongs to its owner |
+| `music/full_world_is_mine` | Supplied by the owner: "Hatsune Miku - World Is Mine (Audio)" | none stated; belongs to its owner |
+| `music/full_lava_chicken` | Supplied by the owner: "Jack Black - Steve's Lava Chicken (Official Music Video) ｜ A Minecraft Movie Soundtrack ｜ WaterTower" | none stated; belongs to its owner |
+| `music/full_black_knife` | Supplied by the owner: "Black Knife" | none stated; belongs to its owner |
+| `music/full_flower_man` | Supplied by the owner: "Flower Man" | none stated; belongs to its owner |
+| `music/full_sans` | Supplied by the owner: "015. sans. (UNDERTALE Soundtrack) - Toby Fox" | none stated; belongs to its owner |
+| `music/full_halo` | Supplied by the owner: "Halo" | none stated; belongs to its owner |
+| `music/full_jotaro` | Supplied by the owner: "JOJO'S BIZARRE ADVENTURE： Stardust Crusaders - Jotaro's Theme By Yugo Kanno ｜ Tokyo MX" | none stated; belongs to its owner |
+| `music/full_dedede` | Supplied by the owner: "King Dedede's Theme - Super Smash Bros. Brawl" | none stated; belongs to its owner |
+| `music/full_slider` | Supplied by the owner: "Slider (EU Version) - Super Mario 64 (SiIvaGunner ReUpload)" | none stated; belongs to its owner |
+| `music/full_sea_shanty` | Supplied by the owner: "Old School RuneScape Soundtrack： Sea Shanty 2" | none stated; belongs to its owner |
+| `music/full_owen` | Supplied by the owner: "Touhou 6 - Flandre Scarlet's Theme - U.N. Owen was her？ (Extra Boss)" | none stated; belongs to its owner |
+| `music/full_master_spark` | Supplied by the owner: "[Imperishable Night] - Love-colored Master Spark (Marisa's Theme)" | none stated; belongs to its owner |
+| `music/full_koishi` | Supplied by the owner: "Subterranean Animism Koishi Komeiji's Theme - Hartmann's Youkai Girl (Mp3 DOWNLOAD LINK)" | none stated; belongs to its owner |
+| `music/full_toreador` | Supplied by the owner: "Five Nights At Freddy's music box - Toreador March" | none stated; belongs to its owner |
+| `music/full_toxic_crisis` | Supplied by the owner: "Toxic Crisis - Cruelty Squad" | none stated; belongs to its owner |
+| `music/full_zangief` | Supplied by the owner: "Zangief Theme ~ Street Fighter II Arcade OST" | none stated; belongs to its owner |
+| `music/full_subway_surfers` | Supplied by the owner: "Subway Surfers (Main Theme) 2012 Original [OFFICIAL]" | none stated; belongs to its owner |
 | `music/ae86_gas` | Supplied by the owner with the first game: "Gas Gas Gas" (Manuel, Initial D) | none stated; belongs to its owner |
 | `music/ult_ae86` | Supplied by the owner: the "driving in my car right after a beer" song | none stated; belongs to its owner |
 | `music/ult_cruelty` | YouTube imxSXI1IYVs, "Toxic Crisis (Cruelty Squad OST)" | none stated; belongs to its owner |
@@ -122,6 +140,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/ult_koishi` | myinstants "Koishi's Theme Sample", https://www.myinstants.com/en/instant/koishis-theme-sample-160/ | none stated; belongs to its owner |
 | `music/ult_marisa_bot` | YouTube _6L6E7TLy10, "Love-colored Master Spark" | none stated; belongs to its owner |
 | `music/ult_miku` | YouTube jhl5afLEKdo, "World is Mine" | none stated; belongs to its owner |
+| `music/ult_steve` | YouTube WaterTower Music "Jack Black - Steve's Lava Chicken (Official Music Video)", https://www.youtube.com/watch?v=41O_MydqxTU | none stated; belongs to its owner |
 | `music/ult_suika` | YouTube 2gP3J--2-HA, "Onigashima in the Fairyland ~ Missing Power" | none stated; belongs to its owner |
 | `music/ult_trickshot` | YouTube y6120QOlsfU, "Darude - Sandstorm" | none stated; belongs to its owner |
 | `music/ult_wise_old_man` | myinstants "sea shanty 2", https://www.myinstants.com/en/instant/sea-shanty-2-963/ | none stated; belongs to its owner |
@@ -370,9 +389,12 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `voice/sans/ult` | myinstants "GONNA HAVE A BAD TIME!", https://www.myinstants.com/en/instant/gonna-have-a-bad-time/ | none stated; belongs to its owner |
 | `voice/sans/ult` | myinstants "Do You Wanna Have a BAD TIME ?", https://www.myinstants.com/en/instant/do-you-wanna-have-a-bad-time-2/ | none stated; belongs to its owner |
 | `voice/steve/death` | myinstants "Minecraft Hurt", https://www.myinstants.com/en/instant/minecraft-hurt/ | none stated; belongs to its owner |
-| `voice/steve/hurt` | myinstants "oof minecraft", https://www.myinstants.com/en/instant/oof-minecraft-61039/ | none stated; belongs to its owner |
+| `voice/steve/spawn` | YouTube The Animated One "“I… am STEVE” A minecraft movie trailer vs movie comparison", https://www.youtube.com/watch?v=lg4woguInY0; YouTube KonaTea "“And as a child I yearned for the mines”", https://www.youtube.com/watch?v=B9_To3JkwRc; YouTube Entertainment Access "Full Diamond Armor In The Stash - A MINECRAFT MOVIE Clip (2025)", https://www.youtube.com/watch?v=NRH7qKg9C5g | none stated; belongs to its owner |
+| `voice/steve/fire` | YouTube Higher Quality Uploads "Flint & Steel \| A Minecraft Movie (HDR+)", https://www.youtube.com/watch?v=hUM7NlksIts | none stated; belongs to its owner |
+| `voice/steve/jockey` | YouTube SowaSFX "“Chicken Jockey” Minecraft Movie Sound Effect", https://www.youtube.com/watch?v=WH1VhgzJ6Rs | none stated; belongs to its owner |
+| `sfx/steve/hurt` | YouTube RecepKaragöz "Minecraft hit sound - 1080p60fps", https://www.youtube.com/watch?v=OLJbtULNOaM | none stated; belongs to its owner |
 | `sfx/steve/xp`, `voice/steve/kill` | myinstants "Minecraft XP Sound", https://www.myinstants.com/en/instant/minecraft-xp-sound/ | none stated; belongs to its owner |
-| `voice/steve/spawn`, `voice/steve/taunt` | myinstants "Minecraft Villager Sound", https://www.myinstants.com/en/instant/minecraft-villager-sound/ | none stated; belongs to its owner |
+| `voice/steve/taunt` | myinstants "Minecraft Villager Sound", https://www.myinstants.com/en/instant/minecraft-villager-sound/ | none stated; belongs to its owner |
 | `voice/suika/kill`, `voice/suika/taunt` | myinstants "SAKE!", https://www.myinstants.com/en/instant/sake/ | none stated; belongs to its owner |
 | `voice/reimu/spawn`, `voice/suika/spawn` | myinstants "REIIIIMUUUU~", https://www.myinstants.com/en/instant/reiiiimuuuu-75953/ | none stated; belongs to its owner |
 | `voice/surfer/death` | myinstants "Counter-Strike 1.6 Fallscream", https://www.myinstants.com/en/instant/counter-strike-16-fallscream/ | none stated; belongs to its owner |

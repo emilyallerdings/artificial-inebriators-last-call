@@ -7,6 +7,13 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 31, 2026", "notes": [
+		["LowTierGod", ["His picture in the character select shows his new head."]],
+		["Steve", ["He talks now, with lines from A Minecraft Movie: when he spawns, on Flint and Steel and on Chicken Jockey!. Every hit he takes makes the Minecraft hit sound.",
+			"Ult, Hot Chicken!: plays Steve's Lava Chicken, all of it, unless somebody knocks him out first."]],
+		["Jukebox", ["Only songs of 30 seconds and more are on the list now. The short cuts from the ultimates are gone from it.",
+			"18 full songs are new on it: Sandstorm, World is Mine, Steve's Lava Chicken, Black Knife, Flower Man, sans, Halo Theme, Jotaro's Theme, King Dedede's Theme, Slider, Sea Shanty 2, U.N. Owen Was Her?, Love-Colored Master Spark, Hartmann's Youkai Girl (Koishi's Theme), Toreador March, Toxic Crisis, Zangief's Theme, Subway Surfers."]],
+	]},
+	{"build": 52, "date": "December 31, 2026", "notes": [
 		["Steve", ["His things are straight out of Minecraft now: diamond sword, shield, blocks, flint and steel, animated fire and cooked chicken.",
 			"The imp on the rooster is a chicken jockey now. Knock it off and the baby zombie comes after you on foot.",
 			"New names: Diamond Sword (was Crystal Sword), Flint and Steel (was Fire Striker), Chicken Jockey! (was Rooster Raider!). Damage and cooldowns are the same."]],

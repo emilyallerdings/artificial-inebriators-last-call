@@ -28,7 +28,20 @@ $upload += Join-Path $Dir "Install-LastCall.bat"
 $upload += Join-Path $Dir "manifest.json"
 $notes = Join-Path ([IO.Path]::GetTempPath()) "lc_notes_$PID.txt"
 $subject = & gh api "repos/$Repo/commits/$($m.commit)" --jq .commit.message
-[IO.File]::WriteAllText($notes, (($subject -join "`n") + "`n`nInstalled copies of the game update themselves. First time: see docs/UPDATES.md."), (New-Object Text.UTF8Encoding($false)))
+# What somebody new sees first. The link always leads to the newest installer.
+$how = @"
+## [Download the installer](https://github.com/$Repo/releases/latest/download/Install-LastCall.bat)
+
+**First time?** You only need that one file (Windows 10 or 11):
+1. Double-click it. If Windows warns you, press *More info*, then *Run anyway*.
+2. Press Enter for the suggested folder, or type another one.
+3. It downloads the newest build (about $([Math]::Round((($m.files | Measure-Object size -Sum).Sum) / 1GB, 1)) GB) into that folder, puts a shortcut on your desktop and starts the game.
+
+If the download stops, run it again: it carries on where it was. You don't need the other files below.
+
+**Already have the game?** It updates itself when you start it.
+"@ -replace "`r", ""
+[IO.File]::WriteAllText($notes, ($how + "`n`n---`n" + ($subject -join "`n")), (New-Object Text.UTF8Encoding($false)))
 if ($DryRun) { Write-Host "would publish $tag for $($m.commit) with:"; $upload | ForEach-Object { Write-Host "  $_" }; exit 0 }
 function Remove-Build($b) {
 	# Only ever our own build-N releases. By id for drafts, which have no tag yet.

@@ -116,7 +116,7 @@ metres)`, `glow`, `paint`, `lamp`, `spot`, `sun`, `sky`, `bounce`, `dust`, `sign
 Each person's own machine runs their fighter (host runs the bots). Positions go out 30 times a second. Hits are reported to the host, which
 owns health, knockouts, scores, drinks and time (`arena.gd`). The Arena is always `/root/Main/.../Arena` at the same path on all machines.
 
-**The jukebox's song.** `Tunes` (`src/core/tunes.gd`) lists every recording under `music/` in the sound index; give a new song a title there. A pick goes to the
+**The jukebox's song.** `Tunes` (`src/core/tunes.gd`) lists every recording under `music/` in the sound index that is at least 30 s long; give a new song a title there. A pick goes to the
 host (`Arena._ask_tune`), which tells everybody when the song begins on its stopwatch (`host_now()`, worked out from the quickest answers there and back, because
 the match clock is late by the length of the line). `Sfx.keep_time` then holds each machine to it. Check: `tools/check/net.sh song`: within about 20 ms.
 

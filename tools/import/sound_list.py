@@ -92,8 +92,8 @@ FIGHTERS = {
         "taunt": ["sfx/kill__1"],
         "sfx": {"bone": ["sfx/bones__1"], "bone_row": ["sfx/bone_gauntlet__1"], "blaster": ["sfx/blaster__1", "sfx/blaster__2"], "soul_slam": ["sfx/blue_soul__1"],
                 "ding": ["sfx/blue_soul_end__1"], "shortcut": ["sfx/shortcut__1"]}},
-    "steve": {
-        "spawn": ["sfx/spawn__1"], "kill": ["sfx/pickup__1"], "hurt": ["sfx/hurt__1"], "death": ["sfx/death__1"], "taunt": ["sfx/spawn__1"],
+    "steve": {  # His other lines, his hit sound and his song: steve_sounds.py.
+        "kill": ["sfx/pickup__1"], "death": ["sfx/death__1"], "taunt": ["sfx/spawn__1"],
         "sfx": {"sword": ["sfx/diamond_sword__1"], "bow": ["sfx/bow__1"], "pearl": ["sfx/ender_pearl__1"], "place": [("sfx/place_block__1", {"max": 0.6})], "piston": ["sfx/piston_punch__1"],
                 "tnt": ["sfx/tnt_rain__1"], "fuse": ["C:npcs/creeper/sfx/creeper_fuse__1"], "creeper_boom": ["C:npcs/creeper/sfx/death__1"], "xp": ["sfx/pickup__1"]}},
     "suika": {
@@ -213,4 +213,4 @@ ULT = {k: "audio/ultimate_music" for k in ("ae86", "cruelty", "dedede", "flandre
 ULT.update({"harambe": "P:sfx_src/harambe/spawn__1", "master_chief": "P:sfx_src/master_chief/spawn__1", "sans": "P:sfx_originals/sans/spawn__1", "surfer": "P:sfx_src/surfer/surf__1",
             "tung_sahur": "P:sfx_originals/tung_sahur/the_call__1", "yandere_dev": "P:sfx_src/yandere_dev/death__1"})
 ULT_SHARED = [BOSS, M + "match_battle_theme_a"]
-ULT_BORROW = ("cyborg", "expand_dong", "kira", "rat_chef", "steve", "test_gunner", "test_mage_brawler", "tyler1", "vindicta", "yani")
+ULT_BORROW = ("cyborg", "expand_dong", "kira", "rat_chef", "test_gunner", "test_mage_brawler", "tyler1", "vindicta", "yani")

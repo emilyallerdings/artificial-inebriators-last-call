@@ -20,6 +20,8 @@ const ABLAZE := 8 ## Seconds people are, and how often it hurts.
 const SCORCH := 3.0
 const FEAST := 10.0
 const FED := 1.5
+const SONG := 16.4 ## All of "Lava Chicken" but its last fade. It outlasts the feast.
+const OUCH := 0.25 ## Seconds between two hit sounds, or a flurry is one long rattle.
 
 
 func setup() -> void:
@@ -72,6 +74,17 @@ func tick(f: Fighter, dt: float) -> void:
 
 func wiped(f: Fighter) -> void:
 	_hand(f, "sword")
+	_hush(f)
+
+
+## Minecraft's hit sound, for every hit that costs him something. What knocks him out has its own (voice/steve/death), and he has no
+## recorded "hurt" line, so that it never cuts off what he is saying.
+func took(f: Fighter, h: Dictionary) -> void:
+	super(f, h)
+	if h.d <= 0.0 or h.hp <= 0.0 or h.get("q", false) or f.arena.clock < float(f.mem.get("ouch", 0.0)):
+		return
+	f.mem.ouch = f.arena.clock + OUCH
+	Sfx.at(SFX + "hurt", f.center(), 2.0)
 
 
 ## What he has in his right hand: sword, leg or striker.
@@ -197,7 +210,9 @@ func _build() -> Move:
 func _fire() -> Move:
 	var m := Arts._move("Flint and Steel", "Sets a square of floor in front of him alight for %d seconds. Whoever steps in burns: %d damage a second, for %d seconds after leaving it." % [BURNS, SCORCH, ABLAZE], "FIRE", 10.0, 0.5, 4.5,
 		Clip.make(0.5, [[0.0, {}], [0.12, {"spine": 18, "chest": [10, -20], "arm_l": [50, 0], "fore_l": 50, "arm_r": [40, 40], "fore_r": 70, "head": -14}], [0.2, {"spine": 30, "chest": [16, 14], "arm_l": [56, -6], "fore_l": 30, "arm_r": [58, -14], "fore_r": 20, "head": -26}], [0.5, {}]]), {"walk": 0.6}) \
-		.at(0.0, func(c: Cast) -> void: _hand(c.f, "striker")) \
+		.at(0.0, func(c: Cast) -> void:
+			_hand(c.f, "striker")
+			c.voice("fire")) \
 		.at(0.1, func(c: Cast) -> void: c.sound("sfx/yani/lighter", 2.0)) \
 		.at(0.2, func(c: Cast) -> void:
 			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * (SQUARE * 0.5 + 0.7))
@@ -254,7 +269,9 @@ func _burn(t: Thing, _dt: float) -> void:
 func _raider() -> Move:
 	return Arts._move("Chicken Jockey!", "Calls a baby zombie on a chicken that goes for whoever is nearest, him included. %d damage knock it off; then the zombie hangs on to people until they dash twice, and takes another %d." % [Raider.HEALTH, Raider.HEALTH], "JOCKEY", 16.0, 0.7, 12.0,
 		Clip.make(0.7, [[0.0, {}], [0.16, {"spine": -8, "chest": -12, "arm_l": [150, 24], "arm_r": [150, 24], "fore_l": 20, "fore_r": 20, "head": -12}], [0.5, {"spine": -8, "chest": -10, "arm_l": [164, 20], "arm_r": [164, 20], "fore_l": 10, "fore_r": 10, "head": -14}, "line"], [0.7, {}]]), {"walk": 0.5}) \
-		.at(0.0, func(c: Cast) -> void: c.fx().word("CHICKEN JOCKEY!", c.f.top() + Vector3.UP * 0.4, Raider.ORANGE, 1.2, 1.0)) \
+		.at(0.0, func(c: Cast) -> void:
+			c.voice("jockey")
+			c.fx().word("CHICKEN JOCKEY!", c.f.top() + Vector3.UP * 0.4, Raider.ORANGE, 1.2, 1.0)) \
 		.at(0.3, func(c: Cast) -> void:
 			var old: Variant = c.f.get_meta("raider") if c.f.has_meta("raider") else null
 			if is_instance_valid(old) and not (old as Thing)._over:
@@ -303,13 +320,48 @@ func told(f: Fighter, what: String, at: Vector3, more: Vector3) -> void:
 
 # --- Q: Hot Chicken --------------------------------------------------------------------------------------------------------
 
+## "Lava Chicken", the whole song, on him. The match music steps back for it. It is over when he is.
+static func _sing(f: Fighter) -> void:
+	_hush(f)
+	var s := Sfx.clip("music/ult_steve")
+	if s == null:
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = s
+	p.bus = &"Music"
+	p.unit_size = 30.0
+	p.max_distance = 160.0
+	p.volume_db = 4.0
+	f.add_child(p)
+	p.play()
+	f.set_meta("song", p)
+	Sfx.step_back(true)
+	p.tree_exiting.connect(Sfx.step_back.bind(false)) # However it ends, the end of the match included.
+	_fade(p, SONG, 0.6)
+
+
+static func _hush(f: Fighter) -> void:
+	var p: Variant = f.get_meta("song") if f.has_meta("song") else null
+	if is_instance_valid(p):
+		_fade(p, 0.0, 0.3)
+	f.remove_meta("song")
+
+
+static func _fade(p: AudioStreamPlayer3D, after: float, secs: float) -> void:
+	var t := p.create_tween()
+	t.tween_interval(after)
+	t.tween_property(p, "volume_db", -40.0, secs)
+	t.tween_callback(p.queue_free)
+
+
 func _feast() -> Move:
 	var bite := {"spine": -4, "chest": [-6, 8], "arm_r": [70, -22], "fore_r": 124, "head": [8, -8]}
 	var away := {"spine": 2, "chest": [2, 0], "arm_r": [58, -10], "fore_r": 96, "head": [-4, 0]}
 	var m := Arts.ult(Move.new("Hot Chicken!", "Eats a cooked chicken straight out of the fire. For %d seconds he gets all of his health back bit by bit, runs half as fast again, and his sword does half as much again." % FEAST).time(1.3, 1.1).with(
 		{"icon": "FEAST", "walk": 0.6, "reach": 12.0, "anim": Clip.make(1.3, [[0.0, {}], [0.2, away], [0.34, bite], [0.5, away], [0.64, bite], [0.8, away], [0.94, bite], [1.08, {"chest": -14, "arm_r": [150, 30], "arm_l": [150, 30], "head": -14}], [1.3, {}]])}))
 	m.at(0.0, func(c: Cast) -> void:
-		_hand(c.f, "leg"))
+		_hand(c.f, "leg")
+		_sing(c.f))
 	m.every(0.34, 0.3, 3, func(c: Cast, _i: int) -> void:
 		c.sound("sfx/cruelty/eat", 0.0)
 		c.fx().burst(c.f.head_point(), {"count": 6, "speed": 2.4, "color": Color(2.0, 0.7, 0.2, 0.9), "size": 0.07, "life": 0.4}))

@@ -158,11 +158,12 @@ func _list() -> void:
 		if e.begins_with("music/"):
 			for p: String in Sfx.index[e].files:
 				var stem := p.get_file().get_basename()
-				if not files.has(p) and not stem in Tunes.TWINS:
+				if not files.has(p) and not stem in Tunes.TWINS and (load("res://assets/audio/" + p) as AudioStream).get_length() >= Tunes.LEAST:
 					left.append(p)
 				if not Tunes.TITLES.has(stem) and not stem in Tunes.TWINS:
 					untitled.append(p)
-	say("every song in the game is on the list", left.is_empty() and files.size() == Tunes.all().size(), "%d songs, left out %s" % [files.size(), left])
+	say("nothing shorter is, and all are oggs", Tunes.all().all(func(t: Dictionary) -> bool: return t.secs >= Tunes.LEAST and str(t.file).ends_with(".ogg")))
+	say("every song of half a minute or more is on the list", left.is_empty() and files.size() == Tunes.all().size(), "%d songs, left out %s" % [files.size(), left])
 	say("each has a title", untitled.is_empty(), untitled)
 
 
@@ -246,7 +247,7 @@ func _choosing() -> void:
 	var to: Transform2D = get_viewport().get_final_transform() * m.get_global_transform_with_canvas()
 	await mouse(MOUSE_BUTTON_WHEEL_DOWN, to * l.get_center())
 	var want := m.top + 2
-	say("the wheel scrolls", m.top == 3, m.top)
+	say("the wheel scrolls", m.top == clampi(m.tunes.size() - m._rows(), 0, 3) and m.top > 0, m.top)
 	await mouse(MOUSE_BUTTON_LEFT, to * (l.position + Vector2(50, m._u(JukeboxMenu.ROW) * 2.5)))
 	await ticks(3)
 	say("a click plays what it is on", Sfx.tune == Tunes.all()[want].file and menu() == null, "%s, wanted %s" % [Sfx.tune, Tunes.all()[want].file])
@@ -323,7 +324,6 @@ func _two() -> void:
 	await ticks(3)
 	await hit(f)
 	say("in split screen only in the picture of whoever hit it", menu(0) != null and menu(1) == null and not b.pad.blocked)
-	f.global_position += Vector3(-0.8, 0, 0)
 	b.global_position = SPOT + Vector3(0.7, 0, 0)
 	b.pad.intent.yaw = PI
 	await ticks(4)

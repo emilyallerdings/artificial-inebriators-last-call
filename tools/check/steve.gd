@@ -51,6 +51,71 @@ func dash(f: Fighter) -> void:
 	arena.show_dodge.rpc(f.seat, Vector3.RIGHT)
 
 
+## How many of a sound are playing in the match just now.
+func heard(what: String) -> int:
+	return arena.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(p: AudioStreamPlayer3D) -> bool:
+		return not p.is_queued_for_deletion() and what in [p.stream.resource_path, _where(p.stream)]).size()
+
+
+## A sound that was unpacked beforehand has no path of its own: found by its length instead.
+func _where(s: AudioStream) -> String:
+	for e: String in ["sfx/steve/hurt", "music/ult_steve", "voice/steve/fire", "voice/steve/jockey"]:
+		if is_equal_approx(snappedf(s.get_length(), 0.01), snappedf(Sfx.clip(e).get_length(), 0.01)):
+			return e
+	return ""
+
+
+## Sounds last as long as they do in real time, however fast the check runs.
+func quiet() -> void:
+	for p in arena.find_children("*", "AudioStreamPlayer3D", true, false):
+		p.free()
+
+
+func _sounds() -> void:
+	await clean()
+	await ticks(60)
+	say("sounds: three lines to spawn with, none for being hurt", Sfx.count("voice/steve/spawn") == 3 and Sfx.count("voice/steve/hurt") == 0)
+	await hit_him(Vector3(0, 0, 2), true, 2.0)
+	say("the hit sound, for a small hit too", heard("sfx/steve/hurt") == 1, heard("sfx/steve/hurt"))
+	await hit_him(Vector3(0, 0, 2), true, 2.0)
+	say("...once for two at a time", heard("sfx/steve/hurt") == 1, heard("sfx/steve/hurt"))
+	await clean()
+	quiet()
+	await ticks(60)
+	arena.cast_move.rpc(0, 1, 0, a.global_position, 0.0, 0.0, 1, 5)
+	a.intent.held = Intent.SPECIAL
+	await ticks(20)
+	await hit_him(Vector3(0, 0, -2), true)
+	say("...and not for one that the shield stops", heard("sfx/steve/hurt") == 0, heard("sfx/steve/hurt"))
+	a.intent.held = 0
+	await clean()
+	v.global_position = Vector3(0, 0.1, 30)
+	arena.cast_move.rpc(0, 4, 0, a.global_position, 0.0, 0.0, 1, 5)
+	await ticks(6)
+	say("flint and steel is said", heard("voice/steve/fire") == 1)
+	await clean()
+	arena.cast_move.rpc(0, 5, 0, a.global_position, 0.0, 0.0, 1, 5)
+	await ticks(6)
+	say("chicken jockey is said", heard("voice/steve/jockey") == 1)
+	await clean()
+	v.global_position = Vector3(0, 0.1, 30)
+	var over: int = Sfx._over
+	arena.cast_move.rpc(0, 3, 0, a.global_position, 0.0, 0.0, 1, 5)
+	await ticks(660)
+	say("the song is still on when the feast is over", heard("music/ult_steve") == 1 and Sfx._over == over + 1, [heard("music/ult_steve"), Sfx._over, over, a.has_meta("song")])
+	arena.cast_move.rpc(0, 3, 0, a.global_position, 0.0, 0.0, 1, 6)
+	await ticks(40)
+	say("a second ult starts it anew, not twice", heard("music/ult_steve") == 1 and Sfx._over == over + 1, heard("music/ult_steve"))
+	a.die(Vector3.UP)
+	await ticks(40)
+	say("it ends with him, and the match music comes back", heard("music/ult_steve") == 0 and Sfx._over == over, Sfx._over)
+	a.spawn(Vector3(0, 0.1, 0), 0.0)
+	await ticks(5)
+	arena.cast_move.rpc(0, 3, 0, a.global_position, 0.0, 0.0, 1, 7)
+	await ticks(1040)
+	say("left alone it ends by itself", heard("music/ult_steve") == 0 and Sfx._over == over, Sfx._over)
+
+
 func _ready() -> void:
 	for x in OS.get_cmdline_user_args():
 		if x.begins_with("--out="):
@@ -231,5 +296,6 @@ func _ready() -> void:
 	a.buff("feast", 5.0, {"speed": 1.5})
 	a.mem.calm = 0.0
 	say("his sword does half as much again", is_equal_approx(await cut(0), 10.5))
+	await _sounds()
 	print("DONE")
 	get_tree().quit()

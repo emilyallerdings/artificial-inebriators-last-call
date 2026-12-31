@@ -5,6 +5,11 @@ const Self := preload("res://src/roster/parts/star_lane.gd")
 const STEPS := 18
 const HALF := 0.85
 
+const SHADER_CODE := "shader_type spatial; render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float full = 0.0; uniform float fade = 1.0; uniform float metres = 10.0;
+void fragment() { float x = abs(UV.x - 0.5) * 2.0; float m = UV.y * metres; float a = fract((m + x * 0.75) / 1.1 - TIME * 2.2); float arrow = smoothstep(0.0, 0.08, a) * (1.0 - smoothstep(0.4, 0.48, a)) * (1.0 - smoothstep(0.7, 0.76, x));
+	float edge = smoothstep(0.84, 0.9, x); float stop = smoothstep(metres - 0.3, metres - 0.22, m); float lit = step(UV.y, full);
+	ALBEDO = mix(vec3(0.45, 0.2, 0.95), vec3(1.5, 0.85, 2.4), lit); ALPHA = clamp(edge * 0.9 + arrow * mix(0.35, 0.9, lit) + stop + 0.1 + lit * 0.12, 0.0, 1.0) * fade * smoothstep(0.0, 0.06, UV.y); }"
 static var _shader: Shader
 var _mat: ShaderMaterial
 
@@ -20,11 +25,7 @@ static func draw(arena: Arena) -> Node3D:
 func _init() -> void:
 	if _shader == null:
 		_shader = Shader.new()
-		_shader.code = "shader_type spatial; render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-uniform float full = 0.0; uniform float fade = 1.0; uniform float metres = 10.0;
-void fragment() { float x = abs(UV.x - 0.5) * 2.0; float m = UV.y * metres; float a = fract((m + x * 0.75) / 1.1 - TIME * 2.2); float arrow = smoothstep(0.0, 0.08, a) * (1.0 - smoothstep(0.4, 0.48, a)) * (1.0 - smoothstep(0.7, 0.76, x));
-	float edge = smoothstep(0.84, 0.9, x); float stop = smoothstep(metres - 0.3, metres - 0.22, m); float lit = step(UV.y, full);
-	ALBEDO = mix(vec3(0.45, 0.2, 0.95), vec3(1.5, 0.85, 2.4), lit); ALPHA = clamp(edge * 0.9 + arrow * mix(0.35, 0.9, lit) + stop + 0.1 + lit * 0.12, 0.0, 1.0) * fade * smoothstep(0.0, 0.06, UV.y); }"
+		_shader.code = SHADER_CODE
 	_mat = ShaderMaterial.new()
 	_mat.shader = _shader
 	material_override = _mat

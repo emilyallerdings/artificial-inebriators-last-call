@@ -142,13 +142,14 @@ func _olive_oil() -> Move:
 		.after(func(c: Cast) -> void: (c.f.get_meta("full") as Node3D).visible = false)
 
 
+const WOBBLE_CODE := "shader_type spatial; render_mode depth_prepass_alpha;\nvoid vertex() { float w = sin(VERTEX.x * 9.0 + TIME * 13.0) * sin(VERTEX.y * 8.0 - TIME * 11.0) + 0.7 * sin(VERTEX.z * 10.0 + TIME * 9.0); VERTEX += NORMAL * w * 0.055; NORMAL = normalize(NORMAL + 0.25 * vec3(cos(VERTEX.x * 9.0 + TIME * 13.0), cos(VERTEX.y * 8.0 - TIME * 11.0), cos(VERTEX.z * 10.0 + TIME * 9.0))); }\nvoid fragment() { float e = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0); ALBEDO = mix(vec3(0.5, 0.3, 0.0), vec3(0.22, 0.12, 0.0), e); EMISSION = vec3(0.7, 0.36, 0.0) * (0.06 + 0.22 * e); ROUGHNESS = 0.05; SPECULAR = 0.85; ALPHA = 0.86; }"
 static var _wobble: Shader
 
 
 static func _blob() -> Node3D:
 	if _wobble == null:
 		_wobble = Shader.new()
-		_wobble.code = "shader_type spatial; render_mode depth_prepass_alpha;\nvoid vertex() { float w = sin(VERTEX.x * 9.0 + TIME * 13.0) * sin(VERTEX.y * 8.0 - TIME * 11.0) + 0.7 * sin(VERTEX.z * 10.0 + TIME * 9.0); VERTEX += NORMAL * w * 0.055; NORMAL = normalize(NORMAL + 0.25 * vec3(cos(VERTEX.x * 9.0 + TIME * 13.0), cos(VERTEX.y * 8.0 - TIME * 11.0), cos(VERTEX.z * 10.0 + TIME * 9.0))); }\nvoid fragment() { float e = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0); ALBEDO = mix(vec3(0.5, 0.3, 0.0), vec3(0.22, 0.12, 0.0), e); EMISSION = vec3(0.7, 0.36, 0.0) * (0.06 + 0.22 * e); ROUGHNESS = 0.05; SPECULAR = 0.85; ALPHA = 0.86; }"
+		_wobble.code = WOBBLE_CODE
 	var m := ShaderMaterial.new()
 	m.shader = _wobble
 	var n := Node3D.new()

@@ -4,6 +4,8 @@ extends Node3D
 
 static var _dot: Texture2D
 static var _puff: Texture2D
+static var _made := {} ## What bursts and trails share: a new picture or material for each one costs more than everything else about it.
+const MADE_MOST := 600
 
 
 var only := 0 ## Above 0: whatever is made meanwhile only shows on these render layers (see Body.eyes).
@@ -36,6 +38,40 @@ static func _soft(inner: float) -> Texture2D:
 	return t
 
 
+## One of a kind, made the first time somebody asks. Whatever comes out is shared: duplicate() it before changing it.
+static func _shared(key: Array, make: Callable) -> Resource:
+	var r: Resource = _made.get(key)
+	if r == null:
+		if _made.size() >= MADE_MOST: # Sizes that are different every time. Whoever still uses one of these keeps it.
+			_made.clear()
+		r = make.call()
+		_made[key] = r
+	return r
+
+
+## White that goes from this much to nothing.
+static func _ramp(from: float) -> Texture2D:
+	return _shared(["ramp", from], func() -> Resource:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, from))
+		g.set_color(1, Color(1, 1, 1, 0))
+		var t := GradientTexture1D.new()
+		t.gradient = g
+		return t)
+
+
+static func _curve(from: float, to: float, most: float) -> Texture2D:
+	return _shared(["curve", from, to, most], func() -> Resource:
+		var cv := Curve.new()
+		cv.max_value = most
+		cv.add_point(Vector2(0, from))
+		cv.add_point(Vector2(1, to))
+		var t := CurveTexture.new()
+		t.curve = cv
+		return t)
+
+
+## Its own, to do with as one likes.
 static func _sprite(size: Vector2, color: Color, add: bool, tex: Texture2D) -> QuadMesh:
 	var q := QuadMesh.new()
 	q.size = size
@@ -65,7 +101,7 @@ static func puff() -> Texture2D:
 	return _puff
 
 
-## The general one-off burst. fields: count, life, speed, spread, gravity, size, color, add, drag, grow, box, dir, stretch
+## The general one-off burst. Its mesh and textures belong to all bursts that look like it. fields: count, life, speed, spread, gravity, size, color, add, drag, grow, box, dir, stretch
 func burst(at: Vector3, o: Dictionary) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	var m := ParticleProcessMaterial.new()
@@ -83,28 +119,19 @@ func burst(at: Vector3, o: Dictionary) -> GPUParticles3D:
 		m.emission_sphere_radius = o.box
 	m.scale_min = 0.5
 	m.scale_max = 1.2
-	var c := CurveTexture.new()
-	var cv := Curve.new()
-	cv.max_value = 4.0
-	cv.add_point(Vector2(0, 1.0))
-	cv.add_point(Vector2(1, o.get("grow", 0.0)))
-	c.curve = cv
-	m.scale_curve = c
-	var g := Gradient.new()
-	g.set_color(0, Color.WHITE)
-	g.set_color(1, Color(1, 1, 1, 0))
-	var gt := GradientTexture1D.new()
-	gt.gradient = g
-	m.color_ramp = gt
+	m.scale_curve = _curve(1.0, o.get("grow", 0.0), 4.0)
+	m.color_ramp = _ramp(1.0)
 	var size: float = o.get("size", 0.12)
 	var add: bool = o.get("add", true)
 	var stretch: float = o.get("stretch", 1.0)
-	var mesh := _sprite(Vector2(size, size * stretch), o.get("color", Color.WHITE), add, dot() if add else puff())
-	if stretch > 1.0:
-		m.particle_flag_align_y = true
-		(mesh.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
-		(mesh.material as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
-	p.draw_pass_1 = mesh
+	var color: Color = o.get("color", Color.WHITE)
+	m.particle_flag_align_y = stretch > 1.0
+	p.draw_pass_1 = _shared(["burst", size, stretch, color, add], func() -> Resource:
+		var mesh := _sprite(Vector2(size, size * stretch), color, add, dot() if add else puff())
+		if stretch > 1.0:
+			(mesh.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+			(mesh.material as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+		return mesh)
 	p.process_material = m
 	p.amount = maxi(int(o.get("count", 12)), 1)
 	p.lifetime = life
@@ -296,18 +323,8 @@ static func trail(color: Color, width: float) -> GPUParticles3D:
 	m.gravity = Vector3.ZERO
 	m.initial_velocity_max = 0.2
 	m.spread = 180.0
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 0.8))
-	g.set_color(1, Color(1, 1, 1, 0))
-	var gt := GradientTexture1D.new()
-	gt.gradient = g
-	m.color_ramp = gt
-	var cv := Curve.new()
-	cv.add_point(Vector2(0, 1))
-	cv.add_point(Vector2(1, 0.1))
-	var ct := CurveTexture.new()
-	ct.curve = cv
-	m.scale_curve = ct
+	m.color_ramp = _ramp(0.8)
+	m.scale_curve = _curve(1.0, 0.1, 1.0)
 	p.process_material = m
 	p.draw_pass_1 = _sprite(Vector2.ONE * width * 1.8, _hot(color, 2.0), true, dot())
 	p.amount = 24

@@ -585,6 +585,8 @@ func dress(f: Fighter, body: Body) -> void:
 	var jet := JetHammer.inside(f, held, hammer)
 	TwoHander.carry(f, body, held, {0: AROUND, 1: DOWN, 2: JET, 10: BAT, 30: ROUND, 40: FLOP}, OVER_SHOULDER).soft = 0.12
 	jet.light_up()
+	if f.arena: # Not in the menus.
+		Seismic.rehearse(f.arena)
 	f.set_meta("hammer", held)
 	f.set_meta("jet", jet)
 	var steel := Kit.matte(Color("8d95a5"), 0.35)

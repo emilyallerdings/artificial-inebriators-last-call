@@ -79,6 +79,7 @@ func _exit_tree() -> void:
 
 func setup() -> void:
 	name = "Arena"
+	Sfx.prepare(Game.seats.map(func(s: Dictionary) -> String: return s.fighter))
 	map = load("res://src/maps/%s.gd" % Game.rules.map).new()
 	map.rng.seed = hash(Game.rules.map)
 	add_child(map)
@@ -114,6 +115,8 @@ func setup() -> void:
 		loot.name = "Loot"
 		add_child(loot)
 		loot.setup(self)
+	Keep.rehearse(self)
+	Keep.file("res://src/fighter/death_acts.gd") # Large: not in the middle of the first knockout.
 	map.start()
 	_bake_paths()
 	Sfx.music("map_" + Game.rules.map if Sfx.has("music/map_" + Game.rules.map) else map.music)
@@ -213,7 +216,13 @@ func by_seat(seat: int) -> Fighter:
 
 
 func enemies(f: Fighter) -> Array[Fighter]:
-	return fighters.filter(func(v: Fighter) -> bool: return v != f and v.alive() and (f.team < 0 or v.team != f.team) and v.shut_in() in [-1, f.seat])
+	var all: Array[Fighter] = []
+	for v in fighters: # Asked hundreds of times a tick.
+		if v == f or v.state == Fighter.S.DEAD or (f.team >= 0 and v.team == f.team):
+			continue
+		if v.buffs.is_empty() or v.shut_in() in [-1, f.seat]:
+			all.append(v)
+	return all
 
 
 ## Everybody an attack can meet: the enemies, and whoever just happens to be there. For working out whom a blow lands on; whom to aim at,

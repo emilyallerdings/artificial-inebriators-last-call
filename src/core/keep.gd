@@ -6,8 +6,21 @@ extends Node
 
 static var _kinds := {} ## Kind of material: one of them.
 static var _files := {} ## Path: resource.
+static var _looked := {} ## Materials that have been here already, by their number.
 static var _blank: Texture2D
 static var _fields := {} ## Class: the properties that decide which shader it gets.
+
+const PlasmaBeam := preload("res://src/roster/parts/plasma_beam.gd")
+const SHADERS := "res://src/fx/shaders/"
+## Ordinary materials that many moves make for themselves.
+const PLAIN: Array[Dictionary] = [
+	{"transparency": 1}, {"transparency": 1, "rim_enabled": true}, {"cull_mode": 2, "shading_mode": 0},
+	{"transparency": 1, "cull_mode": 2, "shading_mode": 0},
+	{"transparency": 1, "cull_mode": 2, "shading_mode": 0, "billboard_mode": 1, "billboard_keep_scale": true},
+	{"transparency": 1, "blend_mode": 1, "shading_mode": 0},
+	{"transparency": 1, "blend_mode": 1, "shading_mode": 0, "cull_mode": 2},
+]
+static var _rehearsed := {} ## Shaders that have been built since the game began.
 
 var _new: Array[Node] = []
 
@@ -24,6 +37,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_kinds.clear()
+	_looked.clear()
+	_rehearsed.clear()
 	_files.clear()
 	_blank = null
 
@@ -48,9 +63,90 @@ static func file(path: String) -> Resource:
 	return r
 
 
+## Something that has been loaded elsewhere already.
+static func keep(path: String, r: Resource) -> void:
+	_files[path] = r
+
+
+## Behind the curtain of the loading screen: builds every shader these fighters' scripts carry, or the first one to use a move stops the
+## game for it, up to some seconds on a new PC. Found by themselves: constants that hold a shader or its text, also in the scripts a script
+## preloads. A shader's text put together inside a function isn't found.
+static func rehearse(arena: Arena) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var found := {}
+	var seen := {}
+	for f in arena.fighters:
+		_search(f.def.get_script(), found, seen)
+	for s: Script in [BlackRoom, RedSlash]:
+		_search(s, found, seen)
+	for file_ in ResourceLoader.list_directory(SHADERS):
+		if file_.ends_with(".gdshader"):
+			found[SHADERS + file_] = load(SHADERS + file_)
+	var all := Node3D.new()
+	arena.add_child(all)
+	all.position = Vector3(0, -900, 0)
+	for key: Variant in found:
+		if _rehearsed.has(key):
+			continue
+		_rehearsed[key] = true
+		var m := ShaderMaterial.new()
+		m.shader = found[key]
+		if m.shader.get_mode() == Shader.MODE_SPATIAL:
+			var i := MeshInstance3D.new()
+			i.mesh = QuadMesh.new()
+			i.material_override = m
+			all.add_child(i)
+		m.get_rid()
+		stay(m)
+	for look_: Dictionary in PLAIN:
+		var m := StandardMaterial3D.new()
+		for p: String in look_:
+			m.set(p, look_[p])
+		var i := MeshInstance3D.new()
+		i.mesh = QuadMesh.new()
+		i.material_override = m
+		all.add_child(i)
+		stay(m)
+	arena.get_tree().create_timer(0.5).timeout.connect(func() -> void:
+		if is_instance_valid(all):
+			all.queue_free())
+
+
+static func _search(s: Script, found: Dictionary, seen: Dictionary) -> void:
+	if s == null or seen.has(s):
+		return
+	seen[s] = true
+	_search(s.get_base_script(), found, seen)
+	var all := s.get_script_constant_map()
+	for name_: String in all:
+		var v: Variant = all[name_]
+		for x: Variant in (v.values() if v is Dictionary else [v]):
+			if x is Script:
+				_search(x, found, seen)
+			elif x is Shader:
+				found[x.resource_path] = x
+			elif x is String and x.contains("shader_type"):
+				for text in _finished(x):
+					if not found.has(text) and not _rehearsed.has(text):
+						var made := Shader.new()
+						made.code = text
+						found[text] = made
+
+
+## The beams' shaders have words in them that are swapped before use.
+static func _finished(text: String) -> Array[String]:
+	text = text.replace("NOISE", PlasmaBeam.NOISE)
+	if text.contains("BLEND"):
+		return [text.replace("BLEND", "blend_add"), text.replace("BLEND", "blend_mix")]
+	return [text]
+
+
 ## Before a new match.
 static func forget_files() -> void:
 	_files.clear()
+	Sfx.forget()
+	_looked.clear()
 
 
 static func look(n: Node) -> void:
@@ -81,6 +177,9 @@ static func _mesh(m: Mesh) -> void:
 
 static func stay(m: Material) -> void:
 	while m:
+		if _looked.has(m.get_instance_id()): # Shared ones come back with every spark.
+			return
+		_looked[m.get_instance_id()] = true
 		if m is ShaderMaterial:
 			if m.shader and not _kinds.has(m.shader):
 				_kinds[m.shader] = true

@@ -84,7 +84,7 @@ static func stuff(name: String, tint := Color.WHITE, metres := 1.0) -> StandardM
 static func bubble(color: Color, strength := 1.0, core := 0.0) -> ShaderMaterial:
 	if _bubble == null:
 		_bubble = Shader.new()
-		_bubble.code = "shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;\nuniform vec3 tint; uniform float strength = 1.0; uniform float core = 0.0;\nvoid fragment() { float e = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.6); ALBEDO = tint * (e * 1.6 + 0.04 + core); ALPHA = clamp(strength, 0.0, 1.0) * (e + 0.05 + core * 0.6); }"
+		_bubble.code = BUBBLE_CODE
 	var m := ShaderMaterial.new()
 	m.shader = _bubble
 	m.set_shader_parameter("tint", Vector3(color.r, color.g, color.b))
@@ -92,6 +92,7 @@ static func bubble(color: Color, strength := 1.0, core := 0.0) -> ShaderMaterial
 	m.set_shader_parameter("core", core)
 	return m
 
+const BUBBLE_CODE := "shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;\nuniform vec3 tint; uniform float strength = 1.0; uniform float core = 0.0;\nvoid fragment() { float e = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.6); ALBEDO = tint * (e * 1.6 + 0.04 + core); ALPHA = clamp(strength, 0.0, 1.0) * (e + 0.05 + core * 0.6); }"
 static var _bubble: Shader
 
 

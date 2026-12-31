@@ -73,7 +73,9 @@ func _process_modification_with_delta(dt: float) -> void:
 	var solid := []
 	for s: Array in _shapes:
 		var a := world * sk.get_bone_global_pose(s[0]).origin
-		solid.append([a, world * sk.get_bone_global_pose(s[1]).origin if s[1] >= 0 else a + head.basis.y.normalized() * 0.07 * size, (s[2] + THICK) * size])
+		var b: Vector3 = world * sk.get_bone_global_pose(s[1]).origin if s[1] >= 0 else a + head.basis.y.normalized() * 0.07 * size
+		var wide: float = (s[2] + THICK) * size
+		solid.append([a, b, wide, (a + b) * 0.5, pow(a.distance_to(b) * 0.5 + wide, 2.0)])
 	var steps := clampi(ceili(dt * 120.0), 1, 6)
 	var h := minf(dt, 0.066) / steps
 	var floor_y := world.origin.y + 0.03
@@ -97,34 +99,50 @@ func _process_modification_with_delta(dt: float) -> void:
 			var long := PackedFloat32Array()
 			for i in range(1, n):
 				long.append((head.basis * (rest[i] - rest[i - 1])).length())
+			# The same for every step: how each point is pushed and where it wants to hang from the one above.
+			var hang := PackedVector3Array()
+			var wind := PackedVector3Array()
+			var stiff := PackedFloat32Array()
+			var calm := PackedFloat32Array()
+			for i in range(1, n):
+				var x := i / float(n - 1)
+				# Down the strand it forgets which way her head leans, and only hangs.
+				hang.append((head.basis * (rest[i] - rest[i - 1])).normalized().lerp(Vector3.DOWN, sag * x).normalized() * long[i - 1])
+				wind.append(Vector3.DOWN * FALL + Vector3(sin(_time * 1.7 + i * 0.7 + k * 1.3), 0.0, cos(_time * 1.3 + i * 0.6 + k * 2.1)) * 0.5 * x)
+				stiff.append(lerpf(hold[0], hold[1], x))
+				calm.append(CALM * (1.0 - 0.6 * x))
 			for step in steps:
 				var old := at.duplicate()
 				at[0] = from.lerp(to, (step + 1.0) / steps)
 				for i in range(1, n):
-					var x := i / float(n - 1)
-					# Down the strand it forgets which way her head leans, and only hangs.
-					var way := (head.basis * (rest[i] - rest[i - 1])).normalized().lerp(Vector3.DOWN, sag * x).normalized()
-					var goal := old[i - 1] + way * long[i - 1]
-					var breeze := Vector3(sin(_time * 1.7 + i * 0.7 + k * 1.3), 0.0, cos(_time * 1.3 + i * 0.6 + k * 2.1)) * 0.5 * x
-					var push := Vector3.DOWN * FALL + breeze + (goal - old[i]) * lerpf(hold[0], hold[1], x) - speed[i] * DRAG - (speed[i] - _pull) * CALM * (1.0 - 0.6 * x)
-					at[i] = old[i] + (speed[i] + push * h) * h
+					var v := speed[i]
+					var push := wind[i - 1] + (old[i - 1] + hang[i - 1] - old[i]) * stiff[i - 1] - v * DRAG - (v - _pull) * calm[i - 1]
+					at[i] = old[i] + (v + push * h) * h
 				for turn in 6: # Neighbours share every correction, or the strand would whip itself up.
+					var above := at[0]
 					for i in range(1, n):
-						var d := at[i] - at[i - 1]
+						var here := at[i]
+						var d := here - above
 						var off := d * (1.0 - long[i - 1] / maxf(d.length(), 0.001))
 						if i == 1:
-							at[i] -= off
+							above = here - off
 						else:
-							at[i] -= off * 0.5
-							at[i - 1] += off * 0.5
+							off *= 0.5
+							at[i - 1] = above + off
+							above = here - off
+					at[n - 1] = above
 				for i in range(1, n):
+					var p := at[i]
 					for s: Array in solid:
-						var near := Geometry3D.get_closest_point_to_segment(at[i], s[0], s[1])
-						var d := at[i] - near
+						if p.distance_squared_to(s[3]) > s[4]: # Nowhere near it.
+							continue
+						var near := Geometry3D.get_closest_point_to_segment(p, s[0], s[1])
+						var d := p - near
 						if d.length() < s[2]:
-							at[i] = near + (d.normalized() if d.length() > 0.001 else -head.basis.z.normalized()) * s[2]
-					at[i].y = maxf(at[i].y, floor_y)
-					speed[i] = ((at[i] - old[i]) / h).limit_length(16.0)
+							p = near + (d.normalized() if d.length() > 0.001 else -head.basis.z.normalized()) * s[2]
+					p.y = maxf(p.y, floor_y)
+					at[i] = p
+					speed[i] = ((p - old[i]) / h).limit_length(16.0)
 				for i in range(1, n): # What is left of the stretch goes without a push.
 					var points := (at[i] - at[i - 1]).normalized()
 					if most < PI:
@@ -136,10 +154,12 @@ func _process_modification_with_delta(dt: float) -> void:
 		st.at = at
 		st.speed = speed
 		var bones: Array = st.bones
+		if not st.has("own"):
+			var up := sk.get_bone_global_rest(_head).basis.orthonormalized().inverse()
+			st.own = bones.map(func(b: int) -> Basis: return up * sk.get_bone_global_rest(b).basis.orthonormalized())
 		var frame := (back * head).basis.orthonormalized()
 		for i in bones.size():
 			var was := (frame * (rest[i + 1] - rest[i])).normalized()
 			var now := (back.basis * (at[i + 1] - at[i])).normalized()
 			var turn := Basis(Quaternion(was, now)) if was.dot(now) > -0.999 else Basis.IDENTITY
-			var own := sk.get_bone_global_rest(_head).basis.orthonormalized().inverse() * sk.get_bone_global_rest(bones[i]).basis.orthonormalized()
-			sk.set_bone_global_pose(bones[i], Transform3D(turn * frame * own, back * at[i]))
+			sk.set_bone_global_pose(bones[i], Transform3D(turn * frame * st.own[i], back * at[i]))

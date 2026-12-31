@@ -425,23 +425,25 @@ func _stream(count: int, far: float, secs: float, size: Vector2, color: Color, t
 	return p
 
 
+const RIM_CODE := "shader_type spatial; render_mode unshaded, blend_add, shadows_disabled;
+void fragment() { float e = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2); ALBEDO = vec3(0.75, 0.25, 2.0) * e * (0.8 + 0.2 * sin(TIME * 9.0)); }"
 static var _rim: Shader
 
 static func _rim_paint() -> Shader:
 	if _rim == null:
 		_rim = Shader.new()
-		_rim.code = "shader_type spatial; render_mode unshaded, blend_add, shadows_disabled;
-void fragment() { float e = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2); ALBEDO = vec3(0.75, 0.25, 2.0) * e * (0.8 + 0.2 * sin(TIME * 9.0)); }"
+		_rim.code = RIM_CODE
 	return _rim
 
 
+const PAINT_CODE := "shader_type spatial; render_mode unshaded, shadows_disabled;
+void fragment() { float e = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); ALBEDO = vec3(0.004, 0.0, 0.01) + vec3(0.75, 0.22, 2.2) * e * (1.4 + 0.5 * sin(TIME * 31.0)); }"
 static var _paint: Shader
 
 static func _core_paint() -> ShaderMaterial:
 	if _paint == null:
 		_paint = Shader.new()
-		_paint.code = "shader_type spatial; render_mode unshaded, shadows_disabled;
-void fragment() { float e = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); ALBEDO = vec3(0.004, 0.0, 0.01) + vec3(0.75, 0.22, 2.2) * e * (1.4 + 0.5 * sin(TIME * 31.0)); }"
+		_paint.code = PAINT_CODE
 	var m := ShaderMaterial.new()
 	m.shader = _paint
 	return m

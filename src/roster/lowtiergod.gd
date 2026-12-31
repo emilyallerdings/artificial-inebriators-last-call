@@ -183,7 +183,7 @@ static func _zap(c: Cast, i: int) -> void:
 		hit.v = null
 	if i < 2:
 		if hit.v and not hit.v.untouchable():
-			c.hit(hit.v, {"dmg": ZAP, "knock": 2.5, "lift": 0.25, "melee": false, "dir": way, "tag": "zap"})
+			c.hit(hit.v, {"dmg": ZAP, "knock": 2.5, "lift": 0.25, "melee": false, "bullet": true, "dir": way, "tag": "zap"})
 		f.arena.whack(f, at, 0.4, {"dmg": ZAP, "dir": way, "from_shot": true})
 	else:
 		if hit.v == null: # Not in the middle of the air.

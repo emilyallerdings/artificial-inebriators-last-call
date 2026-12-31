@@ -344,7 +344,7 @@ func _gordo() -> Move:
 		var over := Vector2(to.x, to.z).length()
 		var rise := clampf(to.y / maxf(over, 0.2), -0.5, 1.0)
 		var dir := (Vector3(to.x, 0, to.z).normalized() if over > 0.3 else c.flat()) + Vector3.UP * rise # As fast over the ground wherever he looks.
-		c.shoot({"made": Props.gordo, "scale": GORDO, "color": Color("e8c94e"), "from": from, "dir": dir, "speed": SPEED * dir.length(), "up": clampf(over / SPEED * 10.0, 1.5, 5.0), "gravity": 20.0, "life": 4.5, "bounces": 8, "bounce": 1.0, "hop": 7.5, "steady": true,
+		c.shoot({"made": Props.gordo, "scale": GORDO, "color": Color("e8c94e"), "from": from, "dir": dir, "speed": SPEED * dir.length(), "up": clampf(over / SPEED * 10.0, 1.5, 5.0), "gravity": 20.0, "life": 9.0, "bounces": 16, "bounce": 1.0, "hop": 7.5, "steady": true,
 			"radius": 0.75, "spin": -260.0, "bat": true, "dmg": 20.0, "knock": 24.0, "lift": 0.45, "sound": "sfx/dedede/big_hit", "word": "GORDO!",
 			"on_bounce": func(s: Shot) -> void:
 				Sfx.at("sfx/dedede/pound", s.global_position, -7.0, 1.25)
@@ -462,7 +462,7 @@ func _belly_flop(c: Cast) -> void:
 		for v in c.arena.targets(c.f): # Right under him.
 			var d := v.global_position - at
 			if absf(d.y) < 1.6 and Vector2(d.x, d.z).length() < 1.3 + v.radius():
-				c.hit(v, {"dmg": 18.0, "knock": 1.0, "stun": 0.4, "key": "land", "tag": "flat", "word": "FLATTENED!", "sound": "sfx/dedede/big_hit", "buff": ["flattened", 2.0, {"speed": 0.5, "tall": 0.2, "wide": 1.7}]})
+				c.hit(v, {"dmg": 18.0, "knock": 1.0, "stun": 0.4, "key": "land", "tag": "flat", "word": "FLATTENED!", "sound": "sfx/dedede/big_hit", "buff": ["flattened", 3.0, {"speed": 0.5, "tall": 0.2, "wide": 1.7}]})
 		c.blast({"at": at + Vector3.UP * 0.5, "radius": CRATER, "dmg": 12.0, "knock": 23.0, "lift": 0.6, "key": "land"})
 	Seismic.hit(c.arena, at, Vector3.UP, 2.7, 0.3) # Not deeper, or nobody sees who lies flat in it.
 	for i in 3:

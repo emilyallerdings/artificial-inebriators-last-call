@@ -69,7 +69,7 @@ func _lot(ids: Array) -> void:
 					"slanted": f.intent.move = Vector3(0.8, 0, -0.6)
 					"dodge": arena.show_dodge.rpc(f.seat, Vector3.FORWARD)
 					"dash": f.dash(Vector3.FORWARD * 22.0, 0.2)
-			for i in 110 if how == "slow" else 55:
+			for i in 125 if how == "slow" else 55:
 				await get_tree().physics_frame
 			for f in arena.fighters:
 				if f.def.wheels and how == "dodge": # Cars don't.

@@ -8,6 +8,7 @@ extends RefCounted
 
 const Ae86 := preload("res://src/roster/parts/ae86_driving.gd")
 const Death := preload("res://src/fighter/death.gd")
+const Bricks := preload("res://src/roster/parts/bricks.gd")
 const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const Kit2 := preload("res://src/roster/parts/roster2_kit.gd")
 const Mud := preload("res://src/roster/parts/mud.gd")
@@ -55,6 +56,8 @@ static func of(id: String) -> Array:
 		"tyler1": a = _tyler1()
 		"yandere_dev": a = _yandere_dev()
 		"yani": a = _yani()
+		"steve": a = _steve()
+		"yoda": a = _yoda()
 		"zangief": a = _zangief()
 	if a.is_empty():
 		return []
@@ -407,6 +410,17 @@ static func _rewrite_sonic() -> Dictionary:
 		"each": jerk, "after": func(d: Death) -> void: d.body.visible = true}
 
 
+# --- Throws up his arms, and falls into his pieces, as everybody does who is made of Lego. The studs are nobody's.
+static func _yoda() -> Dictionary:
+	return {"secs": 2.1, "leaves": false, "keys": [[0.08, {"spine": [-14, 0], "chest": [-12, 0], "head": [-24, 0, 0], "arm_l": [150, 40], "arm_r": [150, 40], "fore_l": 0, "fore_r": 0, "leg_l": [20, 14], "leg_r": [-20, 14]}], [0.2, {"head": [-30, 0, 14]}]],
+		"cues": [[0.0, func(d: Death) -> void: d.f.get_meta("saber").out = 0.0], _drop(0.14, "R", Vector3(-0.5, 0, 0.3)), _hear(0.2, "sfx/tyler1/axe_fall", -8.0, 1.6), [0.2, func(d: Death) -> void:
+			var bricks := Bricks.new()
+			d.put(bricks, Transform3D.IDENTITY)
+			bricks.burst("res://assets/weapons/yoda_pieces.glb", d.body.model.global_transform, d.f.global_position.y)
+			d.body.model.visible = false
+			d._hidden.append([d.body.model, 0.0, INF])]]}
+
+
 # --- Straightens up once more, turns white from top to toe, and only the line round him is left. Then that goes, too.
 static func _roaring_knight() -> Dictionary:
 	const Frames := preload("res://src/roster/parts/knight_frames.gd")
@@ -494,6 +508,13 @@ static func _trickshot() -> Dictionary:
 			tw.tween_callback(x.hide)], _drop(0.3, "R"), _drop(0.32, "L"), [0.05, func(d: Death) -> void:
 				var arms: Object = d.f.get_meta("arms")
 				d.drop([arms.pistols.R, arms.pistols.L], Vector3(0, 0, 0.6))], _hear(0.3, "sfx/trickshot/spin", 0.0), _fall(0.9, 1.1, Vector3(0, 0, -0.8)), _hear(1.15, "sfx/trickshot/sad_violin", -8.0)]}
+
+
+# --- Plants his sword, leans on it, and it doesn't hold.
+static func _steve() -> Dictionary:
+	var lean := {"spine": [26, 0], "chest": [16, 0], "head": [14, 0, 0], "arm_r": [70, -10], "fore_r": 40, "arm_l": [20, 14], "fore_l": 30}
+	return {"secs": 1.5, "keys": [[0.12, {"spine": [16, 0], "head": [18, 0, 0]}], [0.4, _with(KNEEL, lean)], [0.75, _with(KNEEL, lean)], [1.1, BELLY]],
+		"cues": [_hear(0.4, "sfx/steve/place", 2.0), [0.85, func(d: Death) -> void: d.drop([d.f.get_meta("sword")], Vector3(0, 0, 0.6))], _fall(1.1, 1.1, Vector3(0, 0, 0.8))]}
 
 
 # --- Got robbed. The controller goes first, then the floor pays for it, and then he lies on it.

@@ -268,7 +268,7 @@ func _thrust() -> Move:
 		.with({"reach": 19.0, "walk": 0.8, "semi": true, "icon": "HIP", "anim": Clip.make(0.6, [[0.0, {}], [LOADED, BACK], [FIRED, OUT, "in"], [0.36, OUT], [0.6, {}]])}) \
 		.at(FIRED, func(c: Cast) -> void:
 			var from := _buckle(c.f)
-			c.line({"from": from, "dir_line": c.arena.aim_point(c.f, HIP_FAR) - from, "length": HIP_FAR + 1.0, "width": 0.2, "melee": false, "sound": "sfx/frank/laser_hit", "dmg": 7.5, "knock": 4.0, "stun": 0.2})
+			c.line({"from": from, "dir_line": c.arena.aim_point(c.f, HIP_FAR) - from, "length": HIP_FAR + 1.0, "width": 0.2, "melee": false, "bullet": true, "sound": "sfx/frank/laser_hit", "dmg": 7.5, "knock": 4.0, "stun": 0.2})
 			c.fx().sparks(c.data.line_end, from - c.data.line_end, RED, 9, 7.0)
 			c.sound("hip_fire", -1.0)
 			c.sound("dash", -8.0, 1.2)) \

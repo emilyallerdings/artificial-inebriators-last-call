@@ -7,7 +7,7 @@ const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const Kit2 := preload("res://src/roster/parts/roster2_kit.gd")
 
 const HEALTH := 35.0
-const AGAIN := 12.0
+const AGAIN := 6.0
 const MOST := 5
 const ROOM := 0.85 ## They keep this far apart.
 const AROUND: Array[float] = [0.0, 0.7, -0.7, 1.4, -1.4] ## And where it stands round whoever they go for, seen from him to Dedede.

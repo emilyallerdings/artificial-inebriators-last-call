@@ -524,7 +524,7 @@ func _phone_call() -> Move:
 		.time(over, over).with({"reach": 3.4, "icon": "CALL", "walk": 0.0, "hover": true, "anim": clip}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.f.mem.erase("calls")
-			c.f.buff(CALL, LIGHT, {"anchored": true, "deathless": true, "unstoppable": true})
+			c.f.buff(CALL, LIGHT, {"anchored": true, "deathless": true})
 			c.sound("spell_card", -2.0)
 			c.fx().ring(c.f.center(), 3.0, Color("ffe45a"), 0.4, c.flat())
 			c.fx().burst(c.f.center(), {"count": 30, "speed": 16.0, "color": Color(2.4, 2.1, 0.7), "size": 0.12, "stretch": 9.0, "life": 0.35, "gravity": 0.0})) \

@@ -218,6 +218,27 @@ func _ready() -> void:
 				break
 		say("the charge from %.0f m" % far, v.state == Fighter.S.LAUNCHED and (v.def.max_health() - v.health > 29.0 if far > 5.0 else v.def.max_health() - v.health < 27.0), [v.def.max_health() - v.health, fast])
 	await anew()
+	v.global_position = Vector3(40, 0.1, 40)
+	a.global_position = Vector3(0, 0.1, 8)
+	a.intent.yaw = 0.0
+	await ticks(3)
+	go(3)
+	await ticks(30)
+	a.intent.yaw = PI * 0.5
+	var long := 0
+	var turning := 0
+	var best := 0.0
+	while a.cast and long < 400: # Round and round.
+		a.intent.yaw += 0.2
+		var faced := a.velocity
+		await ticks(1)
+		long += 1
+		best = maxf(best, Vector2(a.velocity.x, a.velocity.z).length())
+		if long == 100:
+			turning = int(rad_to_deg(absf((faced * Vector3(1, 0, 1)).angle_to(a.velocity * Vector3(1, 0, 1)))) * 60.0)
+		a.global_position = Vector3(0, a.global_position.y, 0)
+	say("a charge without anybody: how long, how fast, degrees a second", long > 240 and long < 330 and best > 19.0 and best < 20.6 and turning > 175 and turning < 195, [(long + 30) / 60.0, best, turning])
+	await anew()
 	for e: String in ["spawn", "kill", "taunt", "hurt", "flee", "alone", "back", "trap", "frenzy", "juice", "charge", "death"]:
 		if not Sfx.has("voice/kled/" + e):
 			say("has a voice for " + e, false)

@@ -15,6 +15,7 @@ var color := Color("ffb03a") ## Accent for effects and interface.
 var height := 1.8
 var radius := 0.42
 var speed := 8.5
+var air_jumps := 1 ## Jumps they have left once they are in the air.
 var ult_time := Fighter.ULT_TIME ## Seconds until the ultimate is full.
 var stance := {} ## Changes to Body.STANCE
 var gait := {} ## Changes to Body.GAIT
@@ -176,6 +177,13 @@ func nature(_f: Fighter, _key: String) -> float:
 ## How much of a blow from another fighter gets through to them (1: all of it). Not asked for the map, falls and what they do to themselves.
 func takes(_f: Fighter) -> float:
 	return 1.0
+
+
+## The host: how much of this damage reaches them now, after everything else and before their shield. For those who put it off or make something
+## of it. h: the hit (a who, -1 nobody; how: "map", "wall"; "paid": damage they put off earlier, which now comes due). What becomes of the rest
+## has to be told to every machine (Arena.tell).
+func endures(_f: Fighter, _h: Dictionary, d: float) -> float:
+	return d
 
 
 ## How much of the way out of their hold each press of the jump button is for whoever they hold, 0-1 (see Fighter.mash). 0: nobody gets out by themselves.

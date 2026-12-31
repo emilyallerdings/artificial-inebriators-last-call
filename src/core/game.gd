@@ -6,7 +6,7 @@ enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 
 const FIGHTERS: Array[String] = [
 	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "jerma", "kira", "kled", "koishi", "lowtiergod",
-	"marisa_bot", "ogreman", "rat_chef", "rewrite_sonic", "roaring_knight", "spy", "suika", "surfer", "trickshot",
+	"marisa_bot", "ogreman", "rat_chef", "rewrite_sonic", "roaring_knight", "spy", "steve", "suika", "surfer", "trickshot", "yoda",
 	"foxtrot", "frank", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
 ]
 ## The big file somebody's looks are in, to load ahead of time.
@@ -16,7 +16,7 @@ func looks_file(id: String) -> String:
 
 const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "hakurei_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
-	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "square_one", "square_two",
+	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "titanic_plains", "square_one", "square_two",
 ]
 ## Only played when somebody picks them, never by RANDOM.
 const NOT_RANDOM: Array[String] = ["square_one", "square_two"]

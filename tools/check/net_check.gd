@@ -10,7 +10,7 @@ extends Node
 
 var a: Dictionary
 var menus: Menus
-var log_ := {"id": "", "samples": [], "kos": [], "results": [], "final": {}, "closed": ""}
+var log_ := {"id": "", "samples": [], "kos": [], "results": [], "final": {}, "closed": "", "loot": []}
 var _second := -1
 var _kid_there := 0
 var _line: BadLine
@@ -90,6 +90,8 @@ func _bots_play() -> void:
 			if not a.has("rude") and not a.has("idle"):
 				f.bot = Bot.new(f, 1)
 	arena.knocked_out.connect(func(v: Fighter, by: Fighter, how: String) -> void: log_.kos.append([v.seat, by.seat if by else -1, how]))
+	if arena.loot: # Who took what out of the chests and shops.
+		arena.loot.got.connect(func(f: Fighter, item: String) -> void: log_.loot.append([f.seat, item]))
 	arena.stolen.connect(func(t: Fighter, r: Fighter, v: Fighter) -> void: print("STOLEN by %d from %d: %d, who has %d%% now, played here: %s" % [t.seat, r.seat, v.seat, r.ult, r.is_local]))
 	if a.has("steal"): # The host says so, whoever is on the other machine is robbed.
 		get_tree().create_timer(9.0).timeout.connect(func() -> void:
@@ -227,6 +229,8 @@ func _compare() -> void:
 				state_off += int(p[4] != q[4])
 		far.sort()
 		print("COMPARE %s with %s: results %s, final %s, knockouts %s (%d)" % [log_.id, o.id, _same(mine.results, o.results), _same(mine.final, o.final), _same(mine.kos, o.kos), mine.kos.size()])
+		if not mine.loot.is_empty() or not o.loot.is_empty():
+			print("  items taken %s (%d)" % [_same(mine.loot, o.loot), mine.loot.size()])
 		if not far.is_empty():
 			print("  positions apart: half under %.2f m, 90%% under %.2f m, worst %.2f m; at the same moment health differs %d of %d, state %d" % [far[far.size() / 2], far[far.size() * 9 / 10], far.back(), health_off, n, state_off])
 		if mine.final != o.final:

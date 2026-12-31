@@ -16,6 +16,7 @@ const GAIT := {
 	"arm": 46.0, "elbow": 78.0, "spread": 12.0, "head": 0.0,
 	"high": 0.12, ## Only for float: metres above the floor.
 	"poses": false, ## Only for float: standing still, the legs are as the stance has them.
+	"crisp": false, ## Quick little steps that would be smoothed away otherwise.
 	"puff": 8.0, ## Only for swagger: how far the chest is stuck out, in degrees.
 	"fps": 0.0, ## Above 0: the body only changes that many times a second, like an old game. Walking, hits and the camera stay smooth.
 }
@@ -375,7 +376,7 @@ func animate(dt: float, vel: Vector3, state: String, aim_pitch: float) -> void:
 		"launched", "dead": _flail(pose)
 		"held": _flail(pose)
 		"limp": pose.merge(limp_pose, true)
-	var blend := 38.0 if gait.kind in ["flow", "skip", "swagger"] and state == "ground" and speed > 0.6 else 16.0 # Any slower and the steps lose half their swing.
+	var blend := 38.0 if (gait.crisp or gait.kind in ["flow", "skip", "swagger"]) and state == "ground" and speed > 0.6 else 16.0 # Any slower and the steps lose half their swing.
 	if clip:
 		clip_t += dt * clip_rate
 		if clip_t > clip.length and not clip.loop:

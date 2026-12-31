@@ -13,6 +13,7 @@ const TITLES := {
 	"map_pier_1": ["Last Ride Pier", "Juhani Junkala"],
 	"map_sublevel_nine_1": ["Sublevel Nine", "Juhani Junkala"],
 	"map_the_drop_1": ["Epic Boss Battle", "Juhani Junkala"],
+	"map_titanic_plains_1": ["Titanic Plains", "Risk of Rain 2"],
 	"menu_1": ["Awesomeness (main menu)", "mrpoly"],
 	"select_1": ["Character Select", "Juhani Junkala"],
 	"results_1": ["Results", "Juhani Junkala"],

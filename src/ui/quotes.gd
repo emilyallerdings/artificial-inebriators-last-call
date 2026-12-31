@@ -36,6 +36,8 @@ const LINES := {
 	"pker": {"kill": []},
 	"tyler1": {"spawn": [], "taunt": [], "special": []},
 	"yandere_dev": {"spawn": [], "kill": []},
+	"steve": {"spawn": []},
+	"yoda": {"spawn": [], "kill": [], "taunt": [], "ketamine": [], "pain": []},
 	"yani": {"spawn": [], "kill": [], "taunt": [], "ult": []},
 	"zangief": {"spawn": [], "kill": [], "special": [], "taunt": [], "ult": []},
 }

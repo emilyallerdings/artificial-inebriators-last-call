@@ -434,7 +434,10 @@ static func _jug() -> Node3D:
 # --- Chaaaaaaaarge!!! ------------------------------------------------------------------------------------------------------------
 
 const WINDS := 0.5
-const RUNS := 2.2
+const RUNS := 4.4
+const SLOW := 11.25 ## m/s as they set off...
+const FAST := 20.25 ## ...and once she has got going.
+const TURNS := 3.25 ## Radians a second.
 
 func _charge() -> Move:
 	var m := Arts.ult(Arts._move("Chaaaaaaaarge!!!", "Rides down everybody in the way. The longer the run, the harder it hits. Aim to steer; she turns slowly.", "CHARGE", 0.0, WINDS + RUNS + 0.3, 20.0, KledBody.act("Spell4_Into", WINDS, 0.4, 1.53), {"walk": 0.0, "turn": false, "reach_min": 3.0}))
@@ -450,15 +453,16 @@ func _charge() -> Move:
 			c.f.facing = c.f.intent.yaw) \
 		.at(WINDS, func(c: Cast) -> void:
 			c.sound("charge_run")
-			c.f.body.play(KledBody.act("Spell4", RUNS, 0.0, RUNS * 1.7))) \
+			c.f.body.play(KledBody.act("Spell4", RUNS, 0.0, RUNS * 1.7 * 0.75))) \
+		.at(WINDS + 2.9, func(c: Cast) -> void: c.sound("charge_run", -1.0)) \
 		.during(WINDS, WINDS + RUNS, func(c: Cast, dt: float) -> void:
 			var x := clampf((c.t - WINDS) / 1.1, 0.0, 1.0)
 			var way: Vector3 = c.data.way
 			var off := way.signed_angle_to(c.flat(), Vector3.UP)
-			way = way.rotated(Vector3.UP, clampf(off, -2.6 * dt, 2.6 * dt)).normalized()
+			way = way.rotated(Vector3.UP, clampf(off, -TURNS * dt, TURNS * dt)).normalized()
 			c.data.way = way
 			c.f.facing = atan2(-way.x, -way.z)
-			c.dash(way * lerpf(15.0, 27.0, x), 0.1, false)
+			c.dash(way * lerpf(SLOW, FAST, x), 0.1, false)
 			c.blast({"at": c.f.center() + way * 1.1, "radius": 1.9, "dmg": lerpf(22.0, 40.0, x), "knock": lerpf(18.0, 26.0, x), "lift": 0.5, "tag": "ram", "dir": way, "word": "TRAMPLED!" if x > 0.6 else "", "sound": "sfx/kled/ram"})
 			if int(c.t * 60.0) % 4 == 0:
 				c.fx().dust(c.f.global_position, 4, -way)
@@ -491,3 +495,5 @@ func habits(f: Fighter, b: Bot) -> void:
 	if f.cast and f.cast.slot == 3 and b.goal:
 		b.stick()
 		b.look = b.goal.center() + b.goal.velocity * 0.2
+		if not b.floor_at(Intent.dir_of(f.facing, 0.0) * 9.0): # The run is longer than most floors: back to the middle of it.
+			b.look = Vector3(0, f.center().y, 0)

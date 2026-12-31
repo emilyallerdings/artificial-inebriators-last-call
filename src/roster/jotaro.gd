@@ -29,13 +29,16 @@ const ARM_SPEED := 55.0 ## ...and how many of them a second.
 const THROWN := 0.08 ## When it starts to grow.
 const YANK := 0.42 ## When it comes back, with everybody it has touched.
 const PULL := 0.16 ## Seconds until they are in front of him.
-const GRAB_END := YANK + 0.42
+const GRAB_WIDE := 1.35 ## Metres to either side of the vine, besides how wide they are themselves.
+const GRAB_MISS := YANK + 0.3 ## Nobody on it: it is over here.
+const GRAB_PUNCH := YANK + 0.45 ## Otherwise this is when the punch lands.
+const GRAB_END := YANK + 0.42 ## The vine and its hand are put away by then.
 const EXACT := 1000000 ## Steps from here on say which half of Star Finger it is: this one the finger, the next one Time Skip.
 const AGAIN := 0.25 ## Seconds from the mark until Time Skip can be used.
 const POSE := 1.0 ## So long he has to pose for the shield: this much health, for so many seconds.
 const SHIELD := 33.0
 const SHIELD_FOR := 6.0
-const POSE_AGAIN := 12.0 ## Recharge, from the moment the shield is gone. If he never got it: from the pose.
+const POSE_AGAIN := 8.0 ## Recharge, from the moment the shield is gone. If he never got it: from the pose.
 const POCKETS := {"arm_l": Vector3(-14, 20, 0), "arm_r": Vector3(-14, 20, 0), "fore_l": Vector3(42, 0, 0), "fore_r": Vector3(42, 0, 0)}
 
 
@@ -59,7 +62,7 @@ func setup() -> void:
 	attack = [_ora(1.0), _ora(-1.0)]
 	special = _ora_rush()
 	trick = _star_finger()
-	ult = Move.new("ZA WARUDO", "Time stops for everyone else for seven and a half seconds. Every hit waits, and all of them land at once when it starts again.").time(0.5, 0.4).with(
+	ult = Move.new("ZA WARUDO", "Time stops for everyone else for seven and a half seconds. Every hit waits, and all of them land at once when it starts again. Whatever they were doing goes on from where it was.").time(0.5, 0.4).with(
 		{"reach": 14.0, "icon": "WORLD", "walk": 0.0, "tough": true, "anim": _calm(0.5, [[0.0, {}], [0.1, {"chest": [9, 6], "spine": 4, "head": [16, -4, 3]}],
 			[0.24, {"chest": [-11, 14], "spine": -6, "head": [-4, -14, 5]}, "in"], [0.42, {"chest": [-10, 13], "spine": -5, "head": [-3, -13, 5]}], [0.5, {}]])}) \
 		.at(0.0, func(c: Cast) -> void: _stand(c, "world", 1.0, Vector3(0.0, 0.15, 0.3), Vector3(0.1, 0.55, 0.62), 0.06, 0.18)) \
@@ -68,8 +71,6 @@ func setup() -> void:
 			c.f.mem.stop = c.arena.clock + STOP
 			TimeStop.begin(c.f, STOP)
 			for v in c.arena.enemies(c.f):
-				if not v.flag("unstoppable"): # Goes on where it was, afterwards.
-					v.stop_cast()
 				v.buff("time", STOP, {"stopped": true, "frozen": true, "color": PURPLE}))
 	power = _star_grab()
 	_skip = _time_skip()
@@ -103,7 +104,7 @@ static func _calm(secs: float, keys: Array) -> Clip:
 
 ## One fist with everything behind it: Star Platinum draws back beside him, and then both of them go forward into it.
 func _ora(side: float) -> Move:
-	return Move.new("ORA!", "One huge punch that carries him a step or two forward.").time(1.05, 0.95).with({"reach": 4.7, "icon": "✊", "walk": 0.6, "anim": _calm(1.05, [
+	return Move.new("ORA!", "One huge punch that carries him a step or two wherever he aims, up and down too.").time(1.05, 0.95).with({"reach": 4.7, "icon": "✊", "walk": 0.6, "anim": _calm(1.05, [
 			[0.0, {}], [0.17, {"chest": [-7, -10 * side], "head": [12, 8 * side, 3]}], [ORA, {"chest": [5, 13 * side], "head": [2, -10 * side, 4], "spine": 6}, "in"], [0.5, {"chest": [4, 11 * side], "head": [3, -9 * side, 4], "spine": 4}], [0.85, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			_stand(c, "big" if side > 0.0 else "big_left", 0.72, Vector3(0.8, 0.2, 0.12), Vector3(0.5, 0.2, -0.4), 0.15, 0.1)) \
@@ -111,24 +112,36 @@ func _ora(side: float) -> Move:
 		.during(0.0, 0.76, func(c: Cast, _dt: float) -> void:
 			c.f.get_meta("reach").swell = side * 1.7 * smoothstep(0.12, 0.25, c.t) * (1.0 - smoothstep(0.42, 0.66, c.t))) \
 		.at(0.13, func(c: Cast) -> void: # Into it: a dash that ends in front of whoever is there.
-			var way := c.flat()
+			var way := _where(c, 0.25)
+			var level := absf(way.y) < 0.01
 			var far := 3.6
 			var v := c.target
 			if is_instance_valid(v) and v.alive():
-				var to := (v.global_position - c.f.global_position) * Vector3(1, 0, 1)
+				var to := (v.global_position - c.f.global_position) * Vector3(1, 0, 1) if level else v.center() - c.f.center()
 				if to.length() < 7.0 and way.angle_to(to) < 0.6:
 					way = to.normalized()
 					far = clampf(to.length() - c.f.radius() - v.radius() - 0.5, 0.0, far)
+			c.data.way = way
+			c.data.level = level
 			c.dash(way * far / 0.12, 0.14, true)
 			c.fx().dust(c.f.global_position, 7, -way)) \
 		.at(0.2, func(c: Cast) -> void:
 			_after_image(c)
 			c.sound("swing", -2.0)) \
 		.at(ORA, func(c: Cast) -> void:
-			c.melee({"dmg": 8.0, "knock": 15.0, "reach": 4.8, "arc": 115.0, "lift": 0.36, "stun": 0.3, "tag": "big", "word": "ORA!", "sound": "sfx/jotaro/impact"})
+			var o := {"dmg": 8.0, "knock": 15.0, "reach": 4.8, "arc": 115.0, "lift": 0.36, "stun": 0.3, "tag": "big", "word": "ORA!", "sound": "sfx/jotaro/impact"}
+			var way: Vector3 = c.aim() if c.data.level else c.data.way
+			if c.data.level:
+				c.melee(o)
+			else: # Up or down: along the way he goes instead of round him.
+				o.lift = clampf(0.36 + way.y, 0.1, 0.95)
+				c.line(o.merged({"dir_line": way, "length": 4.8, "width": 1.5}))
+				if c.mine():
+					c.arena.whack(c.f, c.f.center() + way * 2.9, 3.6, o)
+					c.f.velocity.y *= 0.3 # Or he would fly on.
 			_after_image(c)
-			Fists.giant(c.arena, c.f.get_meta("stand"), c.f.muzzle(1.3, 0.3), c.aim(), 2.5, 5.6, side, 0.55)
-			Fists.blow(c.arena, c.f.muzzle(3.4, 0.25), c.aim(), -0.55, PURPLE)
+			Fists.giant(c.arena, c.f.get_meta("stand"), c.f.center() + Vector3.UP * 0.3 + way * 1.3, way, 2.5, 5.6, side, 0.55)
+			Fists.blow(c.arena, c.f.center() + Vector3.UP * 0.25 + way * 3.4, way, -0.55, PURPLE)
 			c.f.body.squash(0.08)) \
 		.after(func(c: Cast) -> void: _put_away(c, 0.7))
 
@@ -164,7 +177,7 @@ func _ora_rush() -> Move:
 		.during(WINDUP, LOCK, _run_in) \
 		.at(LOCK + 0.08, func(c: Cast) -> void: c.data.wall = Fists.start(c.f, c.f.get_meta("stand"), 1.9)) \
 		.during(LOCK, RUSH, func(c: Cast, _dt: float) -> void: # Being hit holds him up for a moment; he catches up with the shout.
-			c.rate = 1.0 + clampf((c.arena.clock - float(c.data.get("began", c.arena.clock - c.t)) - c.t) * 6.0, 0.0, 1.0)
+			c.rate = 1.0 + clampf((c.f.lived() - float(c.data.get("began", c.f.lived() - c.t)) - c.t) * 6.0, 0.0, 1.0)
 			if c.mine():
 				c.f.velocity = Vector3.ZERO
 			c.f.get_meta("reach").swell = smoothstep(LOCK + 2.14, RUSH_END, c.t) * (1.0 - smoothstep(RUSH - 0.25, RUSH - 0.05, c.t)) * 1.3) \
@@ -205,11 +218,15 @@ func _ora_rush() -> Move:
 			_put_away(c, RUSH - 0.2))
 
 
-## Which way, and how far until a wall. Along the floor he stays on it, unless he aims up.
-static func _plan(c: Cast) -> void:
+## Where he aims. On the floor he stays on it, unless he aims up by more than `rise`.
+static func _where(c: Cast, rise: float) -> Vector3:
 	var way := (c.arena.aim_point(c.f, DASH) - c.f.center()).normalized()
-	if c.f.grounded() and way.y < 0.12:
-		way = c.flat()
+	return c.flat() if c.f.grounded() and way.y < rise else way
+
+
+## Which way, and how far until a wall.
+static func _plan(c: Cast) -> void:
+	var way := _where(c, 0.12)
 	c.data.way = way
 	c.data.free = absf(way.y) > 0.01 or not c.f.grounded()
 	var eye := c.f.center()
@@ -259,7 +276,7 @@ func _locked(f: Fighter) -> void:
 	c.data.got = true
 	c.t = LOCK
 	c.rate = 1.0
-	c.data.began = c.arena.clock - LOCK
+	c.data.began = f.lived() - LOCK
 	f.buff("rushing", RUSH_END - LOCK + 0.5, {"anchored": true, "gravity": 0.0}) # Nobody knocks him out of it, and in the air both of them stay up there.
 	c.data.shout = c.voice("rush")
 	c.dash(Vector3.ZERO, 0.02, false)
@@ -328,7 +345,7 @@ func told(f: Fighter, what: String, a: Vector3, _b: Vector3) -> void:
 
 ## His arm goes wherever he looks, and stays where it has been. At the end it comes back with everybody it has touched.
 func _star_grab() -> Move:
-	return Move.new("Star Grab", "Star Platinum's arm shoots out like a vine, thirteen metres in a blink. Steer it by looking around. Everybody it touches gets tangled up, and at the end it drags all of them right in front of you.").time(GRAB_END, GRAB_END - 0.12).with(
+	return Move.new("Star Grab", "Star Platinum's arm shoots out like a vine, thirteen metres in a blink. Steer it by looking around. Everybody it touches gets tangled up, and at the end it drags all of them right in front of you, into a punch.").time(GRAB_PUNCH + 0.3, GRAB_PUNCH + 0.04).with(
 		{"cooldown": 9.0, "reach": 12.0, "reach_min": 2.0, "walk": 0.25, "turn": false, "icon": "GRAB", "anim": _calm(GRAB_END, [[0.0, {}], [0.06, {"chest": [-7, -9], "head": [12, 8, 4]}], [0.11, {"chest": [3, 11], "head": [4, -9, 5]}], [YANK, {"chest": [3, 9], "head": [6, -8, 5]}], [YANK + 0.06, {"chest": [-12, -6], "head": [14, 4, 5]}], [YANK + 0.22, {"chest": [-8, -4], "head": [12, 2, 5]}], [GRAB_END, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.f.facing = c.f.intent.yaw
@@ -349,12 +366,28 @@ func _star_grab() -> Move:
 			c.data.vine.closed = true
 			for v: Fighter in c.data.get("touched", []): # Only filled where he is played.
 				if is_instance_valid(v) and v.alive() and c.data.vine.nearest(v.center())[0] < 4.5:
-					c.hit(v, {"dmg": 4.0, "knock": 1.0, "stun": PULL + 0.12, "lift": 0.0, "melee": false, "flurry": true, "last": true, "key": "yank", "tag": "yank", "word": "YARE YARE", "sound": ""})) \
+					c.hit(v, {"dmg": 4.0, "knock": 1.0, "stun": GRAB_PUNCH - YANK + 0.15, "lift": 0.0, "melee": false, "flurry": true, "last": true, "key": "yank", "tag": "yank", "word": "YARE YARE", "sound": ""})) \
 		.during(YANK, GRAB_END, _haul) \
+		.at(YANK + PULL + 0.03, func(c: Cast) -> void: # They are there: he draws back.
+			if not c.data.pulled.is_empty():
+				c.data.wound = true
+				_stand(c, "big", 0.7, Vector3(0.6, 0.2, -0.6), Vector3(0.5, 0.2, -0.4), 0.12, 0.1)
+				c.sound("ora_big", 1.0)) \
+		.at(GRAB_MISS, func(c: Cast) -> void:
+			if c.data.pulled.is_empty():
+				c.finish()) \
+		.at(GRAB_PUNCH, func(c: Cast) -> void:
+			c.sound("swing", -2.0)
+			c.melee({"dmg": 8.0, "knock": 17.0, "reach": 4.2, "arc": 130.0, "lift": 0.36, "stun": 0.3, "last": true, "key": "punch", "tag": "big", "word": "ORA!", "sound": "sfx/jotaro/impact"})
+			_after_image(c)
+			Fists.giant(c.arena, c.f.get_meta("stand"), c.f.muzzle(1.3, 0.3), c.flat(), 2.5, 3.6, 1.0, 0.45)
+			Fists.blow(c.arena, c.f.muzzle(2.6, 0.25), c.flat(), -0.55, PURPLE)
+			c.f.body.squash(0.08)
+			_shake(c, 0.2)) \
 		.after(func(c: Cast) -> void:
 			if is_instance_valid(c.data.get("vine")):
 				c.data.vine.queue_free()
-			_put_away(c, GRAB_END - 0.12))
+			_put_away(c, GRAB_PUNCH if c.data.has("wound") else GRAB_MISS))
 
 
 ## It grows, and whoever is in its way can hardly walk any more.
@@ -366,7 +399,7 @@ func _creep(c: Cast, dt: float) -> void:
 		return
 	var touched: Array = c.data.get_or_add("touched", [])
 	for v in c.arena.targets(c.f):
-		if v not in touched and vine.nearest(v.center())[0] < 0.75 + v.radius() and c.hit(v, {"dmg": 2.0, "knock": 0.4, "melee": false, "flurry": true, "key": "touch", "tag": "touch", "sound": "sfx/jotaro/snare",
+		if v not in touched and vine.nearest(v.center())[0] < GRAB_WIDE + v.radius() and c.hit(v, {"dmg": 2.0, "knock": 0.4, "melee": false, "flurry": true, "key": "touch", "tag": "touch", "sound": "sfx/jotaro/snare",
 				"buff": ["tangled", YANK - c.t + 0.15, {"speed": 0.35, "jump": 0.5, "color": PURPLE}]}):
 			touched.append(v)
 
@@ -496,8 +529,8 @@ func _jojo_pose() -> Move:
 	const POINT := {"hips": [0, -14, -7], "hips_at": [0.07, -0.05, 0], "spine": [-8, -14, 5], "chest": [-8, -26, 6], "head": [12, 34, -12],
 		"arm_l": [88, 16], "fore_l": 0, "fist_l": 0.9, "two_l": 1, "arm_r": [96, 26], "fore_r": 138, "fist_r": 0.35,
 		"leg_l": [20, 16, 14], "shin_l": 6, "leg_r": [-12, 20, 24], "shin_r": 34}
-	return Move.new("JoJo Pose", "He strikes a pose. If he holds it for one second, he gets a shield of %d health for %d seconds. Hits still hurt, but nothing stuns him, grabs him or knocks him out of it. Dodging ruins it. It only recharges once the shield is gone." % [int(SHIELD), int(SHIELD_FOR)]).time(1.2, POSE + 0.03).with(
-		{"cooldown": POSE_AGAIN, "reach": 4.0, "walk": 0.0, "tough": true, "icon": "POSE", "anim": _calm(1.2, [[0.0, {}], [0.07, POINT, "over"], [1.04, POINT, "line"], [1.2, {}]])}) \
+	return Move.new("JoJo Pose", "He strikes a pose. If he holds it for one second, he gets a shield of %d health for %d seconds. Hits still hurt, but nothing stuns him, grabs him or knocks him out of it, and he can't dodge out of it himself. It only recharges once the shield is gone." % [int(SHIELD), int(SHIELD_FOR)]).time(1.2, POSE + 0.03).with(
+		{"cooldown": POSE_AGAIN, "reach": 4.0, "walk": 0.0, "tough": true, "no_dodge": true, "icon": "POSE", "anim": _calm(1.2, [[0.0, {}], [0.07, POINT, "over"], [1.04, POINT, "line"], [1.2, {}]])}) \
 		.at(0.0, func(c: Cast) -> void:
 			c.f.buff("posing", POSE, {"color": PURPLE, "anchored": true})
 			_stand(c, "pose", 1.06, Vector3(-0.2, 0.1, 0.2), Vector3(-0.75, 0.3, 0.6), 0.0, 0.08)

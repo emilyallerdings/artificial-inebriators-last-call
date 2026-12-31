@@ -90,7 +90,7 @@ func level() -> Vector3:
 # word (comic word), fire (true: counts as fire, see Fighter.stat), key (hits each person once per key; default once per cast), flurry (true: doesn't count for the chain),
 # more (true: the move goes on hitting after this; flurry says so too), last (true: it doesn't, though it is a flurry or holds them),
 # orbit (m/s: if this hit kills, they are thrown out of the map this fast), drops (true: if it kills, they aren't thrown at all but fall down on the spot),
-# dir (Vector3; default away from the attacker), sound (event name), slot (counts as a hit of this button instead: basic attacks never launch anybody).
+# bullet (true: gets there at once but is a shot all the same: whoever deflects sends it back, see Arena._deflect), dir (Vector3; default away from the attacker), sound (event name), slot (counts as a hit of this button instead: basic attacks never launch anybody).
 
 ## Everybody in a wedge in front. reach, arc (degrees), height. Returns who was hit (owner's machine only).
 func melee(o: Dictionary) -> Array[Fighter]:
@@ -159,7 +159,7 @@ func line(o: Dictionary) -> Array[Fighter]:
 			if hit(v, h):
 				out.append(v)
 	for t: Thing in arena.things.values():
-		if t.health > 0.0 and t.cast.f != f and Geometry3D.get_closest_point_to_segment(t.global_position, from, from + dir * length).distance_to(t.global_position) < width + float(t.o.get("wide", 0.6)):
+		if t.health > 0.0 and (t.cast.f != f or t.o.get("wild", false)) and t.mem.get("on") != f and Geometry3D.get_closest_point_to_segment(t.global_position, from, from + dir * length).distance_to(t.global_position) < width + float(t.o.get("wide", 0.6)):
 			var key := "%s/%s" % [o.get("key", ""), t.key]
 			if not _hit.has(key):
 				_hit[key] = true

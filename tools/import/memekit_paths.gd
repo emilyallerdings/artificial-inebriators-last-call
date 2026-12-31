@@ -1,6 +1,6 @@
 extends Node3D
 ## Works out where bots can walk in Meme Kit PVP, once, because the map is far too large to do it at the start of every match.
-##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--meme2 | --pharma | --rift | --wild | --lum | --rat | --park | --gorilla | --yandere | --hakurei]
+##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--meme2 | --pharma | --rift | --wild | --lum | --rat | --park | --gorilla | --yandere | --hakurei | --titanic]
 
 
 func _ready() -> void:
@@ -12,7 +12,7 @@ func _ready() -> void:
 		folder = "res://assets/maps/pharmacokinetics/"
 	var root := Node3D.new()
 	add_child(root)
-	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else "hakurei_shrine" if Game.args.has("hakurei") else ""
+	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else "hakurei_shrine" if Game.args.has("hakurei") else "titanic_plains" if Game.args.has("titanic") else ""
 	if built != "": # As the map puts itself together, because of what it adds to the model.
 		folder = "res://assets/maps/%s/" % built
 		var map: ArenaMap = (load("res://src/maps/%s.gd" % built) as GDScript).new()

@@ -242,7 +242,7 @@ static func _shoot(c: Cast) -> void:
 	var hit := Sight.under_sight(f, Vector2.ZERO, 1.0 if f.bot else 0.6)
 	var way: Vector3 = hit.at - hit.from
 	if hit.v and not hit.v.untouchable():
-		c.hit(hit.v, _from_behind(hit.v, way, {"dmg": BULLET, "knock": 2.5, "lift": 0.25, "melee": false, "dir": way, "tag": "shot"}))
+		c.hit(hit.v, _from_behind(hit.v, way, {"dmg": BULLET, "knock": 2.5, "lift": 0.25, "melee": false, "bullet": true, "dir": way, "tag": "shot"}))
 	f.arena.whack(f, hit.at, 0.4, {"dmg": BULLET, "dir": way, "from_shot": true})
 	f.arena.tell.rpc(f.seat, "shot", hit.at, Vector3.ZERO)
 

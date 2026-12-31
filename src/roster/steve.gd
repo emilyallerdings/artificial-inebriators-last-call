@@ -1,0 +1,318 @@
+extends "res://src/roster/parts/guest.gd"
+## Steve. The body is the owner's figure (Jack+Black.obj), made whole and given a skeleton in src_art/fighters_a/steve_figure.py and steve.py.
+## The six moves are the owner's list (2026-12-30), with the numbers given there; the look of everything he uses is this game's own (parts/builder_props.gd).
+
+const Things := preload("res://src/roster/parts/builder_props.gd")
+const Raider := preload("res://src/roster/parts/raider.gd")
+const SFX := "sfx/steve/"
+const VIOLET := Color("9a6bff")
+const FIRE := Color("ff7a24")
+
+const CUTS := [7.0, 7.0, 10.0]
+const RESTED := 2.0 ## Seconds without a swing...
+const BONUS := 8.0 ## ...and the next hit does this much more.
+const FRONT := 90.0 ## Degrees to each side of where he looks that the shield covers.
+const BLOCKS := 12 ## How many of his stand at once. The oldest makes room.
+const TOUGH := 20.0
+const SQUARE := 3.2 ## Metres along each edge of the fire.
+const BURNS := 3.0 ## Seconds the floor is on fire.
+const ABLAZE := 8 ## Seconds people are, and how often it hurts.
+const SCORCH := 3.0
+const FEAST := 10.0
+const FED := 1.5
+
+
+func setup() -> void:
+	guest("Steve", "Builds first, asks later.", "Brawler", Weight.MEDIUM, VIOLET, 1.8, 0.46)
+	attack = [_cut(0), _cut(1), _cut(2)]
+	special = _shield()
+	trick = _build()
+	power = _fire()
+	gadget = _raider()
+	ult = _feast()
+
+
+func dress(f: Fighter, body: Body) -> void:
+	var sword := Things.sword()
+	f.set_meta("sword", body.attach(sword, "DEF-hand.R", "blade"))
+	f.set_meta("gem", sword.get_meta("gem"))
+	f.set_meta("shield", body.attach(Things.shield(), "DEF-forearm.L", "blade", Vector3(0.14, 0.07, 0), Vector3(0, 0, 90), 0.9))
+	var leg := body.attach(Things.drumstick(), "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO, 1.3)
+	tuck_away(f, "leg", leg)
+
+
+func tick(f: Fighter, dt: float) -> void:
+	super(f, dt)
+	f.mem.calm = float(f.mem.get("calm", RESTED)) + dt
+	var gem: StandardMaterial3D = f.get_meta("gem")
+	gem.emission_energy_multiplier = move_toward(gem.emission_energy_multiplier, 2.4 if f.has_buff("feast") else 1.3 if f.mem.calm >= RESTED else 0.2, dt * 5.0)
+	var shield: Node3D = f.get_meta("shield")
+	if not shield.has_meta("rest"):
+		shield.set_meta("rest", shield.transform)
+	if f.flag("guarding") and f.alive(): # Squarely between him and them, whatever his arm does.
+		var ahead := Basis(Vector3.UP, f.facing)
+		var size := shield.get_parent_node_3d().global_basis.get_scale().x
+		shield.global_transform = Transform3D((ahead * Basis(Vector3.UP, PI * 0.5)).scaled(Vector3.ONE * size * 1.15), f.global_position + (Vector3.UP * 1.12 + ahead * Vector3(-0.08, 0, -0.62)) * f.size())
+	else:
+		shield.transform = shield.transform.interpolate_with(shield.get_meta("rest"), minf(dt * 18.0, 1.0))
+	f.mem.guards = maxf(float(f.mem.get("guards", 0.0)) - dt, 0.0)
+	if f.has_buff("feast") and f.arena.host() and f.arena.running():
+		f.mem.meal = float(f.mem.get("meal", 0.0)) + dt
+		if f.mem.meal >= 0.25:
+			f.mem.meal -= 0.25
+			if f.health < f.def.most(f):
+				f.arena.set_health.rpc(f.seat, minf(f.health + f.def.most(f) * 0.25 / (FEAST - 0.4), f.def.most(f)))
+
+
+func wiped(f: Fighter) -> void:
+	(f.get_meta("leg") as Node3D).visible = false
+	(f.get_meta("sword") as Node3D).visible = true
+
+
+# --- LMB: Crystal Sword ----------------------------------------------------------------------------------------------
+
+func _cut(i: int) -> Move:
+	var last := i == 2
+	var secs := 0.56 if last else 0.4
+	var hits := 0.22 if last else 0.13
+	var keys: Array = _KEYS.blade[1 if last else 0]
+	var clip := Clip.make(secs, [[0.0, {}], [hits * 0.7, keys[0]], [hits + 0.04, keys[1]], [secs * 0.75, keys[1], "line"], [secs, {}]])
+	if i == 1: # Back the other way.
+		clip = Clip.make(secs, [[0.0, {}], [hits * 0.7, {"chest": [4, 44], "arm_r": [84, -44], "fore_r": 50, "head": [0, -34]}], [hits + 0.04, {"chest": [4, -44], "arm_r": [78, 84], "fore_r": 6, "head": [-2, 34]}],
+			[secs * 0.75, {"chest": [4, -40], "arm_r": [76, 80], "fore_r": 8, "head": [-2, 32]}, "line"], [secs, {}]])
+	return blow("Crystal Sword", "Three slashes: %d, %d and %d. After %d seconds without a swing the blade glows, and the first hit does %d more." % [CUTS[0], CUTS[1], CUTS[2], RESTED, BONUS], "SWORD", secs, secs * 0.8, 2.7, clip) \
+		.at(0.0, func(c: Cast) -> void:
+			c.data.rested = float(c.f.mem.get("calm", 0.0)) >= RESTED
+			c.f.mem.calm = 0.0) \
+		.at(hits, func(c: Cast) -> void:
+			c.f.mem.calm = 0.0
+			var fed := FED if c.f.has_buff("feast") else 1.0
+			c.sound(SFX + "sword", -1.0, 0.85 if last else 1.0 + 0.08 * i)
+			c.melee({"dmg": (CUTS[i] + (BONUS if c.data.rested else 0.0)) * fed, "knock": 12.0 if last else 2.5, "stun": 0.3 if last else 0.24, "reach": 2.7, "arc": 120.0, "flurry": not last, "tag": "rested" if c.data.rested else "cut"})
+			var s := 1.0 if i != 1 else -1.0
+			c.fx().slash(c.f, VIOLET, 2.7, 75.0 * s, -75.0 * s, 78.0 if last else 10.0 * s, 0.2, 0.62, 1.5 if c.data.rested or fed > 1.0 else 1.0))
+
+
+func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
+	if tag == "rested":
+		f.arena.fx.burst(v.center(), {"count": 16, "speed": 7.0, "spread": 180.0, "color": Color(VIOLET * 1.6, 1.0), "size": 0.12, "life": 0.35})
+		f.arena.fx.word("FRESH CUT!", v.top() + Vector3.UP * 0.3, VIOLET, 0.9, 0.6)
+
+
+# --- RMB: Shield -----------------------------------------------------------------------------------------------------
+
+func _shield() -> Move:
+	var up := {"chest": [6, -22], "spine": [5, 0], "head": [-4, 20], "arm_l": [74, -8], "fore_l": [78, 0], "arm_r": [-16, 24], "fore_r": 50}
+	var pose := Clip.make(0.3, [[0.0, up], [0.3, up, "line"]], {"loop": true})
+	var m := Move.new("Shield", "Hold: nothing that comes from in front gets through, for as long as you like. He walks slowly behind it, and his back is open.").time(0.16, 0.05) \
+		.with({"icon": "SHLD", "hold": 0.04, "hold_max": 9999.0, "light": true, "tough": true, "walk": 0.5, "reach": 0.0})
+	m.at(0.0, func(c: Cast) -> void:
+		c.f.body.play(pose)
+		c.sound("sfx/kled/leather", -4.0))
+	m.during(0.0, 0.12, func(c: Cast, _dt: float) -> void: Kit2.keep_buff(c.f, "shielding", 0.1, {"guarding": true}))
+	return m.after(func(c: Cast) -> void:
+		c.f.unbuff("shielding")
+		if c.f.body.clip == pose:
+			c.f.body.stop())
+
+
+## The host: whether this comes from where the shield is.
+static func _covers(f: Fighter, h: Dictionary) -> bool:
+	if not f.flag("guarding") or int(h.a) < 0 or h.a == f.seat or h.get("q", false) or h.get("how", "") == "map":
+		return false
+	var by := f.arena.by_seat(h.a)
+	var from: Vector3 = by.global_position - f.global_position if h.get("melee", true) else -(h.k as Vector3)
+	from.y = 0.0
+	return from.length() < 0.05 or rad_to_deg((Intent.dir_of(f.intent.yaw, 0.0) * Vector3(1, 0, 1)).angle_to(from)) <= FRONT
+
+
+func endures(f: Fighter, h: Dictionary, d: float) -> float:
+	if not _covers(f, h):
+		return d
+	h.k = Vector3.ZERO
+	h.st = 0.0
+	h.snd = "sfx/master_chief/bubble_block"
+	h.w = "BLOCK!"
+	for k in ["h", "b", "o"]:
+		h.erase(k)
+	return 0.0
+
+
+func bot_holds(f: Fighter) -> int:
+	return Intent.SPECIAL if float(f.mem.get("guards", 0.0)) > 0.0 else 0
+
+
+func answer(f: Fighter, _b: Bot, v: Fighter, _slot: int) -> int:
+	if f.cast or not is_instance_valid(v):
+		return 0
+	f.mem.guards = 0.6
+	return Intent.SPECIAL
+
+
+# --- E: Build ----------------------------------------------------------------------------------------------------------
+
+func _build() -> Move:
+	return Arts._move("Build", "Puts down a block of planks, dirt, cobbles or stone. It stays until it has taken %d damage, from anybody. Up to %d at a time." % [TOUGH, BLOCKS], "BUILD", 0.8, 0.36, 5.0,
+		Clip.make(0.36, [[0.0, {}], [0.08, {"spine": 6, "chest": [4, 20], "arm_l": [40, 10], "fore_l": 90}], [0.16, {"spine": 14, "chest": [12, -18], "arm_l": [76, 0], "fore_l": 6, "head": [-12, 10]}], [0.36, {}]]), {"walk": 0.8, "light": true}) \
+		.at(0.0, func(c: Cast) -> void: c.f.set_meta("builds", c)) \
+		.at(0.12, func(c: Cast) -> void:
+			if not c.mine():
+				return
+			# His machine says where, so that it stands in the same place for everybody. In line with the other blocks, never inside anybody.
+			var b := Things.BLOCK
+			for far: float in [1.7, 2.3, 2.9]:
+				var p := c.f.global_position + c.flat() * far
+				p = Vector3(snappedf(p.x, b), p.y, snappedf(p.z, b))
+				# Down from as high as he could put it, so that it goes on top of what is there already.
+				var eye := c.f.center()
+				var over := c.arena.ray(eye, eye + Vector3.UP * 2.8)
+				var high: float = eye.y + 2.8 if over.is_empty() else over.position.y - 0.1
+				if not c.arena.ray(Vector3(eye.x, high, eye.z), Vector3(p.x, high, p.z)).is_empty():
+					continue # A wall up to the ceiling.
+				var under := c.arena.ray(Vector3(p.x, high, p.z), Vector3(p.x, eye.y - 12.0, p.z))
+				if under.is_empty():
+					continue
+				p.y = under.position.y
+				if absf(p.y - c.f.global_position.y) > 3.2:
+					continue
+				if c.arena.fighters.any(func(v: Fighter) -> bool: return v.alive() and absf(v.global_position.x - p.x) < b * 0.5 + v.radius() and absf(v.global_position.z - p.z) < b * 0.5 + v.radius() and v.global_position.y < p.y + b and v.global_position.y + v.def.height > p.y):
+					continue
+				c.arena.tell.rpc(c.f.seat, "built", p, Vector3(c.rng.randi() % Things.STUFF.size(), 0, 0))
+				return)
+
+
+# --- F: Fire Striker ---------------------------------------------------------------------------------------------------
+
+func _fire() -> Move:
+	return Arts._move("Fire Striker", "Sets a square of floor in front of him alight for %d seconds. Whoever steps in burns: %d damage a second, for %d seconds after leaving it." % [BURNS, SCORCH, ABLAZE], "FIRE", 10.0, 0.5, 4.5,
+		Clip.make(0.5, [[0.0, {}], [0.12, {"spine": 18, "chest": [10, -20], "arm_l": [50, 0], "fore_l": 50, "arm_r": [40, 40], "fore_r": 70, "head": -14}], [0.2, {"spine": 30, "chest": [16, 14], "arm_l": [56, -6], "fore_l": 30, "arm_r": [58, -14], "fore_r": 20, "head": -26}], [0.5, {}]]), {"walk": 0.6}) \
+		.at(0.1, func(c: Cast) -> void: c.sound("sfx/yani/lighter", 2.0)) \
+		.at(0.2, func(c: Cast) -> void:
+			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * (SQUARE * 0.5 + 0.7))
+			c.sound("sfx/flandre/ignite")
+			c.fx().sparks(at + Vector3.UP * 0.3, Vector3.UP, FIRE, 18)
+			c.f.set_meta("fire", "")
+			# It lives on past the flames, for those who are still burning.
+			var t := c.thing({"at": at, "life": BURNS + ABLAZE + 0.5, "look": _embers(), "stays": true, "tick": _burn})
+			t.rotation.y = atan2(-c.flat().x, -c.flat().z)
+			c.f.set_meta("fire", t.key))
+
+
+static func _embers() -> Node3D:
+	var box := BoxMesh.new()
+	box.size = Vector3(SQUARE, 0.04, SQUARE)
+	return Kit2.group([Kit2.part(box, Kit2.light_mat(Color("d93406"), 0.7, 0.5), Vector3.UP * 0.03, Vector3.ZERO, false)])
+
+
+func _burn(t: Thing, _dt: float) -> void:
+	var c := t.cast
+	var f := c.f
+	var lit := t.age < BURNS
+	t.look.visible = lit
+	if lit and Engine.get_physics_frames() % 3 == 0:
+		c.arena.fx.burst(t.global_position + Vector3.UP * 0.15, {"count": 7, "dir": Vector3.UP, "spread": 14.0, "speed": 2.6, "color": Color(2.4, 1.0, 0.3, 0.8), "size": 0.36, "life": 0.55, "gravity": -2.0, "box": SQUARE * 0.46})
+	if not c.mine():
+		return
+	# One list for all of his fires, or two of them would burn somebody twice as fast. The newest looks after it.
+	if not f.has_meta("ablaze"):
+		f.set_meta("ablaze", {})
+	var ablaze: Dictionary = f.get_meta("ablaze")
+	if lit:
+		for v in c.arena.targets(f):
+			var at := t.global_transform.affine_inverse() * v.global_position
+			var edge := SQUARE * 0.5 + v.radius() * 0.5
+			if absf(at.x) > edge or absf(at.z) > edge or at.y < -0.6 or at.y > 1.3 or v.untouchable() or v is Phantom:
+				continue
+			if not ablaze.has(v.seat):
+				ablaze[v.seat] = {"next": t.cast.arena.clock + 1.0, "left": 0}
+				c.arena.report_hit(f, v, {"dmg": 0.0, "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "fire": true, "word": "ON FIRE!", "buff": ["ablaze", ABLAZE + 0.5, {"color": FIRE}]}, Vector3.UP, -1, -1)
+			ablaze[v.seat].left = ABLAZE
+	if f.get_meta("fire") != t.key:
+		return
+	for seat: int in ablaze.keys():
+		var v := c.arena.by_seat(seat)
+		var one: Dictionary = ablaze[seat]
+		if v == null or not v.alive() or one.left <= 0:
+			ablaze.erase(seat)
+			continue
+		if c.arena.clock < float(one.next):
+			continue
+		one.next += 1.0
+		one.left -= 1
+		c.arena.report_hit(f, v, {"dmg": SCORCH / maxf(f.stat("damage"), 0.1), "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "fire": true, "sound": "", "buff": ["ablaze", one.left + 0.4, {"color": FIRE}]}, Vector3.UP, -1, -1)
+
+
+# --- R: Rooster Raider ----------------------------------------------------------------------------------------------------
+
+func _raider() -> Move:
+	return Arts._move("Rooster Raider!", "Calls an imp on a rooster that goes for whoever is nearest, him included. %d damage knock it out of the saddle; then the imp hangs on to people until they dash twice, and takes another %d." % [Raider.HEALTH, Raider.HEALTH], "RAID", 16.0, 0.7, 12.0,
+		Clip.make(0.7, [[0.0, {}], [0.16, {"spine": -8, "chest": -12, "arm_l": [150, 24], "arm_r": [150, 24], "fore_l": 20, "fore_r": 20, "head": -12}], [0.5, {"spine": -8, "chest": -10, "arm_l": [164, 20], "arm_r": [164, 20], "fore_l": 10, "fore_r": 10, "head": -14}, "line"], [0.7, {}]]), {"walk": 0.5}) \
+		.at(0.0, func(c: Cast) -> void: c.fx().word("ROOSTER RAIDER!", c.f.top() + Vector3.UP * 0.4, Raider.ORANGE, 1.2, 1.0)) \
+		.at(0.3, func(c: Cast) -> void:
+			var old: Variant = c.f.get_meta("raider") if c.f.has_meta("raider") else null
+			if is_instance_valid(old) and not (old as Thing)._over:
+				(old as Thing).call_off()
+			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * 3.2)
+			var t := Raider.call_up(c, at)
+			t.mem.rest = 0.8 # Time to get out of its way.
+			c.f.set_meta("raider", t)
+			c.fx().smoke(at + Vector3.UP * 0.6, 1.2, Color(0.9, 0.9, 0.95, 0.5), 18, 0.7)
+			c.sound("sfx/jerma/chicken", 2.0))
+
+
+func told(f: Fighter, what: String, at: Vector3, more: Vector3) -> void:
+	var raider: Variant = f.get_meta("raider") if f.has_meta("raider") else null
+	match what:
+		"built":
+			if not f.has_meta("builds"):
+				return
+			var c: Cast = f.get_meta("builds")
+			var arena := f.arena
+			var t := c.thing({"at": at, "life": 1.0e9, "look": Things.block(int(more.x)), "health": TOUGH, "solid": Vector3.ONE * Things.BLOCK, "wide": 0.95, "wild": true, "stays": true,
+				"end": func(x: Thing) -> void:
+					arena.fx.debris(x.global_position + Vector3.UP * 0.6)
+					arena.fx.dust(x.global_position + Vector3.UP * 0.5, 14)})
+			var mine: Array = (f.get_meta("blocks") if f.has_meta("blocks") else []).filter(func(k: String) -> bool: return arena.things.has(k))
+			mine.append(t.key)
+			if mine.size() > BLOCKS:
+				(arena.things[mine.pop_front()] as Thing).finish()
+			f.set_meta("blocks", mine)
+			arena.fx.dust(at, 10)
+			Sfx.at(SFX + "place", at + Vector3.UP * 0.5, 4.0)
+		"raided": # It got him himself. The host takes it from his health.
+			if f.arena.host():
+				var h := {"a": f.seat, "k": at, "how": "", "melee": false}
+				if at.length() > 1.0 and f.flag("guarding") and rad_to_deg((Intent.dir_of(f.intent.yaw, 0.0) * Vector3(1, 0, 1)).angle_to(-h.k * Vector3(1, 0, 1))) <= FRONT:
+					return
+				f.arena.harm(f, more.x, {"k": (at + Vector3.UP * at.length() * 0.35), "st": 0.2 if at.length() > 1.0 else 0.0, "q": at.length() <= 1.0, "n": 5})
+		"grabbed":
+			var v := f.arena.by_seat(int(at.x))
+			if is_instance_valid(raider) and v and v.alive():
+				Raider.grab(raider, v)
+		"shaken":
+			if is_instance_valid(raider):
+				Raider.let_go(raider)
+
+
+# --- Q: Hot Chicken --------------------------------------------------------------------------------------------------------
+
+func _feast() -> Move:
+	var bite := {"spine": -4, "chest": [-6, 8], "arm_r": [70, -22], "fore_r": 124, "head": [8, -8]}
+	var away := {"spine": 2, "chest": [2, 0], "arm_r": [58, -10], "fore_r": 96, "head": [-4, 0]}
+	var m := Arts.ult(Move.new("Hot Chicken!", "Eats a drumstick straight out of the fire. For %d seconds he gets all of his health back bit by bit, runs half as fast again, and his sword does half as much again." % FEAST).time(1.3, 1.1).with(
+		{"icon": "FEAST", "walk": 0.6, "reach": 12.0, "anim": Clip.make(1.3, [[0.0, {}], [0.2, away], [0.34, bite], [0.5, away], [0.64, bite], [0.8, away], [0.94, bite], [1.08, {"chest": -14, "arm_r": [150, 30], "arm_l": [150, 30], "head": -14}], [1.3, {}]])}))
+	m.at(0.0, func(c: Cast) -> void:
+		(c.f.get_meta("sword") as Node3D).visible = false
+		(c.f.get_meta("leg") as Node3D).visible = true)
+	m.every(0.34, 0.3, 3, func(c: Cast, _i: int) -> void:
+		c.sound("sfx/cruelty/eat", 0.0)
+		c.fx().burst(c.f.head_point(), {"count": 6, "speed": 2.4, "color": Color(2.0, 0.7, 0.2, 0.9), "size": 0.07, "life": 0.4}))
+	m.at(1.05, func(c: Cast) -> void:
+		c.f.mem.meal = 0.0
+		c.f.buff("feast", FEAST, {"speed": FED, "color": FIRE})
+		c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 3.0, FIRE, 0.4)
+		c.fx().word("HOT!", c.f.top() + Vector3.UP * 0.4, FIRE, 1.4, 0.9)
+		c.sound("sfx/flandre/ignite", 0.0))
+	return m.after(func(c: Cast) -> void:
+		(c.f.get_meta("sword") as Node3D).visible = true
+		(c.f.get_meta("leg") as Node3D).visible = false)

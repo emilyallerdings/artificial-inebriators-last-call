@@ -40,6 +40,8 @@ static func of(id: String) -> Array:
 		"tyler1": return _tyler1()
 		"yandere_dev": return _yandere_dev()
 		"yani": return _yani()
+		"steve": return _steve()
+		"yoda": return _yoda()
 		"zangief": return _zangief()
 	return []
 
@@ -426,6 +428,18 @@ static func _rewrite_sonic() -> Array:
 	]
 
 
+# --- Sits down in the air and thinks about nothing. / Looks round whether anybody is watching, and has a little something for his nerves.
+static func _yoda() -> Array:
+	const LOTUS := {"up": true, "hips_at": [0, -0.2, 0], "hips": [0, 0], "spine": [2, 0], "chest": [0, 0], "head": [10, 0, 0], "leg_l": [78, 44, 30], "leg_r": [78, 44, 30], "shin_l": 118, "shin_r": 118, "arm_l": [34, 30], "arm_r": [34, 30], "fore_l": 50, "fore_r": 50, "fist_l": 0.3}
+	const NECK := {"head": [-12, -8, -28], "arm_l": [104, 34], "fore_l": 134, "fist_l": 1.0}
+	return [
+		{"secs": 5.4, "hide": ["R"], "keys": [[0.4, {"hips_at": [0, -0.12, 0], "spine": [18, 0], "head": [8, 0, 0]}], [1.1, LOTUS.merged({"move": [0, 0.35, 0]})], [2.0, {"move": [0, 0.45, 0], "head": [14, 0, 2]}], [3.0, {"move": [0, 0.35, 0], "head": [10, 0, -2]}], [3.9, {"move": [0, 0.45, 0]}], [4.8, {"move": [0, 0, 0]}]],
+			"puffs": [[1.2, "", Vector3(0, 0.15, 0), Color(0.6, 1.0, 0.7, 0.3), 6, 0.5], [2.4, "", Vector3(0, 0.15, 0), Color(0.6, 1.0, 0.7, 0.3), 6, 0.5], [3.6, "", Vector3(0, 0.15, 0), Color(0.6, 1.0, 0.7, 0.3), 6, 0.5]]},
+		{"secs": 4.9, "keys": [[0.4, {"head": [-8, 52, 0]}], [0.9, {"head": [-8, 52, 0]}], [1.3, {"head": [-8, -50, 0]}], [1.7, {"head": [-8, -50, 0], "arm_l": [60, 40], "fore_l": 90, "fist_l": 1.0}], [2.1, NECK], [2.7, NECK], [3.0, {"head": [-34, 0, 10], "chest": [-8, 0], "arm_l": [10, 30], "fore_l": 30}], [3.8, {"head": [-30, 0, -12], "spine": [6, 0, 6]}], [4.3, {"head": [-10, 0, 4]}]],
+			"props": [{"make": func() -> Node3D: return Kit.model("syringe"), "bone": "hand.L", "at": Vector3(0, 0, 0.05), "size": 1.25, "times": [[1.6, 2.9]]}]},
+	]
+
+
 # --- Beckons with one claw, the sword hanging. / Points ahead, lowers it, and lets the sword hang. (Frames of his sprites, see parts/knight_frames.gd.)
 static func _roaring_knight() -> Array:
 	const Frames := preload("res://src/roster/parts/knight_frames.gd")
@@ -447,6 +461,16 @@ static func _zangief() -> Array:
 		{"secs": 5.4, "keys": [[0.6, {"arm_l": [6, 92], "fore_l": [128, -90, 0], "fist_l": 1, "arm_r": [-10, 40], "fore_r": 70, "chest": [-4, 14, 0], "head": [2, 40, 0], "hips": [0, 8, 0]}], [0.85, {"fore_l": [138, -90, 0]}], [1.05, {"fore_l": [126, -90, 0]}], [1.3, {"fore_l": [138, -90, 0]}], [1.9, {"arm_r": [6, 92], "fore_r": [128, -90, 0], "fist_r": 1, "arm_l": [-10, 40], "fore_l": 70, "chest": [-4, -14, 0], "head": [2, -40, 0], "hips": [0, -8, 0]}], [2.15, {"fore_r": [138, -90, 0]}], [2.35, {"fore_r": [126, -90, 0]}], [2.6, {"fore_r": [138, -90, 0]}],
 			[3.2, {"arm_l": [4, 98], "arm_r": [4, 98], "fore_l": [130, -90, 0], "fore_r": [130, -90, 0], "chest": [-16, 0, 0], "spine": [2, 0], "head": [-8, 0, 0], "hips": [0, 0, 0], "hips_at": [0, -0.12, 0]}], [3.5, {"fore_l": [140, -90, 0], "fore_r": [140, -90, 0]}], [4.4, {"fore_l": [136, -90, 0], "fore_r": [136, -90, 0], "head": [-12, 0, 0]}]]},
 		{"secs": 5.0, "keys": [[0.65, {"reach_r": BEARD, "reach_l": HIP_L, "fist_r": 0.35, "fist_l": 0.3, "head": [-2, 8, 4], "spine": [4, 0], "chest": [-4, 0]}], [1.2, {"reach_r": BEARD_LOW, "head": [-8, 10, 4]}], [1.6, {"reach_r": BEARD}], [2.2, {"reach_r": BEARD_LOW, "head": [-6, -6, 6]}], [2.7, {"reach_r": BEARD, "head": [2, 0, 0]}], [2.95, {"head": [10, 0, 0]}], [3.2, {"head": [-2, 0, 0]}], [3.45, {"head": [10, 0, 0]}], [3.7, {"head": [-4, 0, 0]}], [4.2, {"reach_r": null, "reach_l": null}]]},
+	]
+
+
+# --- Measures a wall that isn't there yet, one block at a time. / Holds up both arms, very pleased with it.
+static func _steve() -> Array:
+	var lay := func(i: int) -> Array:
+		return [[0.0, {"spine": [18 - 7 * i, 0], "arm_l": [44 + 26 * i, 0], "fore_l": 70, "head": [8 - 7 * i, 0]}], [0.2, {"arm_l": [56 + 28 * i, 0], "fore_l": 10}]]
+	return [
+		{"secs": 4.4, "keys": _again(0.4, 0.75, 4, lay) + [[3.5, {"spine": [-4, 0], "chest": [-6, 0], "arm_l": [10, 40], "fore_l": 100, "head": [-10, 0, 10]}], [3.9, {"head": [-10, 0, -8]}]]},
+		{"secs": 3.4, "keys": [[0.4, {"spine": [10, 0], "arm_l": [20, 20], "arm_r": [20, 20], "head": [10, 0, 0]}], [0.7, {"spine": [-8, 0], "chest": [-12, 0], "arm_l": [160, 24], "arm_r": [150, 30], "fore_l": 14, "fore_r": 20, "head": [-14, 0, 0]}], [2.6, {"head": [-10, 14, 0]}]]},
 	]
 
 

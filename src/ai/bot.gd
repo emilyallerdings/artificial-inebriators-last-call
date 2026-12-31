@@ -118,16 +118,17 @@ func think(dt_: float) -> void:
 	if goal: # It may have changed its mind (see turn_to).
 		dest = goal.global_position
 	_sated -= dt
-	if a.drink.is_empty():
+	var prize := _prize()
+	if prize == Vector3.INF:
 		_thirst = 0.0
 	else:
-		var there: Vector3 = a.drink.at
+		var there := prize
 		# Once they go for it they keep going: the way there may lead further off first. After a while they give up on it.
 		if _thirst > 0.0:
 			_thirst -= dt
 			if _thirst <= 0.0:
 				_sated = 8.0
-		elif _sated <= 0.0 and f.global_position.distance_to(there) < minf(16.0, to.length() * 1.6 + 4.0):
+		elif _sated <= 0.0 and f.global_position.distance_to(there) < minf(16.0 if a.loot == null else 30.0, to.length() * 1.6 + 4.0):
 			_thirst = 10.0
 		if _thirst > 0.0:
 			dest = there
@@ -201,6 +202,14 @@ func think(dt_: float) -> void:
 		now &= ~ALL_ATTACKS
 		hold = 0
 	it.set_buttons(now | hold | f.def.bot_holds(f))
+
+
+## The drink, or something out of a chest or shop if that is nearer. INF: nothing it knows of.
+func _prize() -> Vector3:
+	var a := f.arena
+	var there: Vector3 = a.drink.at if not a.drink.is_empty() else Vector3.INF
+	var item := a.loot.lure(f) if a.loot else Vector3.INF
+	return item if item != Vector3.INF and (there == Vector3.INF or item.distance_to(f.global_position) < there.distance_to(f.global_position)) else there
 
 
 ## Nobody holds a crosshair still: it drifts about whoever they are after, further off the harder they are to follow.

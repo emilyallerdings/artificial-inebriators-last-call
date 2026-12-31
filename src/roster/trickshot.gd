@@ -241,7 +241,7 @@ static func _bang(c: Cast, off: Vector2) -> void:
 	var hit := under_sight(f, off, _help(f, spun) if f.bot else 0.6, lucky)
 	var way: Vector3 = hit.at - hit.from
 	if hit.v and not hit.v.untouchable():
-		var o := {"dmg": (HEAD if hit.head else BODY) * (SPUN if spun else 1.0), "knock": 12.0 if hit.head or spun else 8.0, "lift": 0.3, "melee": false, "drops": true, "tag": "snipe" + ("_head" if hit.head else "") + ("_360" if spun else "")}
+		var o := {"dmg": (HEAD if hit.head else BODY) * (SPUN if spun else 1.0), "knock": 12.0 if hit.head or spun else 8.0, "lift": 0.3, "melee": false, "bullet": true, "drops": true, "tag": "snipe" + ("_head" if hit.head else "") + ("_360" if spun else "")}
 		f.arena.report_hit(f, hit.v, o, way, 1, c.id)
 		c.landed += 1
 	f.arena.whack(f, hit.at, 0.4, {"dmg": BODY, "dir": way, "from_shot": true})
@@ -349,7 +349,7 @@ static func wonder_waffle() -> Move:
 				var spun: bool = f.mem.get("spun", false)
 				var hit := under_sight(f, _stray(c, spread(f)))
 				var way: Vector3 = (hit.at - hit.from).normalized()
-				c.line({"from": hit.from, "dir_line": way, "length": 90.0, "width": 0.25, "dmg": 15.0 * (SPUN if spun else 1.0), "knock": 9.0, "lift": 0.3, "melee": false, "tint": Color("8fd6ff"), "tag": "wonder_360" if spun else "wonder"})
+				c.line({"from": hit.from, "dir_line": way, "length": 90.0, "width": 0.25, "dmg": 15.0 * (SPUN if spun else 1.0), "knock": 9.0, "lift": 0.3, "melee": false, "bullet": true, "tint": Color("8fd6ff"), "tag": "wonder_360" if spun else "wonder"})
 				if c.mine():
 					var end: Vector3 = c.data.line_end
 					for t: Thing in f.arena.things.values():

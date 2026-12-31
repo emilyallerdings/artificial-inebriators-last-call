@@ -17,6 +17,7 @@ var _text := ""
 var _text_color := Color.WHITE
 var _text_t := 9.0
 var _feed: Array = []
+var _found: Array = [] ## The last item they picked up, and for how long that has been up.
 var _theft: Array = [] ## Whoever stole a knockout, who was knocked out, whose it was, and for how long that has been up.
 var _panel := Control.new() ## Health, moves, score: redrawn some twenty times a second, which looks the same and costs a third.
 var _panel_wait := 0.0
@@ -38,6 +39,8 @@ func setup(v: View) -> void:
 	arena.announced.connect(func(t: String, c: Color) -> void: say(t, c))
 	arena.knocked_out.connect(_ko)
 	arena.tune_chosen.connect(func(who: Fighter, title: String) -> void: _add([_who(who), who.color(), "put on", title, Look.AMBER, 0.0]))
+	if arena.loot:
+		arena.loot.got.connect(func(who: Fighter, item: String) -> void: _found = [item, 0.0] if who == f else _found)
 	arena.stolen.connect(func(thief: Fighter, robbed: Fighter, v: Fighter) -> void: _theft = [thief, v, robbed, 0.0])
 
 
@@ -85,6 +88,10 @@ func _process(dt: float) -> void:
 	_hurt = move_toward(_hurt, 0.0, dt * 1.6)
 	_mark = move_toward(_mark, 0.0, dt * 5.0)
 	_text_t += dt
+	if not _found.is_empty():
+		_found[1] += dt
+		if _found[1] > 3.5:
+			_found = []
 	for e: Array in _feed:
 		e[5] += dt
 	if not _theft.is_empty():
@@ -152,6 +159,7 @@ func _draw() -> void:
 		_names()
 	_reticle(own == 0)
 	_mash()
+	_shopping()
 	_steal()
 	_words()
 
@@ -177,9 +185,34 @@ func _draw_panel() -> void:
 		var r := Rect2(m + _u(9), hp.position.y - _u(84), _u(250), _u(17))
 		_bar(r, pool[1], pool[2])
 		_label(SEMI, r.position + Vector2(r.size.x + _u(16), _u(17)), "%s %s" % [pool[0], pool[3] if pool.size() > 3 else str(roundi(pool[1] * 100.0))], 24, pool[2])
+	_items(m, hp.position.y - _u(96 if pool.is_empty() else 116))
 	_moves(m)
 	_top()
 	_on = self
+
+
+## What they carry until they are knocked out, and what the newest of it does.
+func _items(m: float, foot: float) -> void:
+	if arena.loot == null:
+		return
+	var bag := arena.loot.bags[f.seat]
+	var wide := _u(52)
+	var y := foot - wide
+	var i := 0
+	for id: String in bag:
+		var r := Rect2(m + _u(9) + i % 7 * (wide + _u(5)), y - i / 7 * (wide + _u(5)), wide, wide)
+		_on.draw_rect(r, INK)
+		_on.draw_texture_rect(Loot.picture(id), r.grow(-_u(3)), false)
+		_on.draw_rect(r, Color(Loot.COLORS[Loot.ITEMS[id][2]], 0.8), false, _u(2.0))
+		if bag[id] > 1:
+			_label(BOLD, r.position + Vector2(_u(24), wide - _u(4)), "x%d" % bag[id], 23, Color.WHITE)
+		i += 1
+	if not _found.is_empty():
+		var it: Array = Loot.ITEMS[_found[0]]
+		var top := y - maxi(i - 1, 0) / 7 * (wide + _u(5))
+		var a := clampf((3.5 - _found[1]) * 3.0, 0.0, 1.0)
+		_label(BOLD, Vector2(m + _u(9), top - _u(44)), it[0], 32, Color(Loot.COLORS[it[2]], a))
+		_label(SEMI, Vector2(m + _u(9), top - _u(14)), it[1], 25, Color(1, 1, 1, a))
 
 
 ## Every attack with the button for it, and the seconds until it is ready again.
@@ -273,6 +306,16 @@ func _reticle(dot := true) -> void:
 			draw_line(at + d * far, at + d * (far + _u(17.0 if _mark_big else 10.0)), Color(Color("ffcf4d") if _mark_big else Color.WHITE, _mark), _u(4.0), true)
 
 
+## What the item in a shop does that they are about to take.
+func _shopping() -> void:
+	var b := arena.loot.browsing(f) if arena.loot and f.alive() else null
+	if b == null:
+		return
+	var it: Array = Loot.ITEMS[b.item]
+	_label(BOLD, Vector2(0, size.y * 0.7), "%s: free" % it[0], 38, Loot.COLORS[it[2]], HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_label(SEMI, Vector2(0, size.y * 0.7 + _u(34)), it[1] + ". Stand here to take it.", 27, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+
+
 ## Somebody has hold of them, and there is a way out.
 func _mash() -> void:
 	if f.state != Fighter.S.HELD or not is_instance_valid(f.held_by) or f.held_by.def.struggle(f.held_by, f) <= 0.0:
@@ -312,6 +355,13 @@ func _name_over(v: Fighter, who: Node3D) -> void:
 	_back(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v)
 	if far < 26.0:
 		_label(SEMI, at - Vector2(w, _u(15)), _who(v), 21, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)
+		if arena.loot: # What they carry, so that everybody knows whom to look out for.
+			var bag := arena.loot.bags[v.seat]
+			var s := _u(22)
+			var x := at.x - bag.size() * s * 0.5
+			for id: String in bag:
+				draw_texture_rect(Loot.picture(id), Rect2(x, at.y - _u(62), s, s), false)
+				x += s
 
 
 ## Looked up ten times a second for each person.

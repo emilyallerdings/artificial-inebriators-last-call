@@ -317,7 +317,7 @@ func _dead_weight() -> Move:
 		.at(0.0, func(c: Cast) -> void:
 			var f := c.f
 			f.buff("limp", LIMP + 0.1, {"limp": true, "tough": true, "taken": 0.75})
-			f.mem.limp_from = f.arena.clock
+			f.mem.limp_from = f.lived()
 			f.mem.limp = Limp.new(f)
 			if c.mine():
 				var way := c.flat()
@@ -381,7 +381,7 @@ func took(f: Fighter, h: Dictionary) -> void:
 	f.mem.grew = f.arena.clock
 	f.mem.struck = int(f.mem.struck) + 1
 	f.mem.left = 5 + int(f.mem.struck)
-	var most := LIMP_MOST - (f.arena.clock - float(f.mem.limp_from)) # By the clock: hit-stop doesn't make it any longer.
+	var most := LIMP_MOST - (f.lived() - float(f.mem.limp_from)) # By the clock: hit-stop doesn't make it any longer.
 	f.cast.t = maxf(minf(f.cast.t, 1.2) if f.mem.struck <= 5 else f.cast.t, LIMP - most)
 	f.buffs.limp.left = maxf(LIMP + 0.1 - f.cast.t, 0.05)
 	var n := mini((int(f.mem.get("beef", 0)) if f.has_buff("beef") else 0) + 1, 5)

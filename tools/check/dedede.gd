@@ -37,6 +37,7 @@ func _jump() -> void:
 		await get_tree().physics_frame
 		flat += 1.0 / 60.0
 	await _wait(0.4)
+	say("flattened for three seconds", flat + t - hit > 2.9 and flat + t - hit < 3.3, "%.2f s" % (flat + t - hit))
 	say("jump", top > 8.0 and low < 0.25 and absf(foe.body.scale.y - 1.0) < 0.02, "%.1f m high, over after %.2f s, body squashed to %.2f, now %.2f; third is %.1f m away" % [top, t, low, foe.body.scale.y, third.global_position.distance_to(me.global_position)])
 	await _wait(0.6)
 
@@ -106,7 +107,7 @@ func _dee() -> void:
 	foe.global_position = home + way * 16.0
 	dees[4].finish()
 	await _wait(0.1)
-	say("one of five gone: the next one takes a while", Dee.all(me).size() == 4 and me.cooldowns[5] > 11.0, "%.1f s" % me.cooldowns[5])
+	say("one of five gone: the next one takes a while", Dee.all(me).size() == 4 and me.cooldowns[5] > 5.0 and me.cooldowns[5] <= 6.0, "%.1f s" % me.cooldowns[5])
 	for x: Thing in Dee.all(me):
 		if x != th:
 			x.finish()
@@ -128,8 +129,12 @@ func _dee() -> void:
 	say("pokes whoever is near", foe.health < 100.0, "%.1f damage in 5 s, %.1f m from them" % [100.0 - foe.health, th.global_position.distance_to(foe.global_position)])
 	# Their attacks hurt it.
 	var hp := th.health
-	arena.cast_move.rpc(1, 0, 0, foe.global_position, atan2(-(th.global_position - foe.global_position).x, -(th.global_position - foe.global_position).z), 0.0, 0, 4242)
-	await _wait(0.8)
+	for i in 6: # One of its pokes may come first and stop them.
+		if th.health < hp:
+			break
+		foe.state = Fighter.S.FREE
+		arena.cast_move.rpc(1, 0, 0, foe.global_position, atan2(-(th.global_position - foe.global_position).x, -(th.global_position - foe.global_position).z), 0.0, 0, 4242 + i)
+		await _wait(0.8)
 	say("attacks hurt it", th.health < hp, "%.1f of %.1f left" % [th.health, Dee.HEALTH])
 	arena.whack(foe, th.global_position, 1.0, {"dmg": 200.0})
 	await _wait(0.1)

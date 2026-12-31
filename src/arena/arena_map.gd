@@ -19,6 +19,7 @@ var fixed := false ## Everybody begins at the spawn with the number of their sea
 var roams := false ## So large that the fight can be anywhere: what comes from the sky looks for it.
 var drink_spots: Array[Vector3] = []
 var king_spots: Array[Vector3] = []
+var loot_spots: Array[Vector3] = [] ## Where chests and shops turn up (see Loot), on the floor. None: there are none.
 var ladders: Array[Dictionary] = [] ## See ladder().
 var _ladders_by := {} ## The same by where they are, see ladders_near().
 var slim := false ## Doors and shafts are a metre wide and two high: nobody's body bumps into walls wider than that.

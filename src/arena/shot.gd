@@ -251,7 +251,7 @@ static func _limb(v: Fighter, at: Vector3) -> Node3D:
 ## A sound that goes along with it, exactly as it was recorded, and stops with it.
 func sound(event: String, db := 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
-	p.stream = Sfx.clip(event)
+	p.stream = Sfx.plain(Sfx.clip(event))
 	p.bus = &"Sfx"
 	p.unit_size = 14.0
 	p.max_distance = 90.0

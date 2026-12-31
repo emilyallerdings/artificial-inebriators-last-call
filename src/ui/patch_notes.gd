@@ -7,6 +7,11 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 30, 2026", "notes": [
+		["Performance", ["Big fights run faster: sounds, sparks, trails and afterimages cost much less than before.",
+			"Far fewer freezes the first time somebody uses a move. That work is now done while the match loads, so the first match after an update can take a little longer to start.",
+			"Nothing about the fights themselves has changed."]],
+	]},
+	{"build": 49, "date": "December 30, 2026", "notes": [
 		["New fighter: Master Yoda", ["80 health. Slow on foot, nearly twice as fast in the air, and he has three jumps.",
 			"Lightsabre Strike (left mouse): 4, 4, 4 and 9 without slowing down. In the air every strike is a spin that hits everybody around him for 5.",
 			"Deflect (hold right mouse): up to 3 seconds, on the run or in the air. Shots, bullets and rockets go back to whoever fired them. Blows, beams and explosions get through.",

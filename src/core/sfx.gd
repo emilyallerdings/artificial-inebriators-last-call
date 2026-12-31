@@ -24,6 +24,112 @@ func _ready() -> void:
 	add_child(_music)
 
 
+# --- Unpacked sounds -------------------------------------------------------------------------------------------------
+
+## Starting an .ogg takes half a millisecond each time, because its decoder is set up anew; a fight starts dozens a second. So short ones
+## are unpacked once, on the side, and played as plain samples from then on. Until that is done the packed one is heard: it is the same.
+const SHORT := 8.0 ## Seconds. Longer ones start too rarely to be worth the memory.
+
+var _plain := {} ## Path of a recording: the same as an AudioStreamWAV, or null while it is being unpacked.
+var _jobs: Array[int] = []
+var _closing := false
+
+
+## What to play in place of a recording.
+func plain(s: AudioStream) -> AudioStream:
+	if not s is AudioStreamOggVorbis or s.loop or s.resource_path == "":
+		return s
+	if _plain.has(s.resource_path):
+		return _plain[s.resource_path] if _plain[s.resource_path] else s
+	if s.get_length() <= SHORT:
+		_unpack([s.resource_path])
+	return s
+
+
+## Before a match: everything these fighters say and do, so that nothing is left to unpack once they fight.
+func prepare(who: Array) -> void:
+	var paths: Array[String] = []
+	for event: String in index:
+		var bits := event.split("/")
+		if bits[0] == "common" or (bits[0] in ["sfx", "voice"] and bits.size() > 1 and bits[1] in who):
+			var entry: Variant = index[event]
+			for f: Variant in (entry.files if entry is Dictionary else entry):
+				var path: String = f.file if f is Dictionary else f
+				paths.append(path if path.begins_with("res://") else "res://assets/audio/" + path)
+	_unpack(paths)
+
+
+## After a match: the next one may be between others.
+func forget() -> void:
+	_plain.clear()
+
+
+func _unpack(paths: Array[String]) -> void:
+	var todo: Array[String] = []
+	for p in paths:
+		if p.ends_with(".ogg") and not _plain.has(p) and not p in todo:
+			todo.append(p)
+	if todo.is_empty() or DisplayServer.get_name() == "headless": # The checks read which file is heard off the player.
+		return
+	for p in todo:
+		_plain[p] = null
+	var rate := int(AudioServer.get_mix_rate())
+	_jobs.append(WorkerThreadPool.add_group_task(func(i: int) -> void:
+		if _closing or not ResourceLoader.exists(todo[i]):
+			return
+		var s := load(todo[i]) as AudioStreamOggVorbis
+		if s and s.get_length() <= SHORT:
+			_unpacked.call_deferred(todo[i], s, _samples(s, rate)), todo.size(), -1, false, "Unpacking sounds"))
+
+
+func _unpacked(path: String, s: AudioStream, w: AudioStreamWAV) -> void:
+	if _plain.has(path):
+		_plain[path] = w
+		Keep.keep(path, s)
+
+
+static func _samples(s: AudioStream, rate: int) -> AudioStreamWAV:
+	var from := s.instantiate_playback()
+	from.start()
+	var most := ceili(s.get_length() * rate)
+	var all := from.mix_audio(1.0, most)
+	var both := false
+	for i in range(0, all.size(), 5):
+		if all[i].x != all[i].y:
+			both = true
+			break
+	var out := PackedByteArray()
+	out.resize(all.size() * (4 if both else 2))
+	var at := 0
+	for v in all:
+		out.encode_s16(at, int(clampf(v.x, -1.0, 1.0) * 32767.0))
+		at += 2
+		if both:
+			out.encode_s16(at, int(clampf(v.y, -1.0, 1.0) * 32767.0))
+			at += 2
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = both
+	w.data = out
+	return w
+
+
+func _process(_dt: float) -> void:
+	for i in range(_jobs.size() - 1, -1, -1):
+		if WorkerThreadPool.is_group_task_completed(_jobs[i]):
+			WorkerThreadPool.wait_for_group_task_completion(_jobs[i])
+			_jobs.remove_at(i)
+
+
+func _exit_tree() -> void:
+	_closing = true
+	for j in _jobs:
+		WorkerThreadPool.wait_for_group_task_completion(j)
+
+
+# --- Playing ---------------------------------------------------------------------------------------------------------
+
 func has(event: String) -> bool:
 	return index.has(event)
 
@@ -63,7 +169,7 @@ func at(event: String, where: Vector3, db := 0.0, pitch := 1.0, bus := &"Sfx") -
 		return
 	var part := _part(event)
 	var p := AudioStreamPlayer3D.new()
-	p.stream = s
+	p.stream = plain(s)
 	p.bus = bus
 	p.volume_db = db
 	p.pitch_scale = pitch * (1.0 if part.has("from") else randf_range(0.95, 1.06)) # Those are to sound as they were recorded.
@@ -86,7 +192,7 @@ func ui(event: String, db := 0.0, bus := &"Ui") -> void:
 	if s == null:
 		return
 	var p := AudioStreamPlayer.new()
-	p.stream = s
+	p.stream = plain(s)
 	p.bus = &"Voice" if event.begins_with("announcer/") else bus
 	p.volume_db = db
 	add_child(p)
@@ -135,7 +241,7 @@ func voice(who: Node3D, id: String, event: String) -> AudioStreamPlayer3D:
 	if is_instance_valid(old):
 		old.queue_free()
 	var p := AudioStreamPlayer3D.new()
-	p.stream = s
+	p.stream = plain(s)
 	p.bus = &"Voice"
 	p.unit_size = 18.0
 	p.max_distance = 110.0

@@ -12,6 +12,19 @@ var _t := 0.0
 var _quiet := -1.0
 var _floor: ShaderMaterial
 var _notes: Array = [] ## [node, angle, age, wobble]
+const PAINT_CODE := "shader_type spatial; render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
+uniform float half_arc; uniform float t; uniform float power; uniform vec3 tint : source_color; uniform float far;
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	float a = atan(p.x, -p.y);
+	float edge = smoothstep(half_arc, half_arc - 0.16, abs(a)) * smoothstep(1.0, 0.8, r) * smoothstep(0.05, 0.13, r) * step(r, t * 1.6);
+	float x = r * far + 0.22 * sin(a * 9.0 + t * 3.0) - t * 6.5; // Metres, on the way out.
+	float bar = fract(x / 3.4);
+	float line = 0.0;
+	for (int i = 0; i < 5; i++) { line += smoothstep(0.016, 0.004, abs(bar - 0.16 - 0.085 * float(i))); } // Five lines and a gap.
+	ALBEDO = tint * (line * 1.5 + 0.09 * smoothstep(0.75, 0.0, abs(bar - 0.33) * 2.0)) * power * edge;
+}"
 static var _paint: Shader
 
 
@@ -32,19 +45,7 @@ static func play(f: Fighter, far_: float, arc_: float, note: Callable) -> Node3D
 func _ready() -> void:
 	if _paint == null:
 		_paint = Shader.new()
-		_paint.code = "shader_type spatial; render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
-uniform float half_arc; uniform float t; uniform float power; uniform vec3 tint : source_color; uniform float far;
-void fragment() {
-	vec2 p = (UV - 0.5) * 2.0;
-	float r = length(p);
-	float a = atan(p.x, -p.y);
-	float edge = smoothstep(half_arc, half_arc - 0.16, abs(a)) * smoothstep(1.0, 0.8, r) * smoothstep(0.05, 0.13, r) * step(r, t * 1.6);
-	float x = r * far + 0.22 * sin(a * 9.0 + t * 3.0) - t * 6.5; // Metres, on the way out.
-	float bar = fract(x / 3.4);
-	float line = 0.0;
-	for (int i = 0; i < 5; i++) { line += smoothstep(0.016, 0.004, abs(bar - 0.16 - 0.085 * float(i))); } // Five lines and a gap.
-	ALBEDO = tint * (line * 1.5 + 0.09 * smoothstep(0.75, 0.0, abs(bar - 0.33) * 2.0)) * power * edge;
-}"
+		_paint.code = PAINT_CODE
 	var m := MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE * far * 2.0

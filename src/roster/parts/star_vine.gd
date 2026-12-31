@@ -9,6 +9,9 @@ const TURN := 5.2 ## Radians a second it can bend.
 const SIDES := 10
 const THICK := 0.1
 
+const SHADER_CODE := "shader_type spatial; render_mode cull_back;
+void fragment() { float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2); float twist = fract(UV.x * 2.0 + UV.y * 1.3); float vein = smoothstep(0.0, 0.12, twist) * (1.0 - smoothstep(0.28, 0.4, twist)); float band = 0.5 + 0.5 * sin(UV.y * 9.0);
+	vec3 c = mix(vec3(0.17, 0.07, 0.5), vec3(0.42, 0.26, 0.85), vein) * (0.8 + 0.25 * band); ALBEDO = c; ROUGHNESS = 0.6; SPECULAR = 0.3; EMISSION = c * 0.3 + vec3(0.6, 0.3, 1.0) * rim * 0.9; }"
 static var _shader: Shader
 
 var speed := SPEED
@@ -42,9 +45,7 @@ func _ready() -> void:
 		return
 	if _shader == null:
 		_shader = Shader.new()
-		_shader.code = "shader_type spatial; render_mode cull_back;
-void fragment() { float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2); float twist = fract(UV.x * 2.0 + UV.y * 1.3); float vein = smoothstep(0.0, 0.12, twist) * (1.0 - smoothstep(0.28, 0.4, twist)); float band = 0.5 + 0.5 * sin(UV.y * 9.0);
-	vec3 c = mix(vec3(0.17, 0.07, 0.5), vec3(0.42, 0.26, 0.85), vein) * (0.8 + 0.25 * band); ALBEDO = c; ROUGHNESS = 0.6; SPECULAR = 0.3; EMISSION = c * 0.3 + vec3(0.6, 0.3, 1.0) * rim * 0.9; }"
+		_shader.code = SHADER_CODE
 	Fists.prepare()
 	_tube = MeshInstance3D.new()
 	_tube.material_override = ShaderMaterial.new()

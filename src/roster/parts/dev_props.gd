@@ -238,7 +238,9 @@ static func error(fx: Fx, at: Vector3) -> void:
 static func glitch(fx: Fx, at: Vector3, count := 14) -> void:
 	for col: Color in [Color(1.6, 0.25, 0.8, 0.8), Color(0.2, 1.3, 1.5, 0.7)]:
 		var p := fx.burst(at, {"count": count, "speed": 2.4, "color": col, "size": 0.26, "stretch": 0.16, "life": 0.32, "gravity": 0.0, "box": 0.8, "grow": 0.6})
-		var q := p.draw_pass_1 as QuadMesh
+		var q := p.draw_pass_1.duplicate() as QuadMesh # Bursts share theirs.
+		q.material = q.material.duplicate()
+		p.draw_pass_1 = q
 		(q.material as StandardMaterial3D).albedo_texture = null
 
 

@@ -173,7 +173,8 @@ func untouchable() -> bool:
 
 ## The seat of whoever has them to themselves, out of everybody else's reach (a buff with "only"); -1: nobody.
 func shut_in() -> int:
-	for b: Dictionary in buffs.values():
+	for id: String in buffs:
+		var b: Dictionary = buffs[id]
 		if b.fields.has("only"):
 			return int(b.fields.only)
 	return -1
@@ -192,7 +193,8 @@ func aim() -> Vector3:
 ## fall (the most they fall at), wide (how fat they are), nimble (how far dodges and dashes go).
 func stat(key: String) -> float:
 	var v := def.nature(self, key)
-	for b: Dictionary in buffs.values():
+	for id: String in buffs:
+		var b: Dictionary = buffs[id]
 		v *= float(b.fields.get(key, 1.0))
 	if bot:
 		v *= float(bot.brain.get(key, 1.0))
@@ -226,7 +228,8 @@ func unbuff(id: String) -> void:
 
 
 func flag(key: String) -> bool:
-	for b: Dictionary in buffs.values():
+	for id: String in buffs:
+		var b: Dictionary = buffs[id]
 		if b.get("shown", 0.0) > 0.0 and key in ["unseen", "vanish"]: # An attack has shown them for a moment (see "peek").
 			continue
 		if b.fields.get(key, false):

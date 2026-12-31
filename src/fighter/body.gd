@@ -691,13 +691,58 @@ static func _stand_in() -> String:
 func ghost(fx: Node3D, color: Color, secs := 0.24) -> void:
 	if model == null or not leaves_ghosts or not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
+	var p := _double(fx)
+	var g: Node3D = p.g
+	var mat: StandardMaterial3D = p.mat
+	mat.albedo_color = Color(color, 0.2)
+	g.global_transform = model.global_transform
+	g.reset_physics_interpolation()
+	var t := g.create_tween()
+	t.tween_property(mat, "albedo_color:a", 0.0, secs)
+	t.tween_callback(func() -> void:
+		if p.old:
+			g.queue_free()
+		else:
+			p.busy = false
+			g.get_parent().remove_child.call_deferred(g)) # A match with many of them still in it would take long to clear away.
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for p in _doubles:
+			if is_instance_valid(p.g) and not p.g.is_inside_tree():
+				p.g.free()
+
+
+var _doubles: Array[Dictionary] = [] ## The ones ghost() has made: copying a whole body takes long, putting a copy into the same pose doesn't.
+
+
+## A copy of the body the way it is now, that nobody uses. {g, mat, all: what the body was made of,
+## from, to: what is a copy of what, busy, old: no longer like the body}
+func _double(fx: Node3D) -> Dictionary:
+	var parts := model.find_children("*", "", true, false)
+	for i in range(_doubles.size() - 1, -1, -1):
+		var p := _doubles[i]
+		if not is_instance_valid(p.g):
+			_doubles.remove_at(i)
+		elif p.model != model or p.all != parts: # Something was put on the body or taken off it since.
+			p.old = true
+			if not p.busy:
+				p.g.queue_free()
+			_doubles.remove_at(i)
+	for p in _doubles:
+		if not p.busy and p.g.get_parent() == null:
+			p.busy = true
+			_repeat_pose(p)
+			fx.add_child(p.g)
+			return p
 	var g := model.duplicate(0) as Node3D
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(color, 0.2)
-	for n in g.find_children("*", "", true, false):
+	var copies := g.find_children("*", "", true, false)
+	for n in copies:
 		if n is MeshInstance3D:
 			n.material_override = mat
 			n.material_overlay = null
@@ -707,9 +752,34 @@ func ghost(fx: Node3D, color: Color, secs := 0.24) -> void:
 				n.visible = false
 			else:
 				n.stream = null
+	var mine := parts.filter(func(n: Node) -> bool: return not n is PhysicalBoneSimulator3D) # The skeleton makes that one itself; it isn't copied.
 	fx.add_child(g)
-	g.global_transform = model.global_transform
-	g.reset_physics_interpolation()
-	var t := g.create_tween()
-	t.tween_property(mat, "albedo_color:a", 0.0, secs)
-	t.tween_callback(g.queue_free)
+	var made := {"g": g, "mat": mat, "model": model, "all": parts, "from": mine, "to": copies, "busy": true, "old": copies.size() != mine.size()}
+	if not made.old:
+		_doubles.append(made)
+	return made
+
+
+func _repeat_pose(p: Dictionary) -> void:
+	var from: Array = p.from
+	var to: Array = p.to
+	for i in from.size():
+		var a: Node = from[i]
+		var b: Node = to[i]
+		if a is MeshInstance3D:
+			b.transform = a.transform
+			b.visible = a.visible
+			b.layers = a.layers
+			b.transparency = a.transparency
+			if b.mesh != a.mesh:
+				b.mesh = a.mesh
+			for k in a.get_blend_shape_count():
+				b.set_blend_shape_value(k, a.get_blend_shape_value(k))
+		elif a is VisualInstance3D or not a is Node3D:
+			continue
+		else:
+			b.transform = a.transform
+			b.visible = a.visible
+			if a is Skeleton3D:
+				for k in a.get_bone_count():
+					b.set_bone_pose(k, a.get_bone_pose(k))

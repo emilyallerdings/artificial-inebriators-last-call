@@ -183,7 +183,10 @@ func pop(at: Vector3) -> void:
 func under(p: Vector3, wide: float, lit: bool, high: float) -> bool:
 	for e in patches:
 		var d: Vector3 = p - e.at
-		if age >= e.from and (age >= e.lit) == lit and d.y > -0.7 and d.y < high and Vector2(d.x, d.z).length() < _size(e) + wide:
+		if d.y <= -0.7 or d.y >= high or age < e.from or (age >= e.lit) != lit:
+			continue
+		var gap := Vector2(d.x, d.z).length() - wide
+		if gap < e.r and gap < _size(e): # It never gets bigger than r.
 			return true
 	return false
 

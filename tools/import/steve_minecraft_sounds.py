@@ -1,9 +1,10 @@
-"""The eating, shield, zombie and chicken sounds Steve uses, unchanged out of the owner's own copy of Minecraft 1.21.1:
+"""The eating, shield, fire, zombie and chicken sounds Steve uses, unchanged out of the owner's own copy of Minecraft 1.21.1:
 python tools/import/steve_minecraft_sounds.py <CurseForge's minecraft/Install folder>   (from the project folder; needs ffprobe)
 Writes the files and only their own lines in index.json."""
 import json, re, shutil, subprocess, sys
 I, A = sys.argv[1], "assets/audio"
 EVENTS = {"eat": ["random/eat1", "random/eat2", "random/eat3"], "burp": ["random/burp"], "block": ["item/shield/block%d" % i for i in range(1, 6)],
+          "ignite": ["fire/ignite"], "burning": ["fire/fire"], "whoosh": ["mob/ghast/fireball4"],
           "zombie": ["mob/zombie/say1", "mob/zombie/say2", "mob/zombie/say3"], "zombie_hurt": ["mob/zombie/hurt1", "mob/zombie/hurt2"], "zombie_death": ["mob/zombie/death"],
           "chicken": ["mob/chicken/say1", "mob/chicken/say2", "mob/chicken/say3"], "chicken_hurt": ["mob/chicken/hurt1", "mob/chicken/hurt2"]}
 which = json.load(open(I + "/versions/1.21.1/1.21.1.json"))["assetIndex"]["id"]

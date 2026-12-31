@@ -73,8 +73,8 @@ func quiet() -> void:
 
 ## How many of this event's recordings are on.
 func noises(event: String) -> int:
-	var long: Array = Sfx.index["sfx/steve/" + event].files.map(func(p: String) -> float: return snappedf((load("res://assets/audio/" + p) as AudioStream).get_length(), 0.001))
-	return arena.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(p: AudioStreamPlayer3D) -> bool: return not p.is_queued_for_deletion() and snappedf(p.stream.get_length(), 0.001) in long).size()
+	var long: Array = Sfx.index["sfx/steve/" + event].files.map(func(p: String) -> float: return (load("res://assets/audio/" + p) as AudioStream).get_length())
+	return arena.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(p: AudioStreamPlayer3D) -> bool: return not p.is_queued_for_deletion() and long.any(func(l: float) -> bool: return absf(l - p.stream.get_length()) < 0.01)).size() # Unpacked ones are a hair longer or shorter.
 
 
 func _minecraft() -> void:
@@ -84,6 +84,7 @@ func _minecraft() -> void:
 	arena.cast_move.rpc(0, 1, 0, a.global_position, 0.0, 0.0, 1, 5)
 	a.intent.held = Intent.SPECIAL
 	await ticks(20)
+	quiet()
 	await hit_him(Vector3(0, 0, -2), true)
 	say("the shield's own sound when it stops a hit", noises("block") == 1, noises("block"))
 	quiet()
@@ -99,14 +100,23 @@ func _minecraft() -> void:
 	for i in 80:
 		await ticks(1)
 		ate = maxi(ate, noises("eat"))
+	say("orange swirls while he is fed", (a.get_meta("swirls") as GPUParticles3D).emitting)
 	say("he eats", ate >= 1 and noises("burp") >= 1, [ate, noises("burp")])
+	await clean()
+	quiet()
+	a.unbuff("feast")
+	await ticks(3)
+	say("...and not any longer", not (a.get_meta("swirls") as GPUParticles3D).emitting)
+	arena.cast_move.rpc(0, 4, 0, a.global_position, 0.0, 0.0, 1, 5)
+	await ticks(3)
+	say("flint, then the fire itself", noises("ignite") == 1 and noises("burning") == 1)
 	await clean()
 	quiet()
 	arena.cast_move.rpc(0, 5, 0, a.global_position, 0.0, 0.0, 1, 6)
 	await ticks(22)
 	var t: Thing = a.get_meta("raider")
 	say("the chicken when it comes", noises("chicken") >= 1)
-	t.position = Vector3(20, 0.1, 20)
+	t.mem.rest = 99.0 # Stays where it is.
 	quiet()
 	var zombie := 0
 	for i in 400:
@@ -367,7 +377,9 @@ func _ready() -> void:
 	await ticks(50)
 	var from := a.health
 	say("fed: half as fast again", is_equal_approx(a.stat("speed"), 1.5) and a.stat("damage") == 1.0)
-	await ticks(300)
+	await ticks(90)
+	await shot("swirls", Vector3(1.9, 1.5, -2.4), 1.0)
+	await ticks(210)
 	var half := a.health
 	await ticks(320)
 	say("all of his health in ten seconds, evenly", a.health >= 99.0 and absf(half - 50.0) < 7.0 and not a.has_buff("feast"), [from, half, a.health])

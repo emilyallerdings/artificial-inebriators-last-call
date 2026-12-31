@@ -46,6 +46,9 @@ func dress(f: Fighter, body: Body) -> void:
 	f.set_meta("shield", body.attach(Things.shield(), "DEF-forearm.L", "blade", Vector3(0.14, 0.07, 0), Vector3(0, 0, 90), 0.9))
 	var leg := body.attach(Things.drumstick(), "DEF-hand.R", "blade", Vector3.ZERO, Vector3.ZERO)
 	tuck_away(f, "leg", leg)
+	var swirls := Things.swirls()
+	f.add_child(swirls)
+	f.set_meta("swirls", swirls)
 	tuck_away(f, "striker", body.attach(Things.striker(), "DEF-hand.R", "blade"))
 
 
@@ -54,6 +57,7 @@ func tick(f: Fighter, dt: float) -> void:
 	f.mem.calm = float(f.mem.get("calm", RESTED)) + dt
 	var gem: BaseMaterial3D = f.get_meta("gem")
 	gem.emission_energy_multiplier = move_toward(gem.emission_energy_multiplier, 1.6 if f.has_buff("feast") else 0.9 if f.mem.calm >= RESTED else 0.0, dt * 5.0)
+	(f.get_meta("swirls") as GPUParticles3D).emitting = f.has_buff("feast") and f.alive()
 	var shield: Node3D = f.get_meta("shield")
 	if not shield.has_meta("rest"):
 		shield.set_meta("rest", shield.transform)
@@ -213,9 +217,9 @@ func _fire() -> Move:
 		.at(0.0, func(c: Cast) -> void:
 			_hand(c.f, "striker")
 			c.voice("fire")
-			c.sound("sfx/yani/lighter", 2.0)
+			c.sound(SFX + "ignite", 2.0)
 			var at := Kit.floor_at(c.arena, c.f.global_position + c.flat() * (SQUARE * 0.5 + 0.7))
-			c.sound("sfx/flandre/ignite")
+			Sfx.at(SFX + "burning", at + Vector3.UP * 0.3, 2.0)
 			c.fx().sparks(at + Vector3.UP * 0.3, Vector3.UP, FIRE, 18)
 			c.f.set_meta("fire", "")
 			# It lives on past the flames, for those who are still burning.
@@ -232,6 +236,9 @@ func _burn(t: Thing, _dt: float) -> void:
 	t.look.visible = lit
 	if lit:
 		Things.flicker(t.look, t.age)
+		if t.age > BURNS * 0.5 and not t.mem.has("again"):
+			t.mem.again = true
+			Sfx.at(SFX + "burning", t.global_position + Vector3.UP * 0.3, 2.0)
 	if not c.mine():
 		return
 	# One list for all of his fires, or two of them would burn somebody twice as fast. The newest looks after it.
@@ -370,6 +377,6 @@ func _feast() -> Move:
 		c.f.buff("feast", FEAST, {"speed": FED, "color": FIRE})
 		c.fx().ring(c.f.global_position + Vector3.UP * 0.1, 3.0, FIRE, 0.4)
 		c.fx().word("HOT!", c.f.top() + Vector3.UP * 0.4, FIRE, 1.4, 0.9)
-		c.sound("sfx/flandre/ignite", 0.0))
+		c.sound(SFX + "whoosh", 0.0))
 	return m.after(func(c: Cast) -> void:
 		_hand(c.f, "sword"))

@@ -8,11 +8,15 @@ const BLOCK := 1.2 ## Metres along each edge.
 const STUFF := ["steve_oak_planks", "steve_dirt", "steve_cobblestone", "steve_stone"]
 const MORE := ["steve_diamond_sword", "steve_cooked_chicken", "steve_flint_and_steel", "steve_shield", "steve_fire", "steve_chicken_jockey"]
 
+const SWIRL := "res://assets/fx/steve_swirl.png" ## effect_7 to effect_0 next to each other, the order in which a swirl shrinks away.
+const ORANGE := Color("ff8a00")
+
 
 ## From the disk before the fight, not in the middle of it.
 static func ready() -> void:
 	for id: String in STUFF + MORE:
 		Keep.file("res://assets/weapons/%s.glb" % id)
+	Keep.file(SWIRL)
 
 
 ## A flat thing, held at this pixel (from the picture's lower left corner), its upper right corner pointing ahead.
@@ -71,6 +75,46 @@ static func fire(wide: float, many := 3) -> Node3D:
 static func flicker(n: Node3D, age: float) -> void:
 	for m: BaseMaterial3D in n.get_meta("mats"):
 		m.uv1_offset.y = (int(age * 20.0) % 32) / 32.0
+
+
+## A potion's swirls all around somebody, as the original has them: they rise faster and faster, and stay behind when he runs.
+static func swirls() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	var how := ParticleProcessMaterial.new()
+	how.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	how.emission_box_extents = Vector3(0.55, 0.85, 0.55)
+	how.direction = Vector3.UP
+	how.spread = 40.0
+	how.initial_velocity_min = 0.1
+	how.initial_velocity_max = 0.4
+	how.gravity = Vector3.UP * 1.3
+	how.scale_min = 0.65
+	how.scale_max = 1.3
+	how.lifetime_randomness = 0.6
+	how.anim_speed_min = 1.0
+	how.anim_speed_max = 1.0
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.particles_anim_h_frames = 8
+	m.particles_anim_v_frames = 1
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.albedo_texture = Keep.file(SWIRL)
+	m.albedo_color = ORANGE
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.22
+	q.material = m
+	p.process_material = how
+	p.draw_pass_1 = q
+	p.amount = 34
+	p.lifetime = 1.4
+	p.local_coords = false
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 6, 8))
+	p.position.y = 1.0
+	return p
 
 
 ## Puts parts of the jockey under joints of their own: at rest the joint isn't turned, whatever the part's pose is.

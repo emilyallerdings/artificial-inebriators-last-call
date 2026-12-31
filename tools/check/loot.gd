@@ -552,7 +552,7 @@ func _look() -> void:
 	var at := arena.map.loot_spots[15]
 	for i in 3:
 		stand(i + 1, arena.map.spawns[i + 3])
-	loot.put(300, "shop", 15, 0.0, ["ukulele", "missile_launcher", "bandolier"])
+	loot.put(300, "shop", 15, 0.0, ["razorwire", "stealthkit", "kjaro"])
 	loot.put(400, "chest", 11, 0.0, [])
 	loot.put(500, "chest_large", 17, 0.0, [])
 	for shot: Array in [["shop", at + Vector3(0.3, 0.3, 3.35)], ["chest", arena.map.loot_spots[11] + Vector3(0.8, 0.3, 4.2)], ["ledge", arena.map.loot_spots[18] + Vector3(0.8, 0.3, 4.6)], ["large", arena.map.loot_spots[17] + Vector3(-2.0, 0.3, 4.0)], ["opened", Vector3.ZERO], ["found", Vector3.ZERO], ["fight", Vector3.ZERO]]:
@@ -564,14 +564,18 @@ func _look() -> void:
 		match shot[0]:
 			"opened": loot.open(500, "tesla_coil", arena.map.loot_spots[17] + Vector3(-1.0, 0.1, 1.6))
 			"found":
-				for id: String in ["hoof", "hoof", "crowbar", "gasoline", "feather", "ukulele", "missile_launcher", "behemoth", "meathook", "tesla_coil"]:
+				for id: String in ["hoof", "hoof", "bear", "steak", "steak", "shield_generator", "sticky_bomb", "fireworks", "kjaro", "runald", "elixir", "watch", "dio", "clover", "scorpion"]:
 					give(0, id)
 			"fight":
 				var p := arena.fighters[0].global_position
 				stand(1, p + Vector3(0.6, 0.4, -4.0))
 				stand(2, p + Vector3(-3.0, 0.4, -6.0))
-				for id: String in ["ukulele", "dagger", "hoof"]:
+				for id: String in ["ukulele", "dio", "nkuhana", "predatory", "wisp"]:
 					give(1, id)
+				loot.guard_is(0, Vector2(8, 15))
+				loot.show_at("tornado", p + Vector3(3.5, 0, -7.0))
+				loot.stick(1)
+				loot._celebrate(0, p + Vector3(-4, 0, -8))
 				await ticks(50)
 				loot.launch("missile", 0, 2, arena.fighters[0].top(), Vector3.UP * 11.0, 10.0)
 				await ticks(28)

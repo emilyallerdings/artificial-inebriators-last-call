@@ -7,12 +7,22 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 31, 2026", "notes": [
-		["Ult songs", ["AE86, Flowery and the Roaring Knight: their ult songs are louder."]],
+		["Steve", ["Orange potion swirls around him for as long as his ult lasts.", "Flint and Steel (F) and his ult have the fire sounds from Minecraft."]],
+	]},
+	{"build": 56, "date": "December 31, 2026", "notes": [
+		["Titanic Plains", ["38 new items from Risk of Rain 2 in the chests and shops, 51 in all.",
+			"White: Tougher Times, Medkit, Bison Steak, Cautious Slug, Bustling Fungus, Personal Shield Generator, Focus Crystal, Tri-Tip Dagger, Monster Tooth, Sticky Bomb, Stun Grenade, Mocha, Bundle of Fireworks, Topaz Brooch, Power Elixir, Delicate Watch, Oddly-shaped Opal.",
+			"Green: Will-o'-the-wisp, Predatory Instincts, Harvester's Scythe, Leeching Seed, Chronobauble, Razorwire, Red Whip, Old War Stealthkit, Hunter's Harpoon, Runald's Band, Kjaro's Band, Ignition Tank.",
+			"Red: Dio's Best Friend, 57 Leaf Clover, Alien Head, Shattering Justice, Laser Scope, N'kuhana's Opinion, Aegis, Rejuvenation Rack, Symbiotic Scorpion.",
+			"All items now follow the rules of Risk of Rain 2, the 13 old ones too: their chances, how they add up, and items setting off other items.",
+			"Crowbar: 75% more damage. AtG Missile: 10% chance for three times the damage. Ukulele: 25% chance. Meat Hook: drags in up to 10 others. Tesla Coil: ten seconds on, ten off. Bandolier: drops a pack to pick up.",
+			"Below 25% health the Power Elixir is drunk and the Delicate Watch breaks. Dio's Best Friend gets you up again once."]],
 		["Steve", ["Flint and Steel (F): the fire starts the moment you press it. Only works on the ground, not in the air.",
 			"Chicken Jockey! (R): he only says it when the chicken jockey really appears, not when somebody stops him first.",
 			"New sounds, all from Minecraft: eating in his ult, the shield blocking, and the chicken and the baby zombie."]],
 	]},
-	{"build": 53, "date": "December 31, 2026", "notes": [
+	{"build": 54, "date": "December 31, 2026", "notes": [
+		["Ult songs", ["AE86, Flowery and the Roaring Knight: their ult songs are louder."]],
 		["LowTierGod", ["His picture in the character select shows his new head."]],
 		["Steve", ["He talks now, with lines from A Minecraft Movie: when he spawns, on Flint and Steel and on Chicken Jockey!. Every hit he takes makes the Minecraft hit sound.",
 			"Ult, Hot Chicken!: plays Steve's Lava Chicken, all of it, unless somebody knocks him out first."]],

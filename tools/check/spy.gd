@@ -19,6 +19,7 @@ func _ready() -> void:
 	match Game.args.get("part", "all"): # Apart from each other, to run side by side: moves, smokes, masks1, masks2, masks3.
 		"all":
 			await _moves()
+			await _open("spy", "sandbag") # The moves end with Koishi.
 			await _smokes()
 			await _masks(0, 1)
 		"moves": await _moves()

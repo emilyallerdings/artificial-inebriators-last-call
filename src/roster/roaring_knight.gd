@@ -215,7 +215,7 @@ static func _owed(f: Fighter) -> float:
 	var sum := 0.0
 	for e: Array in f.mem.get("lost", []):
 		sum += e[1]
-	return minf(sum * BACK, f.def.max_health() - f.health) if f.alive() else 0.0
+	return minf(sum * BACK, f.whole() - f.health) if f.alive() else 0.0
 
 
 ## For the health bars, his own and the one others see over him: only while F is ready.
@@ -582,7 +582,7 @@ func _ignore() -> Move:
 		var back := _owed(c.f)
 		c.f.mem.lost = []
 		if c.arena.multiplayer.is_server() and back > 0.0:
-			c.arena.set_health.rpc(c.f.seat, minf(c.f.health + back, c.f.def.max_health()))
+			c.arena.set_health.rpc(c.f.seat, minf(c.f.health + back, c.f.whole()))
 		c.data.nines = Marks.nines(c.f, NINES, SLICES))
 	for i in 3:
 		m.at(0.04 + 0.1 * i, func(c: Cast) -> void: c.sound(SFX + "echo", -4.0, 1.5 + 0.12 * i))

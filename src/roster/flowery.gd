@@ -411,7 +411,7 @@ func _lend_me_your_power() -> Move:
 
 ## Up to half of his health. More than that stays as it is.
 static func _recover(c: Cast) -> void:
-	var half := c.f.def.max_health() * HEALS_TO
+	var half := c.f.whole() * HEALS_TO
 	if not c.f.alive() or c.f.health >= half:
 		return
 	c.fx().burst(c.f.center(), {"count": 24, "dir": Vector3.UP, "spread": 40.0, "speed": 3.5, "color": LEAF, "size": 0.16, "life": 0.9, "gravity": -2.0, "box": 0.6})

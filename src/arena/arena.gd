@@ -489,8 +489,8 @@ func _judge(h: Dictionary) -> void:
 	if h.get("bu", false) and v.flag("deflects") and h.a >= 0 and h.a != h.v:
 		_deflect(h, v)
 		return
-	if loot:
-		loot.sharpen(h, v)
+	if loot and not loot.sharpen(h, v):
+		return
 	var d: float = h.d * (1.0 if h.has("paid") else _taken(h, v))
 	if d > 0.0:
 		d = v.def.endures(v, h, d)
@@ -499,11 +499,11 @@ func _judge(h: Dictionary) -> void:
 	var launch := weight == Blow.LAUNCH
 	if v.ulting() or v.flag("anchored"):
 		h.erase("h") # Nobody grabs somebody out of their ultimate.
-	var lost := d
+	var lost := loot.soak(v, d) if loot else d
 	var shield := v.shield()
-	if shield > 0.0 and d > 0.0: # It goes first. Everybody is told what is left of it.
-		lost = maxf(d - shield, 0.0)
-		h.sh = maxf(shield - d, 0.0)
+	if shield > 0.0 and lost > 0.0: # It goes first. Everybody is told what is left of it.
+		h.sh = maxf(shield - lost, 0.0)
+		lost = maxf(lost - shield, 0.0)
 	var hp := maxf(v.health - lost, 0.0)
 	if h.has("e") and hp > 0.0: # A hit that does them good.
 		hp = maxf(hp, minf(hp + float(h.e), v.def.most(v)))
@@ -512,7 +512,7 @@ func _judge(h: Dictionary) -> void:
 		hp = 1.0
 		knock = Vector3.ZERO
 		launch = false
-	var missing := 1.0 - hp / v.def.max_health()
+	var missing := 1.0 - hp / v.whole()
 	if hp <= 0.0 and knock.length() >= 10.0: # The last blow: as far as it goes.
 		launch = true
 	if launch:
@@ -595,8 +595,10 @@ func _weigh(h: Dictionary, v: Fighter) -> Blow:
 func _denied(v: Fighter, by: int) -> bool:
 	if v.flag("deathless"):
 		return true
-	if phase != Phase.FIGHT or not v.def.last_stand(v):
+	if phase != Phase.FIGHT:
 		return false
+	if not v.def.last_stand(v):
+		return loot != null and loot.rescue(v)
 	v.mem.killer = by
 	tell.rpc(v.seat, "last_stand", v.global_position, Vector3.ZERO)
 	return true
@@ -979,6 +981,8 @@ func _fell(seat: int) -> void:
 	if host() and _from(seat) and v.alive():
 		var by := v.last_hit_by if clock - v.last_hit_time < 6.0 else -1
 		if _denied(v, by): # Back up they come.
+			if loot:
+				loot.rescued_at(seat, _best_spawn(seat))
 			tell.rpc(seat, "back_up", _best_spawn(seat), Vector3.ZERO)
 			return
 		_ko(seat, by, Vector3.ZERO, "fall")
@@ -1024,7 +1028,7 @@ func _blow(v: Fighter, by: int, d: float) -> void:
 ## Host, each tick and not at the hit itself: the blow that brings somebody down to it is still part of the fight.
 func _watch_low() -> void:
 	for f in fighters:
-		if not f.alive() or f.health > LOW * f.def.max_health():
+		if not f.alive() or f.health > LOW * f.whole():
 			_low.erase(f.seat)
 		elif not _low.has(f.seat):
 			_low[f.seat] = clock
@@ -1052,7 +1056,7 @@ func _robbed(seat: int, by: int, how: String) -> int:
 			did[foe] = float(did.get(foe, 0.0)) + o[3]
 	var best := -1
 	for a: int in did:
-		if did[a] >= WORK * by_seat(seat).def.max_health() and (best < 0 or did[a] > did[best]):
+		if did[a] >= WORK * by_seat(seat).whole() and (best < 0 or did[a] > did[best]):
 			best = a
 	if best < 0:
 		return -1

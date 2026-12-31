@@ -324,7 +324,7 @@ func stick() -> void:
 
 ## How much health somebody has left, 0-1.
 static func life(v: Fighter) -> float:
-	return v.health / v.def.max_health()
+	return v.health / v.whole()
 
 
 ## How many enemies are this close.

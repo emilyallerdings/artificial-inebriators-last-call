@@ -264,8 +264,8 @@ func answer(_f: Fighter, _b: Bot, _v: Fighter, _slot: int) -> int:
 
 
 ## The most health they can have right now.
-func most(_f: Fighter) -> float:
-	return max_health()
+func most(f: Fighter) -> float:
+	return f.whole()
 
 
 func max_health() -> float:

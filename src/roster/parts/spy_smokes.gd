@@ -16,7 +16,7 @@ static var _made := {}
 
 
 static func most(f: Fighter) -> float:
-	return maxf(f.def.max_health() - TAKES * f.mem.get("smoked", 0), LEAST)
+	return maxf(f.whole() - TAKES * f.mem.get("smoked", 0), LEAST)
 
 
 ## What those that burn still have to give, as far as there is room for it.

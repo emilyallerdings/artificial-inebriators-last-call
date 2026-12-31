@@ -464,7 +464,7 @@ func _open(c: Cast) -> void:
 			c.fx().word("CHICKEN", over, FOODS.Chicken, 1.2, 1.0)
 			c.sound("munch", -7.0, 0.8)
 			if c.arena.host():
-				c.arena.set_health.rpc(c.f.seat, minf(c.f.health + 25.0, c.f.def.max_health()))
+				c.arena.set_health.rpc(c.f.seat, minf(c.f.health + 25.0, c.f.whole()))
 	c.fx().burst(c.data.cube.global_position + Vector3.UP * 0.5, {"count": 26, "speed": 7.0, "dir": Vector3.UP, "spread": 40.0, "color": Color("ffe9a0"), "size": 0.12, "life": 0.7, "gravity": 6.0})
 
 

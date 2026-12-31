@@ -202,6 +202,11 @@ func stat(key: String) -> float:
 	return v
 
 
+## All the health they can have, with what items add.
+func whole() -> float:
+	return def.max_health() + (arena.loot.bonus(seat) if arena and arena.loot else 0.0)
+
+
 ## Jumps they have once they are in the air.
 func air_jumps() -> int:
 	return def.air_jumps + (arena.loot.count(seat, "feather") if arena.loot else 0)
@@ -226,6 +231,11 @@ func buff(id: String, secs: float, fields := {}) -> void:
 ## What is left of their shield.
 func shield() -> float:
 	return buffs.get("shield", {}).get("shield", 0.0)
+
+
+## The same with what items put before it.
+func cover() -> float:
+	return shield() + (arena.loot.guard(seat) if arena.loot else 0.0)
 
 
 func unbuff(id: String) -> void:

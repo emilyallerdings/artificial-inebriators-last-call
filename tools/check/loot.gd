@@ -1,6 +1,6 @@
 extends Node
 ## Chests, shops and items (src/arena/loot.gd) and Titanic Plains' geysers. Prints OK or BAD.
-##   godot --headless --path . --fixed-fps 60 res://tools/check/loot.tscn -- --nosteam [--part=boxes|items|kills|geysers|spots|bots]   (the parts can run side by side)
+##   godot --headless --path . --fixed-fps 60 res://tools/check/loot.tscn -- --nosteam [--part=boxes|items|hits|guard|health|kills|dio|geysers|spots|bots]   (the parts can run side by side)
 
 var arena: Arena
 var loot: Loot
@@ -35,7 +35,7 @@ func _ready() -> void:
 			f.bot = null
 			f.intent.set_buttons(0)
 			f.intent.move = Vector3.ZERO
-	for p: String in ["spots", "boxes", "items", "kills", "geysers", "bots", "look"]:
+	for p: String in ["spots", "boxes", "items", "hits", "guard", "health", "kills", "dio", "geysers", "bots", "look"]:
 		if part == p or (part == "" and p not in ["bots", "look"]):
 			await call("_" + p)
 	print("LOOT %s: %d wrong" % [part, bad])
@@ -55,9 +55,17 @@ func stand(i: int, at: Vector3) -> Fighter:
 
 func bare() -> void:
 	for f in arena.fighters:
-		loot.bags[f.seat].clear()
-		f.unbuff("loot")
-	loot._spent.clear()
+		loot.lose(f.seat)
+		for b: String in ["loot", "loot_slow60", "loot_slow80", "stealthkit"]:
+			f.unbuff(b)
+		f.last_hit_time = arena.clock
+	loot._dots.clear()
+	loot._bombs.clear()
+	loot._storms.clear()
+	loot._rockets.clear()
+	for m in loot._flying:
+		m.node.queue_free()
+	loot._flying.clear()
 
 
 func give(i: int, id: String, n := 1) -> void:
@@ -120,6 +128,7 @@ func _boxes() -> void:
 	await ticks(45)
 	say("standing there takes that one", loot.bags[0] == {"hoof": 1}, loot.bags[0])
 	say("and closes the other two", loot.boxes[200].used and loot.boxes[202].used)
+	await ticks(2)
 	say("goat hoof: 14 % faster", is_equal_approx(f.stat("speed"), 1.14), f.stat("speed"))
 	give(0, "feather", 2)
 	say("two feathers: two more jumps", f.air_jumps() == f.def.air_jumps + 2)
@@ -150,76 +159,369 @@ func hit(v: Fighter, dmg := 20.0) -> float:
 	return before - v.health
 
 
-func _items() -> void:
-	var c := arena.map.spawns[0] + Vector3.UP * 0.1
-	var set_up := func() -> void:
-		bare()
-		stand(0, c)
-		stand(1, c + Vector3(3, 0, 0))
-		stand(2, c + Vector3(5, 0.2, 0))
-		stand(3, arena.map.spawns[1])
-	set_up.call()
-	var v := arena.fighters[1]
-	var w := arena.fighters[2]
-	await ticks(2)
-	var plain := hit(v)
-	set_up.call()
-	give(0, "crowbar")
-	say("crowbar: half as much again on full health", is_equal_approx(hit(v), plain * 1.5), "%.1f, plain %.1f" % [plain * 1.5, plain])
-	say("and as usual after that", is_equal_approx(hit(v), plain))
-	set_up.call()
-	give(0, "glasses", 10)
-	say("ten glasses: always double", is_equal_approx(hit(v), plain * 2.0))
-	set_up.call()
-	give(0, "behemoth")
-	var got := hit(v)
-	say("behemoth: more on the one hit, and on whoever is beside them", got > plain * 1.2 and w.health < w.def.max_health(), "%.1f, beside %.1f" % [got, w.def.max_health() - w.health])
-	for id: String in ["ukulele", "meathook", "missile_launcher"]:
-		var went := 0
-		var hurt := 0.0
-		for i in 60:
-			set_up.call()
-			give(0, id)
-			hit(v, 9.0)
-			await ticks(70 if id == "missile_launcher" else 1)
-			var lost := w.def.max_health() - w.health if id != "missile_launcher" else v.def.max_health() - v.health - plain * 0.45
-			if lost > 0.5:
-				went += 1
-				hurt = lost
-		say("%s goes off now and then" % id, went > 1 and went < 35, "%d of 60, %.1f damage" % [went, hurt])
-	set_up.call()
-	give(0, "tesla_coil")
-	arena.clock = 24.0
-	await ticks(60 * 6)
-	var on := v.def.max_health() - v.health
-	say("tesla coil shocks who is near", on > 8.0, "%.1f in 6 s" % on)
-	var h := v.health
-	await ticks(60 * 5)
-	say("and then rests", is_equal_approx(v.health, h))
+## Everybody in place, nobody with anything. The third stands two metres behind the second, the fourth far away.
+func fresh() -> void:
 	bare()
-
-
-func _kills() -> void:
 	var c := arena.map.spawns[0] + Vector3.UP * 0.1
 	stand(0, c)
 	stand(1, c + Vector3(3, 0, 0))
 	stand(2, c + Vector3(5, 0.2, 0))
-	stand(3, c + Vector3(3, 0.2, 3))
+	stand(3, arena.map.spawns[1])
 	await ticks(2)
-	for id: String in ["gasoline", "dagger", "bandolier"]:
+
+
+func near(x: float, y: float, by := 0.06) -> bool:
+	return absf(x - y) <= by
+
+
+func lost(f: Fighter) -> float:
+	return f.whole() - f.health
+
+
+## With this many second tries every chance comes off.
+func sure() -> void:
+	give(0, "clover", 300)
+
+
+func _items() -> void:
+	say("51 items, each with a picture", Loot.ITEMS.size() == 51 and Loot.ITEMS.keys().all(func(id: String) -> bool: return Loot.picture(id) != null))
+	var v := arena.fighters[1]
+	var w := arena.fighters[2]
+	await fresh()
+	var plain := hit(v)
+	await fresh()
+	give(0, "crowbar")
+	say("crowbar: 75% more on full health", near(hit(v), plain * 1.75))
+	say("and as usual after that", near(hit(v), plain))
+	await fresh()
+	give(0, "glasses", 10)
+	say("ten glasses: always double", near(hit(v), plain * 2.0))
+	give(0, "laser_scope")
+	v.health = 100.0
+	say("laser scope: three times", near(hit(v), plain * 3.0))
+	await fresh()
+	give(0, "focus_crystal")
+	give(0, "watch")
+	say("focus crystal and watch: a fifth more each", near(hit(v), plain * 1.44))
+	arena.fighters[0].global_position += Vector3(-12, 0, 0)
+	v.health = 100.0
+	say("...the crystal not from far away", near(hit(v), plain * 1.2))
+	await fresh()
+	give(0, "behemoth")
+	var got := hit(v)
+	say("behemoth: 60% more, for whoever is beside them too", near(got, plain * 1.6) and near(lost(w), 12.0 * w.stat("taken") * plain / 20.0, 1.5), "%.1f, beside %.1f" % [got, lost(w)])
+	await fresh()
+	sure()
+	give(0, "ukulele")
+	say("ukulele: not more on the one hit", near(hit(v), plain))
+	say("...80% on the other", near(lost(w), 16.0, 1.5), lost(w))
+	await fresh()
+	sure()
+	give(0, "meathook")
+	hit(v)
+	say("meat hook: all of it on the other", near(lost(w), 20.0, 2.0), lost(w))
+	await fresh()
+	sure()
+	give(0, "missile_launcher")
+	hit(v, 9.0)
+	await ticks(90)
+	say("missile: three times the hit", near(lost(v), 36.0 * plain / 20.0, 1.0), lost(v))
+	await fresh()
+	give(0, "tesla_coil")
+	await ticks(60 * 9)
+	say("tesla coil: off for ten seconds", lost(v) == 0.0)
+	await ticks(60 * 3)
+	say("then 8 every half second", lost(v) >= 16.0, lost(v))
+	await fresh()
+	give(0, "syringe", 2)
+	give(0, "mocha")
+	give(0, "hoof")
+	give(0, "alien_head")
+	await ticks(2)
+	var f := arena.fighters[0]
+	say("numbers add up: 37.5% quicker, 21% faster, 25% less waiting", near(f.stat("quick"), 1.375, 0.001) and near(f.stat("speed"), 1.21, 0.001) and near(f.stat("haste"), 4.0 / 3.0, 0.001))
+	give(0, "whip")
+	await ticks(2)
+	say("red whip: not in a fight", near(f.stat("speed"), 1.21, 0.001))
+	f.last_hit_time = -99.0
+	loot._fought.clear()
+	await ticks(2)
+	say("...only out of it", near(f.stat("speed"), 1.51, 0.001), f.stat("speed"))
+	await fresh()
+
+
+func _hits() -> void:
+	var f := arena.fighters[0]
+	var v := arena.fighters[1]
+	var w := arena.fighters[2]
+	await fresh()
+	var plain := hit(v)
+	await fresh()
+	sure()
+	give(0, "tritip")
+	hit(v, 9.0)
+	await ticks(60 * 4)
+	say("tri-tip: bleeds for 9.6", near(lost(v), 9.0 * plain / 20.0 + 9.6 * v.stat("taken"), 0.5), lost(v))
+	await fresh()
+	sure()
+	give(0, "sticky_bomb")
+	hit(v, 9.0)
+	await ticks(60)
+	say("sticky bomb: waits", near(lost(v), 9.0 * plain / 20.0, 0.1))
+	await ticks(45)
+	say("...then 180%", near(lost(v), 9.0 * 2.8 * plain / 20.0, 0.5), lost(v))
+	await fresh()
+	sure()
+	give(0, "stun_grenade")
+	hit(v, 9.0)
+	await ticks(90)
+	say("stun grenade: still stunned after a second and a half", v.state == Fighter.S.HURT)
+	await ticks(50)
+	say("...not after two", v.state == Fighter.S.FREE)
+	await fresh()
+	give(0, "chronobauble")
+	hit(v, 9.0)
+	await ticks(60)
+	say("chronobauble slows", near(v.stat("speed"), 1.0 / 1.6, 0.01))
+	await ticks(75)
+	say("...for two seconds", near(v.stat("speed"), 1.0, 0.01))
+	await fresh()
+	give(0, "seed", 2)
+	f.health = 50.0
+	hit(v)
+	say("two seeds: 2 back", near(f.health, 52.0))
+	await fresh()
+	give(0, "scythe")
+	give(0, "predatory")
+	sure()
+	f.health = 50.0
+	for i in 5:
+		v.health = 100.0
+		hit(v, 9.0)
+		await ticks(2)
+	say("five crits: 8 back each, 36% quicker at most", near(f.health, 90.0) and near(f.stat("quick"), 1.36, 0.001), [f.health, f.stat("quick")])
+	await fresh()
+	give(0, "justice")
+	for i in 5:
+		v.health = 100.0
+		hit(v, 9.0)
+	v.health = 100.0
+	say("justice: 37.5% more after five hits", near(hit(v), plain * 1.375, 0.1))
+	await fresh()
+	give(0, "scorpion")
+	for i in 10:
+		v.health = 100.0
+		hit(v, 9.0)
+	v.health = 100.0
+	say("scorpion: ten stings are 20 armor", near(hit(v), plain * (2.0 - 100.0 / 120.0), 0.1))
+	await fresh()
+	give(0, "runald")
+	hit(v, 10.0)
+	say("runald: not on a light hit", near(lost(v), 10.0 * plain / 20.0, 0.1))
+	v.health = 100.0
+	say("...on a heavy one: 250% more and slow", near(hit(v), plain * 3.5, 0.1) and v.has_buff("loot_slow80"))
+	v.health = 100.0
+	say("...then not for ten seconds", near(hit(v), plain, 0.1))
+	await fresh()
+	give(0, "kjaro")
+	v.health = 100.0
+	hit(v)
+	for i in 230:
+		v.global_position = arena.map.spawns[0] + Vector3(3, 0.1, 0)
+		await get_tree().physics_frame
+	say("kjaro: 300% over three seconds", near(100.0 - v.health, plain * 4.0, 1.0), 100.0 - v.health)
+	await fresh()
+	sure()
+	for id: String in Loot.ITEMS:
 		give(0, id)
-	arena.fighters[0].cooldowns.fill(9.0)
-	arena.fighters[1].health = 1.0
-	hit(arena.fighters[1])
-	say("bandolier: ready again", arena.fighters[0].cooldowns[1] < 0.1)
-	say("gasoline burns those beside", loot._burning.size() == 2)
-	say("three daggers", loot._flying.size() == 3)
+	hit(v, 9.0)
 	await ticks(200)
+	say("everything at once comes to an end", loot._flying.size() < 30 and loot._bombs.size() < 30, [loot._flying.size(), loot._bombs.size()])
+	await fresh()
+	give(1, "razorwire")
+	give(0, "razorwire")
+	hit(v, 9.0)
+	say("razorwire: 6.4 back, and that sets off nothing", near(lost(f), 6.4, 0.1) and near(lost(v), 9.0 * plain / 20.0, 0.1), [lost(f), lost(v)])
+	await fresh()
+
+
+func _guard() -> void:
+	var v := arena.fighters[1]
+	await fresh()
+	var plain := hit(v)
+	await fresh()
+	give(1, "bear", 3)
+	var blocked := 0
+	for i in 600:
+		v.health = 100.0
+		blocked += int(hit(v, 5.0) == 0.0)
+	say("three bears: 31% blocked", blocked > 140 and blocked < 235, "%.0f%%" % (blocked / 6.0))
+	await fresh()
+	give(1, "opal")
+	v.last_hit_time = -99.0
+	say("opal: half of the first hit", near(hit(v), plain * 0.5))
+	say("...and all of the next", near(hit(v), plain))
+	await fresh()
+	give(1, "shield_generator", 2)
+	say("a shield starts empty", v.cover() == 0.0)
+	v.last_hit_time = -99.0
+	await ticks(150)
+	say("...fills up to 16%", near(v.cover(), v.whole() * 0.16, 0.1), v.cover())
+	say("...and goes first", hit(v, 10.0) == 0.0 and near(v.cover(), v.whole() * 0.16 - plain * 0.5, 0.1), v.cover())
+	await fresh()
+	give(1, "steak", 2)
+	say("two steaks: 50 more", v.whole() == v.def.max_health() + 50.0 and v.health == v.whole(), [v.whole(), v.health])
+	await fresh()
+
+
+func _health() -> void:
+	var f := arena.fighters[0]
+	var v := arena.fighters[1]
+	await fresh()
+	give(1, "medkit")
+	hit(v, 40.0)
+	var h := v.health
+	await ticks(110)
+	say("medkit: waits two seconds", near(v.health, h))
+	await ticks(20)
+	say("...then 20 and 5%", near(v.health, h + 20.0 + v.whole() * 0.05, 0.1), v.health - h)
+	await fresh()
+	give(0, "slug")
+	give(0, "rack")
+	f.health = 50.0
+	await ticks(60)
+	say("slug: nothing in danger", f.health == 50.0)
+	f.last_hit_time = -99.0
+	await ticks(120)
+	say("...3 a second out of it, twice that with a rack", near(f.health, 62.0, 1.6), f.health)
+	await fresh()
+	give(0, "fungus")
+	f.health = 50.0
+	await ticks(60 * 3)
+	say("fungus: standing still heals 4.5 a second", near(f.health, 59.0, 2.0), f.health)
+	await fresh()
+	give(1, "elixir")
+	v.health = 30.0
+	hit(v)
+	say("elixir: drunk below a quarter, 75 back", loot.count(1, "elixir") == 0 and v.health > 80.0, v.health)
+	await fresh()
+	give(1, "watch", 2)
+	give(1, "stealthkit")
+	v.health = 30.0
+	hit(v)
+	say("watches break, the stealth kit hides", loot.count(1, "watch") == 0 and v.flag("unseen"))
+	await fresh()
+	give(0, "aegis")
+	give(0, "seed", 40)
+	hit(v)
+	say("aegis: half of what is too much", near(loot.guards[0].y, 20.0, 0.5), loot.guards[0])
+	await ticks(60)
+	say("...and it wears off", near(loot.guards[0].y, 16.7, 0.6), loot.guards[0])
+	await fresh()
+	give(0, "nkuhana")
+	give(0, "seed", 10)
+	f.health = 50.0
+	hit(v, 9.0)
+	h = v.health
+	await ticks(20)
+	say("n'kuhana: a skull of 18 for 10 healed", near(h - v.health, 18.3 * v.stat("taken"), 0.3), h - v.health)
+	await fresh()
+
+
+func _kills() -> void:
+	var c := arena.map.spawns[0] + Vector3.UP * 0.1
+	var f := arena.fighters[0]
+	var set_up := func(id: String, n := 1) -> void:
+		for i in 200:
+			if arena.fighters.all(func(x: Fighter) -> bool: return x.alive()):
+				break
+			await ticks(1)
+		await fresh()
+		stand(3, c + Vector3(3, 0.2, 3))
+		give(0, id, n)
+		arena.fighters[1].health = 1.0
 	var a := arena.fighters[2]
 	var b := arena.fighters[3]
-	say("fire and daggers hurt them", a.def.max_health() - a.health + b.def.max_health() - b.health > 40.0, "%.0f and %.0f" % [a.def.max_health() - a.health, b.def.max_health() - b.health])
-	say("nothing left over", loot._flying.is_empty() and loot._burning.is_empty())
+	await set_up.call("bandolier")
+	sure()
+	f.cooldowns.fill(9.0)
+	hit(arena.fighters[1])
+	await ticks(3)
+	say("bandolier: leaves a pack", loot.orbs.size() == 1 and f.cooldowns[1] > 1.0)
+	f.global_position = loot.orbs.values()[0].node.global_position
+	await ticks(3)
+	say("...that makes everything ready", f.cooldowns[1] < 0.1 and loot.orbs.is_empty())
+	await set_up.call("tooth")
+	f.health = 50.0
+	hit(arena.fighters[1])
+	await ticks(3)
+	f.global_position = loot.orbs.values()[0].node.global_position
+	await ticks(3)
+	say("tooth: an orb of 10", near(f.health, 60.0), f.health)
+	await set_up.call("gasoline")
+	hit(arena.fighters[1])
+	await ticks(60 * 4)
+	say("gasoline: 6 and 6 more from burning", near(lost(a), 12.0, 1.5) and near(lost(b), 12.0, 3.0), [lost(a), lost(b)])
+	await set_up.call("gasoline")
+	give(0, "ignition_tank")
+	hit(arena.fighters[1])
+	await ticks(60 * 4)
+	say("ignition tank: burns for 24", near(lost(a), 30.0, 3.5), lost(a))
+	await set_up.call("wisp")
+	hit(arena.fighters[1])
+	await ticks(10)
+	say("wisp: a moment later...", lost(a) == 0.0)
+	await ticks(30)
+	say("...14 close by", near(lost(a), 14.0, 1.5), lost(a))
+	await set_up.call("dagger")
+	hit(arena.fighters[1])
+	say("three daggers", loot._flying.size() == 3)
+	await ticks(200)
+	say("...of 6 each", near(lost(a) + lost(b), 18.0, 4.0) and loot._flying.is_empty(), [lost(a), lost(b)])
+	await set_up.call("brooch", 2)
+	give(0, "harpoon")
+	hit(arena.fighters[1])
+	say("two brooches: a barrier of 30", near(loot.guards[0].y, 30.0, 1.5), loot.guards[0])
+	await ticks(2)
+	say("harpoon: 125% faster", near(f.stat("speed"), 2.25, 0.01), f.stat("speed"))
+	await ticks(30)
+	say("...fading", f.stat("speed") < 1.8 and f.stat("speed") > 1.3, f.stat("speed"))
+	await ticks(35)
+	say("...gone after a second", near(f.stat("speed"), 1.0, 0.01))
+	await set_up.call("fireworks")
+	arena.fighters[1].health = 100.0
+	loot._celebrate(0, c)
+	var most := 0
+	for i in 240:
+		await get_tree().physics_frame
+		most = maxi(most, loot._flying.size())
+	say("eight fireworks go up and find somebody", most >= 6 and loot._rockets.is_empty() and lost(a) + lost(b) + lost(arena.fighters[1]) >= 24.0, [most, lost(a), lost(b), lost(arena.fighters[1])])
 	bare()
+
+
+func _dio() -> void:
+	var f := arena.fighters[0]
+	var v := arena.fighters[1]
+	await fresh()
+	give(1, "dio", 2)
+	give(1, "hoof")
+	v.health = 5.0
+	var score: int = arena.scores[0]
+	hit(v)
+	await ticks(3)
+	say("dio: up again with everything, the friend is gone", v.alive() and v.health == v.whole() and v.safe > 2.5 and loot.bags[1] == {"dio": 1, "hoof": 1} and arena.scores[0] == score, [v.health, v.safe, loot.bags[1]])
+	say("nothing hurts them at first", hit(v) == 0.0)
+	v.safe = 0.0
+	v.global_position = Vector3(0, arena.map.kill_y - 5.0, 0)
+	await ticks(10)
+	say("fallen off: back on the map", v.alive() and v.global_position.y > arena.map.kill_y + 3.0 and loot.count(1, "dio") == 0, v.global_position)
+	v.safe = 0.0
+	v.health = 5.0
+	hit(v)
+	await ticks(3)
+	say("without one: out", not v.alive() and loot.bags[1].is_empty())
+	say("and whoever did it is fine", f.alive())
+	await ticks(200)
 
 
 func _geysers() -> void:

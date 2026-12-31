@@ -83,7 +83,7 @@ func on_hit(h: Dictionary) -> void:
 
 
 func _process(dt: float) -> void:
-	var share := clampf(f.health / f.def.max_health(), 0.0, 1.0)
+	var share := clampf(f.health / f.whole(), 0.0, 1.0)
 	_lag = maxf(share, _lag - dt * 0.45) if _lag > share else share
 	_hurt = move_toward(_hurt, 0.0, dt * 1.6)
 	_mark = move_toward(_mark, 0.0, dt * 5.0)
@@ -127,11 +127,11 @@ func _bar(r: Rect2, share: float, color: Color, back := INK) -> void:
 ## What a move that is ready would give back, next to the health that is left.
 func _back(r: Rect2, v: Fighter) -> void:
 	var back := v.def.gives_back(v)
-	var whole := v.def.max_health()
+	var whole := v.whole()
 	var most := v.def.most(v)
-	if v.shield() > 0.0: # A strip on top of it.
+	if v.cover() > 0.0: # A strip on top of it.
 		var tall := r.size.y * 0.36
-		_slab(Rect2(r.position + Vector2(tall * 0.45, -tall), Vector2(r.size.x, tall)), tall * 0.45, minf(v.shield() / whole, 1.0) * r.size.x, Color("8fd8ff"))
+		_slab(Rect2(r.position + Vector2(tall * 0.45, -tall), Vector2(r.size.x, tall)), tall * 0.45, minf(v.cover() / whole, 1.0) * r.size.x, Color("8fd8ff"))
 	if most < whole: # What they can't get back any more.
 		_slab(Rect2(r.position + Vector2(most / whole * r.size.x, 0), r.size), r.size.y * 0.45, (1.0 - most / whole) * r.size.x, Color(0.36, 0.35, 0.38))
 	if back <= 0.5:
@@ -170,7 +170,7 @@ func _draw_panel() -> void:
 	_on = _panel
 	var m := _u(44.0)
 	# Health, bottom left
-	var share := clampf(f.health / f.def.max_health(), 0.0, 1.0)
+	var share := clampf(f.health / f.whole(), 0.0, 1.0)
 	var hp := Rect2(m, size.y - m - _u(30), _u(360), _u(26))
 	_bar(hp, _lag, Color(1, 1, 1, 0.75))
 	var c := Color("ff3b4e").lerp(Color("ffc23d"), clampf(share * 2.0, 0, 1)).lerp(Color("4fe08a"), clampf(share * 2.0 - 1.0, 0, 1))
@@ -178,8 +178,8 @@ func _draw_panel() -> void:
 	_back(hp, f)
 	_label(BOLD, hp.position + Vector2(_u(4), -_u(10)), "%d" % ceili(f.health), 50, Color.WHITE)
 	_label(SEMI, hp.position + Vector2(_u(78), -_u(12)), f.def.name, 26, f.color())
-	if f.shield() > 0.0:
-		_label(BOLD, hp.position + Vector2(hp.size.x + _u(16), _u(24)), "+%d" % ceili(f.shield()), 36, Color("8fd8ff"))
+	if f.cover() > 0.0:
+		_label(BOLD, hp.position + Vector2(hp.size.x + _u(16), _u(24)), "+%d" % ceili(f.cover()), 36, Color("8fd8ff"))
 	var pool := f.def.pool(f)
 	if not pool.is_empty(): # What they carry, above the health.
 		var r := Rect2(m + _u(9), hp.position.y - _u(84), _u(250), _u(17))
@@ -351,7 +351,7 @@ func _name_over(v: Fighter, who: Node3D) -> void:
 		v = v.def.poses_as(v)
 	var at := view.cam.unproject_position(top) * (size / Vector2(view.port.size))
 	var w := _u(lerpf(120.0, 60.0, clampf(far / 30.0, 0, 1)))
-	_bar(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v.health / v.def.max_health(), v.color())
+	_bar(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v.health / v.whole(), v.color())
 	_back(Rect2(at - Vector2(w * 0.5, _u(9)), Vector2(w, _u(9))), v)
 	if far < 26.0:
 		_label(SEMI, at - Vector2(w, _u(15)), _who(v), 21, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, w * 2.0)

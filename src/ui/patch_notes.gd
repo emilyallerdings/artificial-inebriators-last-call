@@ -7,6 +7,9 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "December 31, 2026", "notes": [
+		["Ult songs", ["AE86, Flowery and the Roaring Knight: their ult songs are louder."]],
+	]},
+	{"build": 53, "date": "December 31, 2026", "notes": [
 		["LowTierGod", ["His picture in the character select shows his new head."]],
 		["Steve", ["He talks now, with lines from A Minecraft Movie: when he spawns, on Flint and Steel and on Chicken Jockey!. Every hit he takes makes the Minecraft hit sound.",
 			"Ult, Hot Chicken!: plays Steve's Lava Chicken, all of it, unless somebody knocks him out first."]],

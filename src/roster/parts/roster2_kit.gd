@@ -171,8 +171,8 @@ static func toll(c: Cast, pitch := 1.0, db := 2.0) -> void:
 	c.sound("common/star", db - 6.0, 0.6 * pitch)
 
 
-## Music that goes with an ultimate and stops with it.
-static func jam(c: Cast, event: String, secs: float) -> void:
+## Music that goes with an ultimate and stops with it. loud: well above the others, and the match music steps back for it.
+static func jam(c: Cast, event: String, secs: float, loud := false) -> void:
 	var s := Sfx.clip(event)
 	if s == null:
 		return
@@ -182,8 +182,15 @@ static func jam(c: Cast, event: String, secs: float) -> void:
 	p.unit_size = 30.0
 	p.max_distance = 160.0
 	p.volume_db = 4.0
+	if loud:
+		p.bus = &"MusicLoud"
+		p.volume_db = 7.0
+		p.max_db = 5.0
 	c.f.add_child(p)
 	p.play()
+	if loud:
+		Sfx.step_back(true)
+		p.tree_exiting.connect(Sfx.step_back.bind(false)) # However it ends, the end of the match included.
 	var t := p.create_tween()
 	t.tween_interval(secs)
 	t.tween_property(p, "volume_db", -40.0, 0.7)

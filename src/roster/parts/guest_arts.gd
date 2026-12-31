@@ -28,8 +28,8 @@ static func shout(m: Move, words: String, t := 0.0, size := 1.1) -> Move:
 
 
 ## Adds music that goes with an ultimate.
-static func tune(m: Move, event: String, secs: float) -> Move:
-	return m.at(0.0, func(c: Cast) -> void: Kit2.jam(c, "music/" + event, secs))
+static func tune(m: Move, event: String, secs: float, loud := false) -> Move:
+	return m.at(0.0, func(c: Cast) -> void: Kit2.jam(c, "music/" + event, secs, loud))
 
 
 ## Shows something in the fighter's hand (stored with f.set_meta) only while the move runs, and hides another.

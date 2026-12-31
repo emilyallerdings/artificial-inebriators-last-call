@@ -119,7 +119,7 @@ func _king() -> Move:
 			c.sound("truck", 0.0)
 			Chassis.of(c.f).rev = 1.0
 			c.fx().word("KING ASGORE TAKES THE WHEEL!", c.f.top() + Vector3.UP * 1.1, Color("ffd94d"), 1.3, 1.6))
-	return Arts.tune(m, "ult_ae86", KING_FOR)
+	return Arts.tune(m, "ult_ae86", KING_FOR, true)
 
 
 # --- What makes it a car ---------------------------------------------------------------------------------------------

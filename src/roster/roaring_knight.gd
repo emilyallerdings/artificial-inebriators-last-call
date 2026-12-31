@@ -677,7 +677,7 @@ func _roaring() -> Move:
 static func _open_sky(c: Cast) -> void:
 	c.f.body.get_meta("sword").visible = false # He doesn't need it yet.
 	c.f.mem.bare = false
-	Kit2.jam(c, "music/ult_roaring_knight", 9.9) # It fades out by itself, long after the cut.
+	Kit2.jam(c, "music/ult_roaring_knight", 9.9, true) # It fades out by itself, long after the cut.
 	c.data.at = Kit.floor_at(c.arena, c.f.global_position)
 	c.data.high = c.f.global_position.y
 	c.data.turn = c.rng.randf() * TAU

@@ -666,7 +666,7 @@ static func _will_be(f: Fighter, v: Fighter, waits := -1.0) -> Vector3:
 	if waits < 0.0: # It isn't even out of the gun yet.
 		waits = maxf(DRAW - f.cast.t, 0.0) if f.cast else 0.0
 	var from := v.global_position
-	var go := v.velocity * Vector3(1, 0, 1)
+	var go := (b.seen(v)[2] as Vector3) * Vector3(1, 0, 1)
 	go = go.limit_length(14.0) * (1.0 if b.level >= 3 else 0.5)
 	var at := from
 	for i in 3:
@@ -678,15 +678,15 @@ static func _will_be(f: Fighter, v: Fighter, waits := -1.0) -> Vector3:
 	var floor_ := f.arena.ray(at + Vector3.UP * 0.8, at + Vector3.DOWN * 9.0)
 	if not floor_.is_empty():
 		at = floor_.position
-	return b.astray(f.center(), at + Vector3.UP * 0.3)
+	return b.astray(f.center(), at + Vector3.UP * 0.3, 1.0, v)
 
 
 ## The head of whoever he is after, as far as his level can tell. Ahead of them for what has to fly there.
 static func _at_the_head(f: Fighter, v: Fighter, speed: float) -> Vector3:
 	var at := v.head_point()
 	if speed > 0.0:
-		at += v.velocity * Vector3(1, 0, 1) * (f.global_position.distance_to(at) / speed)
-	return f.bot.astray(f.global_position + Vector3.UP * f.def.height * f.size() * 0.93, at, 1.0 + DIZZY / maxf(float(f.bot.brain.get("miss", 0.0)), 0.1))
+		at += (f.bot.seen(v)[2] as Vector3) * Vector3(1, 0, 1) * (f.global_position.distance_to(at) / speed)
+	return f.bot.astray(f.global_position + Vector3.UP * f.def.height * f.size() * 0.93, at, 1.0 + DIZZY / maxf(float(f.bot.brain.get("miss", 0.0)), 0.1), v)
 
 
 ## All the way round, so that he looks at their head again just when it goes off.

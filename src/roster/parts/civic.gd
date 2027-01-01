@@ -2,9 +2,11 @@ extends Node3D
 ## Yoda's 2001 Honda Civic, put together out of its shell, its windows and four times the same wheel (src_art/fighters_a/yoda_props.py).
 ## It stands on y = 0 with its middle over the origin, and +Z is ahead. The driver sits on its left (+X).
 
+const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const NOSE := 2.22 ## Metres from the middle to the front bumper.
 const WIDE := 0.86 ## Half of its width.
-const SEAT := Vector3(0.36, 0.24, -0.2) ## Where the feet of a driver of one metre are, had they stood up in it.
+const SEAT := Vector3(0.36, 0.6, 0.24) ## Where the feet of the driver are, had they stood up in it. They sit on the booster seat...
+const FITS := 0.7 ## ...and are only so big in here, or the head would be through the roof.
 const AXLES := [1.33, -1.29]
 const RADIUS := 0.3
 const PLATE := "KET 2001"
@@ -25,6 +27,7 @@ func _init() -> void:
 		m.material_override = pane
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(glass)
+	add_child(_booster())
 	for f: float in AXLES:
 		for s: float in [1.0, -1.0]:
 			var w := _model("civic_wheel")
@@ -59,6 +62,32 @@ func _init() -> void:
 func _process(dt: float) -> void:
 	for w in _wheels:
 		w.rotate_object_local(Vector3.RIGHT, speed / RADIUS * dt * float(w.get_meta("way")))
+
+
+## The child seat on the driver's side: a tray with a cushion, armrests, and a tall back with wings for the head. Its front is +Z.
+static func _booster() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Booster"
+	var shell := Kit.matte(Color("d8262c"), 0.35)
+	var pad := Kit.matte(Color("ffd23a"), 0.95)
+	for p: Array in [[Vector3(0, 0.05, 0), Vector3(0.44, 0.13, 0.36), shell], [Vector3(0, 0.1, 0.02), Vector3(0.3, 0.05, 0.32), pad],
+			[Vector3(0, 0.33, -0.19), Vector3(0.4, 0.62, 0.06), shell], [Vector3(0, 0.33, -0.15), Vector3(0.28, 0.5, 0.03), pad]]:
+		var b := Kit.bar(p[1], p[2])
+		b.position = p[0]
+		n.add_child(b)
+	for s: float in [-1.0, 1.0]:
+		var wing := Kit.bar(Vector3(0.04, 0.24, 0.16), shell)
+		wing.position = Vector3(s * 0.2, 0.5, -0.12)
+		n.add_child(wing)
+		var arm := CapsuleMesh.new()
+		arm.radius = 0.03
+		arm.height = 0.32
+		var rest := Kit.shape(arm, shell)
+		rest.position = Vector3(s * 0.21, 0.19, 0.01)
+		rest.rotation.x = PI * 0.5
+		n.add_child(rest)
+	n.position = Vector3(SEAT.x, 0.63, SEAT.z)
+	return n
 
 
 static func _model(id: String) -> Node3D:

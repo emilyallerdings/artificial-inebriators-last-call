@@ -32,18 +32,18 @@ const LINE_DMG := 14.0
 const BUZZ := "Monster Energy"
 const BUZZ_FOR := 10.0
 
-## Final Hour: when time stops, when he is back, and when the blade clicks home, which is when it goes on.
+## Judgement Cut End: when he vanishes, when he is back, and when the blade clicks home, which is when the cuts land.
 const STOPS := 0.42
 const BACK := 1.45
 const CLICK := 2.4
 const HOUR_WIDE := 10.0
-const HOUR_DMG := 30.0
+const HOUR_DMG := 19.0
 
 ## The chair: when the storm comes, how long it lasts, how fast it pushes, and what it does a second.
 const SAT := 1.0
 const STORM_FOR := 10.0
-const PUSH := 4.0
-const STORM_DMG := 2.5
+const PUSH := 6.0
+const STORM_DMG := 3.5
 const BEAT := 0.5
 
 const _STANCE := {"hips": Vector3(0, -8, 0), "spine": Vector3(2, -3, 0), "chest": Vector3(0, -4, 0), "head": Vector3(0, 14, 0), "arm_r": Vector3(-6, 14, 0), "fore_r": Vector3(34, 0, 0), "arm_l": Vector3(14, 18, 0), "fore_l": Vector3(52, 0, 0),
@@ -52,7 +52,7 @@ const _STANCE := {"hips": Vector3(0, -8, 0), "spine": Vector3(2, -3, 0), "chest"
 
 func setup() -> void:
 	guest("VERGIL", "Never walks faster than he has to.", "Brawler", Weight.MEDIUM, BLUE, 1.75, 0.42)
-	speed = 3.4
+	speed = 3.74
 	stance = _STANCE
 	gait = {"stride": 1.35, "lean": 1.0, "twist": 3.0, "sway": 1.0, "arm": 9.0, "elbow": 40.0, "spread": 12.0, "tread": 1.0}
 	sounds = {"punch": SFX + "cut", "punch_heavy": SFX + "cut_deep", "launch": SFX + "cut_deep", "dash": SFX + "shadow", "whoosh": SFX + "swing"}
@@ -267,6 +267,8 @@ func pick(f: Fighter, slot: int, step: int) -> Move:
 ## Every machine: whoever was cut and he himself hang in the air.
 func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
 	super(f, v, tag)
+	if tag == "final":
+		v.unbuff("hour")
 	if tag != "cut" and tag != "rise":
 		return
 	var secs := FLOATS + (0.5 if tag == "rise" else 0.0) # The way up is not part of the second.
@@ -361,6 +363,7 @@ func _drink() -> Move:
 			c.fx().burst(c.f.get_meta("can").global_position + Vector3.UP * 0.07, {"count": 10, "dir": Vector3.UP, "spread": 40.0, "speed": 2.0, "color": Color(1, 1, 1, 0.7), "add": false, "size": 0.05, "life": 0.4, "gravity": 4.0})) \
 		.at(0.72, func(c: Cast) -> void:
 			c.sound("sip")
+			c.voice("power")
 			c.f.buff(BUZZ, BUZZ_FOR, {})
 			c.fx().burst(c.f.center(), {"count": 18, "speed": 2.4, "color": BLUE, "size": 0.07, "life": 0.6, "gravity": -2.0, "box": 0.5})) \
 		.during(0.0, 1.3, func(c: Cast, _dt: float) -> void: # Upright whatever the arm does, and tipped for the sip.
@@ -372,7 +375,7 @@ func _drink() -> Move:
 
 # --- Final Hour ------------------------------------------------------------------------------------------------------
 
-## Time stands still for everybody within HOUR_WIDE. What he does to them meanwhile waits, as it always does (Arena._keep), and lands when the blade is home.
+## Marks everybody within HOUR_WIDE. They stay free to do what they like; the cuts land on them when the blade is home, and don't stun.
 func _final_hour() -> Move:
 	var low := {"hips_at": [0, -0.2, 0], "hips": [8, -10, 0], "spine": [16, -12], "chest": [10, -38], "head": [-20, 50], "arm_r": [30, -50], "fore_r": 100, "arm_l": [10, 10], "fore_l": 76, "leg_l": [50, 8], "shin_l": 64, "leg_r": [-26, 10], "shin_r": 32, "foot_r": 18}
 	var rush := low.merged({"spine": [26, 0], "chest": [14, 10], "arm_r": [90, 60], "fore_r": 6}, true)
@@ -380,7 +383,7 @@ func _final_hour() -> Move:
 	var bare := {"hips_at": [0, -0.04, 0], "spine": [8, 12], "chest": [6, 26], "head": [8, -20, 0], "arm_l": [0, -8], "fore_l": 70, "arm_r": [95, -50], "fore_r": 0, "fist_r": 0.9}
 	var home := bare.merged({"arm_r": [64, -41], "fore_r": 1, "head": [18, -14, 0]}, true)
 	var end := CLICK + 0.35
-	return Move.new("Judgement Cut End", "You dash, vanish, and time stops for everybody within %d metres while your cuts hang in the air. When the blade is back in its scabbard, all of them land at once. If you are knocked out before that, none do." % int(HOUR_WIDE)) \
+	return Move.new("Judgement Cut End", "You dash, vanish, and mark everybody within %d metres while your cuts hang in the air. They can still move. When the blade is back in its scabbard, all of the cuts land on them at once: %d damage in all. If you are knocked out before that, none do." % [int(HOUR_WIDE), int(HOUR_DMG) + 1]) \
 		.time(end, CLICK + 0.1).with({"cooldown": 26.0, "reach": 7.0, "icon": "JCE", "walk": 0.0, "turn": false, "tough": true, "no_dodge": true, "hover": true,
 			"anim": Clip.make(end, [[0.0, low], [0.24, low], [0.3, rush, "in"], [STOPS, rush], [BACK - 0.1, bare], [BACK + 0.35, bare], [CLICK - 0.08, home, "line"], [CLICK, home], [end, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
@@ -399,7 +402,7 @@ func _final_hour() -> Move:
 				c.f.safe = BACK - STOPS
 				c.data.all = []
 				for v in c.arena.enemies(c.f):
-					if v.center().distance_to(c.f.center()) - v.radius() <= HOUR_WIDE and c.hit(v, {"key": "stop", "dmg": 1.0, "knock": 0.0, "stun": 0.0, "melee": false, "more": true, "tag": "hour", "sound": "", "buff": ["hour", CLICK - STOPS, {"stopped": true, "frozen": true, "color": BLUE}]}):
+					if v.center().distance_to(c.f.center()) - v.radius() <= HOUR_WIDE and c.hit(v, {"key": "stop", "dmg": 1.0, "knock": 0.0, "stun": 0.0, "melee": false, "more": true, "tag": "hour", "sound": "", "buff": ["hour", CLICK - STOPS + 0.3, {"color": BLUE}]}):
 						c.data.all.append(v)
 				c.arena.whack(c.f, c.f.center(), HOUR_WIDE, {"dmg": HOUR_DMG})) \
 		.every(STOPS + 0.06, 0.09, 10, func(c: Cast, i: int) -> void: c.sound("swing", -5.0, 0.8 + 0.05 * i)) \
@@ -410,10 +413,10 @@ func _final_hour() -> Move:
 			_shadow(c.f, c.f.global_position, c.f.global_position)) \
 		.at(BACK + 0.35, func(c: Cast) -> void: c.sound("sheathe", 0.0, 0.95)) \
 		.during(BACK, CLICK, func(c: Cast, _dt: float) -> void: _out(c.f, BLADE * clampf(inverse_lerp(CLICK - 0.08, BACK + 0.35, c.t), 0.0, 1.0))) \
-		.at(CLICK - 0.12, func(c: Cast) -> void:
+		.at(CLICK, func(c: Cast) -> void:
 			for v: Fighter in c.data.get("all", []):
 				if is_instance_valid(v) and v.alive() and v.has_buff("hour"):
-					c.hit(v, {"key": "cuts", "dmg": HOUR_DMG, "knock": 12.0, "lift": 0.45, "stun": 0.5, "melee": false, "last": true, "tag": "final", "quiet": true, "dir": v.global_position - c.f.global_position})) \
+					c.hit(v, {"key": "cuts", "dmg": HOUR_DMG, "knock": 0.0, "stun": 0.0, "melee": false, "last": true, "tag": "final", "sound": "", "dir": v.global_position - c.f.global_position})) \
 		.at(CLICK, func(c: Cast) -> void:
 			_out(c.f, 0.0)
 			c.sound("click", 2.0)
@@ -448,7 +451,8 @@ func _have_a_seat() -> Move:
 			chair.scale = Vector3.ONE * c.f.size()
 			chair.reset_physics_interpolation()
 			c.data.chair = chair
-			c.sound("chair")) \
+			c.sound("chair")
+			c.data.song = Kit2.jam(c, "music/ult_vergil", end - 0.7, true)) \
 		.at(SAT, func(c: Cast) -> void: c.data.storm = Storm.begin(c, c.data.way, STORM_FOR)) \
 		.during(0.0, end, func(c: Cast, _dt: float) -> void:
 			if c.mine(): # Whatever drags at him, there he sits.
@@ -462,6 +466,8 @@ func _have_a_seat() -> Move:
 		.after(func(c: Cast) -> void:
 			c.f.unbuff("seated")
 			Storm.end(c.data.get("storm"))
+			if is_instance_valid(c.data.get("song")) and c.t < end - 0.1: # Knocked out of his chair: no song without him.
+				c.data.song.queue_free()
 			if is_instance_valid(c.data.get("chair")):
 				c.data.chair.queue_free())
 

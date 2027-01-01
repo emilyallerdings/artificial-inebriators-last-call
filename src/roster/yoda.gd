@@ -543,6 +543,7 @@ func _place(c: Cast, dt: float) -> void:
 	car.position = Vector3.UP * (5.0 * (1.0 - fall * fall) + absf(sin(c.t * 29.0)) * (0.02 if c.data.has("dir") else 0.0))
 	car.speed = 0.0 if c.data.has("dead") else FAST if c.data.has("dir") else 0.0
 	var inside := smoothstep(0.12, 0.42, c.t - CALLS)
+	f.body.scale = Vector3(f.stat("wide"), f.stat("tall"), f.stat("wide")) * f.size() * lerpf(1.0, Civic.FITS, inside)
 	f.body.position = (car.position + car.basis * Civic.SEAT) * inside + Vector3.UP * sin(inside * PI) * 0.9 * (1.0 - inside)
 	for v in Kit2.held(c): # Face down on the bonnet, looking in at him.
 		v.facing = f.facing + PI
@@ -555,6 +556,7 @@ static func _out_of_the_car(f: Fighter) -> void:
 	var car: Variant = f.get_meta("civic")
 	f.remove_meta("civic")
 	f.body.position = Vector3.ZERO
+	f._apply_size()
 	if is_instance_valid(car):
 		for i in 3:
 			f.arena.fx.smoke(car.global_position + car.global_basis.z * (i - 1) * 1.5 + Vector3.UP * 0.7, 1.3, Color(0.75, 0.75, 0.75, 0.6), 12, 0.9)

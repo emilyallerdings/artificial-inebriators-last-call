@@ -14,19 +14,23 @@ extends RefCounted
 ## punish: how much rather it uses its abilities on somebody who can't get out of the way, and then without waiting for its next decision.
 ## wary: leaves people alone while hitting them does nothing. care: with less of its health than this it keeps away until an ability is ready.
 ## calm: doesn't dodge what isn't coming at it, nor out of its own big moves.
+## react: how long it takes to notice anything others do, in seconds, least and most, another one with each plan: where they are and go, for its aim
+## and for who is in reach, what they start, what flies at it, that it has been hit. Everything of that kind has to ask seen(), at() or busy().
+## strafe: how well it moves while it shoots: how fast it goes sideways, how hard it is to tell when it turns, and whether it minds walls and shots.
+## close: how well somebody who has to get close gets there: cuts them off, comes at shooters in zigzags, dashes the last metres and past shots. Both 0-1.
 ## None of that makes anybody stronger: a level is only how well it plays. The exception is the last one, meant to be unfair: what else stands
 ## there is multiplied into Fighter.stat() (damage, knock, taken, speed, haste, rage).
 const BRAINS: Array[Dictionary] = [
 	{},
-	{"assist": 1.0, "off": 4.0, "miss": 15.0, "pull": 0.0, "turn": 2.0, "wait": [3.0, 6.0], "slow": true, "idle": 0.5, "skill": 0.0, "ult": 0.0, "dodge": 0.0, "again": 0.7},
-	{"assist": 4.0, "off": 1.9, "miss": 10.5, "pull": 0.0, "turn": 4.5, "wait": [0.15, 0.7], "skill": 0.1, "ult": 0.25, "dodge": 0.1, "again": 0.7},
-	{"assist": 8.0, "off": 0.8, "miss": 7.2, "pull": 0.5, "turn": 9.0, "wait": [0.08, 0.28], "skill": 0.22, "ult": 0.5, "dodge": 0.35, "again": 0.7},
-	{"assist": 10.0, "off": 0.55, "miss": 5.2, "pull": 1.0, "turn": 12.0, "wait": [0.08, 0.2], "skill": 0.35, "ult": 0.7, "dodge": 0.5, "shots": 0.15, "again": 0.6, "up": true},
-	{"assist": 14.0, "off": 0.25, "miss": 3.3, "pull": 2.0, "turn": 20.0, "wait": [0.05, 0.1], "skill": 0.6, "ult": 0.9, "dodge": 0.7, "read": 0.15, "shots": 0.45, "again": 0.45, "up": true, "hunt": 4.0,
+	{"react": [0.32, 0.45], "strafe": 0.0, "close": 0.0, "assist": 1.0, "off": 4.0, "miss": 15.0, "pull": 0.0, "turn": 2.0, "wait": [3.0, 6.0], "slow": true, "idle": 0.5, "skill": 0.0, "ult": 0.0, "dodge": 0.0, "again": 0.7},
+	{"react": [0.2, 0.28], "strafe": 0.2, "close": 0.15, "assist": 4.0, "off": 1.9, "miss": 10.5, "pull": 0.0, "turn": 4.5, "wait": [0.15, 0.7], "skill": 0.1, "ult": 0.25, "dodge": 0.1, "again": 0.7},
+	{"react": [0.12, 0.18], "strafe": 0.4, "close": 0.35, "assist": 8.0, "off": 0.8, "miss": 7.2, "pull": 0.5, "turn": 9.0, "wait": [0.08, 0.28], "skill": 0.22, "ult": 0.5, "dodge": 0.35, "again": 0.7},
+	{"react": [0.09, 0.135], "strafe": 0.6, "close": 0.55, "assist": 10.0, "off": 0.55, "miss": 5.2, "pull": 1.0, "turn": 12.0, "wait": [0.08, 0.2], "skill": 0.35, "ult": 0.7, "dodge": 0.5, "shots": 0.15, "again": 0.6, "up": true},
+	{"react": [0.06, 0.09], "strafe": 0.8, "close": 0.8, "assist": 14.0, "off": 0.25, "miss": 3.3, "pull": 2.0, "turn": 20.0, "wait": [0.05, 0.1], "skill": 0.6, "ult": 0.9, "dodge": 0.7, "read": 0.15, "shots": 0.45, "again": 0.45, "up": true, "hunt": 4.0,
 		"eye": 1.5, "punish": 1.5, "calm": true},
-	{"assist": 21.0, "off": 0.02, "miss": 1.5, "pull": 5.0, "turn": 50.0, "wait": [0.03, 0.05], "skill": 0.95, "ult": 1.0, "dodge": 0.9, "read": 0.4, "shots": 0.9, "again": 0.15, "up": true, "hunt": 14.0,
+	{"react": [0.03, 0.045], "strafe": 1.0, "close": 1.0, "assist": 21.0, "off": 0.02, "miss": 1.5, "pull": 5.0, "turn": 50.0, "wait": [0.03, 0.05], "skill": 0.95, "ult": 1.0, "dodge": 0.9, "read": 0.4, "shots": 0.9, "again": 0.15, "up": true, "hunt": 14.0,
 		"eye": 3.0, "punish": 2.5, "wary": true, "calm": true, "care": 0.3},
-	{"assist": 22.0, "off": 0.0, "miss": 0.0, "pull": 22.0, "turn": 60.0, "wait": [0.05, 0.05], "skill": 1.0, "ult": 1.0, "dodge": 1.0, "read": 0.75, "shots": 0.95, "again": 0.12, "up": true, "hunt": 200.0,
+	{"react": [0.0, 0.0], "strafe": 1.0, "close": 1.0, "assist": 22.0, "off": 0.0, "miss": 0.0, "pull": 22.0, "turn": 60.0, "wait": [0.05, 0.05], "skill": 1.0, "ult": 1.0, "dodge": 1.0, "read": 0.75, "shots": 0.95, "again": 0.12, "up": true, "hunt": 200.0,
 		"damage": 2.4, "knock": 1.4, "taken": 0.3, "speed": 1.3, "haste": 2.5, "rage": 1.5},
 ]
 
@@ -85,12 +89,18 @@ var near := 99.0 ## How far away the closest enemy is.
 var nearest: Fighter
 var _flee := Vector3.ZERO
 var _flee_t := 0.0
+var _lag := 0.0 ## Its reaction time just now.
+var _tape := {} ## seat -> the last moments of every enemy: [when, where, velocity, yaw, busy]
+var _ow := INF ## It was hurt, and notices it in so many seconds.
+var _dashes_in := false ## On its way in, and would dash the rest of it.
+var _weave := 0.0 ## Seconds until it goes the other way sideways.
 
 
 func _init(f_: Fighter, level_: int) -> void:
 	f = f_
 	level = level_
 	brain = BRAINS[level]
+	_new_lag()
 	_old = f_.def.id in Arena.HEAD_LINE
 
 
@@ -103,6 +113,8 @@ func think(dt_: float) -> void:
 		return
 	it.assist = brain.assist if _old else brain.pull
 	var a := f.arena
+	_watch()
+	_weave -= dt
 	_plan -= dt
 	_repath -= dt
 	_press -= dt
@@ -110,7 +122,7 @@ func think(dt_: float) -> void:
 	_threat -= dt
 	if _plan <= 0.0 or goal == null or not goal.alive():
 		_plan = randf_range(0.8, 1.8)
-		_side = -1.0 if randf() < 0.5 else 1.0
+		_new_lag()
 		goal = _choose_goal()
 		_idle = randf() < float(brain.get("idle", 0.0))
 		_off = Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * float(brain.off) if _old else Vector3.ZERO
@@ -119,14 +131,19 @@ func think(dt_: float) -> void:
 	var now := 0
 	sight = false
 	if goal:
-		to = goal.center() - f.center()
-		sight = not a.wall_between(f.center(), goal.center())
+		_eye_goal()
 		dest = goal.global_position
 	_wander()
 	_consider()
 	if goal: # It may have changed its mind (see turn_to).
 		dest = goal.global_position
-	_sore = 0.8 if f.health < _had - 0.5 else _sore - dt
+	_sore -= dt
+	if f.health < _had - 0.5 and _ow == INF:
+		_ow = _lag
+	_ow -= dt
+	if _ow <= 0.0:
+		_sore = 0.8
+		_ow = INF
 	_had = f.health
 	_sated -= dt
 	var prize := _prize()
@@ -147,6 +164,7 @@ func think(dt_: float) -> void:
 			dest = there
 			sight = sight and to.length() < 5.0
 	var at_spot := false
+	_dashes_in = false
 	if Game.rules.mode == Game.Mode.KING and not a.map.king_spots.is_empty() and to.length() > 6.0:
 		dest = a.map.king_spots[a.king_spot]
 		at_spot = true
@@ -157,17 +175,20 @@ func think(dt_: float) -> void:
 		var ahead := Vector3(to.x, 0, to.z).normalized()
 		if keep != Vector2.ZERO:
 			if far < keep.x:
-				move = away()
+				move = _slants(away(), ahead)
 			elif far < keep.y and absf(to.y) < 6.0:
-				move = ahead.cross(Vector3.UP) * _side * 0.8
-				if move != Vector3.ZERO and not floor_at(move.normalized() * 2.0): # Round the other way.
-					_side = -_side
+				move = _circle(ahead)
+			else:
+				move = _slants(move, ahead)
 		elif far < likes * 1.1 and absf(to.y) < 2.5:
-			move = ahead.cross(Vector3.UP) * _side * 0.8
+			move = _circle(ahead)
 			if likes > 5.0 and far < likes * 0.5:
 				move -= ahead
 			elif likes <= 5.0:
 				move = move * 0.4 + ahead * 0.6
+		elif _runs_in():
+			move = _way_in(ahead, move)
+			_dashes_in = true
 		now = _pick_buttons(to.length())
 		if brain.has("up") and to.y > 1.8 and far < 5.0 and _press <= 0.0:
 			now |= Intent.JUMP
@@ -180,13 +201,15 @@ func think(dt_: float) -> void:
 		it.look_toward(look - (f.global_position + Vector3.UP * f.def.height * 0.95), 1.0 - exp(-dt * float(brain.turn)))
 	elif goal and (sight or to.length() < 12.0):
 		var smear := Vector3(sin(a.clock * 5.0), 0.0, cos(a.clock * 4.0)) * (2.2 if f.has_buff("ghosting") else 0.0) # They can't see straight either.
-		var lead := goal.velocity * clampf(to.length() / 45.0, 0.0, 0.4) if sight else Vector3.ZERO
+		var lead := (seen(goal)[2] as Vector3) * clampf(to.length() / 45.0, 0.0, 0.4) if sight else Vector3.ZERO
 		var eye := f.global_position + Vector3.UP * f.def.height * 0.95
-		it.look_toward(astray(eye, goal.center() + lead + smear + _off * clampf(to.length() / 10.0, 0.2, 1.0)) - eye, 1.0 - exp(-dt * float(brain.turn)))
+		it.look_toward(astray(eye, at(goal) + goal.center() - goal.global_position + lead + smear + _off * clampf(to.length() / 10.0, 0.2, 1.0)) - eye, 1.0 - exp(-dt * float(brain.turn)))
 	elif move.length() > 0.1:
 		it.look_toward(move, 1.0 - exp(-dt * 6.0))
 	now |= _defend()
 	if kiting and not now & Intent.DODGE and _break_away():
+		now |= Intent.DODGE
+	if _dashes_in and go == Vector3.ZERO and _thirst <= 0.0 and not at_spot and not now & Intent.DODGE and _dash_in(move):
 		now |= Intent.DODGE
 	if not f.ladder.is_empty(): # Both hands full, until it is at the other end.
 		it.move = f.ladder.into * (-1.0 if _down else 1.0)
@@ -226,6 +249,129 @@ func think(dt_: float) -> void:
 	it.set_buttons(now | hold | f.def.bot_holds(f))
 
 
+# --- What it sees, and when ------------------------------------------------------------------------------------------
+
+func _new_lag() -> void:
+	_lag = randf_range(brain.react[0], brain.react[1]) if brain.has("react") else 0.0
+
+
+## Remembers what everybody does, so that it can find out a little later.
+func _watch() -> void:
+	var now := f.arena.clock
+	for v in f.arena.enemies(f):
+		var all: Array = _tape.get_or_add(v.seat, [])
+		if not all.is_empty() and now - float(all[-1][0]) > 0.3: # They were gone for a while.
+			all.clear()
+		all.append([now, v.global_position, v.velocity, v.intent.yaw, _tied_up(v)])
+		while all.size() > 1 and now - float(all[1][0]) >= _lag - 0.001:
+			all.pop_front()
+
+
+## The newest it knows of somebody: [when, where, velocity, yaw, busy]
+func seen(v: Fighter) -> Array:
+	var all: Array = _tape.get(v.seat, [])
+	if _lag <= 0.0 or all.is_empty():
+		return [f.arena.clock, v.global_position, v.velocity, v.intent.yaw, _tied_up(v)]
+	return all[0]
+
+
+## Where it takes somebody to be: where they were a moment ago, gone on the way they went then. Whoever keeps going is where it thinks; whoever
+## turns, stops or dashes isn't, until it has noticed.
+func at(v: Fighter) -> Vector3:
+	if _lag <= 0.0:
+		return v.global_position
+	var s := seen(v)
+	return (s[1] as Vector3) + (s[2] as Vector3).limit_length(10.0) * clampf(f.arena.clock - float(s[0]), 0.0, 0.5)
+
+
+func _eye_goal() -> void:
+	var mid := at(goal) + goal.center() - goal.global_position
+	to = mid - f.center()
+	far = Vector2(to.x, to.z).length()
+	sight = not f.arena.wall_between(f.center(), mid)
+
+
+# --- On its feet -----------------------------------------------------------------------------------------------------
+
+## Round whoever it is after. Beginners stroll and turn round when they feel like it; the better ones are quick, hard to read, and look where they go.
+func _circle(ahead: Vector3) -> Vector3:
+	var skill := float(brain.strafe)
+	_turns_round(skill)
+	var side := ahead.cross(Vector3.UP)
+	if not floor_at(side * _side * 2.0) or (skill >= 0.5 and not f.arena.ray(f.center(), f.center() + side * _side * 1.8).is_empty()):
+		_side = -_side
+		_weave = maxf(_weave, 0.4)
+	elif skill >= 0.5 and _weave < 0.6: # Something is coming: out of its line, not into it.
+		var shot := _incoming()
+		if shot:
+			var off := (f.center() - shot.global_position).slide(shot.velocity.normalized()).dot(side)
+			if absf(off) > 0.1 and signf(off) != _side:
+				_side = signf(off)
+			_weave = 0.6
+	return side * _side * lerpf(0.3, 1.0, skill)
+
+
+## Nearer or further off, but not in a straight line: that is as good as standing still for whoever shoots at them.
+func _slants(way: Vector3, ahead: Vector3) -> Vector3:
+	var skill := float(brain.strafe)
+	if skill <= 0.0 or way == Vector3.ZERO:
+		return way
+	var out := (way + _circle(ahead) * 1.2 * skill).normalized()
+	return out if floor_at(out * 2.0) and f.arena.ray(f.center(), f.center() + out * 1.5).is_empty() else way
+
+
+func _turns_round(skill: float) -> void:
+	if _weave <= 0.0:
+		_weave = lerpf(randf_range(1.6, 3.0), randf_range(0.35, 0.95), skill)
+		_side = -_side if randf() < 0.75 else _side
+
+
+## Whether it is on its way to somebody it has to get close to, over open ground.
+func _runs_in() -> bool:
+	return not brain.has("slow") and go == Vector3.ZERO and not own_way and not sees_it_through and not f.def.wheels and absf(to.y) < 2.0 and _path.size() <= 2 and not shoots(f)
+
+
+## To where they will be, not to where they are, and never in a straight line at somebody who shoots.
+func _way_in(ahead: Vector3, plain: Vector3) -> Vector3:
+	var skill := float(brain.close)
+	var way := (to + (seen(goal)[2] as Vector3) * clampf(far / 12.0, 0.0, 0.7) * skill) * Vector3(1, 0, 1)
+	way = way.normalized() if way.length() > 0.5 else ahead
+	if way.dot(ahead) < 0.3: # They come to it by themselves.
+		way = ahead
+	if far > 7.0 and shoots(goal) and faces(goal):
+		_turns_round(skill)
+		way = (way + way.cross(Vector3.UP) * _side * 0.5 * skill).normalized()
+	return way if floor_at(way * 1.5) and not f.arena.wall_between(f.center(), f.center() + way * 2.0) else plain
+
+
+## The last metres in one go. The better it is, the sooner.
+func _dash_in(way: Vector3) -> bool:
+	var reach := _basic_reach(f)
+	var skill := float(brain.close)
+	if f.dodge_wait > 0.0 or f.state != Fighter.S.FREE or (f.cast and f.cast.slot != 0) or way == Vector3.ZERO or far < reach + 1.5 or far > reach + 5.0 + 12.0 * skill or not chance(skill * skill * 10.0):
+		return false
+	if not floor_at(way.normalized() * 2.8, 4.0) or not floor_at(way.normalized() * 5.6, 4.0):
+		return false
+	_way = way.normalized()
+	return true
+
+
+## Something flying at it that it has noticed.
+func _incoming() -> Shot:
+	for s: Shot in f.arena.shots.values():
+		if s.stuck or s.owner_f == f or not is_instance_valid(s.owner_f) or (f.team >= 0 and s.owner_f.team == f.team):
+			continue
+		var gap := f.center() - s.global_position
+		var fast := s.velocity.length()
+		if fast < 1.0 or s._flown / fast < _lag or gap.dot(s.velocity) <= 0.0 or gap.length() > fast * 0.2 + 1.0:
+			continue
+		if (gap - s.velocity * gap.dot(s.velocity) / (fast * fast)).length() < float(s.o.get("radius", 0.3)) + 1.2:
+			return s
+	return null
+
+
+# --- Drinks ----------------------------------------------------------------------------------------------------------
+
 const SIP := 8.0 ## Metres: a drink this near is worth the few steps, if there is nothing better to do.
 const GULP := 12.0 ## And milk this near, to somebody who needs it.
 const PARCHED := 0.4 ## With less of its health than this it needs milk.
@@ -259,14 +405,16 @@ func _wander() -> void:
 	if _old or goal == null:
 		_astray = Vector2.ZERO
 		return
-	var across := goal.velocity.slide(to.normalized()).length() if to.length() > 0.1 else 0.0
+	var across := (seen(goal)[2] as Vector3).slide(to.normalized()).length() if to.length() > 0.1 else 0.0
 	var wide := float(brain.miss) * (0.6 + 0.5 * minf(across / 7.0, 1.5))
 	_astray += -_astray * minf(dt / LASTS, 1.0) + Vector2(randfn(0.0, 1.0), randfn(0.0, 0.6)) * wide * sqrt(2.0 * dt / LASTS)
 
 
 ## The point it really aims at when it means this one, seen from there. Up close it hardly matters.
-## dizzy: that many times as far off.
-func astray(eye: Vector3, at: Vector3, dizzy := 1.0) -> Vector3:
+## dizzy: that many times as far off. who: whom it is meant for, if the point comes from where they really are: it only knows where they were.
+func astray(eye: Vector3, at: Vector3, dizzy := 1.0, who: Fighter = null) -> Vector3:
+	if who:
+		at += self.at(who) - who.global_position
 	var way := at - eye
 	if _astray == Vector2.ZERO or way.length() < 0.1:
 		return at
@@ -304,7 +452,7 @@ func _consider() -> void:
 	near = 99.0
 	nearest = null
 	for v in f.arena.enemies(f):
-		var d := v.global_position.distance_to(f.global_position)
+		var d := at(v).distance_to(f.global_position)
 		if d < near and not v.flag("unseen") and not v.def.fools(v, f):
 			near = d
 			nearest = v
@@ -410,9 +558,7 @@ func turn_to(v: Fighter) -> void:
 		return
 	goal = v
 	_plan = randf_range(0.8, 1.8)
-	to = goal.center() - f.center()
-	far = Vector2(to.x, to.z).length()
-	sight = not f.arena.wall_between(f.center(), goal.center())
+	_eye_goal()
 
 
 ## Nobody else for a moment: a big move is on its way to this one.
@@ -432,17 +578,21 @@ func around(r: float) -> int:
 
 ## Whether somebody looks this way.
 func faces(v: Fighter) -> bool:
-	return Intent.dir_of(v.intent.yaw, 0.0).dot(((f.global_position - v.global_position) * Vector3(1, 0, 1)).normalized()) > 0.75
+	return Intent.dir_of(seen(v)[3], 0.0).dot(((f.global_position - at(v)) * Vector3(1, 0, 1)).normalized()) > 0.75
 
 
 ## Whether somebody would rather be further away: they shoot, or they are running.
 func shy(v: Fighter) -> bool:
-	var way := ((v.global_position - f.global_position) * Vector3(1, 0, 1)).normalized()
-	return not v.def.melee() or v.velocity.dot(way) > 4.0
+	var way := ((at(v) - f.global_position) * Vector3(1, 0, 1)).normalized()
+	return not v.def.melee() or (seen(v)[2] as Vector3).dot(way) > 4.0
 
 
 ## Too busy to get out of the way: in the middle of a big move, thrown, stunned or held.
 func busy(v: Fighter) -> bool:
+	return seen(v)[4]
+
+
+static func _tied_up(v: Fighter) -> bool:
 	return v.state != Fighter.S.FREE or v.stun > 0.15 or v.flag("root") or (v.cast != null and v.cast.move.heavy(v.cast.slot))
 
 
@@ -572,7 +722,7 @@ func _pick_buttons(gap: float) -> int:
 func _defend() -> int:
 	_way = Vector3.ZERO
 	if f.state == Fighter.S.LAUNCHED:
-		if _threat > 0.0:
+		if _threat > 0.0 or f._launch_t < _lag:
 			return 0
 		_threat = 0.15
 		return Intent.JUMP if randf() < (1.0 if brain.has("up") else 0.4) else 0
@@ -585,7 +735,7 @@ func _defend() -> int:
 	if kites and f.cast and f.cast.slot > 0 and f.cast.move.heavy(f.cast.slot) and shoots(f) and not (nearest and _drops_it()): # A dodge would end it.
 		return 0
 	for v in f.arena.enemies(f):
-		if v.cast and v.cast.t < 0.16 and not v.flag("stopped") and v.global_position.distance_to(f.global_position) < v.cast.move.reach + 1.5:
+		if v.cast and v.cast.t >= _lag and v.cast.t < _lag + 0.16 and not v.flag("stopped") and v.global_position.distance_to(f.global_position) < v.cast.move.reach + 1.5:
 			var odds: float = brain.dodge if v.cast.slot > 0 else brain.get("read", 0.0)
 			if brain.has("calm") and not _meant_for_me(v):
 				continue
@@ -598,20 +748,14 @@ func _defend() -> int:
 					return _dodge_from(f.global_position - v.global_position)
 	var see: float = brain.get("shots", 0.0)
 	if see > 0.0:
-		for s: Shot in f.arena.shots.values():
-			if s.stuck or s.owner_f == f or not is_instance_valid(s.owner_f) or (f.team >= 0 and s.owner_f.team == f.team):
-				continue
-			var gap := f.center() - s.global_position
-			var fast := s.velocity.length()
-			if fast < 1.0 or gap.dot(s.velocity) <= 0.0 or gap.length() > fast * 0.2 + 1.0:
-				continue
-			if (gap - s.velocity * gap.dot(s.velocity) / (fast * fast)).length() < float(s.o.get("radius", 0.3)) + 1.2:
-				_threat = brain.again
-				if randf() < see:
-					var other := f.def.answer(f, self, s.owner_f, -1)
-					if other != 0:
-						return other
-					return _dodge_from(s.velocity)
+		var s := _incoming()
+		if s:
+			_threat = brain.again
+			if randf() < see:
+				var other := f.def.answer(f, self, s.owner_f, -1)
+				if other != 0:
+					return other
+				return _dodge_from(s.velocity, _dashes_in and float(brain.close) >= 0.5)
 	return 0
 
 
@@ -626,12 +770,13 @@ func _meant_for_me(v: Fighter) -> bool:
 
 
 ## To the side of where it comes from, or along with it, but never over an edge.
-func _dodge_from(dir: Vector3) -> int:
+## inward: past it, and closer to whoever it came from.
+func _dodge_from(dir: Vector3, inward := false) -> int:
 	if not brain.has("up"):
 		return Intent.DODGE # Wherever they were going.
 	var ahead := Vector3(dir.x, 0, dir.z).normalized()
 	var side := ahead.cross(Vector3.UP) * _side
-	for way: Vector3 in [side, -side, ahead]:
+	for way: Vector3 in ([(side - ahead).normalized(), (-side - ahead).normalized()] if inward else []) + [side, -side, ahead]:
 		var there := f.global_position + way * 4.6 + Vector3.UP * 0.6
 		if way != Vector3.ZERO and not f.arena.ray(there, there + Vector3.DOWN * 5.0).is_empty():
 			_way = way

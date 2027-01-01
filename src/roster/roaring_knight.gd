@@ -876,7 +876,7 @@ static func _opening(b: Bot) -> bool:
 		return false
 	if b.busy(v) or Bot.life(v) < 0.25 or not b.faces(v):
 		return true
-	if v.cast and v.cast.t > v.cast.move.cancel * 0.6 and b.far > v.cast.move.reach:
+	if v.cast and v.cast.t > v.cast.move.cancel * 0.6 + b._lag and b.far > v.cast.move.reach:
 		return true
 	return v.last_hit_by >= 0 and v.last_hit_by != b.f.seat and v.stun > 0.0
 

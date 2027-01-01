@@ -35,6 +35,8 @@ Check: `tools/check/crosshair.tscn` (every move of everybody; run a new fighter 
 
 **How well bots aim.** `miss` in `Bot.BRAINS` (degrees their aim wanders, per level) goes into where they look, so every move that uses the reticle has it. A move that goes straight for `c.target` when a bot
 plays has to go through `f.bot.astray(from, at)`. `tools/check/aim.tscn -- --nosteam --level=3` counts how often they hit.
+**What they notice, and when.** `react` in `BRAINS` is their reaction time. Never read what an opponent does straight from the fighter in `habits`: ask `b.at(v)` (where it thinks they are), `b.seen(v)`, `b.busy(v)`,
+`b.faces(v)`, `b.near`, `b.far`. `strafe` and `close` are how well they move with and against shooters. `tools/check/wits.tscn -- --nosteam --level=3` measures all three.
 
 Rules that keep online play right:
 - **Every machine runs every timeline.** `melee/blast/line/hit` only count on the owner's machine by themselves, so call them normally and don't

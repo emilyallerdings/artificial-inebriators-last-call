@@ -4,6 +4,7 @@ extends "res://src/roster/parts/guest.gd"
 
 const Things := preload("res://src/roster/parts/builder_props.gd")
 const Raider := preload("res://src/roster/parts/raider.gd")
+const Burning := preload("res://src/roster/parts/burning.gd")
 const SFX := "sfx/steve/"
 const DIAMOND := Color("4aedd9")
 const FIRE := Color("ff7a24")
@@ -12,8 +13,12 @@ const CUTS := [7.0, 7.0, 10.0]
 const RESTED := 2.0 ## Seconds without a swing...
 const BONUS := 8.0 ## ...and the next hit does this much more.
 const FRONT := 90.0 ## Degrees to each side of where he looks that the shield covers.
-const BLOCKS := 12 ## How many of his stand at once. The oldest makes room.
-const TOUGH := 20.0
+const GUARD := 100.0 ## Damage the shield stops before it breaks.
+const MENDS_IN := 3.0 ## Seconds it has to be down before it mends...
+const MENDS := 20.0 ## ...and how much of it a second. A broken one only comes back whole.
+const BLOCKS := 12 ## A computer player stops building with this many of its own standing. People can build as much as they like.
+const TOUGH := 50.0
+const REACH := 8.0 ## Metres from him that he can put a block.
 const SQUARE := 3.2 ## Metres along each edge of the fire.
 const BURNS := 3.0 ## Seconds the floor is on fire.
 const ABLAZE := 8 ## Seconds people are, and how often it hurts.
@@ -58,7 +63,9 @@ func tick(f: Fighter, dt: float) -> void:
 	var gem: BaseMaterial3D = f.get_meta("gem")
 	gem.emission_energy_multiplier = move_toward(gem.emission_energy_multiplier, 1.6 if f.has_buff("feast") else 0.9 if f.mem.calm >= RESTED else 0.0, dt * 5.0)
 	(f.get_meta("swirls") as GPUParticles3D).emitting = f.has_buff("feast") and f.alive()
+	_mend(f, dt)
 	var shield: Node3D = f.get_meta("shield")
+	shield.visible = not f.mem.get("broken", false)
 	if not shield.has_meta("rest"):
 		shield.set_meta("rest", shield.transform)
 	if f.flag("guarding") and f.alive(): # Squarely between him and them, whatever his arm does.
@@ -122,9 +129,14 @@ func _cut(i: int) -> Move:
 
 
 func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
+	if tag in ["alight", "scorch"]:
+		Burning.on(v)
+		if tag == "scorch":
+			Sfx.at(SFX + "fire_hurt", v.center(), 2.0)
+		return
 	if tag == "rested":
 		f.arena.fx.burst(v.center(), {"count": 16, "speed": 7.0, "spread": 180.0, "color": Color(DIAMOND * 1.6, 1.0), "size": 0.12, "life": 0.35})
-		f.arena.fx.word("FRESH CUT!", v.top() + Vector3.UP * 0.3, DIAMOND, 0.9, 0.6)
+		f.arena.fx.word("SWEEPING ATTACK!", v.top() + Vector3.UP * 0.3, DIAMOND, 0.9, 0.6)
 
 
 # --- RMB: Shield -----------------------------------------------------------------------------------------------------
@@ -132,8 +144,8 @@ func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
 func _shield() -> Move:
 	var up := {"chest": [6, -22], "spine": [5, 0], "head": [-4, 20], "arm_l": [74, -8], "fore_l": [78, 0], "arm_r": [-16, 24], "fore_r": 50}
 	var pose := Clip.make(0.3, [[0.0, up], [0.3, up, "line"]], {"loop": true})
-	var m := Move.new("Shield", "Hold: nothing that comes from in front gets through, for as long as you like. He walks slowly behind it, and his back is open.").time(0.16, 0.05) \
-		.with({"icon": "SHLD", "hold": 0.04, "hold_max": 9999.0, "light": true, "tough": true, "walk": 0.5, "reach": 0.0})
+	var m := Move.new("Shield", "Hold: stops everything that comes from in front, up to %d damage, also while you dash. Goes back up by itself as long as you hold the button. Mends once it has been down for %d seconds; broken, it takes %d seconds to come back." % [GUARD, MENDS_IN, MENDS_IN + GUARD / MENDS]).time(0.16, 0.03) \
+		.with({"icon": "SHLD", "hold": 0.04, "hold_max": 9999.0, "light": true, "tough": true, "walk": 0.5, "reach": 0.0, "keeps": true, "slides": true})
 	m.at(0.0, func(c: Cast) -> void:
 		c.f.body.play(pose)
 		c.sound("sfx/kled/leather", -4.0))
@@ -144,9 +156,37 @@ func _shield() -> Move:
 			c.f.body.stop())
 
 
+static func guard(f: Fighter) -> float:
+	return f.mem.get("guard", GUARD)
+
+
+## Every machine.
+func _mend(f: Fighter, dt: float) -> void:
+	f.mem.lowered = 0.0 if f.flag("guarding") else float(f.mem.get("lowered", 0.0)) + dt
+	if f.mem.lowered >= MENDS_IN and guard(f) < GUARD:
+		f.mem.guard = minf(guard(f) + MENDS * dt, GUARD)
+		if f.mem.guard >= GUARD:
+			f.mem.broken = false
+
+
+## The host: takes this much out of the shield. What is more than it has left gets past it.
+static func _spend(f: Fighter, d: float) -> float:
+	var left := guard(f)
+	f.arena.tell.rpc(f.seat, "guarded", Vector3(maxf(left - d, 0.0), 0, 0), Vector3.ZERO)
+	return maxf(d - left, 0.0)
+
+
+func ready(f: Fighter, slot: int) -> bool:
+	return slot != 1 or not f.mem.get("broken", false)
+
+
+func pool(f: Fighter) -> Array:
+	return ["SHIELD", guard(f) / GUARD, Color("8a8f98") if f.mem.get("broken", false) else DIAMOND, str(ceili(guard(f)))]
+
+
 ## The host: whether this comes from where the shield is.
 static func _covers(f: Fighter, h: Dictionary) -> bool:
-	if not f.flag("guarding") or int(h.a) < 0 or h.a == f.seat or h.get("q", false) or h.get("how", "") == "map":
+	if f.mem.get("broken", false) or not f.flag("guarding") or int(h.a) < 0 or h.a == f.seat or h.get("q", false) or h.get("how", "") == "map":
 		return false
 	var by := f.arena.by_seat(h.a)
 	var from: Vector3 = by.global_position - f.global_position if h.get("melee", true) else -(h.k as Vector3)
@@ -157,6 +197,9 @@ static func _covers(f: Fighter, h: Dictionary) -> bool:
 func endures(f: Fighter, h: Dictionary, d: float) -> float:
 	if not _covers(f, h):
 		return d
+	var past := _spend(f, d)
+	if past > 0.0: # That was too much for it: the rest hits him as if it weren't there.
+		return past
 	h.k = Vector3.ZERO
 	h.st = 0.0
 	h.snd = SFX + "block"
@@ -164,6 +207,13 @@ func endures(f: Fighter, h: Dictionary, d: float) -> float:
 	for k in ["h", "b", "o"]:
 		h.erase(k)
 	return 0.0
+
+
+static func _shatter(f: Fighter) -> void:
+	var at := f.center() + Intent.dir_of(f.facing, 0.0) * 0.6
+	f.arena.fx.burst(at, {"count": 26, "speed": 6.0, "spread": 180.0, "color": Color("8a6a3c"), "add": false, "size": 0.1, "life": 0.6, "gravity": 14.0, "box": 0.4})
+	f.arena.fx.word("SHIELD BROKEN!", f.top() + Vector3.UP * 0.3, Color("ffb06a"), 0.9, 0.8)
+	Sfx.at(SFX + "shield_break", at, 2.0)
 
 
 func bot_holds(f: Fighter) -> int:
@@ -180,33 +230,88 @@ func answer(f: Fighter, _b: Bot, v: Fighter, _slot: int) -> int:
 # --- E: Build ----------------------------------------------------------------------------------------------------------
 
 func _build() -> Move:
-	return Arts._move("Build", "Puts down a block of planks, dirt, cobbles or stone. It stays until it has taken %d damage, from anybody. Up to %d at a time." % [TOUGH, BLOCKS], "BUILD", 0.8, 0.36, 5.0,
-		Clip.make(0.36, [[0.0, {}], [0.08, {"spine": 6, "chest": [4, 20], "arm_l": [40, 10], "fore_l": 90}], [0.16, {"spine": 14, "chest": [12, -18], "arm_l": [76, 0], "fore_l": 6, "head": [-12, 10]}], [0.36, {}]]), {"walk": 0.8, "light": true}) \
-		.at(0.0, func(c: Cast) -> void: c.f.set_meta("builds", c)) \
-		.at(0.12, func(c: Cast) -> void:
+	return Arts._move("Build", "One click, one block of planks, dirt, cobbles or stone, right where your crosshair is, up to %d metres away. It stays until it has taken %d damage, from anybody." % [REACH, TOUGH], "BUILD", 0.0, 0.3, 5.0,
+		Clip.make(0.3, [[0.0, {}], [0.05, {"spine": 14, "chest": [12, -18], "arm_l": [76, 0], "fore_l": 6, "head": [-12, 10]}], [0.3, {}]]), {"walk": 0.8, "light": true, "cancel": 0.04}) \
+		.at(0.0, func(c: Cast) -> void:
+			c.f.set_meta("builds", c)
+			c.f.mem.built = c.arena.clock
 			if not c.mine():
 				return
-			# His machine says where, so that it stands in the same place for everybody. In line with the other blocks, never inside anybody.
-			var b := Things.BLOCK
-			for far: float in [1.7, 2.3, 2.9]:
-				var p := c.f.global_position + c.flat() * far
-				p = Vector3(snappedf(p.x, b), p.y, snappedf(p.z, b))
-				# Down from as high as he could put it, so that it goes on top of what is there already.
-				var eye := c.f.center()
-				var over := c.arena.ray(eye, eye + Vector3.UP * 2.8)
-				var high: float = eye.y + 2.8 if over.is_empty() else over.position.y - 0.1
-				if not c.arena.ray(Vector3(eye.x, high, eye.z), Vector3(p.x, high, p.z)).is_empty():
-					continue # A wall up to the ceiling.
-				var under := c.arena.ray(Vector3(p.x, high, p.z), Vector3(p.x, eye.y - 12.0, p.z))
-				if under.is_empty():
-					continue
-				p.y = under.position.y
-				if absf(p.y - c.f.global_position.y) > 3.2:
-					continue
-				if c.arena.fighters.any(func(v: Fighter) -> bool: return v.alive() and absf(v.global_position.x - p.x) < b * 0.5 + v.radius() and absf(v.global_position.z - p.z) < b * 0.5 + v.radius() and v.global_position.y < p.y + b and v.global_position.y + v.def.height > p.y):
-					continue
-				c.arena.tell.rpc(c.f.seat, "built", p, Vector3(c.rng.randi() % Things.STUFF.size(), 0, 0))
-				return)
+			# His machine says where, so that it stands in the same place for everybody.
+			var at := _spot(c.f)
+			if at != Vector3.INF:
+				c.arena.tell.rpc(c.f.seat, "built", at, Vector3(c.rng.randi() % Things.STUFF.size(), 0, 0)))
+
+
+## Where the crosshair puts a block (the middle of its underside): always into the grid, into the cell it points at. That is the one against the side
+## of another block, on the floor, in front of a wall, or in the air where there is nothing in reach. INF: not there, somebody stands in it.
+static func _spot(f: Fighter) -> Vector3:
+	const B := Things.BLOCK
+	var arena := f.arena
+	var line := arena.sight(f)
+	var from: Vector3 = line[0]
+	var way: Vector3 = line[1]
+	var mid := from + way * REACH
+	var bricks: Array[Vector3] = [] ## The middles of all that stand.
+	for t: Thing in arena.things.values():
+		if t.o.get("brick", false):
+			bricks.append(t.global_position + Vector3.UP * B * 0.5)
+	if f.bot: # They look at people, not at the floor: a wall in front of them.
+		mid = from + way * 2.4
+		mid.y = f.center().y
+		var under := arena.ray(mid, mid + Vector3.DOWN * 4.0)
+		if under.is_empty():
+			return Vector3.INF
+		mid = _cell(arena, under.position, true)
+	else:
+		var hit := arena.ray(from, mid)
+		if hit.is_empty():
+			mid = _cell(arena, mid, false)
+		else:
+			var n: Vector3 = hit.normal
+			mid = _cell(arena, hit.position, true) if n.y > 0.6 else _cell(arena, hit.position + n * B * 0.5, false)
+			for x in bricks:
+				var off: Vector3 = (hit.position - n * 0.05 - x).abs()
+				if maxf(off.x, maxf(off.y, off.z)) < B * 0.5:
+					mid = x + n.round() * B
+					break
+	for i in 3: # Floors aren't all at the same height: half inside of another one is on top of it or below it.
+		for x in bricks:
+			var gap := mid - x
+			var deep := Vector3.ONE * B - gap.abs()
+			if minf(deep.x, minf(deep.y, deep.z)) < 0.01:
+				continue
+			var k := deep.min_axis_index()
+			mid[k] = x[k] + B * (1.0 if gap[k] >= 0.0 else -1.0)
+	for x in bricks:
+		var gap := (mid - x).abs()
+		if maxf(gap.x, maxf(gap.y, gap.z)) < B - 0.02:
+			return Vector3.INF
+	var p := mid + Vector3.DOWN * B * 0.5
+	for v in arena.fighters:
+		var at := v.global_position
+		if v.alive() and absf(at.x - p.x) < B * 0.5 + v.radius() and absf(at.z - p.z) < B * 0.5 + v.radius() and at.y < p.y + B - 0.02 and at.y + v.def.height * v.size() > p.y + 0.02:
+			return Vector3.INF
+	return p
+
+
+## The middle of the cell with this point in it. Cells are in line all over the map, and go up from the floor there. floor_: the point is on it.
+static func _cell(arena: Arena, at: Vector3, floor_: bool) -> Vector3:
+	const B := Things.BLOCK
+	var out := Vector3(snappedf(at.x, B), at.y, snappedf(at.z, B))
+	var above := Vector3(out.x, at.y + (0.9 if floor_ else 0.05), out.z)
+	var under := arena.ray(above, above + Vector3.DOWN * (1.8 if floor_ else 40.0))
+	var base: float = at.y if floor_ else 0.0
+	if not under.is_empty():
+		base = under.position.y
+	out.y = base + B * (0.5 if floor_ else floorf((at.y - base) / B + 0.001) + 0.5)
+	return out
+
+
+## Computer players would put down a wall with every thought.
+func habits(f: Fighter, b: Bot) -> void:
+	var standing: Array = (f.get_meta("blocks") if f.has_meta("blocks") else []).filter(func(k: String) -> bool: return f.arena.things.has(k))
+	b.want[2] = 1.0 if standing.size() < BLOCKS and f.arena.clock - float(f.mem.get("built", -9.0)) > 1.5 else 0.0
 
 
 # --- F: Flint and Steel ---------------------------------------------------------------------------------------------------
@@ -253,7 +358,7 @@ func _burn(t: Thing, _dt: float) -> void:
 				continue
 			if not ablaze.has(v.seat):
 				ablaze[v.seat] = {"next": t.cast.arena.clock + 1.0, "left": 0}
-				c.arena.report_hit(f, v, {"dmg": 0.0, "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "fire": true, "word": "ON FIRE!", "buff": ["ablaze", ABLAZE + 0.5, {"color": FIRE}]}, Vector3.UP, -1, -1)
+				c.arena.report_hit(f, v, {"dmg": 0.0, "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "fire": true, "word": "ON FIRE!", "tag": "alight", "buff": ["ablaze", ABLAZE + 0.5, {"color": FIRE}]}, Vector3.UP, -1, -1)
 			ablaze[v.seat].left = ABLAZE
 	if f.get_meta("fire") != t.key:
 		return
@@ -267,7 +372,7 @@ func _burn(t: Thing, _dt: float) -> void:
 			continue
 		one.next += 1.0
 		one.left -= 1
-		c.arena.report_hit(f, v, {"dmg": SCORCH / maxf(f.stat("damage"), 0.1), "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "fire": true, "sound": "", "buff": ["ablaze", one.left + 0.4, {"color": FIRE}]}, Vector3.UP, -1, -1)
+		c.arena.report_hit(f, v, {"dmg": SCORCH / maxf(f.stat("damage"), 0.1), "knock": 0.0, "stun": 0.0, "quiet": true, "melee": false, "fire": true, "sound": "", "tag": "scorch", "buff": ["ablaze", one.left + 0.4, {"color": FIRE}]}, Vector3.UP, -1, -1)
 
 
 # --- R: Chicken Jockey ----------------------------------------------------------------------------------------------------
@@ -293,28 +398,41 @@ func told(f: Fighter, what: String, at: Vector3, more: Vector3) -> void:
 	var raider: Variant = f.get_meta("raider") if f.has_meta("raider") else null
 	match what:
 		"built":
-			if not f.has_meta("builds"):
+			# On other machines this may come before the move has had its first tick there.
+			var c: Cast = f.cast if f.cast and f.cast.move == trick else f.get_meta("builds") if f.has_meta("builds") else null
+			if c == null:
 				return
-			var c: Cast = f.get_meta("builds")
 			var arena := f.arena
-			var t := c.thing({"at": at, "life": 1.0e9, "look": Things.block(int(more.x)), "health": TOUGH, "solid": Vector3.ONE * Things.BLOCK, "wide": 0.95, "wild": true, "stays": true,
+			var t := c.thing({"at": at, "life": 1.0e9, "look": Things.block(int(more.x)), "health": TOUGH, "solid": Vector3.ONE * Things.BLOCK, "wide": 0.95, "wild": true, "stays": true, "brick": true,
+				"tick": func(x: Thing, _dt: float) -> void: Things.crack(x.look, 1.0 - x.health / TOUGH),
 				"end": func(x: Thing) -> void:
 					arena.fx.debris(x.global_position + Vector3.UP * 0.6)
 					arena.fx.dust(x.global_position + Vector3.UP * 0.5, 14)})
 			var mine: Array = (f.get_meta("blocks") if f.has_meta("blocks") else []).filter(func(k: String) -> bool: return arena.things.has(k))
 			mine.append(t.key)
-			if mine.size() > BLOCKS:
-				(arena.things[mine.pop_front()] as Thing).finish()
 			f.set_meta("blocks", mine)
 			arena.fx.dust(at, 10)
 			Sfx.at(SFX + "place", at + Vector3.UP * 0.5, 4.0)
+		"guarded":
+			f.mem.guard = at.x
+			if at.x <= 0.0 and not f.mem.get("broken", false):
+				f.mem.broken = true
+				if f.cast and f.cast.move == special:
+					f.stop_cast()
+				f.unbuff("shielding")
+				_shatter(f)
 		"raided": # It got him himself. The host takes it from his health.
-			if at.length() > 1.0 and f.flag("guarding") and rad_to_deg((Intent.dir_of(f.intent.yaw, 0.0) * Vector3(1, 0, 1)).angle_to(-at * Vector3(1, 0, 1))) <= FRONT:
+			var hurts := more.x
+			if at.length() > 1.0 and not f.mem.get("broken", false) and f.flag("guarding") and rad_to_deg((Intent.dir_of(f.intent.yaw, 0.0) * Vector3(1, 0, 1)).angle_to(-at * Vector3(1, 0, 1))) <= FRONT:
 				Sfx.at(SFX + "block", f.center())
-				return
+				if not f.arena.host():
+					return
+				hurts = _spend(f, hurts)
+				if hurts <= 0.0:
+					return
 			if f.arena.host():
 				var h := {"a": f.seat, "k": at, "how": "", "melee": false}
-				f.arena.harm(f, more.x, {"k": (at + Vector3.UP * at.length() * 0.35), "st": 0.2 if at.length() > 1.0 else 0.0, "q": at.length() <= 1.0, "n": 5})
+				f.arena.harm(f, hurts, {"k": (at + Vector3.UP * at.length() * 0.35), "st": 0.2 if at.length() > 1.0 else 0.0, "q": at.length() <= 1.0, "n": 5})
 		"grabbed":
 			var v := f.arena.by_seat(int(at.x))
 			if is_instance_valid(raider) and v and v.alive():

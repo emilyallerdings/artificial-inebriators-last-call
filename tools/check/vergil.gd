@@ -91,7 +91,7 @@ func _dash() -> void:
 	var at := a.global_position
 	await ticks(60)
 	var walked := a.global_position.distance_to(at)
-	say("a gentle pace", walked > 2.8 and walked < 3.6, walked)
+	say("a gentle pace", walked > 3.1 and walked < 3.9, walked)
 	await shot("walks")
 	a.intent.move = Vector3.ZERO
 	await clean()
@@ -232,6 +232,7 @@ func _drinks() -> void:
 	await shot("drink", Vector3(0.9, 1.7, -2.0), 1.4)
 	await shot("drink_side", Vector3(2.0, 1.7, -0.3), 1.4)
 	say("the can is only out while he drinks", a.get_meta("can").visible)
+	say("this is power", Sfx.talking(a))
 	await ticks(15)
 	a.dodge_wait = Fighter.DODGE_EVERY
 	var fast := 0
@@ -266,8 +267,7 @@ func _hour() -> void:
 			await shot("sheathe1", Vector3(-1.9, 1.5, -2.2), 1.1)
 			v.visible = true
 		if i == 60:
-			say("he is gone, and time stands still for whoever is near", not a.body.visible and v.flag("stopped") and not w.flag("stopped"))
-			v.velocity = Vector3.ZERO
+			say("he is gone, and nobody is stopped", not a.body.visible and not v.flag("stopped") and v.state == Fighter.S.FREE and not w.has_buff("hour"))
 			await shot("hour", Vector3(9.0, 6.0, 9.0), 0.5)
 		if i == 116:
 			say("back, and the blade goes home", a.body.visible)
@@ -276,9 +276,15 @@ func _hour() -> void:
 			v.visible = true
 		early = early and v.health >= was[0] - 1.01
 	say("nothing lands before the click", early, was[0] - v.health)
-	await ticks(20)
-	say("...then all of it does", is_equal_approx(was[0] - v.health, 31.0), was[0] - v.health)
-	say("...and they fly", v.global_position.y > 0.3 or v.state == Fighter.S.LAUNCHED)
+	v.intent.move = Vector3.RIGHT
+	var held := false
+	var from := v.global_position
+	for i in 20:
+		await ticks(1)
+		held = held or v.state != Fighter.S.FREE
+	v.intent.move = Vector3.ZERO
+	say("...then all of it does", is_equal_approx(was[0] - v.health, 20.0), was[0] - v.health)
+	say("...and nobody is stunned: they walk on through it", not held and v.global_position.distance_to(from) > 1.0, v.global_position.distance_to(from))
 	say("...and nothing further off", w.health == was[1])
 	await clean()
 	v.global_position = Vector3(0, 0.1, -3)
@@ -302,6 +308,8 @@ func _chair() -> void:
 	does(3)
 	await ticks(50)
 	var from := [v.global_position, w.global_position]
+	var song: AudioStreamPlayer3D = a.cast.data.get("song")
+	say("his song is on", song != null and song.playing)
 	say("no storm in the first second", v.health == was[0] and (from[0] as Vector3).distance_to(Vector3(0, 0, -5)) < 0.3)
 	await shot("sits", Vector3(2.0, 1.5, -2.6), 0.7)
 	await shot("sits_side", Vector3(3.0, 1.2, 0.2), 0.7)
@@ -320,7 +328,7 @@ func _chair() -> void:
 		for f in [v, w]:
 			f.global_position = Vector3(5, 0.1, -5)
 		await ticks(9)
-	say("ten seconds of it: 2.5 a second", is_equal_approx(was[0] - v.health, 25.0) and is_equal_approx(was[1] - w.health, 25.0), [was[0] - v.health, was[1] - w.health])
+	say("ten seconds of it: 3.5 a second", is_equal_approx(was[0] - v.health, 35.0) and is_equal_approx(was[1] - w.health, 35.0), [was[0] - v.health, was[1] - w.health])
 	await ticks(30)
 	var there := v.global_position
 	await ticks(30)
@@ -329,8 +337,10 @@ func _chair() -> void:
 	was = [v.health]
 	does(3)
 	await ticks(120)
+	song = a.cast.data.song
 	arena.punish(a)
 	await ticks(3)
+	say("...and ends with him", not is_instance_valid(song))
 	was = [v.health]
 	await ticks(90)
 	say("it ends with him", v.health == was[0])

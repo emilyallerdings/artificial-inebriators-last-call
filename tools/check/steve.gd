@@ -139,6 +139,120 @@ func _minecraft() -> void:
 	await clean()
 
 
+func shot_at(f: Fighter, what: String) -> void:
+	var keep := a
+	a = f
+	await shot(what, Vector3(1.6, 1.5, -3.6), 1.0)
+	await shot(what + "_back", Vector3(-1.6, 2.2, 3.6), 1.0)
+	a = keep
+
+
+func press(what: int, n: int) -> void:
+	a.intent.set_buttons(what)
+	for i in n:
+		await ticks(1)
+		a.intent.set_buttons(what) # Pressed for one tick only, like a pad's.
+
+
+## The button held all the time, as somebody plays it: comes back by itself, stays up in a dash, breaks at 100 and mends.
+func _guards() -> void:
+	await clean()
+	v.global_position = Vector3(0, 0.1, 30)
+	await press(Intent.SPECIAL, 8)
+	await press(Intent.SPECIAL | Intent.ATTACK, 2)
+	await press(Intent.SPECIAL, 2)
+	say("held: he can strike out of it", a.cast != null and a.cast.slot == 0 and not a.flag("guarding"))
+	await ticks(40)
+	say("...and it goes back up by itself", a.flag("guarding") and a.cast.slot == 1)
+	await press(Intent.SPECIAL | Intent.TRICK, 2)
+	await press(Intent.SPECIAL, 30)
+	say("...after a block as well", a.flag("guarding") and arena.things.size() == 1, arena.things.size())
+	var at := a.global_position
+	a.intent.move = Vector3.RIGHT
+	await press(Intent.SPECIAL | Intent.DODGE, 1)
+	var up := true
+	for i in 14:
+		await ticks(1)
+		up = up and a.flag("guarding")
+		if i == 5:
+			await shot("shield_dash")
+	a.intent.set_buttons(Intent.SPECIAL)
+	a.intent.move = Vector3.ZERO
+	say("up all through a dash", up and a.global_position.distance_to(at) > 3.0, [up, a.global_position.distance_to(at)])
+	await press(0, 60)
+	a.dodge_wait = 0.0
+	await press(Intent.DODGE, 2)
+	await press(Intent.SPECIAL, 4)
+	say("it can go up in the middle of one", a.dodge_t > 0.05 and a.flag("guarding"), a.dodge_t)
+	await ticks(60)
+	a.mem.guard = 100.0
+	var first := await hit_him(Vector3(0, 0, -2), true, 60.0)
+	var second := await hit_him(Vector3(0, 0, -2), true, 60.0)
+	say("60 and 60: 20 get past it, and it is gone", first == 0.0 and is_equal_approx(second, 20.0) and not a.flag("guarding") and a.mem.broken and not a.can_use(1), [first, second])
+	v.global_position = Vector3(0, 0.1, 30)
+	await shot("broken")
+	await ticks(440)
+	say("...still, after seven seconds", not a.flag("guarding"), a.mem.guard)
+	await ticks(60)
+	say("...back after eight, by itself, whole", a.flag("guarding") and a.mem.guard == 100.0, a.mem.guard)
+	a.intent.set_buttons(0)
+	await clean()
+	v.global_position = Vector3(0, 0.1, 30)
+	for i in 5:
+		await press(Intent.TRICK, 3)
+		await press(0, 4)
+	await ticks(5)
+	say("five quick clicks, five blocks", arena.things.size() == 5, arena.things.size())
+	await press(Intent.TRICK, 60)
+	a.intent.set_buttons(0)
+	say("held down: only one more", arena.things.size() == 6, arena.things.size())
+
+
+## Puts one down looking this way, and says where its middle is.
+func put(yaw: float, pitch: float) -> Vector3:
+	var had := arena.things.keys()
+	a.intent.yaw = yaw
+	a.intent.pitch = pitch
+	arena.cast_move.rpc(0, 2, 0, a.global_position, yaw, pitch, 1, 700 + had.size())
+	await ticks(6)
+	for k: String in arena.things:
+		if k not in had:
+			return (arena.things[k] as Thing).global_position + Vector3.UP * 0.6
+	return Vector3.INF
+
+
+func _most(d: Vector3) -> float:
+	return maxf(absf(d.x), maxf(absf(d.y), absf(d.z)))
+
+
+func _aims() -> void:
+	await clean()
+	v.global_position = Vector3(0, 0.1, 30)
+	a.intent.yaw = 0.3
+	a.intent.pitch = -0.45
+	var line := arena.sight(a)
+	var hit: Vector3 = arena.ray(line[0], line[0] + line[1] * 8.0).position
+	var one := await put(0.3, -0.45)
+	say("a block stands in the cell where the crosshair is", maxf(absf(one.x - hit.x), absf(one.z - hit.z)) <= 0.601 and absf(one.y - hit.y - 0.6) < 0.02, [one, hit])
+	say("...which is in line with all others", absf(one.x - snappedf(one.x, 1.2)) < 0.01 and absf(one.z - snappedf(one.z, 1.2)) < 0.01)
+	var two := await put(0.3, -0.35)
+	var gap := (two - one).abs()
+	say("the next, aimed at its side, is flush with it", absf(gap.x + gap.y + gap.z - 1.2) < 0.02, gap)
+	await clean()
+	line = arena.sight(a)
+	var air := await put(-0.4, 0.3)
+	a.intent.yaw = -0.4
+	a.intent.pitch = 0.3
+	line = arena.sight(a)
+	say("nothing there: in the air, on the crosshair", air != Vector3.INF and _most(air - line[0] - line[1] * 8.0) <= 0.601, [air, line[0] + line[1] * 8.0])
+	say("not into himself", await put(0.0, -1.5) == Vector3.INF)
+	v.global_position = hit + Vector3.UP * 0.05
+	await ticks(3)
+	say("...nor into others", await put(0.3, -0.45) == Vector3.INF)
+	a.intent.yaw = 0.0
+	a.intent.pitch = 0.0
+
+
 func _sounds() -> void:
 	await _minecraft()
 	await clean()
@@ -255,25 +369,43 @@ func _ready() -> void:
 	say("...but from behind", is_equal_approx(b1, 10.0), b1)
 	a.intent.held = 0
 	await ticks(20)
+	say("...and 80 of its 100 are left", is_equal_approx(a.mem.guard, 80.0), a.mem.guard)
 	say("let go: down again, no cooldown", a.cast == null and not a.flag("guarding") and a.cooldowns[1] <= 0.0, a.cooldowns[1])
+	await _guards()
 	# --- blocks
 	await clean()
 	v.global_position = Vector3(0, 0.1, 30)
+	a.intent.pitch = -0.45
 	for i in 3:
-		arena.cast_move.rpc(0, 2, 0, a.global_position, 0.0, 0.0, 1, i * 7 + 1)
+		arena.cast_move.rpc(0, 2, 0, a.global_position, 0.0, -0.45, 1, i * 7 + 1)
 		await ticks(30)
 	var blocks := arena.things.values().filter(func(t: Thing) -> bool: return t.o.has("solid"))
 	say("three blocks, on top of or beside each other", blocks.size() == 3 and blocks[0].global_position.distance_to(blocks[1].global_position) > 1.1 and blocks[1].global_position.distance_to(blocks[2].global_position) > 1.1, blocks.map(func(t: Thing) -> Vector3: return t.global_position))
+	a.intent.pitch = 0.0
 	await shot("blocks", Vector3(4.5, 2.6, 2.6), 1.0)
 	var b: Thing = blocks[0]
 	await ticks(600)
 	say("still there after ten seconds, and solid", is_instance_valid(b) and not arena.ray(b.global_position + Vector3(0, 0.5, 3), b.global_position + Vector3(0, 0.5, -3)).is_empty())
-	arena.whack(v, b.global_position, 0.1, {"dmg": 19.0})
+	arena.whack(v, b.global_position, 0.1, {"dmg": 24.0})
 	await ticks(2)
+	say("half way through: half of the cracks", b.look.get_meta("step", -1) == 4 and (blocks[1] as Thing).look.get_meta("step", -1) == -1, b.look.get_meta("step", -1))
+	arena.whack(v, (blocks[1] as Thing).global_position, 0.1, {"dmg": 4.0})
+	arena.whack(v, b.global_position, 0.1, {"dmg": 25.0})
+	await ticks(2)
+	await shot("cracks", Vector3(3.4, 1.9, -5.2), 1.2)
 	var held_out := is_instance_valid(b) and not b._over
 	arena.whack(a, b.global_position, 0.1, {"dmg": 1.0})
 	await ticks(3)
-	say("gone at 20 damage, not at 19; his own hits count", held_out and not is_instance_valid(b))
+	say("gone at 50 damage, not at 49; his own hits count", held_out and not is_instance_valid(b))
+	await clean()
+	v.global_position = Vector3(0, 0.1, 30)
+	for i in 60:
+		arena.cast_move.rpc(0, 2, 0, a.global_position, 0.0, 0.0, 1, 900 + i)
+		arena.tell.rpc(0, "built", Vector3(-6 + i % 10 * 1.2, i / 10 * 1.2, -8), Vector3.ZERO)
+		await ticks(1)
+	await ticks(5)
+	say("no limit: sixty stand", arena.things.size() >= 60, arena.things.size())
+	await _aims()
 	# --- fire
 	await clean()
 	say("flint and steel: from the ground", a.can_use(4))
@@ -297,9 +429,18 @@ func _ready() -> void:
 	say("on fire, nothing lost in the first moment", v.has_buff("ablaze") and v.health == was, was - v.health)
 	v.global_position = Vector3(12, 0.1, 0)
 	var log: Array = []
+	var burnt := false
+	var sizzled := false
 	for i in 10:
-		await ticks(60)
+		if i == 2:
+			await shot_at(v, "burns")
+		quiet()
+		for k in 60:
+			await ticks(1)
+			burnt = burnt or v.has_meta("burning")
+			sizzled = sizzled or noises("fire_hurt") > 0
 		log.append(was - v.health)
+	say("flames and its sound were there, and the flames are gone", burnt and sizzled and not v.has_meta("burning"), [burnt, sizzled])
 	say("3 a second, 24 in all, then out", log[-1] == 24.0 and log[1] - log[0] == 3.0 and not v.has_buff("ablaze"), log)
 	v.global_position = Vector3(0, 0.1, 0)
 	await ticks(30)

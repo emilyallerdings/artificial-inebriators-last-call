@@ -25,6 +25,8 @@ var passive := false ## Works by itself (see the fighter's drive): the button do
 var pedal := false ## Held down for what the fighter's own drive makes of it: it never starts as a move.
 var on_dodge := false ## With pedal: it is on the dodge button, and the button of its slot does nothing.
 var semi := false ## One go for each press of the button: holding it down does nothing more.
+var keeps := false ## Starts again by itself, as soon as it can, for as long as its button is held down. A press of anything else goes first.
+var slides := false ## With hold: a dodge never ends it while the button is held, and with keeps it may start in the middle of one.
 var drops := false ## Whoever it kills isn't thrown but falls down on the spot (see "drops" in Cast). Goes for everything it hits with.
 var icon := "" ## One or two letters or a symbol for the interface.
 var anim: Clip

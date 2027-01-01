@@ -117,7 +117,7 @@ func habits(f: Fighter, b: Bot) -> void:
 		b.want[5] = 20.0 if b.near > 7.0 else 0.0
 		b.anywhere = [5]
 	# Somebody caught up with him: back to where they aren't.
-	if b.near < 4.5 and b.chance(6.0 if b.nearest.cast and b.faces(b.nearest) else 1.0):
+	if b.near < 4.5 and b.chance(6.0 if b.nearest.cast and b.nearest.cast.t >= b._lag and b.faces(b.nearest) else 1.0):
 		b.memo.back_till = f.arena.clock + 0.25
 	if f.arena.clock < float(b.memo.get("back_till", 0.0)) and _safer(f, b):
 		b.want[2] = 20.0

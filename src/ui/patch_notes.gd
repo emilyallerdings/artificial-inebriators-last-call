@@ -7,6 +7,18 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "January 1, 2027", "notes": [
+		["Steve", ["Shield (right mouse): goes back up by itself as long as you hold the button, and stays up while you dash. It now breaks after blocking 100 damage. Once it has been down for 3 seconds it mends, 20 a second; a broken one only comes back whole.",
+			"Build (E): no cooldown, one block per click, and no limit to how many can stand. They go into the grid right where your crosshair is, up to 8 m away. Blocks take 50 damage, was 20, and show Minecraft's digging cracks the closer they are to breaking.",
+			"Flint and Steel (F): whoever is on fire now burns with Minecraft's flames, and every burn has Minecraft's fire damage sound.",
+			"The first hit after a rest now says SWEEPING ATTACK!"]],
+		["Master Yoda", ["2001 Honda Civic (Q): he now sits behind the wheel on a booster seat."]],
+		["Vergil", ["Walks 10% faster.",
+			"Judgement Cut End (F): 20 damage, was 31. It no longer stops time or stuns: you can keep moving and fighting until the cuts land.",
+			"Plastic Chair (Q): the storm pushes 50% harder and does 35 damage in all, was 25. Bury the Light plays while he sits.",
+			"Drink Monster Energy (R): \"This is power.\""]],
+		["Computer players", ["They need time to react now, to everything: where you move, when you come into reach, what you start, what flies at them. Tipsy takes 120 to 180 ms, every level above it is quicker, and Liver Cirrhosis reacts at once. Sober and Straight Edge are slower.",
+			"Strafing with a ranged fighter is a skill that grows with the level: faster, harder to read, and out of the way of shots.",
+			"So is getting in with a close-range fighter: better ones cut you off, zigzag at shooters and dash the last metres."]],
 		["Controllers", ["Controllers now work while the game is connected to Steam, whatever Steam's controller settings for Spacewar are"]],
 		["The Droyd", ["Taking a break. He is not in the character select for now, but he will be back."]],
 	]},

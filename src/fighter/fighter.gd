@@ -834,6 +834,7 @@ func _choose() -> void:
 			arena.show_dodge.rpc(seat, d.normalized())
 			return
 	if dodge_t > 0.05:
+		_keep_up(true)
 		return
 	for slot: int in [3, 1, 2, 4, 5, 0]:
 		var bit: int = Intent.SLOTS[slot]
@@ -847,6 +848,20 @@ func _choose() -> void:
 			_buffer.erase(bit)
 			_due &= ~bit
 			_use(slot)
+			return
+	_keep_up(false)
+
+
+## Moves that come back by themselves while their button is held (see Move.keeps). They don't count as a part of the string of basic attacks.
+func _keep_up(dodging: bool) -> void:
+	for slot in range(1, 6):
+		if not intent.held & Intent.SLOTS[slot] or (cast and (cast.slot == slot or cast.t < cast.move.cancel)):
+			continue
+		var m := def.pick(self, slot, 0)
+		if m and m.keeps and (m.slides or not dodging) and can_use(slot):
+			var at := _step
+			_use(slot)
+			_step = at
 			return
 
 
@@ -978,7 +993,7 @@ func dash(vel: Vector3, secs: float, ease_out := true) -> void:
 
 
 func begin_dodge(dir: Vector3) -> void:
-	var goes_on := cast != null and cast.t < cast.move.cancel and not cast.move.heavy(cast.slot)
+	var goes_on := cast != null and not cast.move.heavy(cast.slot) and (cast.t < cast.move.cancel or (cast.move.slides and not cast.released))
 	if cast and not goes_on:
 		stop_cast()
 	if def.dodges(self, dir):

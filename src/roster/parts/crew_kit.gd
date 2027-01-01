@@ -12,7 +12,7 @@ static func floor_at(arena: Arena, p: Vector3) -> Vector3:
 static func aim_floor(c: Cast, far: float) -> Vector3:
 	var p := c.arena.aim_point(c.f)
 	if c.f.bot and is_instance_valid(c.target) and c.target.alive():
-		p = c.f.bot.astray(c.f.center(), c.target.global_position)
+		p = c.f.bot.astray(c.f.center(), c.target.global_position, 1.0, c.target)
 	var d := p - c.f.global_position
 	d.y = 0.0
 	p = c.f.global_position + d.limit_length(far)

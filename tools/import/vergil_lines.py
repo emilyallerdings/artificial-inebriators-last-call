@@ -5,7 +5,7 @@ import numpy as np
 D, A, R = sys.argv[1], "assets/audio", 44100
 # event: (video, title, from, seconds, channels, loudness in dB, fade at the end)
 CUTS = {
-    "music/ult_vergil": ("pvy9km7g6fw", 'Casey Edwards "Bury the Light - Vergil\'s battle theme from Devil May Cry 5 [OFFICIAL AUDIO]"', 121.6, 11.6, 2, -17.5, .3),  # I am the storm that is approaching.
+    "music/ult_vergil": ("pvy9km7g6fw", 'Casey Edwards "Bury the Light - Vergil\'s battle theme from Devil May Cry 5 [OFFICIAL AUDIO]"', 121.6, 13.6, 2, -17.5, .3),  # I am the storm that is approaching.
     "voice/vergil/power": ("jfGsP0wnIos", 'ReverendStasis "This is POWER | Vergil Voice-line | Devil May Cry 5"', .06, 2.7, 1, -17., .1),  # This is power.
     "voice/vergil/die": ("DFw-XrU5nvM", 'Kevin Caparas "Devil May Cry 5: Special Edition - Vergil\'s Void Slash and Judgement Cut End"', 23.05, 1.27, 1, -15., .06)}  # You shall die.
 HUSH = {"voice/vergil/die": (22.72, .3)}  # Only the whoosh that goes on under the line: from, seconds.

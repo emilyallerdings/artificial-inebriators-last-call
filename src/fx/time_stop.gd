@@ -15,6 +15,7 @@ var arena: Arena
 var f: Fighter
 var secs := 2.5
 var _t := 0.0
+var _pace := 1.0 ## A short stop gets it over with sooner.
 var _began := 0.0
 var _mid := Vector3.ZERO
 var _world: WorldEnvironment
@@ -35,6 +36,7 @@ static func begin(f_: Fighter, secs_: float) -> void:
 	n.arena = f_.arena
 	n.f = f_
 	n.secs = secs_
+	n._pace = minf(secs_ / 2.5, 1.0)
 	n._world = w[0]
 	n._mid = f_.center()
 	n._began = f_.arena.clock
@@ -91,11 +93,11 @@ func _process(dt: float) -> void:
 		r = WIDE * x * x
 		inside = 0.0
 		outside = 2.0
-	elif _t < OUT: # A moment as a small ball round him, then everywhere at once.
-		var x := _t / OUT
+	elif _t < OUT * _pace: # A moment as a small ball round him, then everywhere at once.
+		var x := _t / (OUT * _pace)
 		r = 2.3 * (1.0 - pow(1.0 - minf(x * 3.0, 1.0), 3.0)) + WIDE * pow(x, 4.6)
 	else:
-		var x := minf((_t - OUT) / BACK, 1.0)
+		var x := minf((_t - OUT * _pace) / (BACK * _pace), 1.0)
 		mid = _mid.lerp(feet + Vector3.UP, x)
 		r = WIDE * pow(1.0 - x, 2.6)
 		outside = 2.0

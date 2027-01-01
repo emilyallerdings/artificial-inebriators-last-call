@@ -7,6 +7,11 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "January 1, 2027", "notes": [
+		["Vergil", ["Judgement Cut End (F): time now stops for that second, for everybody in the match but him, wherever they are. The match clock and everybody on their way back wait too. It no longer stuns anybody or interrupts what they are doing: that goes on afterwards from where it was. The cuts still only land inside the dome.",
+			"Plastic Chair (Q): the storm lasts 13 seconds, was 10, and does 50 damage in all, was 77.",
+			"Plastic Chair (Q): the whirlwind round the chair is gone. The rest of the storm stays, but lightning no longer strikes right before your eyes."]],
+	]},
+	{"build": 64, "date": "January 1, 2027", "notes": [
 		["Vergil", ["Judgement Cut End (F): \"You shall die.\" He dashes in and goes down on one knee, and half a second after the button the dome opens. Everybody inside the dome is stunned for 1 second, whatever they are doing, and nothing can hurt him during it. Then the blade is back in its scabbard and all 20 damage lands at once, only on people inside the dome. The whole move is over a second sooner than before.",
 			"Plastic Chair (Q): a far bigger storm, with black clouds, a whirlwind round the chair and lightning all over the place. It pushes 10% harder and does 77 damage in all, was 70."]],
 	]},

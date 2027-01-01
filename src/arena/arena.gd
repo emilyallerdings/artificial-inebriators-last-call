@@ -128,7 +128,7 @@ func host() -> bool:
 	return multiplayer.is_server()
 
 
-## Somebody has stopped time (Jotaro): the match clock waits, and so does whoever is on their way back.
+## Somebody has stopped time (Jotaro, Vergil): the match clock waits, and so does whoever is on their way back.
 func time_stands_still() -> bool:
 	return fighters.any(func(f: Fighter) -> bool: return f.alive() and float(f.mem.get("stop", 0.0)) > clock)
 

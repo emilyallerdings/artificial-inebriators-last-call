@@ -35,7 +35,7 @@ const BUZZ_FOR := 10.0
 
 ## Judgement Cut End: when he vanishes, when he is back, and when the blade clicks home, which is when the cuts land.
 const STOPS := 0.5
-const HOUR_STUN := 1.0 ## From one to the other nobody in the dome can do anything, and nothing hurts him.
+const HOUR_STUN := 1.0 ## From one to the other time stands still for everybody else, and nothing hurts him.
 const BACK := 1.0
 const SLIDES := 0.12 ## After that long the blade goes in.
 const CLICK := STOPS + HOUR_STUN
@@ -44,9 +44,9 @@ const HOUR_DMG := 20.0
 
 ## The chair: when the storm comes, how long it lasts, how fast it pushes, and what it does a second.
 const SAT := 1.0
-const STORM_FOR := 10.0
+const STORM_FOR := 13.0
 const PUSH := 6.6
-const STORM_DMG := 7.7
+const STORM_DMG := 50.0 / STORM_FOR
 const BEAT := 0.5
 
 const _STANCE := {"hips": Vector3(0, -8, 0), "spine": Vector3(2, -3, 0), "chest": Vector3(0, -4, 0), "head": Vector3(0, 14, 0), "arm_r": Vector3(-6, 14, 0), "fore_r": Vector3(34, 0, 0), "arm_l": Vector3(14, 18, 0), "fore_l": Vector3(52, 0, 0),
@@ -270,9 +270,6 @@ func pick(f: Fighter, slot: int, step: int) -> Move:
 ## Every machine: whoever was cut and he himself hang in the air.
 func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
 	super(f, v, tag)
-	if tag == "hour" and v.alive() and not v.ulting() and not v.flag("anchored"): # Whatever they were doing, tough or not.
-		v.stop_cast()
-		v.buff("cut_up", HOUR_STUN, {"root": true, "helpless": true, "color": BLUE})
 	if tag != "cut" and tag != "rise":
 		return
 	var secs := FLOATS + (0.5 if tag == "rise" else 0.0) # The way up is not part of the second.
@@ -380,12 +377,22 @@ func _drink() -> Move:
 
 # --- Final Hour ------------------------------------------------------------------------------------------------------
 
+const HELD := "judged" ## The buff of whoever time stands still for.
+
+
+static func _time_goes_on(c: Cast) -> void:
+	c.f.mem.erase("stop")
+	for v in c.arena.fighters:
+		v.unbuff(HELD)
+		v.unbuff("hour%d" % c.f.seat)
+
+
 ## Who stands in the dome. Every machine can tell.
 static func _inside(c: Cast, v: Fighter) -> bool:
 	return is_instance_valid(c.data.get("look")) and v.center().distance_to(c.data.look.global_position) <= HOUR_WIDE
 
 
-## A dome of HOUR_WIDE. Whoever is in it when it opens is stunned until the blade is home; only then the cuts land, on whoever is in it by then.
+## A dome of HOUR_WIDE. Time stands still for everybody in the match until the blade is home, with the clock and whoever is on their way back. It ends nothing: whatever they were doing goes on from there. Only then the cuts land, on whoever is in it by then.
 func _final_hour() -> Move:
 	var low := {"hips_at": [0, -0.2, 0], "hips": [8, -10, 0], "spine": [16, -12], "chest": [10, -38], "head": [-20, 50], "arm_r": [30, -50], "fore_r": 100, "arm_l": [10, 10], "fore_l": 76, "leg_l": [50, 8], "shin_l": 64, "leg_r": [-26, 10], "shin_r": 32, "foot_r": 18}
 	var rush := low.merged({"spine": [26, 0], "chest": [14, -20]}, true)
@@ -395,7 +402,7 @@ func _final_hour() -> Move:
 	var bare := {"hips_at": [0, -0.04, 0], "spine": [8, 12], "chest": [6, 26], "head": [8, -20, 0], "arm_l": [0, -8], "fore_l": 70, "arm_r": [95, -50], "fore_r": 0, "fist_r": 0.9}.merged(knee, true)
 	var home := bare.merged({"arm_r": [64, -41], "fore_r": 1, "head": [18, -14, 0]}, true)
 	var end := CLICK + 0.35
-	return Move.new("Judgement Cut End", "\"You shall die.\" You dash in and go down on one knee. Half a second after you began, you vanish and leave a dome %d metres wide each way with your cuts hanging in it. Everybody inside is stunned for %d second. Then your blade is back in its scabbard, and all of the cuts land at once on whoever is inside the dome: %d damage. Nothing can hurt you during that second." % [int(HOUR_WIDE), int(HOUR_STUN), int(HOUR_DMG)]) \
+	return Move.new("Judgement Cut End", "\"You shall die.\" You dash in and go down on one knee. Half a second after you began, you vanish and leave a dome %d metres wide each way with your cuts hanging in it. Time stops for everybody else for %d second, the match clock too; whatever they were doing goes on afterwards. Then your blade is back in its scabbard, and all of the cuts land at once on whoever is inside the dome: %d damage. Nothing can hurt you during that second." % [int(HOUR_WIDE), int(HOUR_STUN), int(HOUR_DMG)]) \
 		.time(end, CLICK + 0.1).with({"cooldown": 26.0, "reach": 7.0, "icon": "JCE", "walk": 0.0, "turn": false, "tough": true, "no_dodge": true, "hover": true,
 			"anim": Clip.make(end, [[0.0, low], [0.04, rush, "in"], [0.18, rush], [0.28, waits], [STOPS, waits], [BACK - 0.1, bare], [BACK + SLIDES, bare], [CLICK - 0.08, home, "line"], [CLICK, home], [end, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
@@ -412,11 +419,14 @@ func _final_hour() -> Move:
 			c.f.body.visible = false
 			c.data.at = c.f.global_position
 			c.data.look = Hour.open(c, c.f.global_position, HOUR_WIDE, CLICK - STOPS)
+			c.f.mem.stop = c.arena.clock + HOUR_STUN
+			TimeStop.begin(c.f, HOUR_STUN)
+			for v in c.arena.fighters:
+				if v == c.f or not v.alive():
+					continue
+				v.buff(HELD, HOUR_STUN, {"stopped": true, "frozen": true})
 			if c.mine():
 				c.f.safe = HOUR_STUN
-				for v in c.arena.enemies(c.f):
-					if _inside(c, v):
-						c.hit(v, {"key": "stop", "dmg": 0.0, "knock": 0.0, "stun": HOUR_STUN, "melee": false, "tag": "hour", "sound": ""})
 				c.arena.whack(c.f, c.f.center(), HOUR_WIDE, {"dmg": HOUR_DMG})) \
 		.during(STOPS + 0.02, CLICK, func(c: Cast, _dt: float) -> void: # Blue for as long as they are in there.
 			var mark := "hour%d" % c.f.seat
@@ -434,6 +444,7 @@ func _final_hour() -> Move:
 		.at(BACK + SLIDES, func(c: Cast) -> void: c.sound("sheathe", 0.0, 1.5)) \
 		.during(BACK, CLICK, func(c: Cast, _dt: float) -> void: _out(c.f, BLADE * clampf(inverse_lerp(CLICK - 0.08, BACK + SLIDES, c.t), 0.0, 1.0))) \
 		.at(CLICK, func(c: Cast) -> void:
+			_time_goes_on(c) # First, or the host would put the cuts by.
 			if not c.mine():
 				return
 			for v in c.arena.enemies(c.f):
@@ -447,13 +458,8 @@ func _final_hour() -> Move:
 		.after(func(c: Cast) -> void:
 			c.f.body.visible = true
 			_out(c.f, 0.0)
-			for v in c.arena.fighters:
-				v.unbuff("hour%d" % c.f.seat)
+			_time_goes_on(c)
 			if c.t < CLICK:
-				for v in c.arena.enemies(c.f): # He is out: so are they.
-					v.unbuff("cut_up")
-					if v.state == Fighter.S.HURT:
-						v.stun = minf(v.stun, 0.1)
 				Hour.close(c.data.get("look")))
 
 

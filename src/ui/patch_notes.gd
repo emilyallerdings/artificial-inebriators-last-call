@@ -7,6 +7,10 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "January 1, 2027", "notes": [
+		["Vergil", ["Judgement Cut End (F): \"You shall die.\" He dashes in and goes down on one knee, and half a second after the button the dome opens. Everybody inside the dome is stunned for 1 second, whatever they are doing, and nothing can hurt him during it. Then the blade is back in its scabbard and all 20 damage lands at once, only on people inside the dome. The whole move is over a second sooner than before.",
+			"Plastic Chair (Q): a far bigger storm, with black clouds, a whirlwind round the chair and lightning all over the place. It pushes 10% harder and does 77 damage in all, was 70."]],
+	]},
+	{"build": 63, "date": "January 1, 2027", "notes": [
 		["Vergil", ["Auto-Parry (passive): a parried blow or shot now does up to 1 damage, was none.",
 			"Dash: his teleport now counts as a dash for everything that reacts to one, so two quick ones shake off Steve's baby zombie.",
 			"Yamato, held (left mouse): no cooldown any more, was 3 seconds. Every time you hold the button for half a second it comes, and being staggered meanwhile doesn't start the count over.",

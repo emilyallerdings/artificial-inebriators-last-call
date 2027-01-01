@@ -149,6 +149,7 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/ult_trickshot` | YouTube y6120QOlsfU, "Darude - Sandstorm" | none stated; belongs to its owner |
 | `music/ult_vergil` | YouTube Casey Edwards "Bury the Light - Vergil's battle theme from Devil May Cry 5 [OFFICIAL AUDIO]", https://www.youtube.com/watch?v=pvy9km7g6fw, from 2:01.6 (`tools/import/vergil_lines.py`) | Capcom; belongs to its owner |
 | `voice/vergil/power` | Devil May Cry 5 (Capcom), YouTube ReverendStasis "This is POWER", https://www.youtube.com/watch?v=jfGsP0wnIos | belongs to its owner |
+| `voice/vergil/die` | Devil May Cry 5 (Capcom), YouTube Kevin Caparas "Vergil's Void Slash and Judgement Cut End", https://www.youtube.com/watch?v=DFw-XrU5nvM, from 0:23 | belongs to its owner |
 | `music/ult_wise_old_man` | myinstants "sea shanty 2", https://www.myinstants.com/en/instant/sea-shanty-2-963/ | none stated; belongs to its owner |
 | `music/ult_zangief` | YouTube 996iN_PtaZo, "Street Fighter II OST Zangief Theme" | none stated; belongs to its owner |
 | `sfx/ae86/speed_chime` | myinstants "AE86 Speed Chime", https://www.myinstants.com/en/instant/ae86-speed-chime-68444/ | none stated; belongs to its owner |

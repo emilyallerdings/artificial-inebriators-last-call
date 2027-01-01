@@ -42,7 +42,7 @@ static func open(c: Cast, at: Vector3, wide: float, secs: float) -> Node3D:
 			cut.add_child(half)
 		cut.scale = Vector3(1, 1, 0.001)
 		var t := cut.create_tween()
-		t.tween_interval(0.05 + i * 0.065)
+		t.tween_interval(0.04 + i * 0.05)
 		t.tween_property(cut, "scale", Vector3.ONE, 0.05)
 	n.set_meta("cuts", cuts)
 	n.set_meta("face", face)

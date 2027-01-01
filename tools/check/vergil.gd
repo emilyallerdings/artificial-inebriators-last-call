@@ -376,61 +376,80 @@ func _drinks() -> void:
 func _hour() -> void:
 	await clean()
 	v.global_position = Vector3(0, 0.1, -3)
-	w.global_position = Vector3(0, 0.1, -18)
+	w.global_position = Vector3(4, 0.1, 3)
 	await ticks(12)
 	var was := [v.health, w.health]
+	arena.cast_move.rpc(2, 1, 0, w.global_position, 0.0, 0.0, 0, 5) # Busy with something, and staggered a moment ago.
 	does(4)
-	var early := true
-	for i in 135:
+	await ticks(1)
+	say("you shall die", Sfx.talking(a))
+	if out != "":
+		await ticks(22)
+		await shot("kneel", Vector3(2.6, 1.2, -2.6), 0.6)
+	var opened := -1
+	var landed := -1
+	var free := [-1, -1]
+	var moved := 0.0
+	var at := []
+	for i in 130:
+		arena._steady[2] = arena.clock + 0.5
+		for f: Fighter in [v, w]:
+			f.intent.move = Vector3.RIGHT if opened >= 0 else Vector3.ZERO
+			f.intent.set_buttons(Intent.DODGE | Intent.JUMP if i % 4 == 0 and opened >= 0 else 0)
 		await ticks(1)
-		if i == 18:
-			await shot("hour_dash")
-		if i == 104:
-			v.visible = false
-			if out != "":
-				a.cast.data.look.visible = false
-			await shot("sheathe1", Vector3(-1.9, 1.5, -2.2), 1.1)
-			v.visible = true
-		if i == 60:
-			say("he is gone, and nobody is stopped", not a.body.visible and not v.flag("stopped") and v.state == Fighter.S.FREE and not w.has_buff("hour0") and v.has_buff("hour0"))
+		if opened < 0 and v.has_buff("cut_up"):
+			opened = i
+			say("half a second of warning", absi(i - 30) <= 2 or out != "", i / 60.0)
+			say("...then nothing hurts him", await hit_him({"dmg": 30.0}, 3) == 0.0)
+			at = [v.global_position, w.global_position, v.dashes, w.dashes]
+			say("the dome opens: everybody in it is stunned, and what they were doing ends", w.has_buff("cut_up") and w.cast == null and not a.body.visible)
+			say("...without any damage yet", v.health == was[0] and w.health == was[1])
+		if opened < 0:
+			continue
+		if i == opened + 20:
 			await shot("hour", Vector3(9.0, 6.0, 9.0), 0.5)
-		if i == 116:
+		if i == opened + 45:
 			say("back, and the blade goes home", a.body.visible)
-			v.visible = false
-			await shot("sheathe", Vector3(-1.9, 1.5, -2.2), 1.1)
-			v.visible = true
-		early = early and v.health >= was[0] - 1.01
-	say("nothing lands before the click", early, was[0] - v.health)
-	v.intent.move = Vector3.RIGHT
-	var held := false
-	var from := v.global_position
-	for i in 20:
-		await ticks(1)
-		held = held or v.state != Fighter.S.FREE
-	v.intent.move = Vector3.ZERO
-	say("...then all of it does", is_equal_approx(was[0] - v.health, 20.0), was[0] - v.health)
-	say("...and nobody is stunned: they walk on through it", not held and v.global_position.distance_to(from) > 1.0, v.global_position.distance_to(from))
-	say("...and nothing further off", w.health == was[1])
+			await shot("sheathe", Vector3(-2.2, 1.0, 0.9), 0.7)
+		if landed < 0 and v.health < was[0]:
+			landed = i
+			say("...after a second all of it lands at once", absi(i - opened - 60) <= 3 and was[0] - v.health == 20.0 and was[1] - w.health == 20.0, [(i - opened) / 60.0, was[0] - v.health, was[1] - w.health])
+		if landed < 0:
+			moved = maxf(moved, maxf(v.global_position.distance_to(at[0]), w.global_position.distance_to(at[1])))
+		for k in 2:
+			var f: Fighter = [v, w][k]
+			if free[k] < 0 and (f.dashes > at[2 + k] or f.global_position.distance_to(at[k]) > 0.1):
+				free[k] = i
+	for f in [v, w]:
+		f.intent.move = Vector3.ZERO
+		f.intent.set_buttons(0)
+	say("...nobody moved until then, and then they can again", moved < 0.1 and free.min() >= opened + 55 and free.max() <= opened + 70, [moved, free[0] - opened, free[1] - opened])
+	say("...and no more damage after it", was[0] - v.health == 20.0 and was[1] - w.health == 20.0)
 	await clean()
 	v.global_position = Vector3(0, 0.1, -3)
+	w.global_position = Vector3(0, 0.1, -18)
+	await ticks(5)
 	was = [v.health, w.health]
 	does(4)
-	await ticks(70)
-	v.global_position = Vector3(0, 0.1, -18) # One leaves the dome, one comes in.
+	await ticks(50)
+	say("outside: no stun", v.has_buff("cut_up") and not w.has_buff("cut_up"))
+	v.global_position = Vector3(0, 0.1, -18) # One is taken out of the dome, one comes in.
 	w.global_position = Vector3(3, 0.1, -6)
 	await ticks(5)
 	say("out of the dome: not marked, in it: marked", not v.has_buff("hour0") and w.has_buff("hour0"))
-	await ticks(90)
-	say("...the cuts only land inside", was[0] - v.health == 1.0 and was[1] - w.health == 19.0 and not w.has_buff("hour0"), [was[0] - v.health, was[1] - w.health])
+	await ticks(50)
+	say("...the cuts only land inside", v.health == was[0] and was[1] - w.health == 20.0 and not w.has_buff("hour0"), [was[0] - v.health, was[1] - w.health])
 	await clean()
 	v.global_position = Vector3(0, 0.1, -3)
 	was = [v.health, w.health]
 	does(4)
-	await ticks(60)
+	await ticks(50)
 	a.safe = 0.0
 	a.stop_cast()
-	await ticks(150)
-	say("stopped half way: no cuts, and he can be seen", v.health >= was[0] - 1.01 and a.body.visible and not v.flag("stopped"), was[0] - v.health)
+	await ticks(12)
+	say("stopped half way: nobody is stunned any more", not v.has_buff("cut_up") and v.state == Fighter.S.FREE)
+	await ticks(100)
+	say("...no cuts, and he can be seen", v.health == was[0] and a.body.visible, was[0] - v.health)
 
 
 func _chair() -> void:
@@ -452,6 +471,8 @@ func _chair() -> void:
 	await ticks(70)
 	say("the storm takes everybody the way his back is turned", v.global_position.z > from[0].z + 2.0 and w.global_position.z > from[1].z + 2.0, [v.global_position - from[0], w.global_position - from[1]])
 	await shot("storm", Vector3(5.0, 3.4, 8.0), 1.0)
+	await ticks(17)
+	await shot("storm2", Vector3(-7.0, 2.2, 11.0), 3.0)
 	v.global_position = a.global_position + Vector3(1.2, 0, -0.6)
 	arena.report_hit(v, a, {"dmg": 10.0, "knock": 30.0, "hold": 1.0}, Vector3.LEFT, 1)
 	a.intent.set_buttons(Intent.JUMP | Intent.DODGE)
@@ -464,7 +485,7 @@ func _chair() -> void:
 		for f in [v, w]:
 			f.global_position = Vector3(5, 0.1, -5)
 		await ticks(9)
-	say("ten seconds of it: 7 a second", is_equal_approx(was[0] - v.health, 70.0) and is_equal_approx(was[1] - w.health, 70.0), [was[0] - v.health, was[1] - w.health])
+	say("ten seconds of it: 7.7 a second", absf(was[0] - v.health - 77.0) < 0.01 and absf(was[1] - w.health - 77.0) < 0.01, [was[0] - v.health, was[1] - w.health])
 	await ticks(30)
 	var there := v.global_position
 	await ticks(30)

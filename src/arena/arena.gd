@@ -1411,6 +1411,7 @@ func show_jump(seat: int, second: bool) -> void:
 	if not _from(seat):
 		return
 	var f := by_seat(seat)
+	f.unhang()
 	f.body.squash(0.28)
 	Sfx.at(f.def.noise("jump"), f.global_position, -9.0, 1.15 if second else 1.0)
 	fx.dust(f.global_position, 6)

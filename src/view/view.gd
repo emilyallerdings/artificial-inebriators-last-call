@@ -101,6 +101,7 @@ func _process(dt: float) -> void:
 		return
 	Ghosting.keep(self)
 	Drowsy.keep(self)
+	Choking.keep(self)
 	f.def.screen(f, self)
 	cam.cull_mask = Body.eyes(own.seat if is_instance_valid(own) else -1)
 	BlackRoom.look(cam, own)

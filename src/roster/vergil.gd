@@ -15,6 +15,8 @@ const STILL := 0.12
 const RESTS := 0.6
 const PARRIED := "PARRIED!"
 
+const CHIP := 1.0 ## The most a parried blow or shot still takes.
+
 const BLINK := 6.0 ## Metres of a dash.
 
 ## The string, one after another: damage, and how far a step carries him.
@@ -23,7 +25,6 @@ const STEP_FAR := 4.0
 const FLOATS := 1.0
 const LAUNCH := 1000 ## The step of the basic attack that is the upward cut.
 const HELD_FOR := 0.5
-const RISE_AGAIN := 3.0
 const RISE := 8.0
 
 const LINE := 16.0
@@ -43,7 +44,7 @@ const HOUR_DMG := 19.0
 const SAT := 1.0
 const STORM_FOR := 10.0
 const PUSH := 6.0
-const STORM_DMG := 3.5
+const STORM_DMG := 7.0
 const BEAT := 0.5
 
 const _STANCE := {"hips": Vector3(0, -8, 0), "spine": Vector3(2, -3, 0), "chest": Vector3(0, -4, 0), "head": Vector3(0, 14, 0), "arm_r": Vector3(-6, 14, 0), "fore_r": Vector3(34, 0, 0), "arm_l": Vector3(14, 18, 0), "fore_l": Vector3(52, 0, 0),
@@ -59,7 +60,7 @@ func setup() -> void:
 	for i in CUTS.size():
 		attack.append(_cut(i))
 	_up = _rising()
-	special = Move.new("Auto-Parry", "While you stand still on the ground and don't attack, your scabbard parries every blow and every shot by itself. Grabs and whatever keeps burning get through. You only ever walk at a gentle pace, but your dash is a short teleport through the shadows.").with({"passive": true, "icon": "AUTO"})
+	special = Move.new("Auto-Parry", "While you stand still on the ground and don't attack, your scabbard parries every blow and every shot by itself: each does 1 damage at most. Grabs and whatever keeps burning get through. You only ever walk at a gentle pace, but your dash is a short teleport through the shadows.").with({"passive": true, "icon": "AUTO"})
 	trick = _distant()
 	power = _final_hour()
 	gadget = _drink()
@@ -118,7 +119,7 @@ func endures(f: Fighter, h: Dictionary, d: float) -> float:
 	h.w = PARRIED
 	for key in ["b", "o", "e", "t"]:
 		h.erase(key)
-	return 0.0
+	return minf(d, CHIP)
 
 
 const _PARRY_A := {"arm_l": [92, -18], "fore_l": 62, "chest": [4, -22], "head": [0, 24, 0]}
@@ -182,7 +183,7 @@ static func _shadow(f: Fighter, from: Vector3, to: Vector3) -> void:
 # --- The sabre -------------------------------------------------------------------------------------------------------
 
 const LABEL := "Yamato"
-const INFO := "Seven fast cuts, each a step toward whoever you aim at. For a second after a hit neither of you falls. Hold the button for half a second for a dash and a cut upward that takes both of you into the air."
+const INFO := "Seven fast cuts, each a step toward whoever you aim at. For a second after a hit neither of you falls. Hold the button for half a second for a dash and a cut upward that takes both of you into the air: they are stunned for longer, and move at half speed until they land."
 
 ## [wind-up, strike, how the cut runs: from, to, tilt]
 const _STROKES := [
@@ -267,29 +268,28 @@ func pick(f: Fighter, slot: int, step: int) -> Move:
 ## Every machine: whoever was cut and he himself hang in the air.
 func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
 	super(f, v, tag)
-	if tag == "final":
-		v.unbuff("hour")
 	if tag != "cut" and tag != "rise":
 		return
 	var secs := FLOATS + (0.5 if tag == "rise" else 0.0) # The way up is not part of the second.
 	for one: Fighter in [f, v]:
 		if one.alive() and not one.flag("anchored"):
-			one.buff("afloat", secs, {"fall": 0.0})
+			one.buff("afloat", secs, {"fall": 0.0, "hung": one == v}) # They only move at half speed up there, and can jump or dash out of it.
+	if tag == "rise" and v.alive() and not v.flag("anchored"):
+		v.buff("uplifted", 5.0, {}) # Half speed until they land (see Fighter).
 	if tag == "cut" and v.is_local and v.state == Fighter.S.LAUNCHED:
 		v.velocity = v.velocity * 0.2 + Vector3.UP * maxf(-v.velocity.y, 0.0) * 0.2
 
 
 ## His own machine: how long the button has been down, by the match clock, because his own stands still for a moment with every hit.
-func _count_hold(f: Fighter, dt: float) -> void:
-	f.mem.rest = maxf(float(f.mem.get("rest", 0.0)) - dt * f.stat("basic"), 0.0)
-	if not f.intent.held & Intent.ATTACK or f.state != Fighter.S.FREE:
+## Every half second of holding brings the cut, once. If he can't do it just then (stunned, in another move), it comes as soon as he can.
+func _count_hold(f: Fighter) -> void:
+	if not f.intent.held & Intent.ATTACK or not f.alive():
 		f.mem.erase("since")
 		return
 	var since: float = f.mem.get_or_add("since", f.arena.clock)
-	if f.arena.clock - since < HELD_FOR or f.mem.rest > 0.0 or (f.cast and f.cast.slot != 0) or f.dodge_t > 0.0:
+	if f.arena.clock - since < HELD_FOR or f.state != Fighter.S.FREE or f.flag("frozen") or f.flag("stopped") or (f.cast and f.cast.slot != 0) or f.dodge_t > 0.0:
 		return
 	f.mem.since = INF # Once for each time it is held down.
-	f.mem.rest = RISE_AGAIN
 	f.arena.cast_move.rpc(f.seat, 0, LAUNCH, f.global_position, f.intent.yaw, f.intent.pitch, f.target.seat if is_instance_valid(f.target) else -1, randi())
 
 
@@ -375,7 +375,12 @@ func _drink() -> Move:
 
 # --- Final Hour ------------------------------------------------------------------------------------------------------
 
-## Marks everybody within HOUR_WIDE. They stay free to do what they like; the cuts land on them when the blade is home, and don't stun.
+## Who stands in the dome. Every machine can tell.
+static func _inside(c: Cast, v: Fighter) -> bool:
+	return is_instance_valid(c.data.get("look")) and v.center().distance_to(c.data.look.global_position) <= HOUR_WIDE
+
+
+## A dome of HOUR_WIDE. Everybody stays free to do what they like; the cuts land on whoever is in it when the blade is home, and don't stun.
 func _final_hour() -> Move:
 	var low := {"hips_at": [0, -0.2, 0], "hips": [8, -10, 0], "spine": [16, -12], "chest": [10, -38], "head": [-20, 50], "arm_r": [30, -50], "fore_r": 100, "arm_l": [10, 10], "fore_l": 76, "leg_l": [50, 8], "shin_l": 64, "leg_r": [-26, 10], "shin_r": 32, "foot_r": 18}
 	var rush := low.merged({"spine": [26, 0], "chest": [14, 10], "arm_r": [90, 60], "fore_r": 6}, true)
@@ -383,7 +388,7 @@ func _final_hour() -> Move:
 	var bare := {"hips_at": [0, -0.04, 0], "spine": [8, 12], "chest": [6, 26], "head": [8, -20, 0], "arm_l": [0, -8], "fore_l": 70, "arm_r": [95, -50], "fore_r": 0, "fist_r": 0.9}
 	var home := bare.merged({"arm_r": [64, -41], "fore_r": 1, "head": [18, -14, 0]}, true)
 	var end := CLICK + 0.35
-	return Move.new("Judgement Cut End", "You dash, vanish, and mark everybody within %d metres while your cuts hang in the air. They can still move. When the blade is back in its scabbard, all of the cuts land on them at once: %d damage in all. If you are knocked out before that, none do." % [int(HOUR_WIDE), int(HOUR_DMG) + 1]) \
+	return Move.new("Judgement Cut End", "You dash, vanish, and leave a dome %d metres wide each way with your cuts hanging in it. Everybody can still move. When the blade is back in its scabbard, all of the cuts land at once on whoever is inside the dome: %d damage in all. If you are knocked out before that, none do." % [int(HOUR_WIDE), int(HOUR_DMG) + 1]) \
 		.time(end, CLICK + 0.1).with({"cooldown": 26.0, "reach": 7.0, "icon": "JCE", "walk": 0.0, "turn": false, "tough": true, "no_dodge": true, "hover": true,
 			"anim": Clip.make(end, [[0.0, low], [0.24, low], [0.3, rush, "in"], [STOPS, rush], [BACK - 0.1, bare], [BACK + 0.35, bare], [CLICK - 0.08, home, "line"], [CLICK, home], [end, {}]], {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
@@ -400,11 +405,17 @@ func _final_hour() -> Move:
 			c.data.look = Hour.open(c, c.f.global_position, HOUR_WIDE, CLICK - STOPS)
 			if c.mine():
 				c.f.safe = BACK - STOPS
-				c.data.all = []
 				for v in c.arena.enemies(c.f):
-					if v.center().distance_to(c.f.center()) - v.radius() <= HOUR_WIDE and c.hit(v, {"key": "stop", "dmg": 1.0, "knock": 0.0, "stun": 0.0, "melee": false, "more": true, "tag": "hour", "sound": "", "buff": ["hour", CLICK - STOPS + 0.3, {"color": BLUE}]}):
-						c.data.all.append(v)
+					if _inside(c, v):
+						c.hit(v, {"key": "stop", "dmg": 1.0, "knock": 0.0, "stun": 0.0, "melee": false, "more": true, "tag": "hour", "sound": ""})
 				c.arena.whack(c.f, c.f.center(), HOUR_WIDE, {"dmg": HOUR_DMG})) \
+		.during(STOPS + 0.02, CLICK, func(c: Cast, _dt: float) -> void: # Blue for as long as they are in there.
+			var mark := "hour%d" % c.f.seat
+			for v in c.arena.enemies(c.f):
+				if not _inside(c, v):
+					v.unbuff(mark)
+				elif not v.has_buff(mark):
+					v.buff(mark, CLICK - c.t + 0.1, {"color": BLUE})) \
 		.every(STOPS + 0.06, 0.09, 10, func(c: Cast, i: int) -> void: c.sound("swing", -5.0, 0.8 + 0.05 * i)) \
 		.at(BACK, func(c: Cast) -> void:
 			c.f.body.visible = true
@@ -414,8 +425,10 @@ func _final_hour() -> Move:
 		.at(BACK + 0.35, func(c: Cast) -> void: c.sound("sheathe", 0.0, 0.95)) \
 		.during(BACK, CLICK, func(c: Cast, _dt: float) -> void: _out(c.f, BLADE * clampf(inverse_lerp(CLICK - 0.08, BACK + 0.35, c.t), 0.0, 1.0))) \
 		.at(CLICK, func(c: Cast) -> void:
-			for v: Fighter in c.data.get("all", []):
-				if is_instance_valid(v) and v.alive() and v.has_buff("hour"):
+			if not c.mine():
+				return
+			for v in c.arena.enemies(c.f):
+				if _inside(c, v):
 					c.hit(v, {"key": "cuts", "dmg": HOUR_DMG, "knock": 0.0, "stun": 0.0, "melee": false, "last": true, "tag": "final", "sound": "", "dir": v.global_position - c.f.global_position})) \
 		.at(CLICK, func(c: Cast) -> void:
 			_out(c.f, 0.0)
@@ -425,6 +438,8 @@ func _final_hour() -> Move:
 		.after(func(c: Cast) -> void:
 			c.f.body.visible = true
 			_out(c.f, 0.0)
+			for v in c.arena.fighters:
+				v.unbuff("hour%d" % c.f.seat)
 			if c.t < CLICK:
 				Hour.close(c.data.get("look")))
 
@@ -481,7 +496,7 @@ func tick(f: Fighter, dt: float) -> void:
 	if f.has_buff(BUZZ): # Twice as fast.
 		f.dodge_wait = maxf(f.dodge_wait - dt, 0.0)
 	if f.is_local:
-		_count_hold(f, dt)
+		_count_hold(f)
 	# Back into the scabbard, a moment after the last cut.
 	f.mem.bare = 0.6 if f.cast and f.cast.slot in [0, 2] else float(f.mem.get("bare", 0.0)) - dt
 	if f.cast == null and f.mem.bare <= 0.0 and f.get_meta("saber").visible:

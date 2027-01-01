@@ -200,7 +200,7 @@ func think(dt_: float) -> void:
 	if look != Vector3.INF:
 		it.look_toward(look - (f.global_position + Vector3.UP * f.def.height * 0.95), 1.0 - exp(-dt * float(brain.turn)))
 	elif goal and (sight or to.length() < 12.0):
-		var smear := Vector3(sin(a.clock * 5.0), 0.0, cos(a.clock * 4.0)) * (2.2 if f.has_buff("ghosting") else 0.0) # They can't see straight either.
+		var smear := Vector3(sin(a.clock * 5.0), 0.0, cos(a.clock * 4.0)) * (2.2 if f.has_buff("ghosting") or f.flag("coughing") else 0.0) # They can't see straight either.
 		var lead := (seen(goal)[2] as Vector3) * clampf(to.length() / 45.0, 0.0, 0.4) if sight else Vector3.ZERO
 		var eye := f.global_position + Vector3.UP * f.def.height * 0.95
 		it.look_toward(astray(eye, at(goal) + goal.center() - goal.global_position + lead + smear + _off * clampf(to.length() / 10.0, 0.2, 1.0)) - eye, 1.0 - exp(-dt * float(brain.turn)))

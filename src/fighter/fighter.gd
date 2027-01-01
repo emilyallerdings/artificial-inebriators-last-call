@@ -45,6 +45,7 @@ var freeze := 0.0 ## Hit-stop.
 var stun := 0.0
 var safe := 0.0 ## Untouchable for this long.
 var dodge_t := 0.0
+var dashes := 0 ## Every machine: how often they have dashed so far, whatever their dash looks like. A teleport never sets dodge_t.
 var dodge_wait := 0.0
 var dodge_dir := Vector3.ZERO
 var facing := 0.0
@@ -75,6 +76,7 @@ var _dash_ease := true
 var _streak := 0.0 ## Leaves pictures behind for this long.
 var _ghost_in := 0.0
 var _launch_t := 0.0
+var _launch_least := 0.35 ## Seconds until a jump or a dash gets them out of it.
 var _launch_for := 1.0 ## Seconds until they have themselves under control again by themselves, if they are still in the air.
 var _splats := 0
 var _drops := false ## The blow that killed them doesn't throw them (see "drops" in Cast)...
@@ -241,6 +243,13 @@ func cover() -> float:
 func unbuff(id: String) -> void:
 	if buffs.erase(id):
 		_apply_size()
+
+
+## Every machine: out of whatever hangs them up in the air (buffs with "hung": half their speed up there, and no steering while they are stunned), by a jump, a dash or the floor.
+func unhang() -> void:
+	for id: String in buffs.keys():
+		if buffs[id].fields.get("hung", false):
+			unbuff(id)
 
 
 func flag(key: String) -> bool:
@@ -534,15 +543,23 @@ func _own_tick(dt: float) -> void:
 	if cast:
 		walk *= cast.move.pace(cast.slot)
 	var wish := intent.move * def.speed * stat("speed") * walk
+	var hung := flag("hung")
+	if floor_now and state == S.FREE:
+		if hung:
+			unhang()
+		unbuff("uplifted")
+	hung = hung and not floor_now
 	if rooted:
 		wish = Vector3.ZERO
+	elif not floor_now and (hung or has_buff("uplifted")): # "uplifted": until they stand on a floor again, whatever they do.
+		wish *= 0.5
 	if _ashore != Vector3.ZERO:
 		if intent.move.dot(_ashore) < 0.3:
 			_ashore = Vector3.ZERO
 		else:
 			wish -= _ashore * wish.dot(_ashore)
 	var flat := Vector3(velocity.x, 0, velocity.z)
-	var grip := 70.0 if floor_now else 30.0
+	var grip := 70.0 if floor_now or hung else 30.0
 	if state == S.HURT:
 		grip = 26.0
 	flat = flat.move_toward(wish, grip * stat("grip") * dt)
@@ -771,7 +788,8 @@ func _launched(dt: float) -> void:
 	velocity.y -= GRAVITY * 0.85 * stat("gravity") * dt
 	if stat("fall") <= 0.0: # Something holds them up, and the way up is over.
 		velocity.y = maxf(velocity.y, 0.0)
-	velocity += intent.move * 7.0 * dt
+	if not flag("hung"):
+		velocity += intent.move * 7.0 * dt
 	velocity.x *= 1.0 - 0.35 * dt
 	velocity.z *= 1.0 - 0.35 * dt
 	var before := velocity
@@ -799,7 +817,7 @@ func _launched(dt: float) -> void:
 		return
 	if is_on_floor() and _launch_t > 0.18:
 		get_up()
-	elif _launch_t > 0.35 and (_want(Intent.JUMP) or _want(Intent.DODGE)):
+	elif _launch_t > _launch_least and (_want(Intent.JUMP) or _want(Intent.DODGE)):
 		_buffer.erase(Intent.JUMP)
 		state = S.FREE
 		safe = maxf(safe, 0.25)
@@ -993,6 +1011,8 @@ func dash(vel: Vector3, secs: float, ease_out := true) -> void:
 
 
 func begin_dodge(dir: Vector3) -> void:
+	dashes += 1
+	unhang()
 	var goes_on := cast != null and not cast.move.heavy(cast.slot) and (cast.t < cast.move.cancel or (cast.move.slides and not cast.released))
 	if cast and not goes_on:
 		stop_cast()
@@ -1085,12 +1105,22 @@ func take(h: Dictionary) -> void:
 		_dash_left = 0.0
 		dodge_t = 0.0
 		if h.l:
+			var again := state == S.LAUNCHED
 			state = S.LAUNCHED
 			_launch_t = 0.0
 			_launch_for = maxf(clampf(0.45 + (h.k as Vector3).length() * 0.017, 0.6, 1.3), float(buffs.get("reeling", {}).get("left", 0.0)))
+			_launch_least = 0.35
 			_splats = 0
 			held_by = null
 			velocity = h.k
+			if flag("hung"): # With nothing pulling them down they would drift for metres: Vergil's upward cut goes straight up and stuns for longer, anybody else's blow knocks them out of it.
+				if h.get("t", "") == "rise":
+					velocity = Vector3(0, velocity.y, 0)
+					_launch_for += 0.3
+					if not again: # Or one after another would hold them up there for good.
+						_launch_least += 0.3
+				elif h.get("t", "") != "cut":
+					unhang()
 			var out: Vector3 = h.k
 			if not def.wheels:
 				facing = atan2(out.x, out.z)

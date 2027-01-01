@@ -644,7 +644,7 @@
   "voice/yani/kill": {"files": ["voice/yani/kill_1.ogg"], "about": "myinstants \"UMAINYAA\"", "secs": [3.46]},
   "voice/yani/spawn": {"files": ["voice/yani/spawn_1.ogg"], "about": "myinstants \"Meow 1\"", "secs": [0.85]},
   "voice/yani/taunt": {"files": ["voice/yani/taunt_1.ogg"], "about": "YouTube The World of Sounds \"Kitten Chirp, Chirrup, Trill Sound Effect\", https://www.youtube.com/watch?v=C7rXsrV6-RM", "secs": [0.63]},
-  "voice/yani/ult": {"files": ["voice/yani/ult_1.ogg"], "about": "myinstants \"500 cigarettes (SHORTENED)\"", "secs": [1.84]},
+  "voice/yani/ult": {"files": ["voice/yani/kill_1.ogg"], "about": "myinstants \"UMAINYAA\"", "secs": [3.46]},
   "voice/zangief/death": {"files": ["voice/zangief/death_1.ogg"], "about": "myinstants \"Street Fighter Deadth\"", "secs": [3.8]},
   "voice/zangief/kill": {"files": ["voice/zangief/kill_1.ogg", "voice/zangief/kill_2.ogg", "voice/zangief/kill_3.ogg"], "about": "myinstants \"ZANGIEF LAUGH\", \"Zangief - Too Late 2\", \"Zangief - Too Late\"", "secs": [1.16, 1.25, 1.79]},
   "voice/zangief/spawn": {"files": ["voice/zangief/spawn_1.ogg", "voice/zangief/spawn_2.ogg"], "about": "myinstants \"Zangief - My Loyal Fans\"; myinstants \"Zangief Hooyah\"", "secs": [2.24, 1.27]},
@@ -1246,5 +1246,11 @@
   "sfx/vergil/sip": {"files": ["sfx/vergil/sip_1.ogg"], "about": "freesound.org CC0, layered: \"Drink Sip and Swallow\" s/320139", "secs": [0.75]},
   "sfx/vergil/chair": {"files": ["sfx/vergil/chair_1.ogg"], "about": "freesound.org CC0, layered: \"Plastic chair dragged on stone outside.wav\" s/161225", "secs": [1.25]},
   "sfx/vergil/storm": {"files": ["sfx/vergil/storm_1.ogg"], "about": "freesound.org CC0, layered: \"wind rain thunder 01 49sec.mp3\" s/341941", "secs": [9.6]},
-  "sfx/vergil/thunder": {"files": ["sfx/vergil/thunder_1.ogg", "sfx/vergil/thunder_2.ogg"], "about": "freesound.org CC0, layered: child/thunder_1, child/thunder_2", "secs": [4.44, 4.21]}
+  "sfx/vergil/thunder": {"files": ["sfx/vergil/thunder_1.ogg", "sfx/vergil/thunder_2.ogg"], "about": "freesound.org CC0, layered: child/thunder_1, child/thunder_2", "secs": [4.44, 4.21]},
+  "sfx/yani/jump": {"files": ["sfx/yani/jump_1.ogg", "sfx/yani/jump_2.ogg"], "about": "myinstants \"Explosive Diarrhea\", https://www.myinstants.com/en/instant/explosive-diarrhea-69231/; \"Diarrhea Fart noise\", https://www.myinstants.com/en/instant/diarrhea-fart-noise-94851/", "secs": [2.13, 1.93]},
+  "sfx/yani/fart": {"files": ["sfx/yani/fart_1.ogg", "sfx/yani/fart_2.ogg", "sfx/yani/fart_3.ogg", "sfx/yani/fart_4.ogg", "sfx/yani/fart_5.ogg"], "about": "myinstants \"Wet fart meme\", https://www.myinstants.com/en/instant/wet-fart-meme-47937/; \"Fart\", https://www.myinstants.com/en/instant/fart/; \"Loud Fart\", https://www.myinstants.com/en/instant/loud-fart/; \"Taco Fart\", https://www.myinstants.com/en/instant/taco-fart-63569/; \"Big fart\", https://www.myinstants.com/en/instant/big-fart/", "secs": [2.09, 0.31, 0.52, 1.31, 2.0]},
+  "sfx/yani/climb": {"files": ["sfx/yani/climb_1.ogg"], "about": "myinstants \"Angry Cat Meow\", https://www.myinstants.com/en/instant/angry-cat-meow/", "secs": [1.44]},
+  "sfx/yani/puff": {"files": ["sfx/yani/puff_1.ogg"], "about": "the first game's smoke_puff__1 (myinstants)", "secs": [2.53]},
+  "sfx/yani/smoke_break": {"files": ["sfx/yani/smoke_break_1.ogg"], "about": "the first game's smoke_break__1 (myinstants)", "secs": [6.0]},
+  "sfx/yani/rush": {"files": ["sfx/yani/rush_1.ogg"], "about": "myinstants \"500 cigarettes (SHORTENED)\", https://www.myinstants.com/en/instant/500-cigarettes-shortened-14381/", "secs": [1.86]}
 }

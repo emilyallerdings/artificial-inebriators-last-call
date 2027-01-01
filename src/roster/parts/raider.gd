@@ -142,7 +142,7 @@ static func grab(t: Thing, v: Fighter) -> void:
 	t.mem.on = v
 	t.mem.bite = BITES
 	t.mem.dashes = []
-	t.mem.dodging = v.dodge_t > 0.0
+	t.mem.dashed = v.dashes
 	t.mem.wait = 1.2
 	v.arena.fx.word("DASH TWICE!", v.top() + Vector3.UP * 0.5, ORANGE, 1.1, 1.3)
 	Sfx.at(SFX + "zombie", t.global_position, 2.0, BABY)
@@ -163,10 +163,9 @@ static func _hangs(t: Thing, v: Fighter, dt: float) -> void:
 	var f := t.cast.f
 	if not f.is_local:
 		return
-	var dodging := v.dodge_t > 0.0
-	if dodging and not t.mem.dodging:
+	if v.dashes != t.mem.dashed:
+		t.mem.dashed = v.dashes
 		t.mem.dashes.append(t.age)
-	t.mem.dodging = dodging
 	var many: Array = t.mem.dashes
 	if many.size() >= 2 and many[-1] - many[-2] <= QUICK:
 		many.clear()

@@ -457,9 +457,13 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/ult_yandere_dev`, `voice/yandere_dev/death` | myinstants "Red was never heard from again", https://www.myinstants.com/en/instant/red-was-never-heard-from-again/ | none stated; belongs to its owner |
 | `voice/yandere_dev/spawn` | myinstants "senpaiiiiiii", https://www.myinstants.com/en/instant/senpaiiiiiii/ | none stated; belongs to its owner |
 | `voice/yani/death` | myinstants "sad meow song", https://www.myinstants.com/en/instant/sad-meow-song-88771/ | none stated; belongs to its owner |
-| `voice/yani/kill` | myinstants "UMAINYAA", https://www.myinstants.com/en/instant/umainyaa-72848/ | none stated; belongs to its owner |
+| `voice/yani/kill`, `voice/yani/ult` | myinstants "UMAINYAA", https://www.myinstants.com/en/instant/umainyaa-72848/ | none stated; belongs to its owner |
 | `voice/yani/spawn` | myinstants "Meow 1", https://www.myinstants.com/en/instant/meow-1-25594/ | none stated; belongs to its owner |
-| `voice/yani/ult` | myinstants "500 cigarettes (SHORTENED)", https://www.myinstants.com/en/instant/500-cigarettes-shortened-14381/ | none stated; belongs to its owner |
+| `sfx/yani/rush` | myinstants "500 cigarettes (SHORTENED)", https://www.myinstants.com/en/instant/500-cigarettes-shortened-14381/ | none stated; belongs to its owner |
+| `sfx/yani/jump` | myinstants "Explosive Diarrhea", https://www.myinstants.com/en/instant/explosive-diarrhea-69231/; "Diarrhea Fart noise", https://www.myinstants.com/en/instant/diarrhea-fart-noise-94851/ | none stated; belongs to its owner |
+| `sfx/yani/fart` | myinstants "Wet fart meme", https://www.myinstants.com/en/instant/wet-fart-meme-47937/; "Fart", https://www.myinstants.com/en/instant/fart/; "Loud Fart", https://www.myinstants.com/en/instant/loud-fart/; "Taco Fart", https://www.myinstants.com/en/instant/taco-fart-63569/; "Big fart", https://www.myinstants.com/en/instant/big-fart/ | none stated; belongs to its owner |
+| `sfx/yani/climb` | myinstants "Angry Cat Meow", https://www.myinstants.com/en/instant/angry-cat-meow/ | none stated; belongs to its owner |
+| `sfx/yani/puff`, `sfx/yani/smoke_break` | taken over from the first game (Artificial Inebriators), myinstants | none stated; belongs to its owner |
 | `voice/zangief/death` | myinstants "Street Fighter Deadth", https://www.myinstants.com/en/instant/street-fighter-deadth/ | none stated; belongs to its owner |
 | `voice/zangief/kill` | myinstants "ZANGIEF LAUGH", "Zangief - Too Late 2", "Zangief - Too Late" | none stated; belongs to its owner |
 | `voice/zangief/spawn` | myinstants "Zangief - My Loyal Fans" | none stated; belongs to its owner |

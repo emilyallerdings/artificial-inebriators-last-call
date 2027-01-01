@@ -7,6 +7,23 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "January 1, 2027", "notes": [
+		["Vergil", ["Auto-Parry (passive): a parried blow or shot now does up to 1 damage, was none.",
+			"Dash: his teleport now counts as a dash for everything that reacts to one, so two quick ones shake off Steve's baby zombie.",
+			"Yamato, held (left mouse): no cooldown any more, was 3 seconds. Every time you hold the button for half a second it comes, and being staggered meanwhile doesn't start the count over.",
+			"Yamato, held (left mouse): sends people straight up and stuns them 0.3 seconds longer. After that they move at half speed until they land.",
+			"Fixed a bug that let people slide around in mid-air at full speed after his cuts. Jumping or dashing gets them out, and then they fall as usual.",
+			"Judgement Cut End (F): the cuts only land on whoever is inside the dome when the blade is back in its scabbard. Get out in time and they miss you; walk in and they don't.",
+			"Plastic Chair (Q): the storm does 70 damage in all, was 35."]],
+		["Yani Neko", ["All her moves are new: they are the ones from the first Artificial Inebriators.",
+			"Smoke Puff (left mouse): hold to take a drag, let go to blow it out. The longer the drag, the bigger the cloud: up to 8.5 m far and 14 damage, and it burns for 2 seconds. A long one makes them cough.",
+			"Diarrhea Jump (right mouse): up she goes, 1.6 seconds in the air, and she can steer. Whoever is under her takes damage and runs at about half speed.",
+			"Nicotine Rush (E): for 6 seconds she smokes 50% faster and runs 30% faster. It costs her about 16 health.",
+			"Smoke Bomb (F): hold to throw it farther. Leaves a cloud for 6 seconds.",
+			"Cat Climb (R): hold it at a wall to run straight up and over the top. With no wall in front of her she pounces.",
+			"Smoke Break (Q): fills 11 m around her with smoke for 9 seconds. She heals, hits 30% harder and runs 20% faster meanwhile.",
+			"Whoever coughs in her smoke can hardly see, aims badly and is slower."]],
+	]},
+	{"build": 62, "date": "January 1, 2027", "notes": [
 		["Steve", ["Shield (right mouse): goes back up by itself as long as you hold the button, and stays up while you dash. It now breaks after blocking 100 damage. Once it has been down for 3 seconds it mends, 20 a second; a broken one only comes back whole.",
 			"Build (E): no cooldown, one block per click, and no limit to how many can stand. They go into the grid right where your crosshair is, up to 8 m away. Blocks take 50 damage, was 20, and show Minecraft's digging cracks the closer they are to breaking.",
 			"Flint and Steel (F): whoever is on fire now burns with Minecraft's flames, and every burn has Minecraft's fire damage sound.",
@@ -19,6 +36,8 @@ const BUILDS := [
 		["Computer players", ["They need time to react now, to everything: where you move, when you come into reach, what you start, what flies at them. Tipsy takes 120 to 180 ms, every level above it is quicker, and Liver Cirrhosis reacts at once. Sober and Straight Edge are slower.",
 			"Strafing with a ranged fighter is a skill that grows with the level: faster, harder to read, and out of the way of shots.",
 			"So is getting in with a close-range fighter: better ones cut you off, zigzag at shooters and dash the last metres."]],
+	]},
+	{"build": 61, "date": "December 31, 2026", "notes": [
 		["Controllers", ["Controllers now work while the game is connected to Steam, whatever Steam's controller settings for Spacewar are"]],
 		["The Droyd", ["Taking a break. He is not in the character select for now, but he will be back."]],
 	]},

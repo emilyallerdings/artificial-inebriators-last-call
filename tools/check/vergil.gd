@@ -3,6 +3,7 @@ extends "res://tools/check/flow.gd"
 ##   godot --headless --path . --fixed-fps 60 res://tools/check/vergil.tscn -- --nosteam [--only=parry,dash,cuts,rise,line,drink,hour,chair,bots]     add --out=folder without --headless for pictures
 
 const Vergil := preload("res://src/roster/vergil.gd")
+const Raider := preload("res://src/roster/parts/raider.gd")
 
 var out := ""
 var cam: Camera3D
@@ -48,13 +49,13 @@ func hit_him(o: Dictionary, slot := 1) -> float:
 func _parry() -> void:
 	await clean()
 	var at := a.global_position
-	say("standing still: a blow does nothing", await hit_him({}) == 0.0 and a.state == Fighter.S.FREE)
+	say("standing still: a blow does 1", await hit_him({}) == 1.0 and a.state == Fighter.S.FREE)
 	await shot("parry")
-	say("...nor does a shot, nor an ultimate, one after another", await hit_him({"melee": false}) == 0.0 and await hit_him({"dmg": 40.0}, 3) == 0.0 and await hit_him({}) == 0.0)
+	say("...nor does a shot, nor an ultimate, one after another", await hit_him({"melee": false}) == 1.0 and await hit_him({"dmg": 40.0}, 3) == 1.0 and await hit_him({"dmg": 0.5}) == 0.5)
 	await ticks(6)
 	say("...and he stays where he is, unhurt by what came with it", a.global_position.distance_to(at) < 0.05 and a.state == Fighter.S.FREE, a.global_position.distance_to(at))
-	say("...no buff gets on him", await hit_him({"buff": ["burn", 2.0, {}]}) == 0.0 and not a.has_buff("burn"))
-	v.global_position = Vector3(0, 0.1, -9)
+	say("...no buff gets on him", await hit_him({"buff": ["burn", 2.0, {}]}) == 1.0 and not a.has_buff("burn"))
+	v.global_position = Vector3(0, 0.1, -3)
 	v.intent.yaw = PI
 	v.def = Game.def("trickshot")
 	var c := Cast.new()
@@ -64,7 +65,7 @@ func _parry() -> void:
 	var s: Shot = arena.add_shot(c, "t:1", {"dmg": 12.0, "speed": 40.0, "from": v.center(), "dir": a.center() - v.center()})
 	var was := a.health
 	await ticks(40)
-	say("a shot in flight is stopped", a.health == was and not is_instance_valid(s), was - a.health)
+	say("a shot in flight is stopped", was - a.health == 1.0 and not is_instance_valid(s), was - a.health)
 	v.def = Game.def("zangief")
 	await clean()
 	say("a grab gets through", await hit_him({"hold": 0.5, "dmg": 3.0}) == 3.0 and a.state == Fighter.S.HELD, a.state)
@@ -106,6 +107,39 @@ func _dash() -> void:
 	await ticks(2)
 	await shot("blink", Vector3(6.0, 2.2, -5.0))
 	say("...and then it recharges", a.dodge_wait > 1.0, a.dodge_wait)
+	# A teleport is still a dash to a baby zombie that hangs on to him.
+	await clean()
+	var imp := Thing.new()
+	imp.look = Node3D.new()
+	for side in ["l", "r"]:
+		var arm := Node3D.new()
+		arm.name = "arm_" + side
+		imp.look.add_child(arm)
+	imp.add_child(imp.look)
+	imp.cast = Cast.new()
+	imp.cast.f = w
+	imp.cast.arena = arena
+	arena.add_child(imp)
+	imp.set_physics_process(false)
+	w.set_meta("raider", imp)
+	for wait: int in [150, 80]:
+		Raider.grab(imp, a)
+		var seen := 0
+		for i in wait + 20:
+			if i in [5, 5 + wait]:
+				arena.show_dodge.rpc(0, Vector3.RIGHT if i == 5 else Vector3.LEFT)
+			imp.age += 1.0 / 60.0
+			imp.mem.bite = 9.0
+			Raider._hangs(imp, a, 1.0 / 60.0)
+			seen = maxi(seen, imp.mem.dashes.size())
+			await ticks(1)
+			if imp.mem.get("on") == null:
+				break
+		if wait == 150:
+			say("a zombie on him: two slow dashes don't help", imp.mem.get("on") == a and seen == 2, seen)
+		else:
+			say("...two quick ones do", imp.mem.get("on") == null)
+	imp.queue_free()
 	await clean()
 	a.global_position = Vector3(0, 0.1, 0)
 	for i in 10:
@@ -192,6 +226,97 @@ func _rise() -> void:
 	a.intent.set_buttons(0)
 	await ticks(40)
 	say("a tap is only a cut", a.cast == null and v.global_position.y < 0.5)
+	# Again and again: every time it is held for half a second.
+	await clean()
+	var ups := []
+	for i in 5:
+		var id_was := a.cast.id if a.cast else 0
+		a.intent.set_buttons(Intent.ATTACK)
+		for k in 36:
+			await ticks(1)
+			a.intent.set_buttons(Intent.ATTACK)
+			if a.cast and a.cast.step >= Vergil.LAUNCH and a.cast.id != id_was:
+				ups.append(k + 1)
+				break
+		a.intent.set_buttons(0)
+		await ticks(2)
+	say("no cooldown: five times in a row", ups.size() == 5 and ups.min() >= 29 and ups.max() <= 33, ups)
+	await clean()
+	a.intent.set_buttons(Intent.ATTACK)
+	await ticks(20)
+	arena.report_hit(v, a, {"dmg": 1.0, "knock": 5.0, "stun": 0.5}, Vector3.BACK, 1)
+	await ticks(1)
+	var reeled := a.state == Fighter.S.HURT
+	var waited := 0
+	while waited < 60 and not (a.cast and a.cast.step >= Vergil.LAUNCH):
+		a.intent.set_buttons(Intent.ATTACK)
+		await ticks(1)
+		waited += 1
+	say("staggered while holding: it comes as soon as he can", reeled and waited >= 20 and waited <= 36, [reeled, waited])
+	a.intent.set_buttons(0)
+	# Nobody is held up there for good: a jump gets them out between two of them.
+	await clean()
+	v.health = v.def.max_health()
+	var got_out := 0
+	var lost := 0.0
+	for i in 150:
+		a.intent.set_buttons(Intent.ATTACK if i % 33 else 0)
+		v.intent.set_buttons(Intent.JUMP if i % 4 == 0 and v.state == Fighter.S.LAUNCHED else 0)
+		await ticks(1)
+		if got_out == 0 and v.state == Fighter.S.FREE and v.safe > 0.0 and v.velocity.y > 2.0:
+			got_out = i
+			lost = v.def.max_health() - v.health
+	say("...and whoever it hits can jump out before the third one", got_out > 0 and lost == 3.0 + 2.0 * Vergil.RISE, [got_out, lost])
+	a.intent.set_buttons(0)
+	v.intent.set_buttons(0)
+	await ticks(20) # Until the last jump is forgotten.
+	# Whoever hangs up there can't walk about on the air, but can jump or dash out of it, and then falls.
+	for how: String in ["walk", "jump", "dash"]:
+		await clean()
+		v.health = v.def.max_health() # Whoever is hurt flies higher.
+		does(0, Vergil.LAUNCH)
+		await ticks(14)
+		var from := v.global_position
+		var far := 0.0
+		var drift := 0.0 ## While stunned.
+		var stunned := 14
+		var fastest := 0.0
+		v.intent.move = Vector3.RIGHT
+		for i in 76:
+			if how != "walk" and i in [14, 40]: # The first one is too early.
+				v.intent.set_buttons(Intent.JUMP if how == "jump" else Intent.DODGE)
+			await ticks(1)
+			v.intent.set_buttons(0)
+			if v.state == Fighter.S.LAUNCHED:
+				stunned += 1
+				drift = maxf(drift, ((v.global_position - from) * Vector3(1, 0, 1)).length())
+			elif how == "walk":
+				fastest = maxf(fastest, Vector2(v.velocity.x, v.velocity.z).length())
+			far = maxf(far, ((v.global_position - from) * Vector3(1, 0, 1)).length())
+		if how == "walk":
+			say("launched: straight up", drift < 0.02 and v.global_position.y > 2.0, [drift, v.global_position.y])
+			say("...stunned 0.3 s longer", stunned >= 60 and stunned <= 74, stunned / 60.0)
+			say("...then half speed up there", absf(fastest - v.def.speed * 0.5) < 0.1, [fastest, v.def.speed])
+			await ticks(20)
+			say("...and on the way down", v.velocity.y < -1.0 and absf(v.velocity.x - v.def.speed * 0.5) < 0.1, v.velocity)
+			await ticks(26)
+			say("...and all of it once they stand", v.grounded() and absf(v.velocity.x - v.def.speed) < 0.1, v.velocity)
+		else:
+			say("...a %s gets them out of it, but not before" % how, stunned >= 38 and stunned <= 56 and far > 0.5 and not v.has_buff("afloat") and v.velocity.y < -3.0, [far, v.velocity.y, stunned])
+	await clean()
+	does(0, Vergil.LAUNCH)
+	await ticks(45)
+	arena.report_hit(a, v, {"dmg": 5.0, "knock": 20.0, "melee": false}, Vector3.RIGHT, 1)
+	await ticks(2)
+	say("...so does a blow that sends them flying", v.state == Fighter.S.LAUNCHED and v.velocity.x > 10.0 and not v.has_buff("afloat"), v.velocity)
+	await clean()
+	does(0)
+	await ticks(30)
+	var stood := v.global_position
+	v.intent.move = Vector3.RIGHT
+	await ticks(20)
+	say("cut on the ground: they can walk", v.global_position.distance_to(stood) > 0.8, v.global_position.distance_to(stood))
+	v.intent.move = Vector3.ZERO
 
 
 func _line() -> void:
@@ -267,7 +392,7 @@ func _hour() -> void:
 			await shot("sheathe1", Vector3(-1.9, 1.5, -2.2), 1.1)
 			v.visible = true
 		if i == 60:
-			say("he is gone, and nobody is stopped", not a.body.visible and not v.flag("stopped") and v.state == Fighter.S.FREE and not w.has_buff("hour"))
+			say("he is gone, and nobody is stopped", not a.body.visible and not v.flag("stopped") and v.state == Fighter.S.FREE and not w.has_buff("hour0") and v.has_buff("hour0"))
 			await shot("hour", Vector3(9.0, 6.0, 9.0), 0.5)
 		if i == 116:
 			say("back, and the blade goes home", a.body.visible)
@@ -286,6 +411,17 @@ func _hour() -> void:
 	say("...then all of it does", is_equal_approx(was[0] - v.health, 20.0), was[0] - v.health)
 	say("...and nobody is stunned: they walk on through it", not held and v.global_position.distance_to(from) > 1.0, v.global_position.distance_to(from))
 	say("...and nothing further off", w.health == was[1])
+	await clean()
+	v.global_position = Vector3(0, 0.1, -3)
+	was = [v.health, w.health]
+	does(4)
+	await ticks(70)
+	v.global_position = Vector3(0, 0.1, -18) # One leaves the dome, one comes in.
+	w.global_position = Vector3(3, 0.1, -6)
+	await ticks(5)
+	say("out of the dome: not marked, in it: marked", not v.has_buff("hour0") and w.has_buff("hour0"))
+	await ticks(90)
+	say("...the cuts only land inside", was[0] - v.health == 1.0 and was[1] - w.health == 19.0 and not w.has_buff("hour0"), [was[0] - v.health, was[1] - w.health])
 	await clean()
 	v.global_position = Vector3(0, 0.1, -3)
 	was = [v.health, w.health]
@@ -328,7 +464,7 @@ func _chair() -> void:
 		for f in [v, w]:
 			f.global_position = Vector3(5, 0.1, -5)
 		await ticks(9)
-	say("ten seconds of it: 3.5 a second", is_equal_approx(was[0] - v.health, 35.0) and is_equal_approx(was[1] - w.health, 35.0), [was[0] - v.health, was[1] - w.health])
+	say("ten seconds of it: 7 a second", is_equal_approx(was[0] - v.health, 70.0) and is_equal_approx(was[1] - w.health, 70.0), [was[0] - v.health, was[1] - w.health])
 	await ticks(30)
 	var there := v.global_position
 	await ticks(30)
@@ -351,7 +487,7 @@ func _ready() -> void:
 		if x.begins_with("--out="):
 			out = x.trim_prefix("--out=")
 	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "training_ring", "minutes": 9999, "drinks": false, "hazards": false}, true)
-	Game.seats = [Game.seat(Game.Kind.BOT, "vergil"), Game.seat(Game.Kind.BOT, "zangief"), Game.seat(Game.Kind.BOT, "jotaro")]
+	Game.seats = [Game.seat(Game.Kind.BOT, "vergil"), Game.seat(Game.Kind.BOT, "zangief"), Game.seat(Game.Kind.BOT, "steve")]
 	arena = Arena.new()
 	add_child(arena)
 	arena.setup()

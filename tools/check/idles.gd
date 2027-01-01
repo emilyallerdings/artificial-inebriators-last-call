@@ -8,7 +8,7 @@ const Idles := preload("res://src/ui/idles.gd")
 
 func _ready() -> void:
 	var a := Game.args
-	var only: Array = Array(str(a.only).split(",")) if a.has("only") else Game.fighters()
+	var only: Array = Array(str(a.only).split(",")) if a.has("only") else Game.all_fighters()
 	for id: String in only:
 		if a.has("measure"):
 			_measure(id)

@@ -1,8 +1,9 @@
 extends Node
-## Controllers and Steam. Connecting to Steam puts Steam Input between the game and every controller: the real ones go quiet and
-## Steam's own appear instead. Godot only notices those if Steam was there before it looked for controllers, which is the case when
-## Steam started the game, but not with a shortcut. So then this connects to Steam and starts the game a second time straight away:
-## what a program connected to Steam starts counts as started by Steam (it gets Steam's variables and its overlay from the first moment).
+## Controllers and Steam. Connecting to Steam puts Steam Input between the game and every controller: the real ones go quiet, and what
+## Steam gives instead goes by the layout each person has for app 480. Those are made for Spacewar ("fire lasers", "turn left"), so most
+## give no gamepad at all. So this keeps Steam Input out: it connects to Steam and starts the game a second time straight away, with the
+## variables that tell Steam's overlay and SDL to leave the real controllers alone (hands_off). What a program connected to Steam starts
+## counts as started by Steam, so the overlay is there as well. Started from the Steam library the layout is the person's own: nothing is changed then.
 ## Autoload, before all others, so hardly anything is loaded twice. Not with Steam Input switched off for app 480: nothing is in the way then.
 
 const MARK := "LAST_CALL_SECOND_START"
@@ -19,6 +20,7 @@ func _init() -> void:
 	if int(OS.get_environment("EnableConfiguratorSupport")) == 0:
 		return
 	OS.set_environment(MARK, "1")
+	hands_off()
 	var line := PackedStringArray()
 	if OS.has_feature("editor"):
 		line.append_array(["--path", ProjectSettings.globalize_path("res://")])
@@ -32,6 +34,19 @@ func _init() -> void:
 	if _just_updated():
 		_wait_for(pid)
 	OS.kill(OS.get_process_id())
+
+
+## Has to come before Steam's overlay gets into the program: it looks only once.
+static func hands_off() -> void:
+	OS.set_environment("EnableConfiguratorSupport", "0") # No kind of controller goes through Steam Input.
+	OS.set_environment("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD", "0")
+	OS.unset_environment("SDL_GAMECONTROLLER_IGNORE_DEVICES") # Steam lists the real ones here.
+	OS.unset_environment("SteamVirtualGamepadInfo")
+
+
+## Whether Steam itself started the game (from the library), and not this.
+static func from_steam() -> bool:
+	return not OS.has_environment(MARK) and (OS.has_environment("SteamClientLaunch") or OS.has_environment("SteamOverlayGameId"))
 
 
 static func _needed() -> bool:

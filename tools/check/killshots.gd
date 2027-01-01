@@ -59,7 +59,7 @@ func _ready() -> void:
 			plan = JSON.parse_string(FileAccess.get_file_as_string("res://tools/check/killshots_plan.json"))
 		for file in DirAccess.get_files_at(Game.args.plan) if Game.args.has("plan") else PackedStringArray():
 			plan.merge(JSON.parse_string(FileAccess.get_file_as_string("%s/%s" % [Game.args.plan, file])))
-	var all: Array[String] = Game.fighters()
+	var all: Array[String] = Game.all_fighters()
 	for n in all.size():
 		var id := all[n]
 		if Game.args.has("only") and not id in str(Game.args.only).split(","):

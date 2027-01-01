@@ -14,7 +14,7 @@ func _ready() -> void:
 	cam.cull_mask = Body.eyes()
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var all: Array = []
-	for id: String in Game.fighters():
+	for id: String in Game.all_fighters():
 		all += ["frank", "pink", "salamander"] if id == "frank" else [id]
 	for who: String in all:
 		if not Game.args.has("only") or who in str(Game.args.only).split(","):

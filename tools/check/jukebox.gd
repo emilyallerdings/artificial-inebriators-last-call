@@ -283,7 +283,7 @@ func _choosing() -> void:
 ## With every fighter's basic attack, whatever it is.
 func _everybody(part: String) -> void:
 	var no: Array[String] = []
-	var ids := Game.fighters()
+	var ids := Game.all_fighters()
 	if part != "": # one of five
 		ids = ids.slice(ids.size() * (int(part) - 1) / 5, ids.size() * int(part) / 5)
 	if Game.args.has("only"):

@@ -11,7 +11,7 @@ func _ready() -> void:
 	menus.versus_cpu()
 	var l := menus.top() as LobbyScreen
 	await get_tree().process_frame
-	for id in Game.fighters():
+	for id in Game.all_fighters():
 		var all := Quotes.of(id)
 		var heard := {}
 		var twice := 0

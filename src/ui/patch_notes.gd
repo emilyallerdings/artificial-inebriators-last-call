@@ -6,7 +6,11 @@ extends RefCounted
 ## notes: [heading, [lines]]
 
 const BUILDS := [
-	{"build": 0, "date": "December 31, 2026", "notes": [
+	{"build": 0, "date": "January 1, 2027", "notes": [
+		["Controllers", ["Controllers now work while the game is connected to Steam, whatever Steam's controller settings for Spacewar are"]],
+		["The Droyd", ["Taking a break. He is not in the character select for now, but he will be back."]],
+	]},
+	{"build": 60, "date": "December 31, 2026", "notes": [
 		["New fighter: Vergil", ["100 health. He only ever walks slowly, but nothing hits him while he stands still.",
 			"Auto-Parry (passive): while he stands still on the ground and doesn't attack, his scabbard parries every blow and every shot, ultimates too. Grabs and damage over time get through.",
 			"Dash: a short teleport through the shadows, 6 m.",

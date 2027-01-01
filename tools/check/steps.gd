@@ -11,7 +11,7 @@ var good := 0
 
 
 func _ready() -> void:
-	var all: Array = Game.fighters().filter(func(id: String) -> bool: return not Game.def(id).placeholder)
+	var all: Array = Game.all_fighters().filter(func(id: String) -> bool: return not Game.def(id).placeholder)
 	if Game.args.has("only"):
 		all = str(Game.args.only).split(",")
 	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "square_one", "minutes": 9999, "drinks": false, "hazards": false}, true)

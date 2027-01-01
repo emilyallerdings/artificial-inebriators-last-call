@@ -3,9 +3,11 @@ extends Node
 
 
 func _ready() -> void:
-	# In a window, started from outside Steam: must say true twice, or controllers stay dead (src/net/steam_boot.gd).
-	print("STARTED TWICE ", OS.has_environment("LAST_CALL_SECOND_START"), ", Steam's controllers allowed ", OS.get_environment("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD") == "1", ", controllers ", Input.get_connected_joypads().size())
+	# In a window, started from outside Steam: must say true, true and how many controllers are switched on, or they stay dead (src/net/steam_boot.gd).
+	print("STARTED TWICE ", OS.has_environment("LAST_CALL_SECOND_START"), ", Steam Input kept out ", OS.get_environment("EnableConfiguratorSupport") == "0", ", controllers ", Input.get_connected_joypads().size())
 	Net.steam.start()
+	await get_tree().create_timer(1.0).timeout
+	print("CONTROLLERS with Steam ", Array(Input.get_connected_joypads()).map(func(d: int) -> String: return Input.get_joy_name(d)))
 	print("STEAM ", "on" if Net.steam.on else "off: " + Net.steam.why)
 	if not Net.steam.on:
 		get_tree().quit()

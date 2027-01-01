@@ -120,9 +120,10 @@ owns health, knockouts, scores, drinks and time (`arena.gd`). The Arena is alway
 host (`Arena._ask_tune`), which tells everybody when the song begins on its stopwatch (`host_now()`, worked out from the quickest answers there and back, because
 the match clock is late by the length of the line). `Sfx.keep_time` then holds each machine to it. Check: `tools/check/net.sh song`: within about 20 ms.
 
-**Steam and controllers.** `src/net/steam_boot.gd` starts the game a second time when it wasn't started by Steam; without that, controllers go
-dead as soon as the game connects to Steam (why: top of the file). Not in checks, without a window, or from the editor's play button, so a
-controller may do nothing there: use `--nosteam`. `Options > Steam` turns all of it off. Check: `-- --steam` in a window, first line in the log.
+**Steam and controllers.** `src/net/steam_boot.gd` starts the game a second time when it wasn't started by Steam, with Steam Input kept out (`hands_off`), so the game
+reads the real controllers. Never rely on Steam's own virtual gamepads here: what they do goes by each person's layout for app 480, and those are made for Spacewar
+(why: top of the file). `Options > Steam` turns all of it off. Check with a controller switched on: `-- --steam` in a window; the log must say
+"Steam Input kept out true" and name the controller after CONTROLLERS.
 
 ## Checks
 ```bash

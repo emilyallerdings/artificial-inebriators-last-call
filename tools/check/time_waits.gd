@@ -6,7 +6,7 @@ const EACH := 7
 
 
 func _ready() -> void:
-	var all := Game.fighters()
+	var all := Game.all_fighters()
 	var part := int(Game.args.get("part", "0"))
 	var who := all.slice(part * EACH, part * EACH + EACH)
 	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "square_one", "minutes": 9999, "drinks": false, "hazards": false}, true)

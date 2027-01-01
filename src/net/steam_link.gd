@@ -10,6 +10,7 @@ signal invited(who: String, lobby: int)
 signal asked_to_join(lobby: int) ## Accepted an invite, or pressed "Join game" in the friends list.
 signal friends_found
 
+const Boot := preload("res://src/net/steam_boot.gd")
 const APP := 480 ## Spacewar, Valve's test game. Our lobbies carry our own name so they never mix with other people's.
 const LOBBY_FRIENDS_ONLY := 1
 const FRIENDS := 4
@@ -45,6 +46,8 @@ func start() -> void:
 	if not _s.call("isSteamRunning"):
 		why = "Steam is not running. Start it and try again."
 		return
+	if OS.has_feature("windows") and not Boot.from_steam():
+		Boot.hands_off() # Also when it was not started twice.
 	var r: Dictionary = _s.call("steamInitEx", APP, false)
 	if int(r.get("status", 1)) != 0:
 		why = "Steam didn't let the game in. (%s)" % str(r.get("verbal", "no reason given")).left(120)

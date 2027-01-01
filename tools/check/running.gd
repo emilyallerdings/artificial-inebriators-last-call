@@ -5,7 +5,7 @@ extends Node3D
 
 func _ready() -> void:
 	var a: Dictionary = Game.args
-	var ids: Array = Game.fighters() if not a.has("only") else Array(str(a.only).split(","))
+	var ids: Array = Game.all_fighters() if not a.has("only") else Array(str(a.only).split(","))
 	var sheet := Image.create_empty(12 * 200, ids.size() * 200, false, Image.FORMAT_RGB8)
 	for r in ids.size():
 		Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "square_one", "minutes": 9999, "drinks": false, "hazards": false}, true)

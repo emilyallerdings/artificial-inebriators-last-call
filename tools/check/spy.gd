@@ -312,7 +312,7 @@ func _bots() -> void:
 
 ## As everybody: into it, walking about, hidden by the watch, the sapper, and out of it with a stab. Errors show in the log.
 func _masks(offset: int, every: int) -> void:
-	var all := Game.fighters()
+	var all := Game.all_fighters()
 	for n in range(offset, all.size(), every):
 		var id := all[n]
 		await _open("spy", id)

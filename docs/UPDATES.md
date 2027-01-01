@@ -14,7 +14,7 @@ Push to `main` on GitHub, and a few minutes later everybody's copy of the game u
 
 **Linux (Proton or Wine).** The Windows version runs there and updates itself too, from the first build that has `apply_update.gd` on. The install file doesn't work there: download `LastCall.exe`, `LastCall.pck` and the two `.dll` files from the newest release into one folder, and start the exe with Proton.
 
-**Playing together.** Everybody needs the same build (the number in the main menu). For playing through Steam, Steam must be running; it shows the game as "Spacewar". If a controller does nothing, switch *Options > Steam* off and start the game again: then the game reads it directly, but can only be played online through the network.
+**Playing together.** Everybody needs the same build (the number in the main menu). For playing through Steam, Steam must be running; it shows the game as "Spacewar". Controllers work with Steam on; the controller settings Steam has for Spacewar don't matter, unless the game is started from the Steam library. If one still does nothing, switch *Options > Steam* off and start the game again: then it can only be played online through the network.
 
 | The main menu says | Do this |
 |---|---|

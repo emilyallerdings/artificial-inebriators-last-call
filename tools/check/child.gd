@@ -55,7 +55,7 @@ func _ticks(n: int) -> void:
 ## He stands two metres before them, and they press one button for a while. "-": it doesn't hit anybody else standing there either.
 func _moves() -> void:
 	var only: PackedStringArray = str(Game.args.get("only", "")).split(",", false)
-	for id: String in Game.fighters():
+	for id: String in Game.all_fighters():
 		if not only.is_empty() and id not in only:
 			continue
 		var said := []

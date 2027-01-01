@@ -23,7 +23,7 @@ func ticks(n: int) -> void:
 
 
 func _ready() -> void:
-	var ids: Array = Game.fighters() if not Game.args.has("only") else Array(str(Game.args.only).split(","))
+	var ids: Array = Game.all_fighters() if not Game.args.has("only") else Array(str(Game.args.only).split(","))
 	for id: String in ids:
 		await _one(id)
 	print("clean slate: %d right, %d wrong, %d fighters" % [good, bad, ids.size()])

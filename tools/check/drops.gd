@@ -29,13 +29,13 @@ func _ready() -> void:
 	cam.fov = 50
 	add_child(cam)
 	if Game.args.has("moves"):
-		for id: String in Game.fighters():
+		for id: String in Game.all_fighters():
 			if Game.args.moves == "all" or id in str(Game.args.moves).split(","):
 				await _all_moves(id)
 		print("DROPS %d wrong" % bad)
 		get_tree().quit(bad)
 		return
-	for id: String in Game.fighters():
+	for id: String in Game.all_fighters():
 		if not only.is_empty() and id not in only:
 			continue
 		for m: Array in MOVES:

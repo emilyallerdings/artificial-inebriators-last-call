@@ -18,6 +18,8 @@ const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "hakurei_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
 	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "titanic_plains", "square_one", "square_two",
 ]
+## Still in the game with everything they have, but nobody can pick them and Random never does. To bring somebody back, take them out of here.
+const HIDDEN: Array[String] = ["cyborg"]
 ## Only played when somebody picks them, never by RANDOM.
 const NOT_RANDOM: Array[String] = ["square_one", "square_two"]
 ## Fighters whose moves were made anew: the script they play with now, and the one with their old moves (kit 1), which is kept but not offered.
@@ -76,7 +78,13 @@ func def(id: String, kit := 0) -> FighterDef:
 	return _defs[script]
 
 
+## Everybody who can be picked.
 func fighters() -> Array[String]:
+	return all_fighters().filter(func(id: String) -> bool: return id not in HIDDEN)
+
+
+## With those in HIDDEN: for checks and tools.
+func all_fighters() -> Array[String]:
 	return FIGHTERS.filter(func(id: String) -> bool: return ResourceLoader.exists("res://src/roster/%s.gd" % id))
 
 

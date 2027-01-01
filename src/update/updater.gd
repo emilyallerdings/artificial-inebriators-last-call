@@ -146,7 +146,7 @@ func _watch_start(dt: float) -> void:
 	var facts := {"build": build}
 	if _args.has("--smoke"):
 		var broken := []
-		for id in Game.fighters():
+		for id in Game.all_fighters():
 			if Game.def(id) == null:
 				broken.append(id)
 		for id in Game.maps():
@@ -156,7 +156,7 @@ func _watch_start(dt: float) -> void:
 		broken.append_array(_missing_parts("res://assets"))
 		var link: GDScript = load("res://src/net/steam_link.gd")
 		facts.merge({"steam": Engine.has_singleton("Steam"), "steam_app_id": link.get_script_constant_map().get("APP", 0) if link else 0,
-			"fighters": Game.fighters().size(), "maps": Game.maps().size(), "broken": broken})
+			"fighters": Game.all_fighters().size(), "maps": Game.maps().size(), "broken": broken})
 	UpdateFiles.write_json(UpdateInstaller.state_path("healthy.json"), facts)
 
 

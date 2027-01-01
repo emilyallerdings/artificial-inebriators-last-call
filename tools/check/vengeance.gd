@@ -111,7 +111,7 @@ func _ready() -> void:
 	if Game.args.has("times"):
 		for file in DirAccess.get_files_at(Game.args.times):
 			times.merge(JSON.parse_string(FileAccess.get_file_as_string("%s/%s" % [Game.args.times, file])))
-	for id in Game.fighters():
+	for id in Game.all_fighters():
 		if Game.args.has("only") and not id in str(Game.args.only).split(","):
 			continue
 		_enter(id)

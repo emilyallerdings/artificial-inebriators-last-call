@@ -241,7 +241,7 @@ func _love() -> void:
 ## The childhood of everybody there is. --share=0/3: a third of them.
 func _everybody() -> void:
 	var share := str(Game.args.get("share", "0/1")).split("/")
-	var all := Game.fighters()
+	var all := Game.all_fighters()
 	for i in all.size():
 		if i % int(share[1]) != int(share[0]):
 			continue

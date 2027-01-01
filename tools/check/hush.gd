@@ -28,7 +28,7 @@ func _node(n: Node) -> void:
 
 func _ready() -> void:
 	get_tree().node_added.connect(_node)
-	for id: String in (Game.fighters() if not Game.args.has("only") else Array(str(Game.args.only).split(","))):
+	for id: String in (Game.all_fighters() if not Game.args.has("only") else Array(str(Game.args.only).split(","))):
 		await _one(id)
 	print("hush: %d wrong" % bad)
 	get_tree().quit(int(bad > 0))

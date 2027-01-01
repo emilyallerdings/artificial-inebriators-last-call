@@ -135,6 +135,10 @@ static func face(id: String) -> Texture2D:
 	return _picture("res://assets/ui/faces/%s.png" % id)
 
 
+static func rank(letter: String) -> Texture2D:
+	return _picture("res://assets/ui/ranks/%s.png" % letter)
+
+
 static func map_picture(id: String) -> Texture2D:
 	return _picture("res://assets/ui/maps/%s.jpg" % id)
 

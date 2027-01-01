@@ -6,7 +6,7 @@
    this game borrows its connection from.
 2. The others: *Online*, and pick the friend from *Friends at a table now*. Or the host presses *Invite friends*. "Join game" in the
    Steam friends list also works while the game is open. (With the game closed, Steam would start the real Spacewar.)
-3. Every PC may bring one to four people: press A on another pad to sit down. The host sets the rules and the bots and starts.
+3. Every PC may bring one to four people: press A on another pad to sit down. The host sets the rules and the bots and starts, once everybody has picked a fighter and is ready. After a match everybody gets ready anew; AGAIN starts a rematch without asking.
 
 Only friends of the host can join. No ports need opening: everything runs over Valve's relays, so nobody sees anybody's address.
 

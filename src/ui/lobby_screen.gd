@@ -2,7 +2,8 @@ class_name LobbyScreen
 extends MenuScreen
 ## Everything before a match on one screen: who plays, as whom, and the rules.
 ## One person steers (mouse, arrows or the pad that opened it). Everybody else with a pad presses A to sit down and then
-## moves a marker of their own over the fighters. A again locks their choice in; the fight waits until all of them have.
+## moves a marker of their own over the fighters. Everybody picks a fighter and then says they are ready, which locks it in;
+## the fight waits until all of them have, online too (Net.set_ready).
 
 const Ranks := preload("res://src/ui/ranks.gd")
 const ROWS := 4
@@ -28,10 +29,10 @@ var _rows := {}
 var _map: MapCard
 var _mode_info: Label
 var _go: Button
+var _ready_up: Button
 var _note: Label
 var _stick := {} ## pad -> last push of its stick
 var _maps: Array[String] = []
-var _locked := {} ## The devices of the others at this PC who are done choosing.
 
 
 static func make(title_: String) -> LobbyScreen:
@@ -55,14 +56,17 @@ func build() -> void:
 		c.i = i
 		put(c, 44 + i * 193, 822, 185, 186)
 		_cards.append(c)
-	_go = put(Look.button("FIGHT!", _start, ""), 1594, 822, 282, 186) as Button
+	_ready_up = put(Look.button("READY UP", toggle_ready, ""), 1594, 822, 282, 90) as Button
+	_ready_up.add_theme_font_override("font", Type.sign())
+	_ready_up.add_theme_stylebox_override("hover", _flat_lit())
+	_ready_up.add_theme_stylebox_override("focus", _flat_lit())
+	_go = put(Look.button("FIGHT!", _start, ""), 1594, 918, 282, 90) as Button
 	_go.add_theme_font_override("font", Type.sign())
-	_go.add_theme_font_size_override("font_size", 84)
 	_go.add_theme_stylebox_override("normal", Look.slab(Color("b01760"), Look.CREAM, 0.0))
 	_go.add_theme_stylebox_override("hover", _flat_lit())
 	_go.add_theme_stylebox_override("focus", _flat_lit())
 	put(Look.button("BACK", back, ""), 44, 1022, 185, 46)
-	var hint := Look.label("Sit down:  A on a pad" + ("" if leader == Pad.KBM else ",  Space on the keyboard (choose with WASD)") + "      Lock in:  A again      Unlock, leave:  B", 27, Look.DIM)
+	var hint := Look.label("Sit down:  A on a pad" + ("" if leader == Pad.KBM else ",  Space on the keyboard (choose with WASD)") + "      Ready up:  A again%s      Unready, leave:  B" % ("" if leader == Pad.KBM else ", you: Start"), 27, Look.DIM)
 	put(hint, 250, 1024, 1100, 40)
 	if not Net.alone() and Net.is_host():
 		if Net.link == Net.Link.STEAM:
@@ -71,7 +75,7 @@ func build() -> void:
 			var a := _addresses()
 			hint.text = "Others join with this address:  %s" % ("  or  ".join(a) if not a.is_empty() else "(no network found)")
 	Net.changed.connect(refresh)
-	Net.match_starting.connect(_unlock_all) # Next time everybody chooses anew.
+	Net.match_starting.connect(_hush)
 	picked = maxi(Net.seat_of(leader), 0)
 	refresh()
 	look_at_fighter(Net.seats[picked].fighter)
@@ -131,11 +135,16 @@ func look_at_fighter(id: String, seat := -1) -> void:
 	_stage.browse(id, _alt(id))
 	var d := Game.def(id, Net.seats[seat if seat >= 0 else picked].kit) if id != "random" else null
 	_question.visible = d == null
+	_stage.visible = d != null # Nothing but a pedestal, much too close.
 	_name.color = d.color if d else Look.TEAL
 	var n := d.name if d else "RANDOM"
 	_name.px = Look.fit(Type.sign(), n, 74, 560)
 	_name.say(n)
 	_tag.text = d.tagline if d else "Somebody nobody picked."
+	if d == null and _nobody_yet(seat if seat >= 0 else picked):
+		_name.px = Look.fit(Type.sign(), "PICK A FIGHTER", 74, 560)
+		_name.say("PICK A FIGHTER")
+		_tag.text = "Or RANDOM, for a surprise."
 	var list := [d.attack[0] if not d.attack.is_empty() else null, d.special, d.trick, d.power, d.gadget, d.ult] if d else []
 	var px := 25
 	var device: int = Net.seats[picked].device if Net.seats[picked].kind == Game.Kind.HUMAN else Pad.KBM
@@ -169,9 +178,13 @@ func _grid() -> void:
 func _choose(id: String) -> void:
 	if not Net.may(picked) or Net.seats[picked].kind == Game.Kind.EMPTY or locked(picked):
 		Sfx.ui("ui_error")
+		if locked(picked):
+			menus.toast("You are ready. Press UNREADY to change your fighter." if Net.seats[picked].device == leader else "Player %d is ready and has to unready first (%s)." % [picked + 1, "Backspace" if Net.seats[picked].device == Pad.KBM else "B"])
 		return
 	Sfx.ui("ui_confirm")
 	Net.choose(picked, id)
+	if id == "random":
+		look_at_fighter(id)
 	_cards[picked].pop()
 	_stage.dolls[0].pose()
 	_speak(id)
@@ -230,11 +243,12 @@ func _start() -> void:
 	if Net.problem() != "":
 		Sfx.ui("ui_error")
 		menus.toast(Net.problem())
-	elif _undecided() >= 0:
-		var i := _undecided()
+	elif not Net.unready().is_empty():
+		var late := Net.unready()
 		Sfx.ui("ui_error")
-		menus.toast("Player %d hasn't locked in yet (%s)." % [i + 1, "Space" if Net.seats[i].device == Pad.KBM else "A"])
-		_cards[i].pop()
+		menus.toast("Not ready yet:  %s" % ",  ".join(late.map(func(i: int) -> String: return Net.seats[i].name)))
+		for i in late:
+			_cards[i].pop()
 	else:
 		Sfx.ui("ui_confirm")
 		Net.start_match()
@@ -243,9 +257,6 @@ func _start() -> void:
 # --- Keeping up ------------------------------------------------------------------------------------------------------
 
 func refresh() -> void:
-	for d: int in _locked.keys():
-		if Net.seat_of(d) < 0:
-			_locked.erase(d)
 	if Net.seats[picked].kind == Game.Kind.EMPTY or not Net.may(picked):
 		var own := Net.seat_of(leader)
 		if own >= 0:
@@ -263,7 +274,8 @@ func refresh() -> void:
 	_kit.visible = chosen.kind != Game.Kind.EMPTY and Game.KITS.has(chosen.fighter) and Net.may(picked)
 	if _kit.visible:
 		_kit.text = "MOVES:  %s" % Game.KITS[chosen.fighter][int(chosen.kit)]
-	if Game.KITS.has(looking): # The host's answer can take a moment.
+		_kit.disabled = locked(picked)
+	if Game.KITS.has(looking) or looking == "random": # The host's answer can take a moment.
 		look_at_fighter(looking, _looker)
 	var host := Net.is_host()
 	for k: String in _rows:
@@ -275,9 +287,19 @@ func refresh() -> void:
 	_map.show_map(Net.rules.map)
 	_mode_info.text = Game.MODE_INFO[Net.rules.mode]
 	_mode_info.add_theme_font_size_override("font_size", Look.fit(Type.semi(), _mode_info.text, 26, 386))
+	var late := Net.unready().size()
 	_go.disabled = not host
-	_go.text = "FIGHT!" if host else "THE HOST\nSTARTS"
-	_go.add_theme_font_size_override("font_size", 84 if host else 46)
+	_go.text = ("FIGHT!" if host else "HOST STARTS") if late == 0 else "%d / %d READY" % [Net._people() - late, Net._people()]
+	_go.add_theme_font_size_override("font_size", 64 if host and late == 0 else 42)
+	_go.modulate.a = 1.0 if late == 0 else 0.55 # Still says who is missing when it is pressed.
+	var own := Net.seat_of(leader)
+	_ready_up.visible = own >= 0
+	if own >= 0:
+		var done := locked(own)
+		_ready_up.text = "UNREADY" if done else "READY UP"
+		_ready_up.add_theme_font_size_override("font_size", 46 if done else 58)
+		_ready_up.add_theme_stylebox_override("normal", Look.slab(Look.GLASS_LIGHT if done else Color("1c8a4c"), Look.CREAM, 0.0))
+		_ready_up.modulate.a = 1.0 if Net.seats[own].picked else 0.55
 	if Net.alone():
 		_note.text = ""
 	else:
@@ -326,7 +348,12 @@ func _input(e: InputEvent) -> void:
 		if leader != Pad.KBM and e.pressed and not e.echo:
 			_key(e.physical_keycode)
 		return
-	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion) or e.device == leader:
+	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
+		return
+	if e.device == leader:
+		if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
+			get_viewport().set_input_as_handled()
+			toggle_ready()
 		return
 	get_viewport().set_input_as_handled()
 	var seat := Net.seat_of(e.device)
@@ -359,7 +386,7 @@ func _input(e: InputEvent) -> void:
 				_walk(seat, push)
 
 
-## The keyboard, while somebody with a pad steers: Space sits down and locks in, WASD chooses, Backspace undoes.
+## The keyboard, while somebody with a pad steers: Space sits down and gets ready, WASD chooses, Backspace undoes.
 func _key(k: int) -> void:
 	var seat := Net.seat_of(Pad.KBM)
 	var ways := {KEY_W: Vector2i(0, -1), KEY_S: Vector2i(0, 1), KEY_A: Vector2i(-1, 0), KEY_D: Vector2i(1, 0)}
@@ -380,19 +407,36 @@ func _key(k: int) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Somebody else at this PC, with controls of their own: they lock in, the one who steers presses FIGHT.
+## Somebody else at this PC, with controls of their own instead of the button.
 func chooses(seat: int) -> bool:
 	var s := Net.seats[seat]
 	return s.kind == Game.Kind.HUMAN and s.peer == Net.me() and s.device != leader
 
 
-func _unlock_all() -> void:
-	_hush()
-	_locked.clear()
-
-
+## Ready, so their fighter is settled. On every PC.
 func locked(seat: int) -> bool:
-	return chooses(seat) and _locked.has(Net.seats[seat].device)
+	return Net.seats[seat].kind == Game.Kind.HUMAN and Net.seats[seat].ready
+
+
+## A person who hasn't picked anybody yet.
+func _nobody_yet(seat: int) -> bool:
+	return Net.seats[seat].kind == Game.Kind.HUMAN and not Net.seats[seat].picked
+
+
+## The one who steers: ready, or not any more.
+func toggle_ready() -> void:
+	var seat := Net.seat_of(leader)
+	if seat < 0:
+		return
+	if locked(seat):
+		Sfx.ui("ui_back")
+		Net.set_ready(seat, false)
+	elif _nobody_yet(seat):
+		Sfx.ui("ui_error")
+		menus.toast("Pick a fighter first.")
+		_cards[seat].pop()
+	else:
+		_lock(seat)
 
 
 ## One of their quotes at random, never the same one twice in a row. Whoever was still talking stops.
@@ -419,32 +463,25 @@ func _exit_tree() -> void:
 	_hush()
 
 
-## The first one who still has to lock in, or -1.
-func _undecided() -> int:
-	for i in Net.PLACES:
-		if chooses(i) and not locked(i):
-			return i
-	return -1
-
-
 func _lock(seat: int) -> void:
 	if locked(seat):
 		return
-	_locked[Net.seats[seat].device] = true
+	if _nobody_yet(seat): # With a pad the marker starts on RANDOM, so that is what they just confirmed.
+		Net.choose(seat, "random")
+	Net.set_ready(seat, true)
 	Sfx.ui("ui_confirm")
 	look_at_fighter(Net.seats[seat].fighter, seat)
 	_stage.dolls[0].pose()
-	_speak(Net.seats[seat].fighter)
-	refresh()
+	if chooses(seat): # Whoever steers heard them when they picked.
+		_speak(Net.seats[seat].fighter)
 	_cards[seat].pop()
 
 
-## Takes the lock off, or leaves the seat if there is none.
+## Not ready any more, or leaves the seat if there is none.
 func _undo(seat: int) -> void:
 	Sfx.ui("ui_back")
 	if locked(seat):
-		_locked.erase(Net.seats[seat].device)
-		refresh()
+		Net.set_ready(seat, false)
 	else:
 		Net.stand_up(seat)
 
@@ -469,10 +506,13 @@ func _walk(seat: int, way: Vector2i) -> void:
 class FighterTile:
 	extends Button
 
+	const RANK_PX := 29.0 ## How high the letters of the ranks are, the same for all.
+
 	var lobby: LobbyScreen
 	var id := ""
 
 	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS # For the rank, drawn far below its size.
 		for s: String in ["normal", "hover", "focus", "pressed", "hover_pressed"]:
 			add_theme_stylebox_override(s, StyleBoxEmpty.new())
 		focus_exited.connect(queue_redraw)
@@ -494,17 +534,15 @@ class FighterTile:
 			Look.write(self, Type.sign(), Vector2(0, 98), "?" if d == null else d.name.left(1), 78, Color(c.lightened(0.5), 0.9), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		draw_rect(Rect2(0, size.y - 30, size.x, 30), Look.AMBER if on else Look.INK)
 		Look.write(self, Type.bold(), Vector2(4, size.y - 8), (d.name if d else "RANDOM").to_upper(), 21, Look.INK if on else Look.CREAM, size.x - 8, HORIZONTAL_ALIGNMENT_CENTER)
-		var rank := Ranks.of(id)
-		if not rank.is_empty():
-			var box := Rect2(size.x - 34, 4, 30, 28)
-			draw_rect(box, Color(Look.INK, 0.92))
-			draw_rect(box, rank[1], false, 2.0)
-			draw_string(Type.bold(), box.position + Vector2(0, 23), rank[0], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 24, rank[1])
+		var rank := Ranks.letter(id)
+		if rank:
+			var wide := RANK_PX * rank.get_width() / rank.get_height()
+			draw_texture_rect(rank, Rect2(size.x - wide - 2, 2, wide, RANK_PX), false, Color(1, 1, 1, 0.8))
 		# Who has picked this one.
 		var n := 0
 		for i in Net.PLACES:
 			var s := Net.seats[i]
-			if s.kind == Game.Kind.HUMAN and s.fighter == id:
+			if s.kind == Game.Kind.HUMAN and s.fighter == id and (s.picked or lobby.chooses(i)): # A marker somebody moves shows from the start.
 				var sc := LobbyScreen.seat_color(i)
 				draw_rect(r.grow(-1.0 - n * 4.0), sc, false, 9.0 if lobby.locked(i) else 4.0)
 				var at := Vector2(4 + n * 26, 4)
@@ -640,11 +678,11 @@ class SeatCard:
 		if s.kit == 1 and Game.KITS.has(s.fighter):
 			main.draw_string(Type.bold(), Vector2(9, 112), "SET 2", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Look.AMBER)
 		main.draw_rect(Rect2(0, 114, r.size.x, 32), Color(0, 0, 0, 0.55))
-		Look.write(main, Type.bold(), Vector2(8, 138), d.name if d else "Random", 26, Look.CREAM, 168)
-		if lobby.chooses(i):
+		Look.write(main, Type.bold(), Vector2(8, 138), d.name if d else ("Random" if s.picked or not human else "No fighter yet"), 26, Look.CREAM, 168)
+		if human:
 			var done := lobby.locked(i)
 			main.draw_rect(Rect2(0, 80, r.size.x, 34), Color("3fdc7f") if done else Color(0.04, 0.02, 0.05, 0.85))
-			Look.write(main, Type.bold(), Vector2(8, 106), "LOCKED IN" if done else "%s: LOCK IN" % ("SPACE" if s.device == Pad.KBM else "A"), 27, Look.INK if done else Look.AMBER, 169, HORIZONTAL_ALIGNMENT_CENTER)
+			Look.write(main, Type.bold(), Vector2(8, 106), "READY" if done else ("%s: READY UP" % ("SPACE" if s.device == Pad.KBM else "A") if lobby.chooses(i) else ("NOT READY" if s.picked else "CHOOSING")), 27, Look.INK if done else Look.AMBER, 169, HORIZONTAL_ALIGNMENT_CENTER)
 		if lobby.picked == i and Net.may(i):
 			main.draw_rect(r.grow(-2), Look.CREAM, false, 4.0)
 

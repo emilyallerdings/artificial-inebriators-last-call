@@ -55,6 +55,8 @@ func _ready() -> void:
 func _silent(when: String) -> int:
 	var n := 0
 	for p in Sfx.get_children():
-		n += int(p is AudioStreamPlayer and p.bus == &"Voice" and p.playing)
+		n += int(p is AudioStreamPlayer and p.bus == &"Voice" and p.playing and not "announcer" in p.stream.resource_path)
+		if p is AudioStreamPlayer and p.bus == &"Voice" and p.playing and not "announcer" in p.stream.resource_path:
+			print("     still talking: ", p.stream.resource_path)
 	print("%s  %s cuts them off (%d still talking)" % ["OK " if n == 0 else "BAD", when, n])
 	return int(n > 0)

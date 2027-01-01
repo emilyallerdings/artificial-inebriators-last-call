@@ -14,7 +14,7 @@ signal said(text: String) ## One line worth showing.
 enum Link { ALONE, LAN, STEAM }
 
 const GAME := "artificial-inebriators-last-call"
-const PROTOCOL := 2 ## Raise when messages change in a way older builds don't understand.
+const PROTOCOL := 3 ## Raise when messages change in a way older builds don't understand.
 const PORT := 24570
 const PLACES := 8
 const PER_MACHINE := 4
@@ -379,6 +379,11 @@ func choose(i: int, fighter: String) -> void:
 	_to_host("fighter", i, fighter)
 
 
+## Done choosing, or not any more. Nobody is ready without having picked somebody, and whoever is ready keeps their fighter.
+func set_ready(i: int, on: bool) -> void:
+	_to_host("ready", i, on)
+
+
 ## Which of a fighter's two sets of moves they use (see Game.KITS).
 func set_kit(i: int, kit: int) -> void:
 	_to_host("kit", i, kit)
@@ -498,9 +503,16 @@ func _do(peer: int, what: String, a: Variant, b: Variant, who: String) -> void:
 			"fighter":
 				if not allowed or s.kind == Game.Kind.EMPTY:
 					return
+				if s.ready:
+					return
 				s.fighter = _known(b)
+				s.picked = true
+			"ready":
+				if not allowed or s.kind != Game.Kind.HUMAN or not b is bool or (b and not s.picked):
+					return
+				s.ready = b
 			"kit":
-				if not allowed or not b is int:
+				if not allowed or not b is int or s.ready:
 					return
 				s.kit = clampi(b, 0, 1) if Game.KITS.has(s.fighter) else 0
 			"team":
@@ -546,6 +558,15 @@ func problem() -> String:
 	if rules.mode == Game.Mode.TEAMS and here.all(func(s: Dictionary) -> bool: return s.team == here[0].team):
 		return "Everybody is on the same team."
 	return ""
+
+
+## The seats of the people who aren't ready yet. The table waits for them (LobbyScreen); a rematch doesn't ask.
+func unready() -> Array[int]:
+	var out: Array[int] = []
+	for i in PLACES:
+		if seats[i].kind == Game.Kind.HUMAN and not seats[i].ready:
+			out.append(i)
+	return out
 
 
 func start_match() -> void:
@@ -627,6 +648,8 @@ func _replace(i: int) -> void:
 func end_match() -> void:
 	if not is_host() or not playing:
 		return
+	for s in seats: # Everybody gets ready anew, still on the fighter they had.
+		s.ready = false
 	if not alone():
 		_end.rpc()
 		_send_table()

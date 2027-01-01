@@ -1,26 +1,24 @@
 extends RefCounted
 ## The rank in the corner of everybody's picture in the character select, F to S+: how they did in the last bot tournament
-## (tools/check/tourney.gd; 2026-12-31, 10,968 matches of two and of four on Last Call Bar and Last Ride Pier). Whoever wasn't in it has none.
+## (tools/check/tourney.gd; 2026-12-31, the second one that day, 5,709 matches of two and of four on Last Call Bar and Last Ride Pier). Whoever wasn't in it has none.
 ## After another tournament: new SCORES, and look whether STEPS still cut where there are gaps.
 
 ## Percent of their opponents they finished ahead of: the mean of duels and of matches with four. 50 is the middle.
 const SCORES := {
-	"dedede": 75.4, "ogreman": 72.8, "jotaro": 69.0, "pker": 67.4, "tyler1": 67.2, "zangief": 64.6, "epic_gamer": 63.8, "cyborg": 62.0,
-	"freddy_fazbear": 61.6, "rat_chef": 57.0, "spy": 56.1, "trickshot": 55.5, "foxtrot": 55.4, "koishi": 52.9, "master_chief": 52.7, "suika": 49.2,
-	"kled": 48.8, "steve": 46.5, "yani": 45.6, "grand_dad": 44.7, "rewrite_sonic": 41.7, "yoda": 41.4, "flowery": 40.8, "ae86": 40.0,
-	"roaring_knight": 39.4, "flandre": 37.2, "miku": 36.9, "harambe": 36.4, "lowtiergod": 33.5, "jerma": 31.1, "yandere_dev": 27.6, "frank": 26.0,
+	"dedede": 73.3, "tyler1": 71.7, "ogreman": 70.8, "jotaro": 68.5, "pker": 65.7, "trickshot": 64.4, "freddy_fazbear": 61.3, "zangief": 61.2,
+	"cyborg": 60.4, "spy": 60.3, "foxtrot": 59.2, "epic_gamer": 59.1, "grand_dad": 57.4, "master_chief": 54.5, "rat_chef": 54.3, "suika": 49.6,
+	"jerma": 47.3, "ae86": 46.7, "koishi": 46.2, "kled": 45.9, "yani": 45.4, "steve": 43.3, "lowtiergod": 42.4, "flowery": 41.2,
+	"yoda": 38.5, "flandre": 36.5, "roaring_knight": 35.9, "miku": 35.5, "frank": 33.1, "vergil": 32.9, "rewrite_sonic": 32.2, "yandere_dev": 28.1,
+	"harambe": 27.5,
 }
-## [from this score on, rank, color]
-const STEPS := [
-	[70.0, "S+", Color("ff5cf0")], [65.0, "S", Color("ff4d4d")], [60.0, "A", Color("ff9a3c")], [50.0, "B", Color("ffe04a")], [43.0, "C", Color("6fe36a")], [35.0, "D", Color("55b4ff")],
-	[0.0, "F", Color("b3a9b8")],
-]
+## [from this score on, its letter in assets/ui/ranks (tools/import/rank_letters.py)]. The lower, the less it shines.
+const STEPS := [[70.0, "s_plus"], [65.0, "s"], [60.0, "a"], [50.0, "b"], [43.0, "c"], [35.0, "d"], [0.0, "f"]]
 
 
-## [rank, color], or nothing for somebody without one.
-static func of(id: String) -> Array:
+## The picture of somebody's rank, or null for somebody without one.
+static func letter(id: String) -> Texture2D:
 	if SCORES.has(id):
 		for s: Array in STEPS:
 			if SCORES[id] >= s[0]:
-				return [s[1], s[2]]
-	return []
+				return Look.rank(s[1])
+	return null

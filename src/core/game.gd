@@ -85,7 +85,8 @@ func maps() -> Array[String]:
 
 
 static func seat(kind: Kind, fighter := "random", extra := {}) -> Dictionary:
-	var s := {"kind": kind, "peer": 1, "device": Pad.KBM, "fighter": fighter, "kit": 0, "name": "", "level": USUAL_LEVEL, "team": 0}
+	var s := {"kind": kind, "peer": 1, "device": Pad.KBM, "fighter": fighter, "kit": 0, "name": "", "level": USUAL_LEVEL, "team": 0,
+		"picked": fighter != "random", "ready": false} # picked: somebody chose the fighter, be it a random one. ready: done choosing (people only).
 	s.merge(extra, true)
 	return s
 

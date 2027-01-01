@@ -4,6 +4,8 @@ extends "res://src/roster/parts/guest.gd"
 
 const Storm := preload("res://src/roster/parts/vergil_storm.gd")
 const Hour := preload("res://src/roster/parts/vergil_hour.gd")
+const Charge := preload("res://src/roster/parts/vergil_charge.gd")
+const Moves := preload("res://src/roster/parts/vergil_moves.gd")
 const Hair := preload("res://src/roster/parts/hair.gd")
 const TAILS := ["front_R", "front_L", "side_R", "side_L", "hip_R", "hip_L", "back_R", "back_M", "back_L"]
 const BLUE := Color("6fb4ff")
@@ -24,7 +26,9 @@ const CUTS := [3.0, 3.0, 3.0, 3.0, 3.0, 4.0, 8.0]
 const STEP_FAR := 4.0
 const FLOATS := 1.0
 const LAUNCH := 1000 ## The step of the basic attack that is the upward cut.
-const HELD_FOR := 0.5
+const WAITS := 0.04 ## This far into a cut he waits to see whether the button is let go...
+const GATHERS := 0.12 ## ...after that long it is plain that he charges...
+const HELD_FOR := 0.5 ## ...and then it is the upward cut that comes.
 const RISE := 8.0
 
 const LINE := 16.0
@@ -185,38 +189,158 @@ static func _shadow(f: Fighter, from: Vector3, to: Vector3) -> void:
 # --- The sabre -------------------------------------------------------------------------------------------------------
 
 const LABEL := "Yamato"
-const INFO := "Seven fast cuts, each a step toward whoever you aim at. For a second after a hit neither of you falls. Hold the button for half a second for a dash and a cut upward that takes both of you into the air: they are stunned for longer, and move at half speed until they land."
+const INFO := "Tap: seven fast cuts, each a step toward whoever you aim at. For a second after a hit neither of you falls. Hold: he puts his hand on the hilt and gathers himself, and after half a second he dashes in with a cut upward that takes both of you into the air: they are stunned for longer, and move at half speed until they land."
 
-## [wind-up, strike, how the cut runs: from, to, tilt]
-const _STROKES := [
-	[{"chest": [2, -40], "spine": [6, -10], "head": [-4, 44], "arm_r": [64, -40], "fore_r": 90}, {"chest": [6, 40], "spine": [8, 10], "head": [-8, -40], "arm_r": [92, 62], "fore_r": 4}, 80.0, -80.0, 8.0],
-	[{"chest": [2, 44], "spine": [4, 10], "head": [-4, -44], "arm_r": [96, 78], "fore_r": 50}, {"chest": [8, -34], "spine": [10, -8], "head": [-10, 38], "arm_r": [72, -34], "fore_r": 16}, -80.0, 80.0, -10.0],
-	[{"chest": [-8, -26], "spine": [-2, -6], "head": [0, 30], "arm_r": [168, 20], "fore_r": 74}, {"chest": [18, 24], "spine": [14, 6], "head": [-22, -26], "arm_r": [52, -8], "fore_r": 4}, -60.0, 60.0, -68.0],
-	[{"chest": [14, -36], "spine": [14, -8], "head": [-18, 40], "arm_r": [10, -20], "fore_r": 60}, {"chest": [-6, 34], "spine": [0, 8], "head": [0, -34], "arm_r": [130, 40], "fore_r": 10}, 65.0, -65.0, -40.0],
-	[{"chest": [0, 48], "spine": [4, 12], "head": [-2, -50], "arm_r": [100, 84], "fore_r": 40}, {"chest": [8, -44], "spine": [8, -10], "head": [-8, 46], "arm_r": [80, -44], "fore_r": 20}, -85.0, 85.0, 14.0],
-	[{"chest": [2, -46], "spine": [6, -12], "head": [-4, 50], "arm_r": [-30, 14], "fore_r": 112}, {"chest": [10, 36], "spine": [16, 8], "head": [-20, -36], "arm_r": [94, -4], "fore_r": 2}, 0.0, 0.0, 0.0],
-	[{"chest": [-16, -30], "spine": [-10, -8], "head": [4, 34], "arm_r": [186, 16], "fore_r": 80, "arm_l": [70, 20], "fore_l": 60}, {"chest": [26, 24], "spine": [24, 6], "head": [-34, -24], "arm_r": [44, -12], "fore_r": 0, "arm_l": [-20, 34]}, -70.0, 70.0, -80.0],
-]
+## Out of tools/import/vergil_moves.py.
+static func _clip(key: String, fields := {}) -> Clip:
+	var keys: Array = Moves.CLIPS[key]
+	return Clip.make(keys[-1][0], keys, fields)
 
 
+static var _charge := _clip("charge", {"aims": false})
+static var _charge_walks := _walks(_charge)
+static var _home := _clip("home", {"aims": false})
+
+
+## The same for the upper body alone: his legs walk.
+static func _walks(c: Clip) -> Clip:
+	var keys := c.keys.map(func(k: Array) -> Array:
+		var p := {}
+		for j: String in k[1]:
+			if not Poser.LOWER.has(j):
+				p[j] = k[1][j]
+		return [k[0], p, k[2]])
+	return Clip.make(c.length, keys, {"aims": c.aims})
+
+
+## A tap is a cut. As long as the button stays down he waits with it, and _count_hold makes the upward cut of it.
 func _cut(i: int) -> Move:
 	var last := i == CUTS.size() - 1
-	var k: Array = _STROKES[i]
 	var secs := 0.52 if last else 0.24
-	var hits := 0.13 if last else 0.08
-	var clip := Clip.make(secs, [[0.0, k[0]], [hits - 0.03, k[0]], [hits + 0.02, k[1], "in"], [secs * 0.75, k[1]], [secs, {}]])
-	return Move.new(LABEL, INFO).time(secs, 0.4 if last else 0.17).with({"reach": 2.7, "icon": "YAMATO", "walk": 0.6, "semi": true, "anim": clip}) \
-		.at(0.0, func(c: Cast) -> void:
-			_draw(c.f, true)
-			_step(c)) \
-		.at(hits - 0.05, func(c: Cast) -> void: c.sound("swing", -3.0 if not last else 0.0, 1.0 + 0.04 * i if not last else 0.8)) \
+	var hits := 0.13 if last else 0.09
+	return Move.new(LABEL, INFO).time(secs, 0.4 if last else 0.17).with({"reach": 2.7, "icon": "YAMATO", "walk": 0.6, "semi": true, "hold": WAITS, "hold_max": 1.0, "anim": _clip("cut%d" % i)}) \
+		.during(0.0, secs, func(c: Cast, _dt: float) -> void:
+			var body := c.f.body
+			if not c.released and c.t >= WAITS:
+				_gathers(c, c.t + c.charge * c.move.hold_max)
+			elif c.released and c.t >= WAITS and not c.data.has("go"):
+				c.data.go = true
+				if body.clip == _charge or body.clip == _charge_walks:
+					body.play(c.move.anim)
+				_go(c, i)
+			if body.clip == c.move.anim:
+				body.clip_t = c.t) \
 		.at(hits, func(c: Cast) -> void:
-			if i == 5: # The thrust.
-				var from := c.f.muzzle(0.7, 0.1)
-				c.fx().beam(from, from + c.aim() * 2.4, BLUE, 0.03, 0.12)
-			else:
-				c.fx().slash(c.f, BLUE if last else Color(0.85, 0.93, 1.0), 2.9 if last else 2.6, k[2], k[3], k[4], 0.18 if last else 0.13, 0.62, 0.8 if last else 0.5)
 			c.melee({"dmg": CUTS[i], "reach": 2.8, "arc": 130.0, "height": 2.6, "knock": 10.5 if last else 1.2, "lift": 0.3 if last else 0.05, "stun": 0.4 if last else 0.15, "tag": "cut", "flurry": not last}))
+
+
+## Every machine, every tick while the button is down.
+static func _gathers(c: Cast, held: float) -> void:
+	if held < GATHERS:
+		return
+	var f := c.f
+	var body := f.body
+	if not c.data.has("gathers"):
+		c.data.gathers = true
+		c.sound("gather")
+	var want := _charge_walks if Vector2(f.velocity.x, f.velocity.z).length() > 0.6 else _charge
+	if body.clip != want:
+		var at := body.clip_t if body.clip == _charge or body.clip == _charge_walks else 0.0
+		body.play(want)
+		body.clip_t = at
+	if held > GATHERS + 0.1 and f.get_meta("saber").visible: # His hand is at the scabbard by now.
+		_draw(f, false)
+		c.sound("click", -6.0, 1.2)
+	Charge.keep(f, held)
+
+
+## The cut is on its way: the step, the sound, and what the blade leaves in the air.
+static func _go(c: Cast, i: int) -> void:
+	var f := c.f
+	var last := i == CUTS.size() - 1
+	_draw(f, true)
+	_step(c)
+	c.sound("swing", 0.0 if last else -3.0, 0.8 if last else 1.0 + 0.04 * i)
+	if i == 5:
+		_pierce(c)
+		return
+	BladeArc.cut(f, Moves.WAYS["cut%d" % i], {"late": maxf((0.1 if last else 0.056) - c.t, 0.0), "long": 1.35 if last else 1.15, "secs": 0.06 if last else 0.05, "stays": 1.5 if last else 1.0})
+	if last:
+		f.body.ghost(c.fx(), BLUE, 0.3)
+		c.fx().dust(f.global_position, 8)
+
+
+## The thrust: one needle of light, and the air it pushes aside.
+static func _pierce(c: Cast) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var from := c.f.muzzle(0.6, 0.0)
+	var way := c.aim()
+	for k: Array in [[0.05, 3.1, Color(2.2, 2.6, 3.2), 0.12], [0.14, 2.7, Color(0.25, 0.55, 1.3), 0.2]]:
+		_needle(c.fx(), from + way * 1.3, way, k[1], k[0], k[2], k[3])
+	for i in 3:
+		var t := TorusMesh.new()
+		t.inner_radius = 0.9
+		t.outer_radius = 1.0
+		var m := _bright(c.fx(), t, Color(0.3, 0.6, 1.3))
+		m.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way)), from + way * (0.8 + 0.65 * i))
+		m.scale = Vector3(0.05, 0.2, 0.05)
+		m.reset_physics_interpolation()
+		var wide := 0.42 - 0.1 * i
+		var tw := m.create_tween().set_parallel()
+		tw.tween_property(m, "scale", Vector3(wide, 0.05, wide), 0.18).set_delay(0.02 * i).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(m.material_override, "albedo_color", Color.BLACK, 0.2)
+		tw.chain().tween_callback(m.queue_free)
+
+
+static func _bright(fx: Node3D, mesh: Mesh, color: Color) -> MeshInstance3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = color
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.add_child(m)
+	return m
+
+
+static var _ball: SphereMesh
+
+
+## A line of light that is thickest in the middle and runs out at both ends.
+static func _needle(fx: Node3D, at: Vector3, way: Vector3, long: float, thick: float, color: Color, secs: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _ball == null:
+		_ball = SphereMesh.new()
+		_ball.radial_segments = 8
+		_ball.rings = 10
+	var m := _bright(fx, _ball, color)
+	m.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())), at)
+	m.scale = Vector3(thick, long * 0.6, thick)
+	m.reset_physics_interpolation()
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3(0.001, long * 1.15, 0.001), secs).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(m.material_override, "albedo_color", color * 0.3, secs)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## The cut itself, across whoever it went through.
+static func _opens(f: Fighter, v: Fighter, key: String) -> void:
+	var way := Vector3(0.0, 0.0, 1.0)
+	if Moves.WAYS.has(key): # The way the point went in the middle of it.
+		var w: Array = Moves.WAYS[key]
+		var n := w.size() / 6 / 2
+		way = Vector3(w[n * 6 + 9] - w[n * 6 - 3], w[n * 6 + 10] - w[n * 6 - 2], 0.0)
+	way = Basis(Vector3.UP, f.intent.yaw + PI) * way.normalized()
+	var at := v.center() + (f.center() - v.center()).normalized() * v.radius() * 0.8
+	var big := key == "rise" or key == "cut6"
+	_needle(f.arena.fx, at, way, 1.5 if big else 1.05, 0.045 if big else 0.03, Color(2.2, 2.6, 3.2), 0.2)
+	_needle(f.arena.fx, at, way, 1.3 if big else 0.9, 0.13 if big else 0.08, Color(0.2, 0.5, 1.3), 0.26)
+	f.arena.fx.burst(at, {"count": 14 if big else 7, "dir": way, "spread": 22.0, "speed": 11.0 if big else 8.0, "color": Color(1.0, 1.7, 3.2), "size": 0.03, "stretch": 7.0, "life": 0.25, "gravity": 4.0})
 
 
 ## A step toward whoever he aims at, up or down as well.
@@ -239,21 +363,33 @@ static func _step(c: Cast) -> void:
 		c.dash(go / 0.1, 0.1, false)
 
 
+## Out of the crouch he has gathered himself in: forward with the hand on the hilt, and then everything goes up after the blade.
 func _rising() -> Move:
-	var low := {"hips_at": [0, -0.24, 0], "hips": [14, -10, 0], "spine": [16, -10], "chest": [14, -36], "head": [-26, 44], "arm_r": [-24, 10], "fore_r": 40, "leg_l": [58, 8], "shin_l": 76, "leg_r": [-24, 10], "shin_r": 34, "foot_r": 20}
-	var high := {"hips_at": [0, 0.04, 0], "hips": [-6, 8, 0], "spine": [-10, 8], "chest": [-16, 26], "head": [10, -26], "arm_r": [176, 6], "fore_r": 6, "arm_l": [-16, 30], "leg_l": [40, 6], "shin_l": 80, "leg_r": [-8, 6], "shin_r": 12, "foot_r": 40, "foot_l": 30}
-	var clip := Clip.make(0.8, [[0.0, low], [0.14, low], [0.2, high, "in"], [0.55, high], [0.8, {}]])
-	return Move.new(LABEL, INFO).time(0.8, 0.5).with({"reach": 4.0, "icon": "YAMATO", "walk": 0.6, "semi": true, "anim": clip}) \
+	return Move.new(LABEL, INFO).time(0.8, 0.5).with({"reach": 4.0, "icon": "YAMATO", "walk": 0.6, "semi": true, "anim": _clip("rise", {"aims": false})}) \
 		.at(0.0, func(c: Cast) -> void:
-			_draw(c.f, true)
-			c.sound("swing", 0.0, 0.75)
+			_draw(c.f, false)
+			c.sound("draw", -5.0, 1.5)
+			c.fx().dust(c.f.global_position, 8)
+			c.fx().light(c.f.center(), BLUE, 4.0, 5.0, 0.15)
 			c.lunge(3.6, 0.14)) \
+		.every(0.02, 0.045, 3, func(c: Cast, _i: int) -> void: c.f.body.ghost(c.fx(), BLUE, 0.28)) \
+		.during(0.0, 0.8, func(c: Cast, _dt: float) -> void:
+			if c.f.body.clip == c.move.anim:
+				c.f.body.clip_t = c.t) \
+		.at(0.12, func(c: Cast) -> void:
+			_draw(c.f, true)
+			c.sound("swing", 1.0, 0.72)
+			BladeArc.cut(c.f, Moves.WAYS.rise, {"late": 0.01, "long": 1.35, "secs": 0.085, "stays": 1.9, "leans": 0.0})
+			BladeArc.cut(c.f, Moves.WAYS.rise, {"late": 0.05, "long": 1.75, "secs": 0.1, "stays": 1.5, "leans": 0.0, "color": Color(0.1, 0.22, 0.6)})) \
 		.at(0.17, func(c: Cast) -> void:
-			c.fx().slash(c.f, BLUE, 3.0, -75.0, 75.0, 84.0, 0.24, 0.75, 0.9)
-			c.fx().dust(c.f.global_position, 10)
+			var at := c.f.global_position
+			c.fx().dust(at, 12)
+			c.fx().burst(at + c.flat() * 0.8 + Vector3.UP * 0.3, {"count": 26, "dir": Vector3.UP, "spread": 9.0, "speed": 15.0, "color": Color(0.8, 1.5, 3.2), "size": 0.035, "stretch": 12.0, "life": 0.42, "gravity": 6.0, "box": 0.6}) # What the blade tears up with it.
+			c.fx().light(at + Vector3.UP * 1.4, BLUE, 5.0, 6.0, 0.18)
 			for v in c.melee({"dmg": RISE, "reach": 3.0, "arc": 110.0, "height": 2.6, "knock": 16.5, "lift": 1.0, "dir": c.flat() * 0.1, "slot": 1, "tag": "rise", "sound": SFX + "cut_deep"}):
 				if v != c.arena.bystander and not c.data.has("v"):
 					c.data.v = v) \
+		.every(0.24, 0.07, 3, func(c: Cast, _i: int) -> void: c.f.body.ghost(c.fx(), BLUE, 0.22)) \
 		.during(0.2, 0.62, func(c: Cast, dt: float) -> void: # Up along with them.
 			if not c.mine() or not c.data.has("v") or not is_instance_valid(c.data.v) or c.data.v.state != Fighter.S.LAUNCHED:
 				return
@@ -272,6 +408,7 @@ func on_hit(f: Fighter, v: Fighter, tag: String) -> void:
 	super(f, v, tag)
 	if tag != "cut" and tag != "rise":
 		return
+	_opens(f, v, "rise" if tag == "rise" else "cut%d" % (f.cast.step % CUTS.size() if f.cast and f.cast.slot == 0 else 0))
 	var secs := FLOATS + (0.5 if tag == "rise" else 0.0) # The way up is not part of the second.
 	for one: Fighter in [f, v]:
 		if one.alive() and not one.flag("anchored"):
@@ -516,17 +653,53 @@ func tick(f: Fighter, dt: float) -> void:
 		f.dodge_wait = maxf(f.dodge_wait - dt, 0.0)
 	if f.is_local:
 		_count_hold(f)
-	# Back into the scabbard, a moment after the last cut.
-	f.mem.bare = 0.6 if f.cast and f.cast.slot in [0, 2] else float(f.mem.get("bare", 0.0)) - dt
-	if f.cast == null and f.mem.bare <= 0.0 and f.get_meta("saber").visible:
+	_puts_away(f, dt)
+
+
+const FINDS := 0.24 ## Into the sheathing: the point is in the mouth of the scabbard...
+const SNAPS := 0.5 ## ...and the guard is home.
+
+
+## Back into the scabbard, a moment after the last cut.
+static func _puts_away(f: Fighter, dt: float) -> void:
+	var body := f.body
+	if f.cast:
+		if f.mem.has("away"): # Something else to do.
+			f.mem.erase("away")
+			_out(f, 0.0)
+		f.mem.bare = 0.4 if f.cast.slot in [0, 2] else 0.0
+		return
+	if f.grounded() and Vector2(f.velocity.x, f.velocity.z).length() > 0.8 and body.clip and body.clip.legs and f.def.attack.any(func(m: Move) -> bool: return m.anim == body.clip):
+		body.stop() # He walks on: no more standing in the last cut.
+	f.mem.bare = float(f.mem.get("bare", 0.0)) - dt
+	if f.mem.bare <= 0.0 and f.get_meta("saber").visible and not f.mem.has("away"):
+		f.mem.away = 0.0
+		if f.state == Fighter.S.FREE:
+			body.play(_home)
+		else:
+			f.mem.away = SNAPS # No time for that.
+	if not f.mem.has("away"):
+		return
+	f.mem.away += dt
+	var at: float = f.mem.away
+	if at >= SNAPS:
+		f.mem.erase("away")
 		_draw(f, false)
+		_out(f, 0.0)
 		Sfx.at(SFX + "click", f.center(), -8.0)
+	elif at >= FINDS:
+		if f.get_meta("saber").visible:
+			_draw(f, false)
+			Sfx.at(SFX + "sheathe", f.center(), -12.0, 1.7)
+		_out(f, BLADE * (1.0 - smoothstep(FINDS, SNAPS - 0.02, at)))
 
 
 func wiped(f: Fighter) -> void:
 	super(f)
 	f.body.visible = true
 	f.get_meta("can").visible = false
+	f.mem.erase("away")
+	_out(f, 0.0)
 	_draw(f, false)
 
 

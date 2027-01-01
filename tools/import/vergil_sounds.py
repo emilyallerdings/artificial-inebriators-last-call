@@ -18,6 +18,7 @@ L = {
     "distant": [[("dark", .5, 1.4, 1.7, 0, 0), (D3, 0, .34, 1.2, 0, 0), ("draw", .1, .6, 1.2, .02, -6)]],
     "sheathe": [[("resheathe", .1, .95, 1, 0, 0)]],
     "click": [[("block", 0, .3, 1.5, 0, 0), ("clash", 0, .12, 1.7, 0, -8)]],
+    "gather": [[("ghost", .05, 1.0, 1.9, 0, -2), ("dark", .4, 1.2, 1.5, .05, -7), ("resheathe", .6, .95, 1.6, 0, -8)]],
     "shadow": [[("dark", .45, 1.3, 2.0, 0, 0)], [("dark", .45, 1.3, 2.25, 0, 0)]],
     "time_stop": [[("ghost", .05, 1.6, .8, 0, 0), ("dark", .4, 1.5, .7, 0, -2)]],
     "can_open": [[("can", 1.0, 1.35, 1, 0, 0), ("can", 2.35, 2.75, 1, .2, 0)]],
@@ -25,7 +26,7 @@ L = {
     "chair": [[("chair", .25, 1.5, 1, 0, 0)]],
     "storm": [[("storm", 14, 25.5, 1, 0, 0)]],
     "thunder": [[("sfx/child/thunder_1", 0, 4, .9, 0, 0)], [("sfx/child/thunder_2", 0, 4, .95, 0, 0)]]}
-LOUD = {"swing": -19, "cut": -15, "cut_deep": -14, "click": -14, "sheathe": -17, "sip": -18, "shadow": -17, "storm": -18}
+LOUD = {"swing": -19, "cut": -15, "cut_deep": -14, "click": -14, "gather": -18, "sheathe": -17, "sip": -18, "shadow": -17, "storm": -18}
 
 
 def get(name, a, b, pitch):

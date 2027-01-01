@@ -1253,5 +1253,6 @@
   "sfx/yani/climb": {"files": ["sfx/yani/climb_1.ogg"], "about": "myinstants \"Angry Cat Meow\", https://www.myinstants.com/en/instant/angry-cat-meow/", "secs": [1.44]},
   "sfx/yani/puff": {"files": ["sfx/yani/puff_1.ogg"], "about": "the first game's smoke_puff__1 (myinstants)", "secs": [2.53]},
   "sfx/yani/smoke_break": {"files": ["sfx/yani/smoke_break_1.ogg"], "about": "the first game's smoke_break__1 (myinstants)", "secs": [6.0]},
-  "sfx/yani/rush": {"files": ["sfx/yani/rush_1.ogg"], "about": "myinstants \"500 cigarettes (SHORTENED)\", https://www.myinstants.com/en/instant/500-cigarettes-shortened-14381/", "secs": [1.86]}
+  "sfx/yani/rush": {"files": ["sfx/yani/rush_1.ogg"], "about": "myinstants \"500 cigarettes (SHORTENED)\", https://www.myinstants.com/en/instant/500-cigarettes-shortened-14381/", "secs": [1.86]},
+  "sfx/vergil/gather": {"files": ["sfx/vergil/gather_1.ogg"], "about": "freesound.org CC0, layered: \"Dark Whoosh\" s/657795, \"Ghostly Whoosh - Horror Game UI\" s/850767, \"Sword re-sheathed.wav\" s/467292", "secs": [0.58]}
 }

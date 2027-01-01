@@ -7,6 +7,11 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "January 1, 2027", "notes": [
+		["Vergil", ["Yamato (left mouse): a click is a fast cut, holding is the charge. Holding no longer cuts first: he goes straight into the charge, and after half a second he dashes in with the upward cut. Let go sooner and it is a normal cut.",
+			"Yamato, held: new charge. He crouches with his hand on the hilt while light is drawn into the scabbard and the air swirls round his feet.",
+			"Yamato: new animations for all seven cuts and the upward cut, with footwork, and new slash effects that follow the blade. After his last cut he slides the sword back into the scabbard."]],
+	]},
+	{"build": 65, "date": "January 1, 2027", "notes": [
 		["Vergil", ["Judgement Cut End (F): time now stops for that second, for everybody in the match but him, wherever they are. The match clock and everybody on their way back wait too. It no longer stuns anybody or interrupts what they are doing: that goes on afterwards from where it was. The cuts still only land inside the dome.",
 			"Plastic Chair (Q): the storm lasts 13 seconds, was 10, and does 50 damage in all, was 77.",
 			"Plastic Chair (Q): the whirlwind round the chair is gone. The rest of the storm stays, but lightning no longer strikes right before your eyes."]],

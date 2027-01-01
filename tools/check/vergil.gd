@@ -199,13 +199,17 @@ func _rise() -> void:
 	await clean()
 	a.intent.set_buttons(Intent.ATTACK)
 	var at := -1
+	var was := v.health
+	var early := 0.0 ## What he did before.
 	for i in 50:
 		await ticks(1)
 		a.intent.set_buttons(Intent.ATTACK)
 		if a.cast and a.cast.step >= Vergil.LAUNCH:
 			at = i + 1
 			break
+		early = was - v.health
 	say("held for half a second: the other cut", at >= 29 and at <= 33, at)
+	say("...and no cut before it", early == 0.0, early)
 	var top := Vector2.ZERO
 	var gap := 0.0
 	for i in 60:
@@ -226,6 +230,16 @@ func _rise() -> void:
 	a.intent.set_buttons(0)
 	await ticks(40)
 	say("a tap is only a cut", a.cast == null and v.global_position.y < 0.5)
+	await clean()
+	was = v.health
+	a.intent.set_buttons(Intent.ATTACK)
+	await ticks(18)
+	var waits := a.cast != null and v.health == was and a.body.clip == Vergil._charge
+	a.intent.set_buttons(0)
+	await ticks(6)
+	say("let go halfway: he gathers himself, and then it is a cut", waits and is_equal_approx(was - v.health, 3.0), [waits, was - v.health])
+	await ticks(80)
+	say("...and the sword is home again", a.get_meta("home").visible and not a.get_meta("saber").visible and is_equal_approx(a.get_meta("home").position.z, -0.09))
 	# Again and again: every time it is held for half a second.
 	await clean()
 	var ups := []
@@ -266,7 +280,7 @@ func _rise() -> void:
 		if got_out == 0 and v.state == Fighter.S.FREE and v.safe > 0.0 and v.velocity.y > 2.0:
 			got_out = i
 			lost = v.def.max_health() - v.health
-	say("...and whoever it hits can jump out before the third one", got_out > 0 and lost == 3.0 + 2.0 * Vergil.RISE, [got_out, lost])
+	say("...and whoever it hits can jump out before the third one", got_out > 0 and lost == 2.0 * Vergil.RISE, [got_out, lost])
 	a.intent.set_buttons(0)
 	v.intent.set_buttons(0)
 	await ticks(20) # Until the last jump is forgotten.
@@ -536,6 +550,38 @@ func _chair() -> void:
 	say("it ends with him", v.health == was[0])
 
 
+## Film strips of the string, the charge and the upward cut, from the side. Only with --only=film and --out.
+func _film() -> void:
+	var was := v.def.max_health()
+	for what: String in ["string", "rise", "quarter", "behind", "away", "walks"]:
+		if Game.args.has("film") and Game.args.film != what:
+			continue
+		await clean()
+		v.health = was
+		a.global_position = Vector3(0, 0.05, 1.5)
+		await ticks(20)
+		var n := 0
+		for i in (110 if what in ["string", "quarter"] else 84):
+			if what in ["string", "quarter"]:
+				a.intent.set_buttons(Intent.ATTACK if i % 4 < 2 else 0)
+			else:
+				a.intent.set_buttons(Intent.ATTACK if i < (4 if what == "away" else 60) else 0)
+			a.intent.move = Vector3.RIGHT if what == "walks" else Vector3.ZERO
+			v.safe = 0.0
+			await ticks(1)
+			if i % (2 if what in ["string", "quarter"] else 3) != 0:
+				continue
+			var at := a.global_position
+			cam.look_at_from_position(at + {"string": Vector3(4.2, 1.5, 0.2), "rise": Vector3(3.4, 1.4, -1.6), "quarter": Vector3(2.4, 1.7, 3.2), "behind": Vector3(0.9, 2.1, 3.9), "away": Vector3(-1.6, 1.4, -2.8), "walks": Vector3(1.2, 1.6, -3.4)}[what], at + Vector3(0, 1.0, -0.5))
+			cam.reset_physics_interpolation()
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [out, what, n])
+			n += 1
+		a.intent.set_buttons(0)
+		a.intent.move = Vector3.ZERO
+
+
 func _ready() -> void:
 	for x in OS.get_cmdline_user_args():
 		if x.begins_with("--out="):
@@ -564,6 +610,8 @@ func _ready() -> void:
 	await shot("back", Vector3(-2.4, 1.8, 3.0))
 	var all := {"parry": _parry, "dash": _dash, "cuts": _cuts, "rise": _rise, "line": _line, "drink": _drinks, "hour": _hour, "chair": _chair}
 	var only := str(Game.args.get("only", "")).split(",", false)
+	if "film" in only and out != "":
+		await _film()
 	for k: String in all:
 		if only.is_empty() or k in only:
 			await all[k].call()

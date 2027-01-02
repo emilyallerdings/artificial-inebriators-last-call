@@ -142,6 +142,7 @@ godot --headless --path . --fixed-fps 60 res://tools/check/hush.tscn -- --nostea
 godot --headless --path . --fixed-fps 60 res://tools/check/drops.tscn -- --nosteam [--only=id]           # attacks that do not throw whoever they kill ("drops" in Cast): the body falls down where it is
 godot --headless --path . --fixed-fps 60 res://tools/check/spawns.tscn -- --nosteam --map=id             # room at every spawn, a way to and from it, how far apart matches begin
 godot --headless --path . --fixed-fps 60 res://tools/check/mansion.tscn -- --nosteam                      # Scarlet Devil Mansion: whom the chandelier hits, where the jump pads lead
+godot --headless --path . res://tools/check/all_maps.tscn -- --nosteam [--part=0|1|2]                     # every script loads and every map builds: run it before every push
 godot --headless --path . --fixed-fps 60 res://tools/check/deaths.tscn -- --nosteam [--only=id]          # everybody's own death: the body is whole again in the next life and nothing stays behind. Strips: --path . ... --windowed --shy --out=folder
 godot --headless --path . --fixed-fps 60 res://tools/check/jukebox.tscn -- --nosteam --menus [--part=list|two|1|2|3|4|5]   # who opens the jukebox, choosing, every song
 godot --headless --path . --fixed-fps 60 res://tools/check/jotaro.tscn -- --nosteam                       # ORA! in every direction, Star Grab, Star Finger that comes back as Time Skip, JoJo Pose, Ora Rush [--only=ora,grab,finger,pose,rush]; in a window with --out: pictures

@@ -488,7 +488,7 @@ func floor_at(at_: Vector3, s: Vector3, m: Material, yaw := 0.0) -> Node3D:
 
 
 ## A floor with rectangular holes in it. Its top is at y; x and z in the Rect2s.
-func _floor(area: Rect2, y: float, thick: float, holes: Array[Rect2], m: Material) -> void:
+func holed_floor(area: Rect2, y: float, thick: float, holes: Array[Rect2], m: Material) -> void:
 	var xs := [area.position.x, area.end.x]
 	var zs := [area.position.y, area.end.y]
 	for h in holes:

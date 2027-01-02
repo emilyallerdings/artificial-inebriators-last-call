@@ -349,7 +349,7 @@ func _banister(a: Vector3, b: Vector3, posts := true) -> void:
 
 
 func _ceiling(r: Rect2, y: float, holes: Array[Rect2] = [], beams := 4) -> void:
-	_floor(r, y, 0.04, holes, _plaster)
+	holed_floor(r, y, 0.04, holes, _plaster)
 	for i in beams:
 		var x := r.position.x + r.size.x * (i + 0.5) / beams
 		if holes.is_empty():
@@ -423,27 +423,27 @@ func _shell() -> void:
 			box(Vector3(x, y, (N + S) * 0.5), Vector3(0.34 if y < 6.0 else 0.6, t, S - N + 1.2), _trim, 0, Vector3.ZERO, false, 0.05)
 	# The floors.
 	var check := mat("Tiles141", Color("c8b4b0"), 3.0, {"roughness": 0.35})
-	_floor(Rect2(-IN, Z, IN * 2, S - Z), 0, 0.5, [], _marble)
-	_floor(Rect2(-X, N, X - IN, S - N), 0, 0.5, [], _wood)
-	_floor(Rect2(IN, Z, X - IN, S - Z), 0, 0.5, [], _wood)
-	_floor(Rect2(IN, N, X - IN, Z - N), 0, 0.5, [], check)
-	_floor(Rect2(-IN, N, IN * 2, Z - N), 0, 0.5, [Rect2(-9.75, -22.0, 2.95, 8.0)], mat("Tiles139", Color("a08c88"), 2.4))
-	_floor(Rect2(-IN, Z, IN * 2, S - Z), UP, 0.36, [Rect2(-7, -9, 14, 14)], _wood)
+	holed_floor(Rect2(-IN, Z, IN * 2, S - Z), 0, 0.5, [], _marble)
+	holed_floor(Rect2(-X, N, X - IN, S - N), 0, 0.5, [], _wood)
+	holed_floor(Rect2(IN, Z, X - IN, S - Z), 0, 0.5, [], _wood)
+	holed_floor(Rect2(IN, N, X - IN, Z - N), 0, 0.5, [], check)
+	holed_floor(Rect2(-IN, N, IN * 2, Z - N), 0, 0.5, [Rect2(-9.75, -22.0, 2.95, 8.0)], mat("Tiles139", Color("a08c88"), 2.4))
+	holed_floor(Rect2(-IN, Z, IN * 2, S - Z), UP, 0.36, [Rect2(-7, -9, 14, 14)], _wood)
 	_ceiling(Rect2(-IN, Z, IN * 2, S - Z), UP - 0.36, [Rect2(-7, -9, 14, 14)])
-	_floor(Rect2(-IN, N, IN * 2, Z - N), UP, 0.36, [], mat("Marble021", Color("6e5a60"), 2.0, {"roughness": 0.25}))
+	holed_floor(Rect2(-IN, N, IN * 2, Z - N), UP, 0.36, [], mat("Marble021", Color("6e5a60"), 2.0, {"roughness": 0.25}))
 	_ceiling(Rect2(-IN, N, IN * 2, Z - N), UP - 0.36)
 	var back_stair: Array[Rect2] = [Rect2(13.4, -25.75, 8.6, 2.85)]
-	_floor(Rect2(IN, N, X - IN, Z - N), UP, 0.36, back_stair, _wood)
+	holed_floor(Rect2(IN, N, X - IN, Z - N), UP, 0.36, back_stair, _wood)
 	_ceiling(Rect2(IN, N, X - IN, Z - N), UP - 0.36, back_stair)
-	_floor(Rect2(IN, Z, X - IN, S - Z), UP, 0.36, [], _wood)
+	holed_floor(Rect2(IN, Z, X - IN, S - Z), UP, 0.36, [], _wood)
 	_ceiling(Rect2(IN, Z, X - IN, S - Z), UP - 0.36)
 	# The roof over everything, with the way out of the ballroom.
 	var hatch: Array[Rect2] = [Rect2(7.1, -24.2, 2.75, 8.7)]
-	_floor(Rect2(-IN, N, IN * 2, S - N), ROOF, 0.4, hatch, mat("Tiles139", Color("8f7c80"), 2.4))
+	holed_floor(Rect2(-IN, N, IN * 2, S - N), ROOF, 0.4, hatch, mat("Tiles139", Color("8f7c80"), 2.4))
 	_ceiling(Rect2(-IN, N, IN * 2, Z - N), ROOF - 0.4, hatch)
 	_ceiling(Rect2(-IN, Z, IN * 2, S - Z), ROOF - 0.4, [], 5)
 	for s: float in [-1.0, 1.0]:
-		_floor(Rect2(s * (X + IN) * 0.5 - (X - IN) * 0.5, N, X - IN, S - N), ROOF, 0.4, [], _plaster)
+		holed_floor(Rect2(s * (X + IN) * 0.5 - (X - IN) * 0.5, N, X - IN, S - N), ROOF, 0.4, [], _plaster)
 		_ceiling(Rect2(s * (X + IN) * 0.5 - (X - IN) * 0.5, N, X - IN, S - N), ROOF - 0.4, [], 5)
 
 
@@ -552,7 +552,7 @@ func _bookcase(p: Vector3, long: float, tall: float, yaw: float, both := false) 
 func _library() -> void:
 	var deck: Array[Rect2] = [Rect2(-X, N, X - IN, 5.0), Rect2(-X, -21, 4.0, 29), Rect2(-13.5, -21, 3.5, 21.5), Rect2(-23, -12, 9.5, 2.6)]
 	for r in deck:
-		_floor(r, UP, 0.36, [], _wood)
+		holed_floor(r, UP, 0.36, [], _wood)
 		_ceiling(r, UP - 0.36, [], 0)
 	for l: Array in [[-23, -21, -13.5, -21], [-23, -21, -23, -12], [-23, -9.4, -23, 4.5], [-13.5, -21, -13.5, -12], [-13.5, -9.4, -13.5, 0.5], [-13.5, 0.5, -10.3, 0.5], [-23, -12, -13.5, -12], [-23, -9.4, -13.5, -9.4]]:
 		_banister(Vector3(l[0], UP, l[1]), Vector3(l[2], UP, l[3]))

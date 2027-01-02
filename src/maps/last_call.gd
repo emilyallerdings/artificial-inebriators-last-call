@@ -130,8 +130,8 @@ func _sconce(at_: Vector3, side: float) -> void:
 # --- The room --------------------------------------------------------------------------------------------------------
 
 func _room() -> void:
-	_floor(Rect2(-W, -D, W * 2, D - 5), 0, 0.4, [Rect2(-18.6, -12.2, 6.2, 2.6), Rect2(12.4, -12.2, 6.2, 2.6), Rect2(2.6, -13.9, 4.8, 2.9)], _wood)
-	_floor(Rect2(-W, -5, W * 2, D + 5), 0, 1.6, [Rect2(-8.5, 0.5, 17, 10)], _wood)
+	holed_floor(Rect2(-W, -D, W * 2, D - 5), 0, 0.4, [Rect2(-18.6, -12.2, 6.2, 2.6), Rect2(12.4, -12.2, 6.2, 2.6), Rect2(2.6, -13.9, 4.8, 2.9)], _wood)
+	holed_floor(Rect2(-W, -5, W * 2, D + 5), 0, 1.6, [Rect2(-8.5, 0.5, 17, 10)], _wood)
 	# Walls, with a dado of panelling and brass rail so nothing is a bare box
 	for s: float in [-1.0, 1.0]:
 		box(Vector3(s * (W + 0.4), -1, 0), Vector3(0.8, 10, D * 2 + 1.6), _brick)

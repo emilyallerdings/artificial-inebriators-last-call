@@ -280,7 +280,7 @@ func habits(f: Fighter, b: Bot) -> void:
 ## Where they are going to be when his fist gets there.
 static func _meets(f: Fighter, v: Fighter, wait: float) -> Vector3:
 	var secs := wait + v.global_position.distance_to(f.global_position) / FAST
-	return v.center() + v.velocity * Vector3(1, 0, 1) * minf(secs, 1.0) * 0.8
+	return f.bot.at(v) + v.center() - v.global_position + (f.bot.seen(v)[2] as Vector3) * Vector3(1, 0, 1) * minf(secs, 1.0) * 0.8
 
 
 ## He flies flat and straight: they have to be as high as he is, not too close, with nothing in between, and not running across. The longer he
@@ -292,7 +292,7 @@ func _lined_up(f: Fighter, b: Bot) -> bool:
 	var way := (there - f.center()) * Vector3(1, 0, 1)
 	if f.arena.wall_between(f.center(), f.center() + way):
 		return false
-	var across := absf(b.goal.velocity.dot(way.normalized().cross(Vector3.UP)))
+	var across := absf((b.seen(b.goal)[2] as Vector3).dot(way.normalized().cross(Vector3.UP)))
 	return b.busy(b.goal) or float(b.memo.get("full", 0.0)) > 7.0 or across < 2.0 + float(b.memo.get("full", 0.0)) * 0.7
 
 

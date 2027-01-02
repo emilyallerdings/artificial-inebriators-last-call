@@ -552,6 +552,6 @@ func habits(f: Fighter, b: Bot) -> void:
 	b.want[5] = 1.0 if b.far < 12.0 else 0.0
 	if f.cast and f.cast.slot == 3 and b.goal:
 		b.stick()
-		b.look = b.goal.center() + b.goal.velocity * 0.2
+		b.look = b.at(b.goal) + b.goal.center() - b.goal.global_position + (b.seen(b.goal)[2] as Vector3) * 0.2
 		if not b.floor_at(Intent.dir_of(f.facing, 0.0) * 9.0): # The run is longer than most floors: back to the middle of it.
 			b.look = Vector3(0, f.center().y, 0)

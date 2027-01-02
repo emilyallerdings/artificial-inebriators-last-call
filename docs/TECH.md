@@ -35,6 +35,8 @@ Check: `tools/check/crosshair.tscn` (every move of everybody; run a new fighter 
 
 **How well bots aim.** `miss` in `Bot.BRAINS` (degrees their aim wanders, per level) goes into where they look, so every move that uses the reticle has it. A move that goes straight for `c.target` when a bot
 plays has to go through `f.bot.astray(from, at)`. `tools/check/aim.tscn -- --nosteam --level=3` counts how often they hit.
+**What they notice, and when.** `react` in `BRAINS` is their reaction time. Never read what an opponent does straight from the fighter in `habits`: ask `b.at(v)` (where it thinks they are), `b.seen(v)`, `b.busy(v)`,
+`b.faces(v)`, `b.near`, `b.far`. `strafe` and `close` are how well they move with and against shooters. `tools/check/wits.tscn -- --nosteam --level=3` measures all three.
 
 Rules that keep online play right:
 - **Every machine runs every timeline.** `melee/blast/line/hit` only count on the owner's machine by themselves, so call them normally and don't
@@ -148,7 +150,7 @@ godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nos
 godot --headless --path . --fixed-fps 60 res://tools/check/rewrite_sonic.tscn -- --nosteam                # Sonic.exe: speed, string, spin, pad, ghost, bite and munch measured
 godot --path . res://tools/check/rewrite_sonic_look.tscn -- --windowed --shy --nosteam --out=folder [--only=run,ball,beast]   # pictures of the same
 godot --headless --path . --fixed-fps 60 res://tools/check/steve.tscn -- --nosteam   # Steve: every rule of his moves; --out=folder without --headless for pictures
-godot --headless --path . --fixed-fps 60 res://tools/check/vergil.tscn -- --nosteam   # Vergil: every rule of his moves; --only=parry,hour for some of them, --out=folder without --headless for pictures
+godot --headless --path . --fixed-fps 60 res://tools/check/vergil.tscn -- --nosteam   # Vergil: every rule of his moves; --only=parry,hour for some of them, --out=folder without --headless for pictures, with --only=film for film strips of his cuts
 godot --headless --path . --fixed-fps 60 res://tools/check/yoda.tscn -- --nosteam [--only=moves,strikes,deflect,push,ketamine,pain,civic]   # Master Yoda: everything he does, measured
 godot --path . res://tools/check/yoda_look.tscn -- --windowed --shy --nosteam --out=folder [--only=stand,civic]   # pictures of the same
 godot --headless --path . --fixed-fps 60 res://tools/check/time_waits.tscn -- --nosteam --part=0            # time stops in the middle of every move of everybody, parts 0 to 4

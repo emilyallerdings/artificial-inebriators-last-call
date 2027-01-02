@@ -4,6 +4,9 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2D deep : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float age = 0.0;
 uniform float level = 1.0;
+uniform vec3 low = vec3(0.16, 0.22, 0.02);
+uniform vec3 high = vec3(0.62, 0.74, 0.14);
+uniform float thick = 0.34;
 instance uniform float seed = 0.0;
 
 float hash(vec2 p) {
@@ -27,9 +30,10 @@ void fragment() {
 	vec2 q = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * p;
 	float n = fog(q * 2.2 + seed * 3.7 + vec2(0.0, age * 0.3));
 	float a = smoothstep(1.0, 0.15, length(p) + (0.5 - n) * 0.9) * (0.35 + n * 0.8);
+	a *= smoothstep(1.0, 0.7, length(p)); // Gone before the sheet ends, or its straight edges show.
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(deep, SCREEN_UV, 0.0).r, 1.0);
 	float room = VERTEX.z - v.z / v.w; // How far behind the puff the next thing is.
 	a *= smoothstep(0.0, 0.9, room) * smoothstep(0.4, 2.4, -VERTEX.z);
-	ALBEDO = mix(vec3(0.16, 0.22, 0.02), vec3(0.62, 0.74, 0.14), n * n * 1.7);
-	ALPHA = a * 0.34 * level;
+	ALBEDO = mix(low, high, n * n * 1.7);
+	ALPHA = a * thick * level;
 }

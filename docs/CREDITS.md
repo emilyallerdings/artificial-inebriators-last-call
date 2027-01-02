@@ -25,7 +25,7 @@ Below `assets/`, each a `.glb`. All were changed: animations and added parts rem
 | `weapons/vergil_*` | Made for this game in Blender from code (`src_art/fighters_c/vergil_props.py`); the can is after Monster Energy's, whose name and look belong to Monster | this project | - | - |
 | `sfx/vergil/*` | freesound.org recordings, layered by `tools/import/vergil_sounds.py`, which lists them | see `index.json` | CC0 | https://freesound.org |
 | `fighters/steve` | "Jack Black Steve Figure - A Minecraft Movie", https://makerworld.com/en/models/1248583, changed by `src_art/fighters_a/steve_figure.py`; the character belongs to its owners: ask before releasing | Bob The Cow | MakerWorld Standard Digital File License | supplied by the owner, 2026-12-30 |
-| `sfx/steve/eat`, `burp`, `block`, `ignite`, `burning`, `whoosh`, `chicken*`, `zombie*`, `fx/steve_swirl` | Minecraft Java Edition 1.21.1, unchanged from the owner's own copy (`tools/import/steve_minecraft_sounds.py`): ask before releasing | Mojang | belongs to its owner | - |
+| `sfx/steve/eat`, `burp`, `block`, `shield_break`, `fire_hurt`, `ignite`, `burning`, `whoosh`, `chicken*`, `zombie*`, `fx/steve_swirl`, `fx/steve_cracks` | Minecraft Java Edition 1.21.1, unchanged from the owner's own copy (`tools/import/steve_minecraft_sounds.py`): ask before releasing | Mojang | belongs to its owner | - |
 | `weapons/steve_*` | Minecraft Java Edition 1.21.1: textures from the owner's own copy, shapes rebuilt from its data by `src_art/fighters_a/steve_props.py`; the designs and textures belong to Mojang/Microsoft: ask before releasing | Mojang | belongs to its owner | - |
 | `fighters/yoda`, `weapons/yoda_saber`, `weapons/yoda_pieces` | "Lego Yoda", https://sketchfab.com/3d-models/lego-yoda-5f0ecb7487a44550a0bf7e4962b37b48, put on the game's bones and cut into pieces by `tools/import/fit_lego_yoda.py`; the character belongs to Lucasfilm, the figure to the LEGO Group | charlesavila626 | CC BY 4.0 | supplied by the owner, 2026-12-30 |
 | `weapons/syringe`, `weapons/civic*` | Made for this game in Blender from code (`src_art/fighters_a/yoda_props.py`); the badge on the car belongs to Honda | this project | - | - |
@@ -151,7 +151,9 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/ult_steve` | YouTube WaterTower Music "Jack Black - Steve's Lava Chicken (Official Music Video)", https://www.youtube.com/watch?v=41O_MydqxTU | none stated; belongs to its owner |
 | `music/ult_suika` | YouTube 2gP3J--2-HA, "Onigashima in the Fairyland ~ Missing Power" | none stated; belongs to its owner |
 | `music/ult_trickshot` | YouTube y6120QOlsfU, "Darude - Sandstorm" | none stated; belongs to its owner |
-| `music/ult_vergil` | YouTube Casey Edwards "Bury the Light - Vergil's battle theme from Devil May Cry 5 [OFFICIAL AUDIO]", https://www.youtube.com/watch?v=pvy9km7g6fw, from 2:01.3 | none stated; belongs to its owner |
+| `music/ult_vergil` | YouTube Casey Edwards "Bury the Light - Vergil's battle theme from Devil May Cry 5 [OFFICIAL AUDIO]", https://www.youtube.com/watch?v=pvy9km7g6fw, from 2:01.6 (`tools/import/vergil_lines.py`) | Capcom; belongs to its owner |
+| `voice/vergil/power` | Devil May Cry 5 (Capcom), YouTube ReverendStasis "This is POWER", https://www.youtube.com/watch?v=jfGsP0wnIos | belongs to its owner |
+| `voice/vergil/die` | Devil May Cry 5 (Capcom), YouTube Kevin Caparas "Vergil's Void Slash and Judgement Cut End", https://www.youtube.com/watch?v=DFw-XrU5nvM, from 0:23 | belongs to its owner |
 | `music/ult_wise_old_man` | myinstants "sea shanty 2", https://www.myinstants.com/en/instant/sea-shanty-2-963/ | none stated; belongs to its owner |
 | `music/ult_zangief` | YouTube 996iN_PtaZo, "Street Fighter II OST Zangief Theme" | none stated; belongs to its owner |
 | `sfx/ae86/speed_chime` | myinstants "AE86 Speed Chime", https://www.myinstants.com/en/instant/ae86-speed-chime-68444/ | none stated; belongs to its owner |
@@ -460,9 +462,13 @@ authors, so the titles are the uploaders'. `music/ult_*` without its own track s
 | `music/ult_yandere_dev`, `voice/yandere_dev/death` | myinstants "Red was never heard from again", https://www.myinstants.com/en/instant/red-was-never-heard-from-again/ | none stated; belongs to its owner |
 | `voice/yandere_dev/spawn` | myinstants "senpaiiiiiii", https://www.myinstants.com/en/instant/senpaiiiiiii/ | none stated; belongs to its owner |
 | `voice/yani/death` | myinstants "sad meow song", https://www.myinstants.com/en/instant/sad-meow-song-88771/ | none stated; belongs to its owner |
-| `voice/yani/kill` | myinstants "UMAINYAA", https://www.myinstants.com/en/instant/umainyaa-72848/ | none stated; belongs to its owner |
+| `voice/yani/kill`, `voice/yani/ult` | myinstants "UMAINYAA", https://www.myinstants.com/en/instant/umainyaa-72848/ | none stated; belongs to its owner |
 | `voice/yani/spawn` | myinstants "Meow 1", https://www.myinstants.com/en/instant/meow-1-25594/ | none stated; belongs to its owner |
-| `voice/yani/ult` | myinstants "500 cigarettes (SHORTENED)", https://www.myinstants.com/en/instant/500-cigarettes-shortened-14381/ | none stated; belongs to its owner |
+| `sfx/yani/rush` | myinstants "500 cigarettes (SHORTENED)", https://www.myinstants.com/en/instant/500-cigarettes-shortened-14381/ | none stated; belongs to its owner |
+| `sfx/yani/jump` | myinstants "Explosive Diarrhea", https://www.myinstants.com/en/instant/explosive-diarrhea-69231/; "Diarrhea Fart noise", https://www.myinstants.com/en/instant/diarrhea-fart-noise-94851/ | none stated; belongs to its owner |
+| `sfx/yani/fart` | myinstants "Wet fart meme", https://www.myinstants.com/en/instant/wet-fart-meme-47937/; "Fart", https://www.myinstants.com/en/instant/fart/; "Loud Fart", https://www.myinstants.com/en/instant/loud-fart/; "Taco Fart", https://www.myinstants.com/en/instant/taco-fart-63569/; "Big fart", https://www.myinstants.com/en/instant/big-fart/ | none stated; belongs to its owner |
+| `sfx/yani/climb` | myinstants "Angry Cat Meow", https://www.myinstants.com/en/instant/angry-cat-meow/ | none stated; belongs to its owner |
+| `sfx/yani/puff`, `sfx/yani/smoke_break` | taken over from the first game (Artificial Inebriators), myinstants | none stated; belongs to its owner |
 | `voice/zangief/death` | myinstants "Street Fighter Deadth", https://www.myinstants.com/en/instant/street-fighter-deadth/ | none stated; belongs to its owner |
 | `voice/zangief/kill` | myinstants "ZANGIEF LAUGH", "Zangief - Too Late 2", "Zangief - Too Late" | none stated; belongs to its owner |
 | `voice/zangief/spawn` | myinstants "Zangief - My Loyal Fans" | none stated; belongs to its owner |

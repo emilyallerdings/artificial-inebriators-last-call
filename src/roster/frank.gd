@@ -156,7 +156,7 @@ func habits(f: Fighter, b: Bot) -> void:
 				b.stick()
 				b.keep = Vector2(0.0, 0.9)
 				# Not into a blow that is on its way: it takes him a moment to get going.
-				var still := b.goal.stun > 0.15 or b.goal.flag("root") or b.goal.velocity.length() < 4.0 or b.goal.velocity.dot(b.to) < 0.0
+				var still := b.goal.stun > 0.15 or b.goal.flag("root") or (b.seen(b.goal)[2] as Vector3).length() < 4.0 or (b.seen(b.goal)[2] as Vector3).dot(b.to) < 0.0
 				var stuck := b.goal.stun > 0.15 or b.goal.flag("root")
 				var slips := Bot.shoots(b.goal) and b.goal.dodge_wait < 0.5 and not stuck and b.far > 1.2 # They would be gone before the first kick: after their dash.
 				var ripe := not _swings(b.goal) and not slips and (b.far < 2.6 or still and b.far < 3.6)

@@ -4,6 +4,7 @@ Writes the files and only their own lines in index.json."""
 import json, re, shutil, subprocess, sys
 I, A = sys.argv[1], "assets/audio"
 EVENTS = {"eat": ["random/eat1", "random/eat2", "random/eat3"], "burp": ["random/burp"], "block": ["item/shield/block%d" % i for i in range(1, 6)],
+          "shield_break": ["random/break"], "fire_hurt": ["entity/player/hurt/fire_hurt%d" % i for i in range(1, 4)],
           "ignite": ["fire/ignite"], "burning": ["fire/fire"], "whoosh": ["mob/ghast/fireball4"],
           "zombie": ["mob/zombie/say1", "mob/zombie/say2", "mob/zombie/say3"], "zombie_hurt": ["mob/zombie/hurt1", "mob/zombie/hurt2"], "zombie_death": ["mob/zombie/death"],
           "chicken": ["mob/chicken/say1", "mob/chicken/say2", "mob/chicken/say3"], "chicken_hurt": ["mob/chicken/hurt1", "mob/chicken/hurt2"]}

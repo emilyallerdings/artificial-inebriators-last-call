@@ -172,10 +172,10 @@ static func toll(c: Cast, pitch := 1.0, db := 2.0) -> void:
 
 
 ## Music that goes with an ultimate and stops with it. loud: well above the others, and the match music steps back for it.
-static func jam(c: Cast, event: String, secs: float, loud := false) -> void:
+static func jam(c: Cast, event: String, secs: float, loud := false) -> AudioStreamPlayer3D:
 	var s := Sfx.clip(event)
 	if s == null:
-		return
+		return null
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.bus = &"Music"
@@ -195,6 +195,7 @@ static func jam(c: Cast, event: String, secs: float, loud := false) -> void:
 	t.tween_interval(secs)
 	t.tween_property(p, "volume_db", -40.0, 0.7)
 	t.tween_callback(p.queue_free)
+	return p
 
 
 ## Gives something that is on already for a little longer, without starting it anew each tick.

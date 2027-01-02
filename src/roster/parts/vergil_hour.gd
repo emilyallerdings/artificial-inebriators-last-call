@@ -1,5 +1,5 @@
 extends RefCounted
-## What Judgement Cut End looks like: a dome within which time stands still, and his cuts hanging in the air until they fall shut.
+## What Judgement Cut End looks like: a dome over everybody it marks, and his cuts hanging in the air until they fall shut.
 
 const Kit := preload("res://src/roster/parts/crew_kit.gd")
 const Kit2 := preload("res://src/roster/parts/roster2_kit.gd")
@@ -42,7 +42,7 @@ static func open(c: Cast, at: Vector3, wide: float, secs: float) -> Node3D:
 			cut.add_child(half)
 		cut.scale = Vector3(1, 1, 0.001)
 		var t := cut.create_tween()
-		t.tween_interval(0.05 + i * 0.065)
+		t.tween_interval(0.04 + i * 0.05)
 		t.tween_property(cut, "scale", Vector3.ONE, 0.05)
 	n.set_meta("cuts", cuts)
 	n.set_meta("face", face)
@@ -50,7 +50,7 @@ static func open(c: Cast, at: Vector3, wide: float, secs: float) -> Node3D:
 	return n
 
 
-## Time goes on: the cuts snap shut and the face is gone.
+## The blade is home: the cuts snap shut and the face is gone.
 static func close(n: Variant) -> void:
 	if not is_instance_valid(n) or n.has_meta("shut"):
 		return

@@ -9,6 +9,7 @@ const STUFF := ["steve_oak_planks", "steve_dirt", "steve_cobblestone", "steve_st
 const MORE := ["steve_diamond_sword", "steve_cooked_chicken", "steve_flint_and_steel", "steve_shield", "steve_fire", "steve_chicken_jockey"]
 
 const SWIRL := "res://assets/fx/steve_swirl.png" ## effect_7 to effect_0 next to each other, the order in which a swirl shrinks away.
+const CRACKS := "res://assets/fx/steve_cracks.png" ## destroy_stage_0 to 9 next to each other (tools/import/steve_cracks.py).
 const ORANGE := Color("ff8a00")
 
 
@@ -17,6 +18,7 @@ static func ready() -> void:
 	for id: String in STUFF + MORE:
 		Keep.file("res://assets/weapons/%s.glb" % id)
 	Keep.file(SWIRL)
+	Keep.file(CRACKS)
 
 
 ## A flat thing, held at this pixel (from the picture's lower left corner), its upper right corner pointing ahead.
@@ -51,6 +53,47 @@ static func block(kind: int) -> Node3D:
 	var m := Kit.model(STUFF[kind % STUFF.size()])
 	m.scale = Vector3.ONE * BLOCK
 	return Kit2.group([m])
+
+
+## How far somebody is through it, 0-1: Minecraft's digging cracks over every side, ten steps of them. None while it is whole.
+static func crack(block_: Node3D, done: float) -> void:
+	var step := clampi(int(done * 10.0), 0, 9) if done > 0.0 else -1
+	if step == int(block_.get_meta("step", -1)):
+		return
+	block_.set_meta("step", step)
+	var over := block_.get_node_or_null("Cracks") as MeshInstance3D
+	if over == null:
+		over = MeshInstance3D.new()
+		over.name = "Cracks"
+		var box := BoxMesh.new()
+		box.size = Vector3.ONE * (BLOCK + 0.006)
+		over.mesh = box
+		over.position.y = BLOCK * 0.5
+		over.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := ShaderMaterial.new()
+		m.shader = _cracked()
+		m.set_shader_parameter("cracks", Keep.file(CRACKS))
+		over.material_override = m
+		block_.add_child(over)
+	over.visible = step >= 0
+	(over.material_override as ShaderMaterial).set_shader_parameter("stage", float(maxi(step, 0)))
+
+
+## Darkens what is below it the way the original does: by twice the picture's grey.
+static var _dark: Shader
+static func _cracked() -> Shader:
+	if _dark == null:
+		_dark = Shader.new()
+		_dark.code = """shader_type spatial;
+render_mode blend_mul, unshaded, depth_draw_never, shadows_disabled, fog_disabled;
+uniform sampler2D cracks : filter_nearest, repeat_disable;
+uniform float stage = 0.0;
+void fragment() {
+	vec2 side = fract(UV * vec2(3.0, 2.0)); // A BoxMesh has its six sides three by two.
+	vec4 c = textureLod(cracks, vec2((stage + side.x) / 10.0, side.y), 0.0);
+	ALBEDO = mix(vec3(1.0), pow(min(c.rgb * 2.0, vec3(1.0)), vec3(2.2)), step(0.1, c.a));
+}"""
+	return _dark
 
 
 ## This many by this many fires, together as wide as wide.

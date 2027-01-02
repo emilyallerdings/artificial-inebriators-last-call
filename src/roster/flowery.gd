@@ -438,7 +438,7 @@ func habits(f: Fighter, b: Bot) -> void:
 	var strong := f.has_buff("flower_power")
 	var kick := b.wait_for(1) <= 0.3
 	var mouse := b.wait_for(4) <= 0.3
-	var slow := b.busy(b.goal) or b.goal.velocity.length() < 3.5
+	var slow := b.busy(b.goal) or (b.seen(b.goal)[2] as Vector3).length() < 3.5
 	b.from[1] = Vector2(1.0, 14.0 if strong else 11.0)
 	b.from[4] = Vector2(1.0, 14.0)
 	b.from[2] = Vector2(0.0, 99.0)

@@ -128,7 +128,7 @@ func host() -> bool:
 	return multiplayer.is_server()
 
 
-## Somebody has stopped time (Jotaro): the match clock waits, and so does whoever is on their way back.
+## Somebody has stopped time (Jotaro, Vergil): the match clock waits, and so does whoever is on their way back.
 func time_stands_still() -> bool:
 	return fighters.any(func(f: Fighter) -> bool: return f.alive() and float(f.mem.get("stop", 0.0)) > clock)
 
@@ -1524,6 +1524,7 @@ func show_jump(seat: int, second: bool) -> void:
 	if not _from(seat):
 		return
 	var f := by_seat(seat)
+	f.unhang()
 	f.body.squash(0.28)
 	Sfx.at(f.def.noise("jump"), f.global_position, -9.0, 1.15 if second else 1.0)
 	fx.dust(f.global_position, 6)

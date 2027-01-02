@@ -1,6 +1,6 @@
 extends Node
 ## How often do computer players hit what they shoot at? Only the basic attack, from at least 4 m away, and the noscoper's rifle with and without a turn.
-##   --headless --fixed-fps 60 res://tools/check/aim.tscn -- --nosteam --level=3 --time=60 --map=last_call --seed=1 [--seats=a,b,...] [--old]
+##   --headless --fixed-fps 60 res://tools/check/aim.tscn -- --nosteam --level=3 --time=60 --map=last_call --seed=1 [--seats=a,b,...] [--old] [--instant]
 ## They play as a team against four Tipsy fighters who mostly run, so that levels can be compared. --old: with the aim they had before.
 
 const SCANS := ["lowtiergod", "spy"] ## Theirs hit at once: one cast, one shot.
@@ -32,6 +32,11 @@ func _ready() -> void:
 	if a.has("old"):
 		for f in arena.fighters:
 			f.bot._old = true
+	if a.has("instant"): # As if they noticed everything at once.
+		for f in arena.fighters:
+			f.bot.brain = f.bot.brain.duplicate()
+			f.bot.brain.react = [0.0, 0.0]
+			f.bot._new_lag()
 	await get_tree().create_timer(0.3).timeout
 	arena.begin.rpc()
 	var t := 0.0

@@ -502,8 +502,8 @@ func habits(f: Fighter, b: Bot) -> void:
 	# The belly comes out just before they hit it.
 	var now := f.arena.clock
 	for v in f.arena.enemies(f):
-		var gap := v.global_position.distance_to(f.global_position)
-		if gap < 3.8 and v.def.melee() and b.faces(v) and v.state == Fighter.S.FREE and (v.cast == null or v.cast.t < 0.3) and b.chance(4.0):
+		var gap := b.at(v).distance_to(f.global_position)
+		if gap < 3.8 and v.def.melee() and b.faces(v) and v.state == Fighter.S.FREE and (v.cast == null or v.cast.t < 0.3 + b._lag) and b.chance(4.0):
 			b.memo.belly = now + 0.25
 	b.want[2] = 12.0 if now < float(b.memo.get("belly", 0.0)) else 0.0
 	b.from[2] = Vector2(0.0, 99.0)

@@ -45,7 +45,7 @@ func launch(c: Cast, key_: String, o_: Dictionary) -> void:
 		var falls: float = o.get("gravity", 0.0)
 		if falls > 0.0 and owner_f.def.id not in Arena.HEAD_LINE: # Up by just so much that it comes down again under the reticle; as far as its own throw gets, or a bit further.
 			up = minf(falls * way.length() / speed * 0.5, maxf(up, speed * 0.3))
-	var spread: float = o.get("spread", 0.0)
+	var spread: float = o.get("spread", 0.0) + (5.0 if owner_f.flag("coughing") else 0.0)
 	if spread > 0.0:
 		dir = dir.rotated(Vector3.UP, deg_to_rad(c.rng.randf_range(-spread, spread)))
 		dir = dir.rotated(dir.cross(Vector3.UP).normalized(), deg_to_rad(c.rng.randf_range(-spread, spread) * 0.6))

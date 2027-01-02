@@ -6,7 +6,7 @@ extends RefCounted
 ## notes: [heading, [lines]]
 
 const BUILDS := [
-	{"build": 0, "date": "January 1, 2027", "notes": [
+	{"build": 0, "date": "January 2, 2027", "notes": [
 		["New fighter: Josuke Higashikata", ["100 health. Crazy Diamond breaks things and mends them again, people too. It can't heal him.",
 			"DORA! (left mouse): 7 damage and knocks them away, then 2.5 more as they are pulled back in front of the next fist.",
 			"DORARARA! (right mouse): a storm of fists he can walk with, 16 damage in all. The last one launches.",
@@ -19,12 +19,59 @@ const BUILDS := [
 			"Whoever it hits is knocked out at once and never seen again. A dodge at the right moment saves you."]],
 		["New map: Scarlet Devil Mansion", ["A red mansion on an island under a red moon: rose garden, grand hall, library on two floors, dining hall, kitchen, ballroom, portrait gallery, wine cellar, and a terrace at the foot of the clock tower.",
 			"Map gimmick: every 40 seconds the clock strikes. 3 seconds later the chandelier in the hall comes down: 30 damage to whoever stands under it."]],
-		["Vergil", ["Plastic Chair (Q) plays Bury the Light: he is the storm that is approaching."]],
-		["Controllers", ["Controllers now work while the game is connected to Steam, whatever Steam's controller settings for Spacewar are"]],
 		["The Droyd", ["His break is over: he is back in the character select."]],
 		["Wilderness", ["Every match begins in a random part of the map, with everybody close together. The more players, the more room between them.",
 			"Whoever was knocked out comes back near the others, and drinks turn up near people, wherever the fight has gone.",
 			"Anybody more than 30 m away is marked on your screen with their face, how far away they are and an arrow. Whoever is hiding is not."]],
+	]},
+	{"build": 66, "date": "January 1, 2027", "notes": [
+		["Vergil", ["Yamato (left mouse): a click is a fast cut, holding is the charge. Holding no longer cuts first: he goes straight into the charge, and after half a second he dashes in with the upward cut. Let go sooner and it is a normal cut.",
+			"Yamato, held: new charge. He crouches with his hand on the hilt while light is drawn into the scabbard and the air swirls round his feet.",
+			"Yamato: new animations for all seven cuts and the upward cut, with footwork, and new slash effects that follow the blade. After his last cut he slides the sword back into the scabbard."]],
+	]},
+	{"build": 65, "date": "January 1, 2027", "notes": [
+		["Vergil", ["Judgement Cut End (F): time now stops for that second, for everybody in the match but him, wherever they are. The match clock and everybody on their way back wait too. It no longer stuns anybody or interrupts what they are doing: that goes on afterwards from where it was. The cuts still only land inside the dome.",
+			"Plastic Chair (Q): the storm lasts 13 seconds, was 10, and does 50 damage in all, was 77.",
+			"Plastic Chair (Q): the whirlwind round the chair is gone. The rest of the storm stays, but lightning no longer strikes right before your eyes."]],
+	]},
+	{"build": 64, "date": "January 1, 2027", "notes": [
+		["Vergil", ["Judgement Cut End (F): \"You shall die.\" He dashes in and goes down on one knee, and half a second after the button the dome opens. Everybody inside the dome is stunned for 1 second, whatever they are doing, and nothing can hurt him during it. Then the blade is back in its scabbard and all 20 damage lands at once, only on people inside the dome. The whole move is over a second sooner than before.",
+			"Plastic Chair (Q): a far bigger storm, with black clouds, a whirlwind round the chair and lightning all over the place. It pushes 10% harder and does 77 damage in all, was 70."]],
+	]},
+	{"build": 63, "date": "January 1, 2027", "notes": [
+		["Vergil", ["Auto-Parry (passive): a parried blow or shot now does up to 1 damage, was none.",
+			"Dash: his teleport now counts as a dash for everything that reacts to one, so two quick ones shake off Steve's baby zombie.",
+			"Yamato, held (left mouse): no cooldown any more, was 3 seconds. Every time you hold the button for half a second it comes, and being staggered meanwhile doesn't start the count over.",
+			"Yamato, held (left mouse): sends people straight up and stuns them 0.3 seconds longer. After that they move at half speed until they land.",
+			"Fixed a bug that let people slide around in mid-air at full speed after his cuts. Jumping or dashing gets them out, and then they fall as usual.",
+			"Judgement Cut End (F): the cuts only land on whoever is inside the dome when the blade is back in its scabbard. Get out in time and they miss you; walk in and they don't.",
+			"Plastic Chair (Q): the storm does 70 damage in all, was 35."]],
+		["Yani Neko", ["All her moves are new: they are the ones from the first Artificial Inebriators.",
+			"Smoke Puff (left mouse): hold to take a drag, let go to blow it out. The longer the drag, the bigger the cloud: up to 8.5 m far and 14 damage, and it burns for 2 seconds. A long one makes them cough.",
+			"Diarrhea Jump (right mouse): up she goes, 1.6 seconds in the air, and she can steer. Whoever is under her takes damage and runs at about half speed.",
+			"Nicotine Rush (E): for 6 seconds she smokes 50% faster and runs 30% faster. It costs her about 16 health.",
+			"Smoke Bomb (F): hold to throw it farther. Leaves a cloud for 6 seconds.",
+			"Cat Climb (R): hold it at a wall to run straight up and over the top. With no wall in front of her she pounces.",
+			"Smoke Break (Q): fills 11 m around her with smoke for 9 seconds. She heals, hits 30% harder and runs 20% faster meanwhile.",
+			"Whoever coughs in her smoke can hardly see, aims badly and is slower."]],
+	]},
+	{"build": 62, "date": "January 1, 2027", "notes": [
+		["Steve", ["Shield (right mouse): goes back up by itself as long as you hold the button, and stays up while you dash. It now breaks after blocking 100 damage. Once it has been down for 3 seconds it mends, 20 a second; a broken one only comes back whole.",
+			"Build (E): no cooldown, one block per click, and no limit to how many can stand. They go into the grid right where your crosshair is, up to 8 m away. Blocks take 50 damage, was 20, and show Minecraft's digging cracks the closer they are to breaking.",
+			"Flint and Steel (F): whoever is on fire now burns with Minecraft's flames, and every burn has Minecraft's fire damage sound.",
+			"The first hit after a rest now says SWEEPING ATTACK!"]],
+		["Master Yoda", ["2001 Honda Civic (Q): he now sits behind the wheel on a booster seat."]],
+		["Vergil", ["Walks 10% faster.",
+			"Judgement Cut End (F): 20 damage, was 31. It no longer stops time or stuns: you can keep moving and fighting until the cuts land.",
+			"Plastic Chair (Q): the storm pushes 50% harder and does 35 damage in all, was 25. Bury the Light plays while he sits.",
+			"Drink Monster Energy (R): \"This is power.\""]],
+		["Computer players", ["They need time to react now, to everything: where you move, when you come into reach, what you start, what flies at them. Tipsy takes 120 to 180 ms, every level above it is quicker, and Liver Cirrhosis reacts at once. Sober and Straight Edge are slower.",
+			"Strafing with a ranged fighter is a skill that grows with the level: faster, harder to read, and out of the way of shots.",
+			"So is getting in with a close-range fighter: better ones cut you off, zigzag at shooters and dash the last metres."]],
+	]},
+	{"build": 61, "date": "December 31, 2026", "notes": [
+		["Controllers", ["Controllers now work while the game is connected to Steam, whatever Steam's controller settings for Spacewar are"]],
+		["The Droyd", ["Taking a break. He is not in the character select for now, but he will be back."]],
 	]},
 	{"build": 60, "date": "December 31, 2026", "notes": [
 		["New fighter: Vergil", ["100 health. He only ever walks slowly, but nothing hits him while he stands still.",

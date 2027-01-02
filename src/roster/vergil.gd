@@ -448,7 +448,8 @@ func _have_a_seat() -> Move:
 			chair.scale = Vector3.ONE * c.f.size()
 			chair.reset_physics_interpolation()
 			c.data.chair = chair
-			c.sound("chair")) \
+			c.sound("chair")
+			Kit2.jam(c, "music/ult_vergil", end, true)) \
 		.at(SAT, func(c: Cast) -> void: c.data.storm = Storm.begin(c, c.data.way, STORM_FOR)) \
 		.during(0.0, end, func(c: Cast, _dt: float) -> void:
 			if c.mine(): # Whatever drags at him, there he sits.
@@ -462,6 +463,10 @@ func _have_a_seat() -> Move:
 		.after(func(c: Cast) -> void:
 			c.f.unbuff("seated")
 			Storm.end(c.data.get("storm"))
+			if c.t < end - 0.1: # Cut short: the song ends with the storm.
+				for p in c.f.get_children():
+					if p is AudioStreamPlayer3D and p.bus == &"MusicLoud":
+						p.queue_free()
 			if is_instance_valid(c.data.get("chair")):
 				c.data.chair.queue_free())
 

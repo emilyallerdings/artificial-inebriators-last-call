@@ -38,6 +38,7 @@ static func of(id: String) -> Array:
 		"harambe": a = _harambe()
 		"jerma": a = _jerma()
 		"kled": a = _kled()
+		"josuke": a = _josuke()
 		"koishi": a = _koishi()
 		"ogreman": a = _ogreman()
 		"rat_chef": a = _rat_chef()
@@ -403,6 +404,29 @@ static func _ogreman() -> Dictionary:
 		"each": func(d: Death, t: float) -> void:
 			if t > 0.35 and t < 1.9 and Engine.get_physics_frames() % 7 == 0:
 				d.fx().burst(d.spot(Vector3(randf_range(-0.6, 0.6), 0.08, randf_range(-0.6, 0.6))), {"count": 6, "dir": Vector3.UP, "spread": 28.0, "speed": 2.8, "color": Color("4a4a1c"), "add": false, "size": 0.12, "life": 0.55, "gravity": 9.0, "grow": 0.7})}
+
+
+# --- He sinks down, and Crazy Diamond bends over him with open hands. It can put everything right but him. It goes, and so does he.
+static func _josuke() -> Dictionary:
+	return {"secs": 2.0, "keys": [[0.15, {"spine": [14, 0], "chest": [10, 0], "head": [18, 0, 0], "arm_l": [30, 8], "fore_l": 96}], [0.5, _with(KNEEL, {"spine": [8, 0], "chest": [10, 0], "head": [20, 0, 4], "arm_l": [24, 4], "fore_l": 100, "arm_r": [6, 14], "fore_r": 14, "fist_l": 0.3, "fist_r": 0.3})],
+			[0.95, {"head": [-10, -24, 0], "arm_r": [30, 34], "fore_r": 40, "fist_r": 0.1}], [1.2, {"head": [22, 0, 8], "arm_r": [4, 12], "fore_r": 10}], [1.55, _with(BELLY, {"hips_at": [0, -0.74, 0.35], "head": [-2, -48, 0], "arm_r": [140, 40], "arm_l": [14, 24], "fore_r": 50, "fore_l": 16})]],
+		"cues": [[0.4, func(d: Death) -> void:
+			var s: Body = d.f.get_meta("stand")
+			s.position = Vector3(-0.75, 0.15, -0.35)
+			s.rotation.y = deg_to_rad(-115.0)
+			s.visible = true
+			s.play(load("res://src/roster/josuke.gd")._POSES.mend)], _hear(0.4, "sfx/josuke/stand", -4.0), _hear(0.8, "sfx/josuke/mend", -2.0), _fall(1.5, 1.0, Vector3(0, 0, 0.8))],
+		"each": func(d: Death, t: float) -> void:
+			var s: Body = d.f.get_meta("stand")
+			if t < 0.4 or t > 1.45:
+				s.visible = false
+				return
+			s.fade(maxf(1.0 - smoothstep(0.4, 0.6, t), maxf(smoothstep(0.95, 1.4, t), 0.15)))
+			s.animate(1.0 / Engine.physics_ticks_per_second, Vector3.ZERO, "ground", 0.0),
+		"after": func(d: Death) -> void:
+			var s: Body = d.f.get_meta("stand")
+			s.visible = false
+			s.rotation.y = 0.0}
 
 
 # --- Something in him breaks: he stops in the middle of falling over, jerks from one impossible pose into the next, and goes out like a picture.

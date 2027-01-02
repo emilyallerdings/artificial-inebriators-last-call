@@ -1,0 +1,2294 @@
+{
+"_pit13_material": {
+"pic": "_pit13",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 8.0,
+"gloss": 1240.0,
+"i": 0
+},
+"_pit14_material": {
+"pic": "_pit14",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 8.0,
+"gloss": 1240.0,
+"i": 1
+},
+"_pit11_material": {
+"pic": "_pit11",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 8.0,
+"gloss": 1240.0,
+"i": 2
+},
+"_pit12_material": {
+"pic": "_pit12",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 8.0,
+"gloss": 1240.0,
+"i": 3
+},
+"Material_#3401": {
+"pic": "rmbla19",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.18,
+"gloss": 30.0,
+"i": 4
+},
+"Material_#3203": {
+"pic": "bridgestone_lo",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 5
+},
+"Material_#3000": {
+"pic": "course_2000",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 6
+},
+"Material_#3417": {
+"pic": "bridgestone_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 7
+},
+"BigBillboard1": {
+"pic": "ogp_billboard",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 8
+},
+"BleacherSponsor1": {
+"pic": "ogp_board",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 9
+},
+"BleacherSponsor2": {
+"pic": "team_board",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 10
+},
+"BleacherSponsor3": {
+"pic": "vosan_board",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 11
+},
+"BigBillboard2": {
+"pic": "vosan_billboard",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 12
+},
+"Material_#2997": {
+"pic": "logo_federal",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 13
+},
+"BigBillboard5": {
+"pic": "drift_billboard",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 14
+},
+"BigBillboard4": {
+"pic": "x3_billboard",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 15
+},
+"BigBillboard3": {
+"pic": "l2l_billboard",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 16
+},
+"Material_#2995": {
+"pic": "tsukuba",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 17
+},
+"Material_#2996": {
+"pic": "wakostop_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 18
+},
+"fence1_material": {
+"pic": "fence1_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.5,
+"dif": 0.3,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 19
+},
+"Material_#3202": {
+"pic": "white_lines",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 20
+},
+"Material_#3204": {
+"pic": "potensa",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 21
+},
+"safer06_material": {
+"pic": "hay2b_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 22
+},
+"safer03_material": {
+"pic": "hay_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.5,
+"dif": 0.3,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 23
+},
+"safer05_material": {
+"pic": "drakedrifts_banner",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 24
+},
+"safer02_material.001": {
+"pic": "hay2b_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.3,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 25
+},
+"safer01_material.001": {
+"pic": "ogp_hay_banner",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 26
+},
+"road_02_material": {
+"pic": "concrete-detail6",
+"alpha": "",
+"times": 2.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 27
+},
+"Material_#3615": {
+"pic": "map_1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.4,
+"shiny": 0.0,
+"gloss": 10.0,
+"fine": "soil-stones-detail2",
+"often": 444.0,
+"i": 28
+},
+"Material_#2850": {
+"pic": "e44a298e",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 29
+},
+"Material_#3044": {
+"pic": "tyremarks01",
+"alpha": "blend",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 30
+},
+"guardrails": {
+"pic": "white",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 31
+},
+"roada717_materia": {
+"pic": "cemz",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 32
+},
+"roada726_materia": {
+"pic": "gurdrc",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 33
+},
+"roada721_materia": {
+"pic": "raila",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 34
+},
+"roada719_materia": {
+"pic": "cemstair",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 35
+},
+"roada722_materia": {
+"pic": "grdrla",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 36
+},
+"roada724_materia": {
+"pic": "cemz",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 37
+},
+"roada343_materia": {
+"pic": "cshaz8",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 38
+},
+"roada353_materia": {
+"pic": "haz5",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 39
+},
+"Material_#2867": {
+"pic": "carpet-detail",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.3,
+"shiny": 0.3,
+"gloss": 10.0,
+"i": 40
+},
+"Material_#2814": {
+"pic": "distance_assets_paddock_d",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.4,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 41
+},
+"marshall": {
+"pic": "commissario_new",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 42
+},
+"ambulance_materi": {
+"pic": "ambulance",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 43
+},
+"bus_material": {
+"pic": "busa01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 44
+},
+"transportershq_m": {
+"pic": "transportershq",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 45
+},
+"SOMBRA_GENERICA_": {
+"pic": "obj_tent1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 1.0,
+"gloss": 10.0,
+"i": 46
+},
+"Material_#2736": {
+"pic": "distance_assets_paddock_d",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 47
+},
+"cameracrane_mate": {
+"pic": "camcrane",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 48
+},
+"tv_camera_a_mate": {
+"pic": "tv_camera_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 49
+},
+"cherrypick01_mat": {
+"pic": "cherrypick01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 50
+},
+"camscaffold_man_": {
+"pic": "cam_stand_man_a_01_d",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 51
+},
+"telehandler_mate": {
+"pic": "telehandler",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 52
+},
+"roada352_materia": {
+"pic": "haz4",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 53
+},
+"roada337_materia": {
+"pic": "cshaz8",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 54
+},
+"OBJ_TENT1": {
+"pic": "obj_tent1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 55
+},
+"TENT_SIDE": {
+"pic": "tentside",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 56
+},
+"GAR_TOP2": {
+"pic": "gar_top2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 57
+},
+"bld_complex_4_ma": {
+"pic": "building_complex_4",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 58
+},
+"twal_stacksa_mat": {
+"pic": "tires_02",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 59
+},
+"roada334_materia": {
+"pic": "cshaz1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 60
+},
+"cars01_material": {
+"pic": "moderncars_01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 61
+},
+"teamtents_01_mat": {
+"pic": "teamtents01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 62
+},
+"roada611_materia": {
+"pic": "shop02_diff01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 63
+},
+"cone01_material.001": {
+"pic": "cone_01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 64
+},
+"veh_-_tv_van_1": {
+"pic": "car_mobile2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 65
+},
+"car_octavia_3_6_": {
+"pic": "car_octavia_1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 66
+},
+"car_octavia_2_5_": {
+"pic": "car_octavia_2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 67
+},
+"veh_rescue_mater": {
+"pic": "veh_rescue",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 68
+},
+"thglass_material": {
+"pic": "bld_glass",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 69
+},
+"car_mobile_tent2": {
+"pic": "car_mobile_tent2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 70
+},
+"car_mobile2_mate": {
+"pic": "car_mobile2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 71
+},
+"transporttrailer": {
+"pic": "transporttrailer_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 72
+},
+"small_truck_mate": {
+"pic": "small_truck_01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 73
+},
+"tyre_truck_b_04_": {
+"pic": "gen_iveco_truck_trp_dif",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 74
+},
+"c_material": {
+"pic": "truck_a_02",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 75
+},
+"truck_a_01_mater": {
+"pic": "truck_a_01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 76
+},
+"car_octavia_5_8_": {
+"pic": "car_octavia_2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 77
+},
+"car_bus_4_3_mate": {
+"pic": "car_bus_4",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 78
+},
+"car_octavia_1_4_": {
+"pic": "car_octavia_3",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 79
+},
+"car_volvo_9_mate": {
+"pic": "car_volvo",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 80
+},
+"_new02_material": {
+"pic": "_new02",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 81
+},
+"_new03_material": {
+"pic": "_new03",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 82
+},
+"_new04_material": {
+"pic": "build08dach",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 83
+},
+"_new01_material": {
+"pic": "_new01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 84
+},
+"treerga_chm_material": {
+"pic": "treelrga",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 85
+},
+"wall_o_material": {
+"pic": "fence1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 86
+},
+"road_o_material": {
+"pic": "track_oval",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 1.2,
+"gloss": 10.0,
+"i": 87
+},
+"grandstand5_material": {
+"pic": "mistrib5",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 88
+},
+"paddock17_material": {
+"pic": "mispad16",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 89
+},
+"grandstand6_material": {
+"pic": "mistrib2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 90
+},
+"grandstand2_material": {
+"pic": "mistrib3",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 91
+},
+"sign200b_material": {
+"pic": "sign200b",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 92
+},
+"sign200_material": {
+"pic": "sign200",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 93
+},
+"xrs_material": {
+"pic": "xrs",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 94
+},
+"light_pole_material": {
+"pic": "light_pole",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 95
+},
+"shiror_material": {
+"pic": "shiror",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 96
+},
+"shirof_material": {
+"pic": "shirof",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 97
+},
+"shirot_material": {
+"pic": "shirot",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 98
+},
+"phroof_material": {
+"pic": "phroof",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 99
+},
+"phroofs_material": {
+"pic": "phroofs",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 100
+},
+"phside_material": {
+"pic": "phside",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 101
+},
+"brdg2_material": {
+"pic": "brdg2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 102
+},
+"brdg1_material": {
+"pic": "brdg1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 103
+},
+"brpole_material": {
+"pic": "brpole",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 104
+},
+"Material_#3402": {
+"pic": "tsukuba_logo_chequared1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 105
+},
+"brtrs_material": {
+"pic": "brtrs",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 106
+},
+"Material_#2761": {
+"pic": "assetto_corsa_kunos",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 107
+},
+"000_material": {
+"pic": "000",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 108
+},
+"003_material": {
+"pic": "003",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 109
+},
+"adds_bk_material": {
+"pic": "boardb",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 110
+},
+"_pad5a_material": {
+"pic": "_pad5a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 111
+},
+"padw2_material": {
+"pic": "padw2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 112
+},
+"proof1_material": {
+"pic": "roof1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 113
+},
+"padw1_material": {
+"pic": "padw1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 8.0,
+"gloss": 12.4,
+"i": 114
+},
+"tunnel_material": {
+"pic": "tunnel",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 115
+},
+"paback_material": {
+"pic": "paback",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 116
+},
+"paside_material": {
+"pic": "paside",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 117
+},
+"pafro_material": {
+"pic": "pafro",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 118
+},
+"material_#376_material": {
+"pic": "_pit07",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 119
+},
+"_pit16_material": {
+"pic": "_pit14",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 120
+},
+"_pit10_material": {
+"pic": "_pit10",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 121
+},
+"_pit15_material": {
+"pic": "zwart",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 122
+},
+"_pit08_material": {
+"pic": "_pit08",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 8.0,
+"gloss": 12.4,
+"i": 123
+},
+"_pit09_material": {
+"pic": "_pit09",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 124
+},
+"material_#3377_material": {
+"pic": "seated1",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 125
+},
+"_pit01_material": {
+"pic": "_pit01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 126
+},
+"_pit03_material": {
+"pic": "_pit03",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 127
+},
+"_pit06_material": {
+"pic": "_pit06",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 128
+},
+"_pit04_material": {
+"pic": "_pit04",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 129
+},
+"_pit02_material": {
+"pic": "road01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 130
+},
+"au_arc_viewdeck_walla_01_material": {
+"pic": "au_arc_viewdeckwalla_01_dif",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 131
+},
+"towerglassadd_material": {
+"pic": "greenglass",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 132
+},
+"au_arc_viewdeckmetala_01_material": {
+"pic": "au_arc_viewdeckmetala_01_dif",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 133
+},
+"au_obj_whitemetalfencea_01_material": {
+"pic": "au_obj_whitemetalfencea_01_dif",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 134
+},
+"fence5_material": {
+"pic": "fence05",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 135
+},
+"fencetop_material": {
+"pic": "fencetop",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 136
+},
+"Material_#3281": {
+"pic": "yokohama-logo",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 137
+},
+"wallad_material": {
+"pic": "w_advn",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 138
+},
+"ylopitlta_material": {
+"pic": "ylolt01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 139
+},
+"rdpitlta_material": {
+"pic": "rdlt01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 140
+},
+"grpitlta_material": {
+"pic": "grlt01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 141
+},
+"gurdrcross_material": {
+"pic": "gurdrcrssa",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 142
+},
+"pitmetal_d_env_material": {
+"pic": "pitmetal_d",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 143
+},
+"grlta_material": {
+"pic": "grlt01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 144
+},
+"rdltd_material": {
+"pic": "rdlt01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 145
+},
+"rdltc_material": {
+"pic": "rdlt01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 146
+},
+"rdltb_material": {
+"pic": "rdlt01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 147
+},
+"rdlta_material": {
+"pic": "rdlt01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 148
+},
+"gurdra_material": {
+"pic": "gurdra",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 149
+},
+"gurdrc_material": {
+"pic": "gurdrc",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 150
+},
+"lighta_material": {
+"pic": "lighta",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 151
+},
+"_pit05_material": {
+"pic": "_pit05",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 152
+},
+"road03_material": {
+"pic": "concrete_3_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 1.2,
+"gloss": 10.0,
+"i": 153
+},
+"wall_bri_material": {
+"pic": "pitbsd",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 154
+},
+"safer04_material": {
+"pic": "hay_e",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 155
+},
+"wall_01_material": {
+"pic": "concrete-detail6",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 156
+},
+"wall_e_material": {
+"pic": "wall_e",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 157
+},
+"armco01_material": {
+"pic": "guardrail002",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 158
+},
+"grvl_01_material": {
+"pic": "sand-detail5",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 159
+},
+"water_material": {
+"pic": "water2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 8.0,
+"gloss": 12.4,
+"i": 160
+},
+"Material_#3258": {
+"pic": "concrete-detail6",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 161
+},
+"rmbl01_material": {
+"pic": "asph-paint-detail2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 162
+},
+"Material_#3400": {
+"pic": "sand-detail2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.3,
+"shiny": 0.3,
+"gloss": 10.0,
+"i": 163
+},
+"Material_#3002": {
+"pic": "rmblg33",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 164
+},
+"grass01_material": {
+"pic": "e44a298e",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 165
+},
+"Material_#3507": {
+"pic": "rmblc3",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.3,
+"shiny": 0.3,
+"gloss": 10.0,
+"i": 166
+},
+"road_05_material": {
+"pic": "roadmd",
+"alpha": "",
+"times": 1.0,
+"amb": 0.18,
+"dif": 0.18,
+"shiny": 0.01,
+"gloss": 10.0,
+"i": 167
+},
+"Material_#2864": {
+"pic": "groove_curb4",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 168
+},
+"road_01_material": {
+"pic": "roadmd",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 0.01,
+"gloss": 10.0,
+"i": 169
+},
+"Material_#3616": {
+"pic": "track_main5",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 170
+},
+"road_04_material": {
+"pic": "track_main",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 1.2,
+"gloss": 10.0,
+"i": 171
+},
+"Material_#3205": {
+"pic": "roadmd",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.01,
+"gloss": 35.0,
+"i": 172
+},
+"Flag2": {
+"pic": "flag_japan",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.4,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 173
+},
+"light_material": {
+"pic": "light",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 174
+},
+"Material_#2866": {
+"pic": "tyres_add2",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 175
+},
+"bbgrass": {
+"pic": "bbgrass4",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 176
+},
+"BUSH__grass_tA_d": {
+"pic": "grass_ta",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 177
+},
+"trees": {
+"pic": "gs_trees_4",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 178
+},
+"Material_#2559": {
+"pic": "trees-pack03",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.3,
+"shiny": 0.3,
+"gloss": 10.0,
+"i": 179
+},
+"Material_#2075": {
+"pic": "trees2_b1",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 180
+},
+"Material_#2028": {
+"pic": "bushes1",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 181
+},
+"Material_#1541": {
+"pic": "grass3d_6_8yellow",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 182
+},
+"tex_horizon": {
+"pic": "_bluehorizon",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.2,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 183
+},
+"fence_o_material": {
+"pic": "fence2",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 184
+},
+"strctre_d_material": {
+"pic": "strctre_d",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 185
+},
+"wires_d_material": {
+"pic": "wires_d",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 186
+},
+"_crowd02_material": {
+"pic": "gs_crowd02",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 187
+},
+"_crowd01_material": {
+"pic": "gs_crowd01",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.0,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 188
+},
+"_crowd04_material": {
+"pic": "gs_crowd04",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.0,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 189
+},
+"grandstand1_material": {
+"pic": "gurdrcrssa",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 190
+},
+"grandstand3_material": {
+"pic": "mistrib6",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 191
+},
+"crowd2_material": {
+"pic": "pubblico1_3",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 192
+},
+"sign50b_material": {
+"pic": "sign50b",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 193
+},
+"sign50_material": {
+"pic": "sign50",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 194
+},
+"sign150b_material": {
+"pic": "sign150b",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 195
+},
+"sign150_material": {
+"pic": "sign150",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 196
+},
+"sign100_material": {
+"pic": "sign100",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 197
+},
+"sign100b_material": {
+"pic": "sign100b",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 198
+},
+"obj_lp_material": {
+"pic": "obj_lp",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 199
+},
+"shiros_material": {
+"pic": "shiros",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 200
+},
+"shirob_material": {
+"pic": "shirob",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 201
+},
+"bridge_material": {
+"pic": "bridge_2",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 202
+},
+"002_material": {
+"pic": "002",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 203
+},
+"fence4_material": {
+"pic": "fence4",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 204
+},
+"fence3_material.001": {
+"pic": "fence3",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.1,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 205
+},
+"fence2_material": {
+"pic": "fence2",
+"alpha": "cut",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 206
+},
+"asph-new.001": {
+"pic": "_pit07",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.2,
+"shiny": 0.2,
+"gloss": 10.0,
+"i": 207
+},
+"Frame_Tube": {
+"pic": "gray",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 40.0,
+"gloss": 80.0,
+"i": 208
+},
+"RUBBER_BASE": {
+"pic": "plastic_black",
+"alpha": "",
+"times": 1.0,
+"amb": 0.1,
+"dif": 0.1,
+"shiny": 0.01,
+"gloss": 15.0,
+"i": 209
+},
+"CLIPPING_POINT": {
+"pic": "clipping_point",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 210
+},
+"Metal scratched": {
+"pic": "metal_bolt",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.01,
+"gloss": 10.0,
+"i": 211
+},
+"Pillars": {
+"pic": "metal_bolt",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.0,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 212
+},
+"ConcreteBarrier": {
+"pic": "barrier",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.45,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 213
+},
+"BANNER_RING": {
+"pic": "white_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 1.0,
+"gloss": 30.0,
+"i": 214
+},
+"TriangleBoardSponsor1": {
+"pic": "trianglesponsors",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.01,
+"gloss": 10.0,
+"i": 215
+},
+"Billboard2": {
+"pic": "billboard2",
+"alpha": "",
+"times": 1.0,
+"amb": 0.45,
+"dif": 0.4,
+"shiny": 0.01,
+"gloss": 10.0,
+"i": 216
+},
+"Billboard": {
+"pic": "billboard",
+"alpha": "",
+"times": 1.0,
+"amb": 0.45,
+"dif": 0.4,
+"shiny": 0.01,
+"gloss": 10.0,
+"i": 217
+},
+"TireMarks": {
+"pic": "skidmark",
+"alpha": "blend",
+"times": 1.0,
+"amb": 0.2,
+"dif": 0.2,
+"shiny": 0.8,
+"gloss": 10.0,
+"i": 218
+},
+"cone01_material": {
+"pic": "cone_01",
+"alpha": "",
+"times": 1.0,
+"amb": 0.35,
+"dif": 0.15,
+"shiny": 0.1,
+"gloss": 30.0,
+"i": 219
+},
+"White_Lines": {
+"pic": "whiteline",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.1,
+"gloss": 10.0,
+"i": 220
+},
+"Light": {
+"pic": "white",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.3,
+"shiny": 0.8,
+"gloss": 10.0,
+"i": 221
+},
+"LightCasing": {
+"pic": "black",
+"alpha": "",
+"times": 1.0,
+"amb": 0.3,
+"dif": 0.2,
+"shiny": 0.0,
+"gloss": 10.0,
+"i": 222
+},
+"Concrete": {
+"pic": "concrete",
+"alpha": "",
+"times": 1.0,
+"amb": 0.45,
+"dif": 0.4,
+"shiny": 0.01,
+"gloss": 10.0,
+"i": 223
+},
+"Material.001": {
+"pic": "black",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.8,
+"shiny": 0.8,
+"gloss": 10.0,
+"i": 224
+},
+"BANNER": {
+"pic": "l2l_banners",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.4,
+"shiny": 0.8,
+"gloss": 10.0,
+"i": 225
+},
+"CONE": {
+"pic": "cone",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.45,
+"shiny": 0.01,
+"gloss": 30.0,
+"i": 226
+},
+"Material_#3507|ogp_layout": {
+"pic": "rmblc3",
+"alpha": "",
+"times": 1.0,
+"amb": 0.4,
+"dif": 0.3,
+"shiny": 0.3,
+"gloss": 10.0,
+"i": 227
+},
+"asph-new": {
+"pic": "white_a",
+"alpha": "",
+"times": 1.0,
+"amb": 0.05,
+"dif": 0.8,
+"shiny": 0.8,
+"gloss": 10.0,
+"i": 228
+}
+}

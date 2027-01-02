@@ -1,7 +1,7 @@
 extends GielinorMap
 ## The Wilderness of Old School RuneScape, 538 x 538 m: its real tiles, objects, colours and textures, from the ditch in the south to the sea
-## in the north, taken out of the game's own files (tools/import/osrs/README.md says how). 1.2 m to a tile. The fight starts at the crossroads
-## by the Graveyard of Shadows. What is this game's own: the sky, open doors, and water round the edges where the world was cut.
+## in the north, taken out of the game's own files (tools/import/osrs/README.md says how). 1.2 m to a tile. A match begins anywhere, with everybody
+## close together (`sections`). What is this game's own: the sky, open doors, and water round the edges where the world was cut.
 ## Round it lies the real land and sea, only to be seen: an invisible fence runs along the ditch, the shore, the western mountains and the back of
 ## Ice Mountain, which reaches past the ditch, and a lid 60 m up closes it. The fence shows itself to whoever comes near (gielinor_map.gd).
 ## Lava burns: a hit that throws people up, and then flames for some seconds. Gimmicks: the volcano in the north-east throws balls of fire (with
@@ -9,6 +9,7 @@ extends GielinorMap
 ## Arena, as they do there.
 ## Bots' paths are in paths.res (memekit_paths.tscn -- --wild), which leave the lava out.
 
+const Spots := preload("res://src/maps/parts/wilderness_spawns.gd")
 const FOLDER := "res://assets/maps/wilderness/"
 ## The middles of the six obelisks, by the level of the Wilderness they stand in: 13, 19, 27, 35, 44, 50.
 const OBELISKS: Array[Vector2] = [Vector2(5.4, 59.4), Vector2(90.6, 3.0), Vector2(-54.6, -149.4), Vector2(-139.8, -75.0), Vector2(-205.8, -235.8), Vector2(186.6, -295.8)]
@@ -59,9 +60,12 @@ func build() -> void:
 	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	gielinor(FOLDER)
 	orbit = _on(-13.0, 15.0, 6.5)
-	fixed = true
-	spawns = [_on(-9, -2), _on(9, 2), _on(-3, 4), _on(4, -3), _on(-10, 5), _on(12, -4), _on(-15, 1), _on(16, 4)]
-	drink_spots = [_on(0, 1), _on(-24, 2), _on(24, 0)]
+	roams = true
+	pointers = true
+	spawns = Spots.PLACES.duplicate()
+	sections = Spots.SECTIONS
+	ways = Spots.WAYS
+	drink_spots = [_on(0, 1), _on(-24, 2), _on(24, 0)] # Until the match begins: then they are wherever people are.
 	king_spots = [_on(0, 0), _on(-20, 3), _on(20, 1)]
 	for l: Array in LADDERS:
 		var c := Vector3(l[0], l[2], l[1])

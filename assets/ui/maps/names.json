@@ -71,6 +71,10 @@
 		"Rat Chef's Kitchen",
 		"Order up! You are the size of a rat, the griddle is on, and there are guests next door."
 	],
+	"scarlet_mansion": [
+		"Scarlet Devil Mansion",
+		"A red house in a misty lake. Help yourself to the cellar. When the clock strikes, look up."
+	],
 	"square_one": [
 		"Square One",
 		"One large flat square. Nowhere to hide, nothing to blame."
@@ -94,6 +98,10 @@
 	"titanic_plains": [
 		"Titanic Plains",
 		"Chests and shops drop in, and everything is free. You keep it until somebody knocks you out."
+	],
+	"tsukuba": [
+		"Tsukuba Circuit",
+		"The whole track, pits and all. When the RX-7 pulls out, get off the road."
 	],
 	"valhalla": [
 		"Valhalla",

@@ -15,6 +15,8 @@ var weight: Node3D ## Something on the end.
 var weight_size := 0.0
 var taut := false ## As long as the distance between its ends, like a line being reeled in.
 var rigid := false ## Iron: never stretches, not even while it is thrown. It gets as far as it is long.
+var stiff := 0.0 ## 0: a cord, folds anywhere. Toward 1: a hose, springs back straight.
+var thick := 0.012 ## Half as thick as it is, where it lies on things.
 var pull := Vector3.INF ## The end is being thrown here (a swing). INF: nobody is throwing it.
 var shell := PackedVector2Array() ## The wearer's outline: [height, radius] from the feet up, to keep the chain out of a skirt.
 
@@ -130,6 +132,16 @@ func _step(a: Vector3, z: Variant, gap: float, size: float) -> void:
 			else:
 				_p[i] += fix * share
 				_p[i + 1] -= fix * (1.0 - share)
+		if stiff > 0.0: # Every other joint wants to be two links away.
+			for i in n - 1:
+				var d := _p[i + 2] - _p[i]
+				var l := d.length()
+				if l < 0.0001 or l >= gap * 2.0:
+					continue
+				var fix := d * ((gap * 2.0 - l) / l * stiff * 0.5)
+				_p[i + 2] += fix
+				if i > 0:
+					_p[i] -= fix
 	_p[0] = a
 	if z != null:
 		_p[n] = z
@@ -140,7 +152,7 @@ func _step(a: Vector3, z: Variant, gap: float, size: float) -> void:
 	var wear := body.turner.global_transform
 	var back := wear.affine_inverse()
 	for i in range(1, n + (0 if z != null else 1)):
-		var fat := weight_size * size if i == n else 0.012 * size
+		var fat := weight_size * size if i == n and weight else thick * size
 		if not shell.is_empty():
 			var q := back * _p[i]
 			var r := _outline(q.y) + fat / size

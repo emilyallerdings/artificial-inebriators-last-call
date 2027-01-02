@@ -487,6 +487,31 @@ func floor_at(at_: Vector3, s: Vector3, m: Material, yaw := 0.0) -> Node3D:
 	return box(at_ - Vector3.UP * s.y, s, m, yaw, Vector3.ZERO, true, 0.001)
 
 
+## A floor with rectangular holes in it. Its top is at y; x and z in the Rect2s.
+func _floor(area: Rect2, y: float, thick: float, holes: Array[Rect2], m: Material) -> void:
+	var xs := [area.position.x, area.end.x]
+	var zs := [area.position.y, area.end.y]
+	for h in holes:
+		xs.append_array([h.position.x, h.end.x])
+		zs.append_array([h.position.y, h.end.y])
+	xs.sort()
+	zs.sort()
+	for k in zs.size() - 1:
+		if zs[k + 1] - zs[k] < 0.01:
+			continue
+		var from := INF
+		for i in xs.size():
+			var mid := Vector2((xs[i] + xs[mini(i + 1, xs.size() - 1)]) * 0.5, (zs[k] + zs[k + 1]) * 0.5)
+			var there := i < xs.size() - 1 and not holes.any(func(h: Rect2) -> bool: return h.has_point(mid))
+			if i < xs.size() - 1 and xs[i + 1] - xs[i] < 0.01:
+				continue
+			if there and from == INF:
+				from = xs[i]
+			elif not there and from != INF:
+				floor_at(Vector3((from + xs[i]) * 0.5, y, mid.y), Vector3(xs[i] - from, thick, zs[k + 1] - zs[k]), m)
+				from = INF
+
+
 func unseen(at_: Vector3, s: Vector3, yaw := 0.0) -> StaticBody3D:
 	var b := StaticBody3D.new()
 	var c := CollisionShape3D.new()

@@ -60,6 +60,7 @@ const TITLES := {
 	"ult_surfer_1": ["Subway Surfers", "Subway Surfers"],
 	"ult_trickshot_1": ["Sandstorm", "Darude"],
 	"ult_tung_sahur_1": ["Tung Tung Tung Tung Sahur", "Tung Tung Tung Sahur"],
+	"ult_vergil_1": ["Bury the Light", "Devil May Cry 5"],
 	"ult_wise_old_man_1": ["Sea Shanty 2", "Old School RuneScape"],
 	"ult_yandere_dev_1": ["Red Was Never Heard From Again", "Yandere Dev"],
 	"ult_zangief_1": ["Zangief's Theme", "Street Fighter II"],

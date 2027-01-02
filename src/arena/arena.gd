@@ -202,7 +202,7 @@ func _host_tick(dt: float) -> void:
 		_drink_wait -= dt
 		if _drink_wait <= 0.0:
 			_drink_wait = 14.0
-			put_drink.rpc(DRINKS.keys().pick_random(), randi() % map.drink_spots.size())
+			put_drink.rpc(DRINKS.keys().pick_random(), randi() % map.drink_spots.size() if map.sections.is_empty() else _drink_near())
 	if loot:
 		loot.host_tick(dt)
 	if Game.rules.mode == Game.Mode.KING:
@@ -1039,7 +1039,7 @@ func _watch_low() -> void:
 ## Host: from whom this knockout was stolen, -1 if from nobody. It is stolen if others are in the middle of a fight with the victim, who has
 ## hardly any health left, and somebody who had no part in it comes in and ends it. Whoever has already lost to the victim has no claim.
 func _robbed(seat: int, by: int, how: String) -> int:
-	if by < 0 or by == seat or how in ["nuke", "child", "heart"] or not _low.has(seat):
+	if by < 0 or by == seat or how in ["nuke", "child", "heart", "car"] or not _low.has(seat):
 		return -1
 	var last := {} # Who fights with the victim -> when the two hit each other, going back in time from now.
 	var over := {} # Whose older blows belong to another fight.
@@ -1160,6 +1160,8 @@ func _best_spawn(seat: int) -> Vector3:
 			others.append([v.global_position, _mates(seat, v.seat)])
 	if map.fixed:
 		return _best_fixed(others)
+	if not map.sections.is_empty():
+		return _rejoin(others)
 	return _choose(others, null)
 
 
@@ -1218,6 +1220,8 @@ func _starts(draw: int, people: int) -> Array[Vector3]:
 		for i in people:
 			best.append(map.spawns[i % map.spawns.size()])
 		return best
+	if not map.sections.is_empty():
+		return _gather(draw, people)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = draw
 	var most := -1.0
@@ -1237,7 +1241,116 @@ func _starts(draw: int, people: int) -> Array[Vector3]:
 	return best
 
 
+## Maps with sections: how far the next person is at the start and after coming back. The more people, the more room.
+static func _gap(people: int) -> float:
+	return lerpf(14.0, 24.0, clampf((people - 2) / 6.0, 0.0, 1.0))
+
+
+## Everybody begins in one section of a very large map, each about as far from the next as _gap says. The spotlight stays in that section, and the
+## drinks can be anywhere. Like _starts the same on every machine.
+func _gather(draw: int, people: int) -> Array[Vector3]:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = draw
+	var hub: int = map.sections[dice.randi() % map.sections.size()]
+	var section: Array = [hub] + map.ways[hub]
+	var gap := _gap(people)
+	var best: Array[Vector3] = []
+	var least := INF
+	for n in 12: # The best of some ways to do it.
+		var taken: Array[int] = [section[0 if n == 0 else dice.randi() % section.size()]]
+		var out: Array[Vector3] = [map.spawns[taken[0]]]
+		var off := 0.0
+		while out.size() < people:
+			var mid: Vector3 = out.reduce(func(s: Vector3, p: Vector3) -> Vector3: return s + p, Vector3.ZERO) / out.size()
+			var pick := hub
+			var next := INF
+			var score := INF
+			for k: int in section:
+				var p := map.spawns[k]
+				var near := INF
+				var by := 0
+				for i in out.size():
+					var d := p.distance_to(out[i]) * (2.0 if _mates(i, out.size()) else 1.0) # Friends may be closer.
+					if d < near:
+						near = d
+						by = taken[i]
+				var s := (0.0 if map.ways[by].has(k) else 30.0) + absf(near - gap) * (3.0 if near < gap else 1.0) + p.distance_to(mid) * 0.3 + dice.randf() * 3.0 + (999.0 if taken.has(k) else 0.0)
+				if s < score:
+					score = s
+					pick = k
+					next = near
+			off = maxf(off, absf(next - gap))
+			taken.append(pick)
+			out.append(map.spawns[pick])
+		if off < least:
+			least = off
+			best = out
+	map.middle = best.reduce(func(s: Vector3, p: Vector3) -> Vector3: return s + p, Vector3.ZERO) / best.size()
+	map.drink_spots = map.spawns
+	var lit: Array[Vector3] = [map.spawns[section[0]]]
+	for k: int in section:
+		if lit.size() < 3 and lit.all(func(q: Vector3) -> bool: return q.distance_to(map.spawns[k]) > 18.0):
+			lit.append(map.spawns[k])
+	map.king_spots = lit
+	return best
+
+
+## Maps with sections: near somebody, as far as at the start, where one can walk to them without a long way round.
+func _rejoin(others: Array) -> Vector3:
+	var gap := _gap(fighters.size())
+	var by: Vector3 = others.pick_random()[0] if not others.is_empty() else map.middle
+	if Game.rules.mode == Game.Mode.KING and not map.king_spots.is_empty():
+		by = map.king_spots[king_spot]
+	var at := _spawn_by(by) # Looking for the way itself takes too long on so large a map.
+	var best := at
+	var least := INF
+	for i: int in map.ways[at]:
+		var near := INF if not others.is_empty() else map.spawns[i].distance_to(by)
+		for o: Array in others:
+			near = minf(near, map.spawns[i].distance_to(o[0]) * (2.0 if o[1] else 1.0)) # Friends may be closer.
+		var score := absf(near - gap) * (3.0 if near < gap else 1.0) + randf() * 8.0 + 9.0 * maxf(1.0 - (clock - float(_used.get(i, -INF))) / 25.0, 0.0)
+		if score < least:
+			least = score
+			best = i
+	_used[best] = clock
+	return map.spawns[best]
+
+
+## The nearest spawn from which one can walk to others.
+func _spawn_by(p: Vector3) -> int:
+	var best := 0
+	var least := INF
+	for i in map.spawns.size():
+		var d := p.distance_squared_to(map.spawns[i])
+		if d < least and map.ways[i].size() >= 8:
+			least = d
+			best = i
+	return best
+
+
+## Maps with sections: the number of a place for a drink, close to people but not next to anybody.
+func _drink_near() -> int:
+	var on := fighters.filter(func(f: Fighter) -> bool: return f.alive())
+	var mid: Vector3 = on.pick_random().global_position if not on.is_empty() else map.middle
+	var best := 0
+	var least := INF
+	for i: int in map.ways[_spawn_by(mid)]:
+		var s := map.spawns[i]
+		var score := absf(s.distance_to(mid) - 16.0) + randf() * 8.0
+		for f: Fighter in on:
+			score += maxf(8.0 - s.distance_to(f.global_position), 0.0) * 4.0
+		if score < least:
+			least = score
+			best = i
+	return best
+
+
 func _yaw_in(at: Vector3) -> float:
+	if clock > 0.0 and not map.sections.is_empty(): # Coming back: towards whoever is nearest.
+		var on := fighters.filter(func(f: Fighter) -> bool: return f.alive() and f.global_position.distance_to(at) > 2.0)
+		if not on.is_empty():
+			var to: Vector3 = on.reduce(func(a: Fighter, b: Fighter) -> Fighter: return a if a.global_position.distance_to(at) < b.global_position.distance_to(at) else b).global_position
+			return atan2(at.x - to.x, at.z - to.z)
 	var i := map.spawns.find(at)
 	if i >= 0 and i < map.looks.size():
 		return deg_to_rad(map.looks[i])

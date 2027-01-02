@@ -10,6 +10,7 @@ const LIFE := 0.17 ## Seconds from the shoulder to gone.
 
 static var _fist: ArrayMesh
 static var _open: ArrayMesh ## The same, about to take hold of something.
+static var _others := {}
 static var _shaders := {}
 
 var f: Fighter
@@ -41,8 +42,8 @@ static func start(f_: Fighter, stand_: Body, reach_: float) -> Node3D:
 func _ready() -> void:
 	prepare()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_mm.fist = _many(_fist, _paint("fist", stand), FISTS)
-	_mm.star = _many(_quad(1.0), _paint("star"), STARS)
+	_mm.fist = _many(_fist_of(stand), _paint("fist", stand), FISTS)
+	_mm.star = _many(_quad(1.0), _paint("star", stand), STARS)
 	_mm.line = _many(_quad(0.5), _paint("line"), LINES)
 	_look = Basis.looking_at(f.aim(), Vector3.UP)
 	for i in LINES:
@@ -191,7 +192,7 @@ static func giant(arena: Arena, stand: Body, from: Vector3, way: Vector3, far: f
 		return
 	prepare()
 	var n := MeshInstance3D.new()
-	n.mesh = _fist
+	n.mesh = _fist_of(stand)
 	var mat := _paint("fist", stand)
 	n.material_override = mat
 	mat.set_shader_parameter("lone", Vector2(0.75, 0.8))
@@ -217,8 +218,18 @@ static func prepare() -> void:
 		_open = _cut(0.3)
 
 
-static func _cut(curl: float) -> ArrayMesh:
-	var model := (Keep.file("res://assets/fighters/jotaro_star_platinum.glb") as PackedScene).instantiate()
+## Those of another Stand, if its body has the meta "fists" (its model; the same bones as Star Platinum's) and "aura" (the colour they glow in).
+static func _fist_of(whose: Body) -> ArrayMesh:
+	var path: String = whose.get_meta("fists", "")
+	if path == "":
+		return _fist
+	if not _others.has(path):
+		_others[path] = _cut(1.0, path)
+	return _others[path]
+
+
+static func _cut(curl: float, path := "res://assets/fighters/jotaro_star_platinum.glb") -> ArrayMesh:
+	var model := (Keep.file(path) as PackedScene).instantiate()
 	var sk := Body._skeleton(model)
 	var poser := Poser.new(sk)
 	for joint: String in Poser.BONES:
@@ -284,19 +295,19 @@ static func _quad(half: float) -> ArrayMesh:
 ## "lone" stands in for the custom data of a MultiMesh when there is only one: x and y of it. Below 0: use the custom data.
 const CODE := {
 	"fist": "shader_type spatial; render_mode cull_disabled, depth_draw_opaque, shadows_disabled;
-uniform sampler2D skin : source_color, filter_linear_mipmap; uniform vec2 lone = vec2(-1.0); varying vec2 c; varying float back;
+uniform sampler2D skin : source_color, filter_linear_mipmap; uniform vec3 aura = vec3(0.62, 0.32, 1.0); uniform vec2 lone = vec2(-1.0); varying vec2 c; varying float back;
 void vertex() { c = lone.x < 0.0 ? INSTANCE_CUSTOM.xy : lone; back = VERTEX.z; }
 void fragment() { vec3 t = texture(skin, UV).rgb; vec3 n = FRONT_FACING ? NORMAL : -NORMAL; NORMAL = n; float rim = pow(1.0 - abs(dot(n, VIEW)), 2.0);
-	ALBEDO = t; ROUGHNESS = 0.7; SPECULAR = 0.3; EMISSION = t * 0.25 + vec3(0.62, 0.32, 1.0) * (0.14 + rim * 0.9 + c.y * 0.35);
+	ALBEDO = t; ROUGHNESS = 0.7; SPECULAR = 0.3; EMISSION = t * 0.25 + aura * (0.14 + rim * 0.9 + c.y * 0.35);
 	ALPHA = clamp(c.x * (1.0 - smoothstep(-0.02, 0.24, back)), 0.0, 1.0); }",
 	"star": "shader_type spatial; render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
-uniform vec2 lone = vec2(-1.0); varying vec2 c;
+uniform vec3 aura = vec3(0.42, 0.12, 1.0); uniform vec2 lone = vec2(-1.0); varying vec2 c;
 float h(float x) { return fract(sin(x * 91.7) * 4375.85); }
 void vertex() { c = lone.x < 0.0 ? INSTANCE_CUSTOM.xy : lone; float s = length(MODEL_MATRIX[0].xyz); float a = c.x * 6.28; vec2 p = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * VERTEX.xy * s;
 	vec3 mid = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz; MODELVIEW_MATRIX = mat4(1.0); VERTEX = mid + vec3(p, 0.35); }
 void fragment() { vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = (atan(p.y, p.x) / 6.28318 + 0.5) * 13.0; float i = floor(a); float x = abs(fract(a) - 0.5) * 2.0;
 	float far = 0.42 + 0.56 * h(i + floor(c.x * 40.0)); float edge = mix(far, 0.2, pow(x, 0.55)); float inside = 1.0 - smoothstep(edge - 0.03, edge, r); float core = 1.0 - smoothstep(edge * 0.66 - 0.05, edge * 0.66, r);
-	ALBEDO = mix(vec3(0.42, 0.12, 1.0) * 1.5, vec3(1.9, 1.8, 2.1), core); ALPHA = inside * smoothstep(0.0, 0.35, c.y); }",
+	ALBEDO = mix(aura * 1.5, vec3(1.9, 1.8, 2.1), core); ALPHA = inside * smoothstep(0.0, 0.35, c.y); }",
 	"line": "shader_type spatial; render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 void fragment() { float e = sin(UV.y * 3.14159); ALBEDO = vec3(1.0, 0.82, 1.5) * 1.3; ALPHA = e * e * 0.75; }",
 }
@@ -311,5 +322,9 @@ static func _paint(what: String, whose: Body = null) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[what]
 	if whose:
-		m.set_shader_parameter("skin", whose.materials[0].albedo_texture)
+		if what == "fist":
+			m.set_shader_parameter("skin", whose.materials[0].albedo_texture)
+		if whose.has_meta("aura"):
+			var a: Color = whose.get_meta("aura")
+			m.set_shader_parameter("aura", Vector3(a.r, a.g, a.b))
 	return m

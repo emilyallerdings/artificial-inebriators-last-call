@@ -24,6 +24,7 @@ static func of(id: String) -> Array:
 		"flowery": return _flowery()
 		"freddy_fazbear": return _freddy()
 		"harambe": return _harambe()
+		"josuke": return _josuke()
 		"koishi": return _koishi()
 		"lowtiergod": return _lowtiergod()
 		"ogreman": return _ogreman()
@@ -417,6 +418,29 @@ static func _ogreman() -> Array:
 			[4.2, {"reach_r": null, "arm_r": [62, 60], "fore_r": 20, "head": [0, -34, 0]}], [4.7, {"arm_r": [40, 50], "fore_r": 40}]]},
 		{"secs": 5.6, "keys": [[0.5, {"chest": [-6, 0], "spine": [-4, 0], "head": [10, 0, 0]}]] + _again(0.7, 0.7, 4, rub) + [[3.6, {"chest": [6, 0], "head": [12, 0, 0]}], [3.95, {"chest": [-12, 0], "spine": [-6, 0], "head": [-16, 6, 0]}], [4.5, {"head": [-12, -6, 0]}], [4.9, {"reach_l": null, "reach_r": null, "head": [0, 0, 0]}]],
 			"puffs": [[3.95, "head", Vector3(0, -0.02, 0.36), Color(0.6, 0.75, 0.25, 0.45), 10, 1.6]]},
+	]
+
+
+# --- Combs his hair, front to back, and looks whether it sits. / Puts his collar straight, and then a pose, as everybody does where he comes from.
+static func _josuke() -> Array:
+	const FRONT := ["head", [-0.07, 0.2, 0.24], [0.8, 0.5, -0.1], [0.1, -0.9, -0.4], [-1, -0.3, 0.3]]
+	const TOP := ["head", [-0.07, 0.25, 0.08], [0.8, 0.3, -0.5], [0.1, -1, 0.0], [-1, -0.1, 0.1]]
+	const SIDE := ["head", [-0.17, 0.1, -0.04], [0.2, 0.5, -0.9], [1, -0.1, 0.1], [-1, -0.2, 0.0]]
+	const LAPEL_R := ["spine.003", [-0.1, 0.1, 0.18], [0.5, 0.8, 0], BACK]
+	const LAPEL_L := ["spine.003", [0.1, 0.1, 0.18], [-0.5, 0.8, 0], BACK]
+	const FACE := ["head", [-0.03, 0.02, 0.2], [0.35, 0.9, 0], BACK, [-1, -0.3, 0.2]]
+	var stroke := func(i: int) -> Array:
+		return [[0.0, {"reach_r": FRONT, "head": [6, -6, -4]}], [0.3, {"reach_r": TOP, "head": [10, -4, -2]}], [0.52, {"reach_r": SIDE, "head": [8, 10 if i % 2 else 4, 6]}]]
+	var comb := func() -> Node3D:
+		var parts := [Kit2.part(Kit.bar(Vector3(0.012, 0.02, 0.17), Kit.matte(Color("20222a"), 0.4)).mesh, Kit.matte(Color("20222a"), 0.4), Vector3(0, 0, 0.06))]
+		for i in 12:
+			parts.append(Kit2.part(Kit.bar(Vector3(0.006, 0.028, 0.005), Kit.matte(Color("20222a"), 0.4)).mesh, Kit.matte(Color("20222a"), 0.4), Vector3(0, -0.02, -0.015 + i * 0.013)))
+		return Kit2.group(parts)
+	return [
+		{"secs": 5.2, "keys": [[0.5, {"reach_r": FRONT, "fist_r": 0.8, "head": [6, -6, -4]}]] + _again(0.7, 0.8, 4, stroke) + [[4.1, {"reach_r": null, "head": [-4, 22, 6], "chest": [-6, 6]}], [4.6, {"head": [-4, -16, 4], "fist_r": null}]],
+			"props": [{"make": comb, "times": [[0.3, 4.2]]}]},
+		{"secs": 4.8, "keys": [[0.5, {"reach_l": LAPEL_L, "reach_r": LAPEL_R, "fist_l": 0.7, "fist_r": 0.7, "head": [14, 0, 0]}], [0.8, {"chest": [-10, 0], "spine": [-4, 0]}], [1.0, {"chest": [-4, 0], "head": [0, 0, 0]}], [1.25, {"chest": [-10, 0]}], [1.5, {"chest": [-4, 0]}],
+			[2.1, {"reach_r": FACE, "fist_r": 0.05, "reach_l": null, "arm_l": [-30, 48], "fore_l": 76, "fist_l": 0.1, "hips": [0, 14, 8], "hips_at": [0.06, -0.05, 0], "spine": [-6, 10, -8], "chest": [-10, 16, -8], "head": [10, -28, 12]}], [3.6, {"head": [12, -30, 15]}], [4.1, {"reach_r": null}]]},
 	]
 
 

@@ -43,6 +43,7 @@ const FRAMES := {
 	"freddy_fazbear": {"tall": 0.95, "up": 0.08, "light": 1.2},
 	"grand_dad": {"tall": 1.25, "up": 0.12},
 	"harambe": {"tall": 0.82, "up": 0.04, "light": 1.4},
+	"josuke": {"tall": 0.62, "up": 0.05, "side": 0.03, "yaw": 30.0},
 	"kled": {"yaw": 34.0, "tall": 1.5, "at": Vector3(0.0, 1.72, 0.05), "light": 1.2}, # Skaarl has to be in it.
 	"koishi": {"tall": 0.56, "up": 0.03, "light": 0.8},
 	"lowtiergod": {"tall": 0.62, "up": 0.05, "light": 0.65},

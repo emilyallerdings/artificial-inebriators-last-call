@@ -5,7 +5,7 @@ enum Kind { EMPTY, HUMAN, BOT }
 enum Mode { BRAWL, TEAMS, LAST_CALL, KING }
 
 const FIGHTERS: Array[String] = [
-	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "jerma", "kira", "kled", "koishi", "lowtiergod",
+	"jotaro", "miku", "master_chief", "ae86", "cruelty", "cyborg", "dedede", "epic_gamer", "flandre", "flowery", "freddy_fazbear", "harambe", "jerma", "josuke", "kira", "kled", "koishi", "lowtiergod",
 	"marisa_bot", "ogreman", "rat_chef", "rewrite_sonic", "roaring_knight", "spy", "steve", "suika", "surfer", "trickshot", "vergil", "yoda",
 	"foxtrot", "frank", "grand_dad", "pker", "tyler1", "yandere_dev", "yani", "zangief",
 ]
@@ -16,10 +16,10 @@ func looks_file(id: String) -> String:
 
 const MAPS: Array[String] = [
 	"last_call", "bazaar", "pier", "midnight_slice", "hakurei_shrine", "glass_ceiling", "concrete_disco", "sublevel_nine",
-	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "titanic_plains", "square_one", "square_two",
+	"bathtime", "broken_wing", "geyser_steps", "the_drop", "valhalla", "meme_kit", "meme2", "pharmacokinetics", "summoners_rift", "wilderness", "lumbridge", "rat_chefs_kitchen", "koyo_nishi_park", "gorilla_world", "yandere_high", "knockoff_quarry", "titanic_plains", "tsukuba", "scarlet_mansion", "square_one", "square_two",
 ]
 ## Still in the game with everything they have, but nobody can pick them and Random never does. To bring somebody back, take them out of here.
-const HIDDEN: Array[String] = ["cyborg"]
+const HIDDEN: Array[String] = []
 ## Only played when somebody picks them, never by RANDOM.
 const NOT_RANDOM: Array[String] = ["square_one", "square_two"]
 ## Fighters whose moves were made anew: the script they play with now, and the one with their old moves (kit 1), which is kept but not offered.

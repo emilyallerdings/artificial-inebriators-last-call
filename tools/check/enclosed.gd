@@ -1,6 +1,6 @@
 extends Node3D
 ## Last Call Bar, Rat Chef's Kitchen, Koyo Nishi Park, Gorilla World, Pharmacokinetics, Summoners Rift, Wilderness and Lumbridge: can every place be walked to, and does anybody get out, or get stuck, when they are thrown about?
-##   godot --headless --fixed-fps 60 --path . res://tools/check/enclosed.tscn -- --nosteam [--bar | --rat | --park | --gorilla | --yandere | --hakurei | --rift | --wild | --lum] [--walk | --throw=1 | --edge (Rift) | --lava | --fire (Wilderness) | --fence | --ladders (Wilderness, Lumbridge)]
+##   godot --headless --fixed-fps 60 --path . res://tools/check/enclosed.tscn -- --nosteam [--bar | --tsukuba | --mansion | --rat | --park | --gorilla | --yandere | --hakurei | --rift | --wild | --lum] [--walk | --throw=1 | --edge (Rift) | --lava | --fire (Wilderness) | --fence | --ladders (Wilderness, Lumbridge)]
 
 const ROOMS := {
 	"street": Vector3(-26, 0, -6), "alley": Vector3(14, 0, 37), "end of alley": Vector3(48, 0, 34.5), "hall upstairs": Vector3(-9, 12, 9), "hall north": Vector3(0, 12, -23),
@@ -72,6 +72,17 @@ const HAKUREI := {
 	"plum": Vector3(12, 0, -31), "north": Vector3(1, 0, -48), "west": Vector3(-31, 0, 0), "east": Vector3(31, 0, 0), "south-west": Vector3(-28, 0, 24), "south-east": Vector3(28, 0, 24), "blossom party": Vector3(-13.5, 0, 6.5), "north-east": Vector3(27, 0, -40),
 }
 const HAKUREI_BOX := AABB(Vector3(-34.5, -11.5, -54.5), Vector3(69, 38, 113))
+const TSUKUBA := {
+	"pits": Vector3(-60, 0.3, 2), "pit exit": Vector3(40, 0.3, 2), "main straight": Vector3(-100, 0.3, -9), "turn 1": Vector3(136, 3.9, -3), "s curves": Vector3(98.4, 3.6, 59), "before the hairpin": Vector3(-92, 0.2, 68.5), "hairpin 1": Vector3(-190, 1, 97.5),
+	"dunlop": Vector3(-3.4, 2.5, 168), "behind the arch": Vector3(84, 2.8, 260), "hairpin 2": Vector3(241, 2.9, 292.5), "after it": Vector3(216, 2.7, 337), "back straight": Vector3(13.3, 2.3, 255), "last turn in": Vector3(-211, 1, 155), "last turn out": Vector3(-224, 0.1, 28.5),
+}
+const TSUKUBA_BOX := AABB(Vector3(-272, -6, -37), Vector3(566, 41.5, 405))
+const MANSION := {
+	"gate": Vector3(0, -0.9, 33), "over the gate": Vector3(0, 3.9, 36.4), "fountain": Vector3(6, -0.9, 24), "west garden": Vector3(-31, -0.9, -10), "east garden": Vector3(31, -0.9, -10), "pavilion": Vector3(-20, -0.4, -35.5), "glasshouse": Vector3(20, -0.9, -36),
+	"hall": Vector3(0, 0, 3), "landing": Vector3(0, 2.75, -7.5), "gallery west": Vector3(-8.5, 5.5, 0), "gallery east": Vector3(8.5, 5.5, 0), "balcony": Vector3(0, 5.5, 10), "library": Vector3(-20, 0, -12.9), "library upstairs": Vector3(-25, 5.5, -18), "library bridge": Vector3(-18, 5.5, -10.7),
+	"dining hall": Vector3(14, 0, 3), "kitchen": Vector3(13, 0, -17), "clockwork": Vector3(-2, 0, -16), "cellar": Vector3(-5.5, -5, -19), "cellar east": Vector3(5.2, -5, -14.6), "ballroom": Vector3(0, 5.5, -18), "long gallery": Vector3(18, 5.5, -18), "bedroom": Vector3(17, 5.5, -2), "terrace": Vector3(0, 11, 4), "behind the tower": Vector3(-7, 11, -24),
+}
+const MANSION_BOX := AABB(Vector3(-38.6, -6, -42.6), Vector3(77.2, 53, 81.2))
 const QUARRY := {
 	"pit": Vector3(6, 0, 2), "behind a stall": Vector3(13.6, 0, 0), "terrace east": Vector3(19, 2.2, 0), "terrace west": Vector3(-19, 2.2, 0), "fire": Vector3(0, 2.2, 17.4), "cave": Vector3(1.8, 2.2, -20), "south-east": Vector3(16, 2.2, 14), "north-west": Vector3(-16, 2.2, -14),
 }
@@ -84,6 +95,7 @@ var wild := false
 var lum := false
 var rooms := ROOMS
 var box := BOX
+var fence := PackedVector2Array() ## Tsukuba: the line nobody gets over.
 
 
 func ticks(n: int) -> void:
@@ -110,6 +122,15 @@ func _ready() -> void:
 	if Game.args.has("hakurei"):
 		rooms = HAKUREI.duplicate()
 		box = HAKUREI_BOX
+	if Game.args.has("tsukuba"):
+		rooms = TSUKUBA
+		box = TSUKUBA_BOX
+		for q: Array in (Keep.file("res://assets/maps/tsukuba/edge.json") as JSON).data:
+			fence.append(Vector2(q[0], q[1]))
+		fence = Geometry2D.offset_polygon(fence, 1.0)[0]
+	if Game.args.has("mansion"):
+		rooms = MANSION
+		box = MANSION_BOX
 	if Game.args.has("quarry"):
 		rooms = QUARRY
 		box = QUARRY_BOX
@@ -125,7 +146,7 @@ func _ready() -> void:
 		lum = true
 		rooms = LUM.duplicate()
 		box = LUM_BOX
-	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "last_call" if Game.args.has("bar") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "hakurei_shrine" if Game.args.has("hakurei") else "knockoff_quarry" if Game.args.has("quarry") else "yandere_high" if Game.args.has("yandere") else "summoners_rift" if rift else "wilderness" if wild else "lumbridge" if lum else "pharmacokinetics", "minutes": 9999, "drinks": false, "hazards": false}, true)
+	Game.rules.merge({"mode": Game.Mode.BRAWL, "map": "last_call" if Game.args.has("bar") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "hakurei_shrine" if Game.args.has("hakurei") else "scarlet_mansion" if Game.args.has("mansion") else "knockoff_quarry" if Game.args.has("quarry") else "tsukuba" if Game.args.has("tsukuba") else "yandere_high" if Game.args.has("yandere") else "summoners_rift" if rift else "wilderness" if wild else "lumbridge" if lum else "pharmacokinetics", "minutes": 9999, "drinks": false, "hazards": false}, true)
 	Game.seats.assign(["epic_gamer", "foxtrot", "jotaro", "miku", "tyler1", "suika", "dedede", "zangief"].map(func(id: String) -> Dictionary: return Game.seat(Game.Kind.BOT, id)))
 	arena = Arena.new()
 	add_child(arena)
@@ -230,7 +251,7 @@ func _walk() -> void:
 			still.append([Vector3.INF, 0])
 			hops.append(0)
 			aside.append(0)
-		for t in 60 * (150 if wild else 75 if lum else 45):
+		for t in 60 * (150 if wild else 110 if not fence.is_empty() else 75 if lum else 45):
 			await ticks(1)
 			for i in paths.size():
 				var f := arena.fighters[i]
@@ -456,7 +477,8 @@ func _throw(number: int) -> void:
 	var out := 0
 	var top := -INF
 	var past := [0, 0, 0, 0, 0, 0, 0, 0]
-	for round_ in 40:
+	var rounds := int(Game.args.get("rounds", "40"))
+	for round_ in rounds:
 		for f in arena.fighters:
 			f.spawn(from[r.randi() % from.size()] + Vector3.UP * 0.3, 0.0)
 			f.health = f.def.max_health()
@@ -472,7 +494,7 @@ func _throw(number: int) -> void:
 					var p := arena.fighters[i].global_position
 					top = maxf(top, p.y)
 					past[i] = past[i] + 1 if (wild or lum) and _beyond(p) else 0 # The map puts them back at once.
-					if not box.has_point(p) or past[i] > 3:
+					if not box.has_point(p) or past[i] > 3 or (not fence.is_empty() and not Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), fence)):
 						out += 1
 						print("OUT: %s from %s at %s" % [arena.fighters[i].def.name, began[i], p])
 						arena.fighters[i].spawn(from[0], 0.0)
@@ -480,7 +502,7 @@ func _throw(number: int) -> void:
 			await ticks(1)
 		for f in arena.fighters:
 			var p := f.global_position
-			if ((rift and p.y < 1.0) or ((wild or lum) and f.alive() and p.y < arena.map._h(p.x, p.z) + 1.0)) and f.is_on_floor() and not _reaches(p, arena.map.spawns[0]):
+			if ((rift and p.y < 1.0) or not fence.is_empty() or ((wild or lum) and f.alive() and p.y < arena.map._h(p.x, p.z) + 1.0)) and f.is_on_floor() and not _reaches(p, arena.map.spawns[0]):
 				var mesh := arena.get_world_3d().navigation_map
 				for t in 240: # Hops toward the nearest place that has a way.
 					var to := (NavigationServer3D.map_get_closest_point(mesh, f.global_position) - f.global_position) * Vector3(1, 0, 1)
@@ -505,4 +527,4 @@ func _throw(number: int) -> void:
 					print("%s at %s, later at %s, hopping takes them %.1f m" % ["hops out" if far > 5.0 else "STUCK", p, here, far])
 				else:
 					print("got away from %s" % p)
-	print("THROWN %d times, out %d, highest %.1f m" % [40 * 3 * 8, out, top])
+	print("THROWN %d times, out %d, highest %.1f m" % [rounds * 3 * 8, out, top])

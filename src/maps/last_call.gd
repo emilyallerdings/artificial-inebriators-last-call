@@ -129,31 +129,6 @@ func _sconce(at_: Vector3, side: float) -> void:
 
 # --- The room --------------------------------------------------------------------------------------------------------
 
-## A floor with rectangular holes in it. Its top is at y; x and z in the Rect2s.
-func _floor(area: Rect2, y: float, thick: float, holes: Array[Rect2], m: Material) -> void:
-	var xs := [area.position.x, area.end.x]
-	var zs := [area.position.y, area.end.y]
-	for h in holes:
-		xs.append_array([h.position.x, h.end.x])
-		zs.append_array([h.position.y, h.end.y])
-	xs.sort()
-	zs.sort()
-	for k in zs.size() - 1:
-		if zs[k + 1] - zs[k] < 0.01:
-			continue
-		var from := INF
-		for i in xs.size():
-			var mid := Vector2((xs[i] + xs[mini(i + 1, xs.size() - 1)]) * 0.5, (zs[k] + zs[k + 1]) * 0.5)
-			var there := i < xs.size() - 1 and not holes.any(func(h: Rect2) -> bool: return h.has_point(mid))
-			if i < xs.size() - 1 and xs[i + 1] - xs[i] < 0.01:
-				continue
-			if there and from == INF:
-				from = xs[i]
-			elif not there and from != INF:
-				floor_at(Vector3((from + xs[i]) * 0.5, y, mid.y), Vector3(xs[i] - from, thick, zs[k + 1] - zs[k]), m)
-				from = INF
-
-
 func _room() -> void:
 	_floor(Rect2(-W, -D, W * 2, D - 5), 0, 0.4, [Rect2(-18.6, -12.2, 6.2, 2.6), Rect2(12.4, -12.2, 6.2, 2.6), Rect2(2.6, -13.9, 4.8, 2.9)], _wood)
 	_floor(Rect2(-W, -5, W * 2, D + 5), 0, 1.6, [Rect2(-8.5, 0.5, 17, 10)], _wood)

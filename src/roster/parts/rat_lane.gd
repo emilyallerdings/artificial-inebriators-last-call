@@ -33,8 +33,8 @@ static func border(arena: Arena) -> PackedVector2Array:
 	var points := nav.get_vertices()
 	var of := {} ## corner -> the polygons that touch it
 	var spots: Array[Vector3] = []
-	spots.append_array(arena.map.spawns)
-	spots.append_array(arena.map.drink_spots)
+	spots.append_array(arena.map.spawns.slice(0, 30)) # The Wilderness has more than a thousand, and one can walk from each to each.
+	spots.append_array(arena.map.drink_spots.slice(0, 30))
 	spots.append_array(arena.map.king_spots)
 	var first := {}
 	for s in spots:

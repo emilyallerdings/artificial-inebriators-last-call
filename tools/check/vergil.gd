@@ -291,6 +291,10 @@ func _hour() -> void:
 	say("stopped half way: no cuts, and he can be seen", v.health >= was[0] - 1.01 and a.body.visible and not v.flag("stopped"), was[0] - v.health)
 
 
+func songs() -> int:
+	return a.get_children().filter(func(p: Node) -> bool: return p is AudioStreamPlayer3D and p.bus == &"MusicLoud").size()
+
+
 func _chair() -> void:
 	await clean()
 	v.global_position = Vector3(0, 0.1, -5)
@@ -302,6 +306,7 @@ func _chair() -> void:
 	does(3)
 	await ticks(50)
 	var from := [v.global_position, w.global_position]
+	say("his song is on", songs() == 1, songs())
 	say("no storm in the first second", v.health == was[0] and (from[0] as Vector3).distance_to(Vector3(0, 0, -5)) < 0.3)
 	await shot("sits", Vector3(2.0, 1.5, -2.6), 0.7)
 	await shot("sits_side", Vector3(3.0, 1.2, 0.2), 0.7)
@@ -334,6 +339,7 @@ func _chair() -> void:
 	was = [v.health]
 	await ticks(90)
 	say("it ends with him", v.health == was[0])
+	say("and so does the song", songs() == 0, songs())
 
 
 func _ready() -> void:

@@ -7,8 +7,24 @@ extends RefCounted
 
 const BUILDS := [
 	{"build": 0, "date": "January 1, 2027", "notes": [
+		["New fighter: Josuke Higashikata", ["100 health. Crazy Diamond breaks things and mends them again, people too. It can't heal him.",
+			"DORA! (left mouse): 7 damage and knocks them away, then 2.5 more as they are pulled back in front of the next fist.",
+			"DORARARA! (right mouse): a storm of fists he can walk with, 16 damage in all. The last one launches.",
+			"Put It Back (E): a rock out of the floor, 9 damage. Where it breaks it waits a moment, then flies back into its hole for 7 more.",
+			"Angelo Rock (R): 9 damage, and they are a rock for 1.2 seconds.",
+			"Spare Tube (F): a thick pink hose from Crazy Diamond's back, 6 damage. It sticks to them for 4 seconds and slows them by 20%, then yanks them toward him for 7 more. Aimed at a hurt teammate he heals them by 25 instead.",
+			"What About My Hair?! (Q): 18 damage all round him, then 6 seconds of rage: 25% more damage, faster, and 25% less damage taken."]],
+		["New map: Tsukuba Circuit", ["The whole race track at its true size, pits, hairpins and all. Every match begins in a random part of it, with everybody close together.",
+			"Map gimmick: a Mazda RX-7 is parked in the pits. 15 seconds in, and every 2 minutes after that, it pulls out and drifts a whole lap before it parks again.",
+			"Whoever it hits is knocked out at once and never seen again. A dodge at the right moment saves you."]],
+		["New map: Scarlet Devil Mansion", ["A red mansion on an island under a red moon: rose garden, grand hall, library on two floors, dining hall, kitchen, ballroom, portrait gallery, wine cellar, and a terrace at the foot of the clock tower.",
+			"Map gimmick: every 40 seconds the clock strikes. 3 seconds later the chandelier in the hall comes down: 30 damage to whoever stands under it."]],
+		["Vergil", ["Plastic Chair (Q) plays Bury the Light: he is the storm that is approaching."]],
 		["Controllers", ["Controllers now work while the game is connected to Steam, whatever Steam's controller settings for Spacewar are"]],
-		["The Droyd", ["Taking a break. He is not in the character select for now, but he will be back."]],
+		["The Droyd", ["His break is over: he is back in the character select."]],
+		["Wilderness", ["Every match begins in a random part of the map, with everybody close together. The more players, the more room between them.",
+			"Whoever was knocked out comes back near the others, and drinks turn up near people, wherever the fight has gone.",
+			"Anybody more than 30 m away is marked on your screen with their face, how far away they are and an arrow. Whoever is hiding is not."]],
 	]},
 	{"build": 60, "date": "December 31, 2026", "notes": [
 		["New fighter: Vergil", ["100 health. He only ever walks slowly, but nothing hits him while he stands still.",

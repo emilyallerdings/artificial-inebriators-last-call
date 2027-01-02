@@ -1,6 +1,6 @@
 extends Node3D
 ## Works out where bots can walk in Meme Kit PVP, once, because the map is far too large to do it at the start of every match.
-##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--meme2 | --pharma | --rift | --wild | --lum | --rat | --park | --gorilla | --yandere | --hakurei | --titanic]
+##   godot --headless --path . res://tools/import/memekit_paths.tscn -- --nosteam [--meme2 | --pharma | --rift | --wild | --lum | --rat | --park | --gorilla | --yandere | --hakurei | --titanic | --tsukuba | --mansion]
 
 
 func _ready() -> void:
@@ -12,7 +12,7 @@ func _ready() -> void:
 		folder = "res://assets/maps/pharmacokinetics/"
 	var root := Node3D.new()
 	add_child(root)
-	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else "hakurei_shrine" if Game.args.has("hakurei") else "titanic_plains" if Game.args.has("titanic") else ""
+	var built := "summoners_rift" if Game.args.has("rift") else "wilderness" if Game.args.has("wild") else "lumbridge" if Game.args.has("lum") else "rat_chefs_kitchen" if Game.args.has("rat") else "koyo_nishi_park" if Game.args.has("park") else "gorilla_world" if Game.args.has("gorilla") else "yandere_high" if Game.args.has("yandere") else "hakurei_shrine" if Game.args.has("hakurei") else "titanic_plains" if Game.args.has("titanic") else "tsukuba" if Game.args.has("tsukuba") else "scarlet_mansion" if Game.args.has("mansion") else ""
 	if built != "": # As the map puts itself together, because of what it adds to the model.
 		folder = "res://assets/maps/%s/" % built
 		var map: ArenaMap = (load("res://src/maps/%s.gd" % built) as GDScript).new()
@@ -30,6 +30,11 @@ func _ready() -> void:
 		m.region_merge_size = 40.0
 		m.edge_max_error = 2.0
 		m.agent_max_slope = 54.0 # The bridge into the fortress. Bots hop up it.
+	if built == "tsukuba": # Only inside its fence: the land round it is too much for one bake.
+		m.filter_baking_aabb = AABB(Vector3(-272, -6, -36), Vector3(566, 20, 402))
+		m.region_min_size = 16.0
+		m.region_merge_size = 40.0
+		m.edge_max_error = 2.0
 	var src := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(m, src, root)
 	print("read in %.1f s" % ((Time.get_ticks_msec() - t) / 1000.0))
@@ -39,6 +44,10 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	_mend(m)
+	if built == "tsukuba":
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_unbury(m)
 	# Which floors hang together.
 	var points := m.get_vertices()
 	var of := {}
@@ -70,6 +79,38 @@ func _ready() -> void:
 		print("%6.0f m2  %s to %s" % [p[0], p[1].position, p[1].end])
 	print("%d parts, %d pieces, %.1f s, saved %d" % [parts.size(), m.get_polygon_count(), (Time.get_ticks_msec() - t) / 1000.0, ResourceSaver.save(m, folder + "paths.res", ResourceSaver.FLAG_COMPRESS)])
 	get_tree().quit()
+
+
+## The land goes on as a flat sheet under the raised track. Takes out the floor of every place that has the ground itself overhead.
+func _unbury(m: NavigationMesh) -> void:
+	var points := m.get_vertices()
+	var keep: Array[PackedInt32Array] = []
+	var gone := 0
+	for i in m.get_polygon_count():
+		var poly := m.get_polygon(i)
+		var mid := Vector3.ZERO
+		for k in poly:
+			mid += points[k] / poly.size()
+		var under := 0
+		for p: Vector3 in [mid] + Array(poly).map(func(k: int) -> Vector3: return points[k].lerp(mid, 0.4)):
+			var at := p + Vector3.UP * 30.0
+			while true: # From above down to it.
+				var q := PhysicsRayQueryParameters3D.create(at, p + Vector3.UP * 0.9)
+				var h := get_world_3d().direct_space_state.intersect_ray(q)
+				if h.is_empty():
+					break
+				if str(h.collider.name).begins_with("ground"):
+					under += 1
+					break
+				at = h.position + Vector3.DOWN * 0.03
+		if under * 2 > poly.size():
+			gone += 1
+		else:
+			keep.append(poly)
+	m.clear_polygons()
+	for poly in keep:
+		m.add_polygon(poly)
+	print("%d pieces under the ground taken out" % gone)
 
 
 ## Some corners come out without a height (16383 m). They get that of the corners next to them.

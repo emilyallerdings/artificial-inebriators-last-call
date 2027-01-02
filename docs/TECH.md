@@ -102,8 +102,12 @@ metres)`, `glow`, `paint`, `lamp`, `spot`, `sun`, `sky`, `bounce`, `dust`, `sign
 - Spawns: spread over everywhere people can walk, with `looks` (which way each faces, degrees), `middle` (of the map) and `roams = true` if the map is so large
   that the fight can be anywhere (then the noscoper's helicopter, missile and nuke go where most people are). `Arena._choose` picks: far enough from everybody
   (0.65 of `size`, 8 to 24 m), within 45 m of somebody, not where somebody just came back. A match starts from a number the host draws (`rules.draw`), so it is
-  another arrangement each time and the same on every machine. `fixed = true` keeps the old way (seat 1 at spawn 1 and so on): Wilderness and both Meme Kits, by
+  another arrangement each time and the same on every machine. `fixed = true` keeps the old way (seat 1 at spawn 1 and so on): both Meme Kits, by
   the owner's wish, and the showcase ring. `tools/check/spawns.tscn` proposes places (`--find`), checks them and takes pictures of each.
+- `sections` (Wilderness): a match begins with everybody close together in a random part of the map (`Arena._gather`: 14 m to the next person with two people, 24 m
+  with eight, see `_gap`), people come back as close to somebody (`_rejoin`), and drinks turn up near people (`_drink_near`). Places and sections are in
+  `src/maps/parts/wilderness_spawns.gd`, written by `spawns.tscn -- --map=wilderness --sections` (about a minute); do that again after a change to what people bump into.
+- `pointers = true` (Wilderness): `Hud._pointers` shows where everybody is who is more than 30 m away, except whoever is unseen or has doubles.
 - `loot_spots`: a map that has some gets chests and shops with items (`src/arena/loot.gd`; `rules.loot = false` turns them off). The host decides everything; `sharpen` (before a hit counts; false: blocked), `soak` (item shield and barrier), `landed` and `killed` are where items act on hits and knockouts, `rescue` is Dio's, `_later` what goes on by itself, `_wear` plain numbers. The most health somebody can have is `Fighter.whole()`, not `def.max_health()`. Check: `tools/check/loot.tscn -- --nosteam [--part=spots|boxes|items|hits|guard|health|kills|dio|geysers|bots|look]`.
 - Gimmicks run off `time` (the same on every machine). Hits from the map only through `arena.map_hit()`, which only acts on the host. Pushing
   people (wind, whirlpool, belts): change `f.velocity` only for `f.is_local` fighters. Warn 2 s before with `arena.announced.emit(...)`.
@@ -135,9 +139,11 @@ godot --headless --path . --fixed-fps 60 res://tools/check/hear.tscn -- --nostea
 godot --headless --path . --fixed-fps 60 res://tools/check/hush.tscn -- --nosteam [--only=id]            # nothing sounds on after a knockout; what dash, jump, landing and steps play
 godot --headless --path . --fixed-fps 60 res://tools/check/drops.tscn -- --nosteam [--only=id]           # attacks that do not throw whoever they kill ("drops" in Cast): the body falls down where it is
 godot --headless --path . --fixed-fps 60 res://tools/check/spawns.tscn -- --nosteam --map=id             # room at every spawn, a way to and from it, how far apart matches begin
+godot --headless --path . --fixed-fps 60 res://tools/check/mansion.tscn -- --nosteam                      # Scarlet Devil Mansion: whom the chandelier hits, where the jump pads lead
 godot --headless --path . --fixed-fps 60 res://tools/check/deaths.tscn -- --nosteam [--only=id]          # everybody's own death: the body is whole again in the next life and nothing stays behind. Strips: --path . ... --windowed --shy --out=folder
 godot --headless --path . --fixed-fps 60 res://tools/check/jukebox.tscn -- --nosteam --menus [--part=list|two|1|2|3|4|5]   # who opens the jukebox, choosing, every song
 godot --headless --path . --fixed-fps 60 res://tools/check/jotaro.tscn -- --nosteam                       # ORA! in every direction, Star Grab, Star Finger that comes back as Time Skip, JoJo Pose, Ora Rush [--only=ora,grab,finger,pose,rush]; in a window with --out: pictures
+godot --headless --path . --fixed-fps 60 res://tools/check/josuke.tscn -- --nosteam [--only=N]              # Josuke: every move counted, the rock that comes back, the seal, healing a friend
 godot --headless --path . --fixed-fps 60 res://tools/check/ogreman.tscn -- --nosteam                      # Shrek's onion, swamp and mud: every hit counted
 godot --headless --path . --fixed-fps 60 res://tools/check/rewrite_sonic.tscn -- --nosteam                # Sonic.exe: speed, string, spin, pad, ghost, bite and munch measured
 godot --path . res://tools/check/rewrite_sonic_look.tscn -- --windowed --shy --nosteam --out=folder [--only=run,ball,beast]   # pictures of the same

@@ -20,6 +20,7 @@ const LINES := {
 	"freddy_fazbear": {"taunt": []},
 	"harambe": {"spawn": [], "taunt": [], "trick": [], "ult": []},
 	"jerma": {"kill": [], "spawn": [], "taunt": []},
+	"josuke": {},
 	"kled": {"spawn": [], "kill": [], "taunt": [], "flee": [], "back": [], "trap": [1], "frenzy": [], "juice": [], "charge": []},
 	"koishi": {"behind": [], "spawn": [], "taunt": [1]},
 	"lowtiergod": {"spawn": [], "kill": [], "taunt": [], "sucks": [], "rage": [], "support": []},

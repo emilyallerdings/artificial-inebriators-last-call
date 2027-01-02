@@ -57,7 +57,7 @@ func _add(e: Array) -> void:
 
 
 func _ko(v: Fighter, a: Fighter, how: String) -> void:
-	var verb: String = {"fall": "threw out", "wall": "flattened", "map": "fed to the bar", "heart": "gave a heart attack to", "nuke": "nuked", "child": "gets the credit: a child was hit by"}.get(how, "knocked out")
+	var verb: String = {"fall": "threw out", "wall": "flattened", "map": "fed to the bar", "heart": "gave a heart attack to", "car": "fed to the RX-7", "nuke": "nuked", "child": "gets the credit: a child was hit by"}.get(how, "knocked out")
 	if a and a != v:
 		_add([_who(a), a.color(), verb, _who(v), v.color(), 0.0])
 	else:
@@ -157,6 +157,8 @@ func _draw() -> void:
 	var own := f.def.sights(f, self) if f.alive() else 0
 	if own < 2:
 		_names()
+		if arena.map.pointers:
+			_pointers()
 	_reticle(own == 0)
 	_mash()
 	_shopping()
@@ -341,11 +343,75 @@ func _names() -> void:
 			_name_over(p.of, p)
 
 
+const FAR_OFF := 30.0 ## From here on somebody gets a pointer, unless their name can be seen over them anyway.
+const NAMED := 45.0 ## So far off names can be read.
+
+## Where people are who are far away: their face, how many metres, and at the edge of the screen an arrow towards them.
+func _pointers() -> void:
+	if not f.alive() or f.shut_in() >= 0:
+		return
+	var area := Rect2(size.x * 0.06, size.y * 0.17, size.x * 0.88, size.y * 0.57) # Clear of the scores, the health and the moves.
+	var mid := area.get_center()
+	var cam := view.cam.get_global_transform_interpolated()
+	var placed: Array[Vector2] = []
+	var all := arena.fighters.filter(func(v: Fighter) -> bool:
+		return v != f and v.alive() and v.visible and not v.flag("unseen") and v.shut_in() < 0 and v.global_position.distance_to(f.global_position) > FAR_OFF \
+			and v.get_meta("doubles", []).is_empty() and not arena.phantoms.any(func(p: Phantom) -> bool: return p.fooled == f and p.of == v)) # That would tell which one is real.
+	all.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.global_position.distance_squared_to(f.global_position) < b.global_position.distance_squared_to(f.global_position))
+	for v: Fighter in all:
+		var top: Vector3 = v.get_global_transform_interpolated().origin + Vector3.UP * (v.def.height * v.size() + 0.35)
+		var to := cam.affine_inverse() * top
+		var at := Vector2.ZERO
+		var inside := false
+		if to.z < -0.1:
+			at = view.cam.unproject_position(top) * (size / Vector2(view.port.size))
+			inside = area.has_point(at)
+			if Rect2(Vector2.ZERO, size).has_point(at) and top.distance_to(cam.origin) <= NAMED and not _behind_wall(v):
+				continue
+		else: # Behind: along the lower edge, on the side they are on.
+			at = mid + Vector2(to.x, maxf(to.z, 0.0) + 0.01).normalized() * size.x
+		var way := Vector2.DOWN
+		if inside:
+			at.y -= _u(44)
+		else:
+			way = (at - mid).normalized()
+			var k := minf(area.size.x * 0.5 / maxf(absf(way.x), 0.001), area.size.y * 0.5 / maxf(absf(way.y), 0.001))
+			at = mid + way * k
+		var wide := _u(96)
+		var side := Vector2(0, 1) if not inside and absf(at.x - mid.x) > area.size.x * 0.49 else Vector2(1, 0)
+		var step := side * wide * (-1.0 if (at - mid).dot(side) > 0.0 else 1.0) # Towards the middle of the edge.
+		for n in 8: # Nobody's on top of somebody else's.
+			if placed.all(func(q: Vector2) -> bool: return absf(q.x - at.x) >= wide * 0.9 or absf(q.y - at.y) >= wide * 0.9):
+				break
+			at += step
+		placed.append(at)
+		_pointer(v.def.poses_as(v) if v.def.poses_as(v) else v, at, way, v.global_position.distance_to(f.global_position))
+
+
+func _pointer(v: Fighter, at: Vector2, way: Vector2, far: float) -> void:
+	var c := v.color().lightened(0.2)
+	var half := _u(22)
+	var box := Rect2(at - Vector2.ONE * half, Vector2.ONE * half * 2.0)
+	var tip := at + way * _u(50)
+	var across := way.orthogonal() * _u(13)
+	var foot := at + way * _u(31)
+	draw_colored_polygon(PackedVector2Array([tip + way * _u(4), foot + across * 1.35 - way * _u(3), foot - across * 1.35 - way * _u(3)]), INK)
+	draw_colored_polygon(PackedVector2Array([tip, foot + across, foot - across]), c)
+	draw_rect(box.grow(_u(3)), INK)
+	draw_rect(box, v.color().darkened(0.55))
+	var face := Look.face(v.def.id)
+	if face: # The upper part of it: their head.
+		draw_texture_rect_region(face, box, Rect2(0, 0, face.get_width(), face.get_width()))
+	draw_rect(box, c, false, _u(3.0))
+	var low := way.y > 0.5 # The arrow is where the metres would be.
+	_label(BOLD, at + Vector2(-_u(60), -_u(30) if low else _u(46)), "%d m" % roundi(far), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, _u(120))
+
+
 ## Their health and name over them, or over somebody who looks like them.
 func _name_over(v: Fighter, who: Node3D) -> void:
 	var top := who.get_global_transform_interpolated().origin + Vector3.UP * (v.def.height * v.size() + 0.35)
 	var far := view.cam.global_position.distance_to(top)
-	if view.cam.is_position_behind(top) or far > 45.0:
+	if view.cam.is_position_behind(top) or far > NAMED:
 		return
 	if v.def.poses_as(v): # That is what everybody is meant to believe.
 		v = v.def.poses_as(v)
